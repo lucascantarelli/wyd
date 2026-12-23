@@ -54,6 +54,17 @@ pub trait PresencaNoMundo: Send + Sync {
     /// Devolve uma descrição de falha quando a sessão não está no mundo.
     fn posicao(&self, sessao: SessionId) -> Result<Ponto, String>;
 
+    /// Última cidade observada em passo/teleporte aceito da sessão (D5=T1), se houver.
+    fn ultima_cidade(&self, _sessao: SessionId) -> Option<i16> {
+        None
+    }
+
+    /// Semeia a última cidade persistida do personagem ao entrar na sessão (D1/D4).
+    ///
+    /// `None` ou ID fora de `0..=4` não altera o estado atual; não conta como passo ou
+    /// teleporte aceito para D5.
+    fn registrar_ultima_cidade(&self, _sessao: SessionId, _cidade: Option<i16>) {}
+
     /// Move a entidade da sessão para `destino` sem limite de passo nem avanço de tick.
     ///
     /// # Errors

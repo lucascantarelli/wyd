@@ -30,8 +30,11 @@ wyd-client/automacoes/client/
   login/fluxo-login.ps1    fluxo de login ponta a ponta (launcher -> personagens)
   login/testes-login.ps1   suite de testes reais (ui, recusas, pin, criacao)
   login/simular-demora-proxying.ps1  checagem focada do retry com demora simulada
+  visibilidade/validar-dois-clientes.ps1   validacao assistida de visibilidade com dois clientes 7662
+  visibilidade/recuperar-visibilidade.ps1  recuperacao das duas sessoes por estado fora do repo
   README.md                este arquivo
   login/README.md          plano, telas, coordenadas, testes e limites do login
+  visibilidade/README.md   pre-requisitos, topologia, roteiro, criterios e limites da visibilidade
 ```
 
 ## Como executar
@@ -58,6 +61,12 @@ MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/autom
 
 # Checagem focada do retry com demora simulada de status/proxying
 MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh login/simular-demora-proxying.ps1
+
+# Validacao de visibilidade com dois clientes 7662 (exige operador, dois diretorios de cliente e o canal 2 real)
+MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh visibilidade/validar-dois-clientes.ps1 -ClientDirA "D:\wyd-client\client" -ClientDirB "C:\WYD\cliente-b"
+
+# Recuperacao manual das duas sessoes de visibilidade
+MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh visibilidade/recuperar-visibilidade.ps1
 ```
 
 Tambem funciona dentro do WSL, na raiz do repositorio:
@@ -79,8 +88,19 @@ bash wyd-client/automacoes/client/executar.sh login/testes-login.ps1
 - O `executar.sh` trata `INT`/`TERM` chamando `comum/wyd-recuperar.ps1`. A mesma
   recuperacao roda automaticamente no inicio da sessao seguinte, antes da guarda
   de `--client-dir`, para que uma execucao interrompida nao bloqueie a proxima.
+- `visibilidade/validar-dois-clientes.ps1` nao usa as guardas single-client:
+  gerencia duas sessoes/ECAPs/diretorios e grava o estado em
+  `%LOCALAPPDATA%\WYD\automacoes\logs\visibilidade-ativa.json`. Nesse script,
+  `executar.sh` chama `visibilidade/recuperar-visibilidade.ps1` em `INT`/`TERM` e
+  em saida diferente de zero, e o proprio `finally` do script tambem para as
+  duas sessoes, fecha clientes/ECAPs e restaura os dois diretorios com conferencia
+  de `SHA-256`; a recuperacao por estado fica para queda abrupta ou interrupcao
+  forcada e so remove o estado quando os dois clientes e processos estao limpos.
 - Recuperacao manual:
-  `MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh comum/wyd-recuperar.ps1`.
+  `MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh comum/wyd-recuperar.ps1`
+  (single-client) ou
+  `MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh visibilidade/recuperar-visibilidade.ps1`
+  (visibilidade).
 
 Validacao feita em 2026-12-20 com os scripts atuais: tres sessoes reais
 interrompidas com o cliente aberto (screenshot `02-selecao-servidor.png` gerado)
@@ -104,6 +124,12 @@ respondeu `RECUPERACAO sessoes=0 ok=True wyd=True serverlist=True sn=True`.
   (mensagem `ERRO ...`); `2` fluxo ok mas captura/restauracao invalida.
 - `testes-login.ps1`: `0` nenhum resultado `FALHA` (pode haver `LIMITE`,
   `BLOQUEADO`, `NAO_EXECUTADO` documentados); `1` pelo menos um `FALHA`.
+- `visibilidade/validar-dois-clientes.ps1`: `0` validacoes, capturas e
+  restauracao ok; `1` falha de etapa (`PRE`/`VIS`/`ERRO`); `2` etapas ok mas
+  captura (`CAP`), restauracao (`ENC`) ou limpeza falhou.
+- `visibilidade/recuperar-visibilidade.ps1`: `0` duas sessoes recuperadas e
+  estado removido (ou estado ausente); `1` restauracao/limpeza incompleta, com
+  estado preservado para nova tentativa.
 
 ### Configuracao e dependencias
 
@@ -112,6 +138,14 @@ respondeu `RECUPERACAO sessoes=0 ok=True wyd=True serverlist=True sn=True`.
   (`wyd-captura.exe`, `wyd-capture-endpoint.exe`; override: `WYD_BIN_CAPTURA`).
 - Servidor WYD local + docker compose (banco `game.character`) e servico de captura
   ECAP em `127.0.0.1:8281`, com `serverlist.bin`/`sn.bin` apontando para o ECAP.
+- Validacao de visibilidade: depende do operador e do cliente 7662 instalado em
+  dois diretorios distintos (overrides `-ClientDirA`/`-ClientDirB`), de dois
+  ECAPs (`127.0.0.1:8281` e `127.0.0.2:8281`) apontando para o mesmo canal real
+  (padrao `-Peer 127.0.0.1:18282`, health `http://127.0.0.1:17102/ready`, log
+  `/tmp/wyd-server-2.log`) e da feature `teleporte-dev` ligada no canal 2
+  (`WYD_SERVER_FEATURES=login,game,metrics,teleporte-dev,-delivery,-control`).
+  Evidencias em `%LOCALAPPDATA%\WYD\automacoes\evidencias\visibilidade-dois-clientes-<data-hora>`;
+  sessoes em `%LOCALAPPDATA%\WYD\automacoes\sessoes`; nada gravado no repo.
 - `.env` do repositorio (lido via WSL; override do caminho Linux: `WYD_REPO_WSL`,
   padrao `/home/lucas/repositorios/wyd`).
 - Chaves usadas (somente nomes): `WYD_SERVER_LOGIN_USER`,
@@ -157,6 +191,19 @@ respondeu `RECUPERACAO sessoes=0 ok=True wyd=True serverlist=True sn=True`.
   clique como stubs contados).
 - `login/README.md`: mapa de telas e coordenadas, mensagens literais, matriz de
   testes, limites e roadmap.
+- `visibilidade/validar-dois-clientes.ps1`: automacao assistida com dois clientes
+  reais 7662 (A no canal 1 com ECAP `127.0.0.1:8281` e B no canal 2 com ECAP
+  `127.0.0.2:8281`, ambos no mesmo canal 2 real), validando selecao/entrada
+  bilateral (`VIS-01`), passo (`VIS-02`), travessia de vista ida/volta
+  (`VIS-03`/`VIS-04`), teleporte Armia<->Noatum (`VIS-05`/`VIS-06`), logout de A
+  com B em cena (`VIS-07`), falhas de entrega/construcao (`VIS-08`), capturas A/B
+  (`CAP-01`/`CAP-02`) e restauracao/limpeza (`ENC-01`). A execucao real nao foi
+  executada nesta entrega; depende do operador e do ambiente 7662 com
+  `teleporte-dev` ligado. Detalhes em `visibilidade/README.md`.
+- `visibilidade/recuperar-visibilidade.ps1`: recuperacao idempotente por estado
+  fora do repo para as duas sessoes/diretorios da visibilidade, acionada pelo
+  `executar.sh` em `INT`/`TERM`/saida nao-zero do script de visibilidade ou
+  manualmente.
 
 ## Resultados medidos e pendencias
 

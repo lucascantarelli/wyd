@@ -2,9 +2,9 @@
 > Público: desenvolvimento, QA e operação local
 > Dono: equipe do `wyd-db` com a curadoria de conteúdo
 > Base: `proposta-auditoria-do-banco.md` §9.1, §9.2, §9.3 e §12; `plano-de-dados-e-seeds.md` §1–§4; `plano-migrations.md` §4; DDL de `crates/wyd-db/migrations/`
-> Revisado em: 2026-12-22
+> Revisado em: 2026-12-23
 
-**Estado:** aceito (2026-12-13); correção factual do kit inicial em 2026-12-21 (`V`, `lacunas.md` §38) e curva de EXP/status dos personagens de nível alto no mesmo dia (`V`, `progressao.md` §7 e `classes.md` §1.1). O aceite liberou os quatro arquivos, já escritos em
+**Estado:** aceito (2026-12-13); correção factual do kit inicial em 2026-12-21 (`V`, `lacunas.md` §38), curva de EXP/status dos personagens de nível alto no mesmo dia (`V`, `progressao.md` §7 e `classes.md` §1.1), alinhamento do Aprendiz ao personagem inicial sem skills em 2026-12-22 (`lacunas.md` §42), convergência idempotente do seed em 2026-12-23 e verificação automatizada de seeds em 2026-12-23 (`make db-seeds-check`, `V`). O aceite liberou os quatro arquivos, já escritos em
 `crates/wyd-db/seeds/` e aplicados pelo `db-init` só com `WYD_DB_SEED=1` (`V`, 2026-12-13).
 `conteudo.sql` (catálogo, mundo, regras, quests, mapas e rotas), `dev.sql` (canais e a conta de teste de
 `WYD_SERVER_LOGIN_USER`) e `staff.sql` (uma pessoa e 1–5 contas de jogo, lidas do `.env`) continuam
@@ -79,7 +79,7 @@ e zero no Aprendiz (personagem inicial sem skills).
 
 | Tabela | Linhas | Dado e vínculo |
 |---|---:|---|
-| `game.character` | 10 | `content_version` = `max(id)` de `content.content_version` (a FK aponta para o `id` da linha única); `exp` = limiar cumulativo oficial `g_pNextLevel[level - 1]` (`Basedef.cpp:625`): Aprendiz nível 1 `0`, Cavaleiro 50 `568215`, Feiticeira 120 `14764995`, Caçadora 250 `164046770`, Guardião 60 `1068035`, GMs nível 400 `4000000000` (teto `g_pNextLevel[400]` = `4100000000`); `coin` 1.000.000 nos GMs e 10.000–500.000 nos demais; `recall_x`/`recall_y` e `pos_x`/`pos_y` de um mapa do catálogo (Aprendiz em 2096/2096, como o `BaseMob`) |
+| `game.character` | 10 | `content_version` = `max(id)` de `content.content_version` (a FK aponta para o `id` da linha única); `exp` = limiar cumulativo oficial `g_pNextLevel[level - 1]` (`Basedef.cpp:625`): Aprendiz nível 1 `0`, Cavaleiro 50 `568215`, Feiticeira 120 `14764995`, Caçadora 250 `164046770`, Guardião 60 `1068035`, GMs nível 400 `4000000000` (teto `g_pNextLevel[400]` = `4100000000`); `coin` 1.000.000 nos GMs e 10.000–500.000 nos demais; `recall_x`/`recall_y` e `pos_x`/`pos_y` de um mapa do catálogo (Aprendiz em 2096/2096, como o `BaseMob`); `magic` = `1000` em Foema e BeastMaster (classes 1 e 2) e `0` nas demais classes |
 | `game.character_status` | 10 | `hp_max`/`mp_max` por `BASE_GetHpMp` (`Basedef.cpp:1214`) com a classe, o nível e os atributos do seed: `BaseHP + (Con − BaseCon) × 2 + nível × HP/nível` (idem MP com `Int`); resultados: Aprendiz 83/46, Cavaleiro 270/127, Feiticeira 230/549, Caçadora 749/412, Guardião 170/207, GMs Artur 1554/617, Selene 602/1669, Brutus 680/1023, Diana 1149/622 e Merlin 602/1669; `hp`/`mp` cheios; Aprendiz nível 1 com a ficha do `BaseMob` (HP 83/MP 46, `resist_* = -11`, `regen_* = 0`, `pvp_points = 0`); `pvp_points` variados (0–500) nos demais; `regen_*` e `resist_*` com valor de classe |
 | `game.character_scores` | 10 | `base_*` iguais a `current_*`, como o save grava no primeiro login; todos com `attack_run = 82`, `direction = 204`, `chaos_rate = 75` (template); Aprendiz com a ficha `BaseMob` (AC 4, Damage 5, FOR/INT/DES/CON 8/4/7/6) |
 | `game.character_special` | 10 | quatro especiais com valor > 0 nos GMs; zero só onde o teste pede especial vazio |
@@ -99,7 +99,16 @@ e zero no Aprendiz (personagem inicial sem skills).
 
 O Aprendiz (personagem inicial) espelha a criação CPSock: `learned_skill_mask = 0`, `character_short_skill`
 com `255` nos quatro slots e nenhuma linha em `character_skill`/`character_learned_skill`; assim a barra
-nasce vazia e a janela de skills não mostra skill aprendida.
+nasce vazia e a janela de skills não mostra skill aprendida. No bloco de skills, o seed também
+converge um banco antigo atualizando `learned_skill_mask` e os atalhos do Aprendiz e apagando as
+linhas dele em `character_skill`/`character_learned_skill`. As seções de personagem de
+`personagens.sql` usam a tabela temporária `seed_personagem` (conta, vaga e nome da linha semeada
+ativa), em vez de casar só por nome: scores, status, especiais/atalhos, skills, linhagem, efeitos,
+caos, itens, piedade de refino, guildas e banner atingem só as linhas semeadas, não um homônimo de
+jogador. Em banco novo essas instruções não mudam valores. Os vínculos de personagem em
+`mercado.sql` (anúncio), `admin.sql` (fila de entrega) e `dev.sql` (reconhecimento da pessoa de
+dev) usam a mesma identidade de conta, vaga e nome ativos: um homônimo de jogador em outra conta ou
+vaga não recebe o anúncio, a entrega nem é confundido com a pessoa de dev.
 
 Regra de item: todo `item_index` existe em `content.item_catalog`; arma e conjunto são os da classe do
 personagem; `refine` respeita `content.refine_rate` e `content.accessory_refine_rule`.
@@ -146,12 +155,22 @@ tem comprador e vendedor distintos, e o saldo de cada conta fecha com o extrato.
 | `select a.id from game.account a join portal.market_wallet w on w.account_id = a.id where w.balance <> (select coalesce(sum(l.amount), 0) from portal.market_ledger l where l.account_id = a.id)` | 0 linhas |
 | `select count(*) from game.character where content_version <> (select max(id) from content.content_version)` | 0 |
 
-Rodar o arquivo duas vezes no mesmo banco: a segunda execução não insere linha e não falha.
+Rodar os quatro seeds de ambiente duas vezes no mesmo banco: a segunda execução não insere linha e
+não falha.
 
-A verificação repetível é `wyd-ops/scripts/ci/seeds-aceite.sh` (alvo `make db-seeds-check`): sobe
-um PostgreSQL descartável, aplica a série e os sete seeds, roda os quatro de ambiente outra vez,
-compara a contagem de todas as tabelas de `content`, `game`, `portal` e `ops` e exige zero nas
-consultas acima (`V`, 2026-12-13; modo local com `initdb`, sem Docker).
+As consultas acima são executáveis manualmente num banco semeado com
+`psql "$WYD_DB_URL" -Atc "<consulta>"`; todas devem retornar `0` ou nenhuma linha. A verificação
+repetível é `make db-seeds-check`, que executa `wyd-ops/scripts/ci/seeds-aceite.sh` (`V`,
+2026-12-23): sobe um PostgreSQL descartável local com `initdb`/`pg_ctl` em socket sem TCP, cria
+os papéis e o estado de `public` do contrato de provisionamento, aplica as 39 migrations como
+`wyd_migrator`, aplica os sete seeds, reaplica os quatro seeds de ambiente, compara a contagem
+de todas as tabelas de `content`, `game`, `portal` e `ops` e exige zero nas consultas acima.
+Os padrões de ambiente são fixtures de aceite (`WYD_SERVER_LOGIN_USER=teste01`,
+`WYD_ADMIN_EMAIL=staff@test.invalid`, `WYD_ADMIN_ACCOUNTS=["admin1","admin2","admin3","admin4","admin5"]`
+e hashes argon2id sem senha real), sobrescrevíveis pelo ambiente; o script exige `initdb`,
+`pg_ctl`, `createdb`, `psql` e `awk` no `PATH`, não depende de Docker, não altera CI e remove o
+cluster descartável ao final. Execução local em 2026-12-23: `seeds-aceite: OK (modo local) — 7
+consultas em 0 e contagens estáveis na segunda execução`.
 
 ## 8. O que não entra
 

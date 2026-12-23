@@ -1,9 +1,9 @@
 //! Teto de despacho da visibilidade com observador sem leitura.
 //!
 //! O lock do mapa da cena cobre só o estado e o enfileiramento dos quadros; a escrita e o log
-//! ficam na fila ordenada de cada destino. Se um observador não lê, o buffer TCP enche e a fila
-//! dele bloqueia, mas outra sessão que precisa do lock e o observador saudável continuam
-//! respondendo dentro de [`PRAZO_DESPACHO`].
+//! ficam na fila ordenada de cada destino. Se um observador não lê, o buffer TCP enche e a
+//! escrita dele para no teto `PRAZO_DESPACHO` (o socket é desligado e a fila drena em erro), mas
+//! outra sessão que precisa do lock e o observador saudável continuam respondendo dentro do teto.
 
 use std::io::{ErrorKind, Write};
 use std::net::TcpStream;
@@ -27,7 +27,7 @@ use super::super::testes::{frame_character_login, frame_login, ler_resposta, par
 use super::super::testes_movimento::PresencaFalsa;
 use super::super::testes_selecao::personagem;
 use super::super::visibilidade::CentralDeCena;
-use super::repo::{contas_com_cinco_clientes, sessoes_com_cinco_clientes};
+use super::repo::{contas_com_cinco_clientes, escritor, sessoes_com_cinco_clientes};
 use super::{
     frame_req_teleport, ler_action, ler_create_mob, ler_pk_info, ler_remove_mob, selecionar,
 };
@@ -35,13 +35,6 @@ use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::porta::contas::FonteContas;
 
 const TETO_DO_TESTE: Duration = Duration::from_secs(15);
-
-fn escritor(stream: TcpStream) -> super::super::conexao::Escritor {
-    let runtime = RuntimeTokio::novo().expect("runtime");
-    let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
-    let conexao = rede.conexao_de_std(stream, &runtime).expect("conexão");
-    super::super::conexao::Conexao::nova(conexao, 0).escritor()
-}
 
 fn ligar_cliente(
     contas: Arc<dyn FonteContas>,

@@ -1,13 +1,20 @@
 //! Repositório e servidor de teste com clientes em cena no CPSock.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::io::{ErrorKind, Read};
+use std::net::TcpStream;
+use std::sync::{Arc, Mutex};
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
 use wyd_core::porta::core_repository::StoreError;
+use wyd_net::adaptador::tokio::RuntimeTokio;
+use wyd_net::observability::Metricas;
 
-use super::super::testes::subir_com;
+use super::super::conexao::{Conexao, Escritor};
+use super::super::rede::RedeCpsock;
+use super::super::testes::{par_tcp, subir_com};
 use super::super::testes_movimento::PresencaFalsa;
 use super::super::testes_selecao::personagem;
 use crate::adaptador::saida::arquivo::contas;
@@ -98,6 +105,8 @@ const CINCO: &[ClienteDeTeste] = &[
 
 struct RepoClientes {
     clientes: &'static [ClienteDeTeste],
+    divergir: bool,
+    listagens: Mutex<HashMap<u64, usize>>,
 }
 
 impl RepoClientes {
@@ -192,6 +201,28 @@ impl RepositorioSessao for RepoClientes {
         escolhido.account_id = conta;
         escolhido.pos_x = cliente.pos_x;
         escolhido.pos_y = cliente.pos_y;
+        if self.divergir {
+            let mut listagens = self.listagens.lock().expect("listagens");
+            let contagem = listagens.entry(conta.get()).or_insert(0);
+            *contagem += 1;
+            if *contagem == 1 {
+                escolhido.name = format!("{}V", cliente.nome);
+                escolhido.level = 1;
+                escolhido.exp = 0;
+                escolhido.coin = 0;
+                escolhido.hp = 1;
+                escolhido.mp = 1;
+                escolhido.hp_max = 1;
+                escolhido.mp_max = 1;
+                escolhido.current_score.level = 1;
+                escolhido.current_score.hp = 1;
+                escolhido.current_score.max_hp = 1;
+                escolhido.equip[0].index = 0;
+                escolhido.equip[1].index = 0;
+                escolhido.pos_x = 100;
+                escolhido.pos_y = 100;
+            }
+        }
         Ok(vec![escolhido])
     }
 }
@@ -206,8 +237,16 @@ fn contas_de(clientes: &[ClienteDeTeste]) -> Arc<contas::Contas> {
     Arc::new(contas::Contas::de_texto(&format!("{texto}\n")).expect("fonte"))
 }
 
-fn sessoes_de(clientes: &'static [ClienteDeTeste], presenca: Arc<PresencaFalsa>) -> SessoesDoCanal {
-    let repo = Arc::new(RepoClientes { clientes });
+fn sessoes_de(
+    clientes: &'static [ClienteDeTeste],
+    presenca: Arc<PresencaFalsa>,
+    divergir: bool,
+) -> SessoesDoCanal {
+    let repo = Arc::new(RepoClientes {
+        clientes,
+        divergir,
+        listagens: Mutex::new(HashMap::new()),
+    });
     SessoesDoCanal::nova(
         repo as Arc<dyn RepositorioSessao>,
         Canal::novo(1, 1).expect("canal"),
@@ -216,15 +255,22 @@ fn sessoes_de(clientes: &'static [ClienteDeTeste], presenca: Arc<PresencaFalsa>)
     .com_ponte_de_teleporte(PonteDeTeleporte::DevOnly)
 }
 
-fn servidor_com(clientes: &'static [ClienteDeTeste]) -> (String, Arc<PresencaFalsa>) {
+fn servidor_com_com_divergencia(
+    clientes: &'static [ClienteDeTeste],
+    divergir: bool,
+) -> (String, Arc<PresencaFalsa>) {
     let presenca = Arc::new(PresencaFalsa::default());
-    let sessoes = sessoes_de(clientes, presenca.clone());
+    let sessoes = sessoes_de(clientes, presenca.clone(), divergir);
     let bind = subir_com(contas_de(clientes), Some(Arc::new(sessoes)));
     (bind, presenca)
 }
 
+fn servidor_com(clientes: &'static [ClienteDeTeste]) -> (String, Arc<PresencaFalsa>) {
+    servidor_com_com_divergencia(clientes, false)
+}
+
 pub(super) fn sessoes_com_cinco_clientes(presenca: Arc<PresencaFalsa>) -> SessoesDoCanal {
-    sessoes_de(CINCO, presenca)
+    sessoes_de(CINCO, presenca, false)
 }
 
 pub(super) fn contas_com_cinco_clientes() -> Arc<contas::Contas> {
@@ -235,6 +281,34 @@ pub(super) fn servidor_com_dois_clientes() -> (String, Arc<PresencaFalsa>) {
     servidor_com(DOIS)
 }
 
+pub(super) fn servidor_com_dois_clientes_divergentes() -> (String, Arc<PresencaFalsa>) {
+    servidor_com_com_divergencia(DOIS, true)
+}
+
 pub(super) fn servidor_com_cinco_clientes() -> (String, Arc<PresencaFalsa>) {
     servidor_com(CINCO)
+}
+
+pub(super) fn escritor(stream: TcpStream) -> Escritor {
+    let runtime = RuntimeTokio::novo().expect("runtime");
+    let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
+    let conexao = rede.conexao_de_std(stream, &runtime).expect("conexão");
+    Conexao::nova(conexao, 0).escritor()
+}
+
+pub(super) fn escritor_falho() -> Escritor {
+    let (cliente, servidor) = par_tcp();
+    let falho = escritor(servidor);
+    falho.encerrar().expect("encerrar escritor falho");
+    drop(cliente);
+    falho
+}
+
+pub(super) fn sem_quadro(stream: &mut TcpStream, contexto: &str) {
+    stream.set_nonblocking(true).expect("modo não bloqueante");
+    let mut byte = [0u8; 1];
+    assert!(
+        matches!(stream.read(&mut byte), Err(ref erro) if erro.kind() == ErrorKind::WouldBlock),
+        "{contexto}"
+    );
 }

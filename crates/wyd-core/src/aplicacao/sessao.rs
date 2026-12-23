@@ -7,6 +7,7 @@
 //! operação envolve personagem, também o personagem, e propaga a incerteza.
 
 use crate::modelo::id::{AccountId, CharacterId, SessionId};
+use crate::modelo::personagem::cidade_valida;
 use crate::modelo::posicao::Ponto;
 use crate::modelo::sessao::{CommitReceipt, Operacao, ReleaseReason, UnitOfWork};
 use crate::porta::core_repository::{CoreRepository, InvariantViolation, StoreError};
@@ -142,6 +143,26 @@ pub fn salvar_posicao_personagem<R: CoreRepository + ?Sized>(
     character_id: CharacterId,
     posicao: Ponto,
 ) -> Result<CommitReceipt, StoreError> {
+    salvar_posicao_e_cidade(repositorio, session_id, character_id, posicao, None)
+}
+
+/// Grava a posição eventual e a última cidade observada da sessão viva.
+///
+/// `last_city` é `Some(0..=4)` quando um passo ou teleporte aceito deixou o personagem dentro de
+/// um `CityLimit`; `None` preserva a coluna atual. A posição e a cidade seguem as mesmas
+/// pré-condições de sessão viva e personagem selecionado da gravação de posição.
+///
+/// # Errors
+///
+/// `InvariantViolation::InvalidLastCity` para cidade fora de `0..=4`, além dos erros de
+/// `salvar_posicao_personagem`.
+pub fn salvar_posicao_e_cidade<R: CoreRepository + ?Sized>(
+    repositorio: &mut R,
+    session_id: SessionId,
+    character_id: CharacterId,
+    posicao: Ponto,
+    last_city: Option<i16>,
+) -> Result<CommitReceipt, StoreError> {
     let sessao = repositorio
         .load_session(session_id)?
         .ok_or(StoreError::NotFound)?;
@@ -153,11 +174,17 @@ pub fn salvar_posicao_personagem<R: CoreRepository + ?Sized>(
             InvariantViolation::InvalidPosition,
         ));
     }
+    if last_city.is_some_and(|id| !cidade_valida(id)) {
+        return Err(StoreError::InvariantViolation(
+            InvariantViolation::InvalidLastCity,
+        ));
+    }
     let unidade = UnitOfWork::nova(Operacao::SaveCharacterPosition {
         session_id,
         account_id: sessao.account_id,
         character_id,
         posicao,
+        last_city,
     });
     executar(
         repositorio,

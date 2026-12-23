@@ -1,5 +1,5 @@
 //! Depois do `CNFAccountLogin`: espera `_MSG_CharacterLogin`, persiste a seleção e
-//! responde `_MSG_CNFCharacterLogin` + `_MSG_CreateMob`.
+//! responde `_MSG_CNFCharacterLogin` + `_MSG_CreateMob`; `CentralDeCena::registrar` envia o `PKInfo` próprio.
 //!
 //! O loop também consome frames desconhecidos sem inventar resposta (mesmo
 //! contrato tolerante do passo 0) e encerra no fechamento/timeout do socket.
@@ -164,6 +164,9 @@ fn selecionar(
     if opcode == Some(Opcode::ReqTeleport) {
         return super::teleporte::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
     }
+    if opcode == Some(Opcode::Restart) {
+        return super::restart::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
+    }
     if opcode == Some(Opcode::ChangeCity) {
         super::cidade::tratar(aberta, &pedido);
         return Ok(());
@@ -216,19 +219,31 @@ fn selecionar(
         }
     }
     if !repetido {
-        if let Err(erro) = sessoes.selecionar_personagem(aberta.session_id, personagem.character_id)
+        let resumo = match sessoes.selecionar_personagem(aberta.session_id, personagem.character_id)
         {
-            log(
-                "warn",
-                "login",
-                &format!(
-                    "result=selecao_recusada motivo=persistencia sessao={} personagem={} erro={erro}",
-                    aberta.session_id.get(),
-                    personagem.character_id.get()
-                ),
-            );
-            resposta::responder_falha_selecao(&escritor, pedido.key_word)?;
-            return Ok(());
+            Ok(resumo) => resumo,
+            Err(erro) => {
+                log(
+                    "warn",
+                    "login",
+                    &format!(
+                        "result=selecao_recusada motivo=persistencia sessao={} personagem={} erro={erro}",
+                        aberta.session_id.get(),
+                        personagem.character_id.get()
+                    ),
+                );
+                resposta::responder_falha_selecao(&escritor, pedido.key_word)?;
+                return Ok(());
+            }
+        };
+        if let Some(fresco) = resumo {
+            if let Some(entrada) = personagens
+                .iter_mut()
+                .find(|item| item.character_id == fresco.character_id)
+            {
+                *entrada = fresco.clone();
+            }
+            personagem = fresco;
         }
     }
     let client_id = client_id(aberta.session_id);

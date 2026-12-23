@@ -10,6 +10,7 @@ mod falha_brancos;
 mod logout;
 mod passo;
 mod repo;
+mod restart;
 mod teleporte;
 
 use std::io::Write;
@@ -17,7 +18,10 @@ use std::net::TcpStream;
 use std::time::Duration;
 use wyd_core::modelo::posicao::Ponto;
 use wyd_protocol::codec::ofuscacao::encode_in_place;
-use wyd_protocol::payload::{Action, CreateMob, PKInfo, RemoveMob, ReqTeleport, WirePayload};
+use wyd_protocol::payload::{
+    Action, CNFAccountLogin, CNFCharacterLogin, CreateMob, PKInfo, RemoveMob, ReqTeleport,
+    WirePayload,
+};
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::Header;
 use wyd_protocol::wire::opcode::Opcode;
@@ -37,6 +41,21 @@ fn abrir(bind: &str, conta: &str) -> TcpStream {
     let (opcode, _) = ler_resposta(&mut stream);
     assert_eq!(opcode, Opcode::CNFAccountLogin.wire());
     stream
+}
+
+fn abrir_com_cnf(bind: &str, conta: &str) -> (TcpStream, CNFAccountLogin) {
+    let mut stream = TcpStream::connect(bind).expect("conecta");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .expect("timeout");
+    stream.write_all(&INITCODE.to_le_bytes()).expect("initcode");
+    stream
+        .write_all(&frame_login(conta, "teste1234"))
+        .expect("login");
+    let (opcode, pacote) = ler_resposta(&mut stream);
+    assert_eq!(opcode, Opcode::CNFAccountLogin.wire());
+    let cnf = CNFAccountLogin::decode_checked(&pacote).expect("CNFAccountLogin");
+    (stream, cnf)
 }
 
 fn selecionar(stream: &mut TcpStream) {
@@ -106,6 +125,98 @@ fn ler_pk_info(stream: &mut TcpStream, id: u16, parm: i32) {
     assert_eq!(pacote.len(), PKInfo::WIRE_LEN);
     assert_eq!(Header::decode(&pacote).expect("cabeçalho PKInfo").id, id);
     assert_eq!(PKInfo::decode_checked(&pacote).expect("PKInfo").parm, parm);
+}
+
+#[test]
+fn selecao_usa_resumo_fresco_do_mundo_em_cnf_create_mob_e_cena() {
+    let (bind, presenca) = self::repo::servidor_com_dois_clientes_divergentes();
+    let (mut a, cnf_login) = abrir_com_cnf(&bind, "teste01");
+    assert_eq!(
+        &cnf_login.sel.name[3][..9],
+        b"AprendizV",
+        "CNFAccountLogin recebe o snapshot antigo"
+    );
+    assert_eq!(cnf_login.sel.score[3].level, 0, "snapshot antigo no login");
+    let mut b = abrir(&bind, "teste02");
+
+    a.write_all(&frame_character_login(3, 1))
+        .expect("CharacterLogin A");
+    let (opcode, pacote) = ler_resposta(&mut a);
+    assert_eq!(opcode, Opcode::CNFCharacterLogin.wire());
+    let cnf_a = CNFCharacterLogin::decode_checked(&pacote).expect("CNFCharacterLogin A");
+    assert_eq!(&cnf_a.mob.mob_name[..8], b"Aprendiz", "CNF usa nome fresco");
+    assert_eq!(cnf_a.mob.current_score.level, 249, "CNF usa nível fresco");
+    assert_eq!(cnf_a.mob.coin, 500_000, "CNF usa moeda fresca");
+    assert_eq!(cnf_a.mob.equip[0].index, 31, "CNF usa equipamento fresco");
+    assert_eq!(
+        (cnf_a.pos_x, cnf_a.pos_y),
+        (2116, 2100),
+        "CNF usa posição fresca"
+    );
+
+    let (opcode, pacote) = ler_resposta(&mut a);
+    assert_eq!(opcode, Opcode::CreateMob.wire());
+    let mob_a = CreateMob::decode_checked(&pacote).expect("CreateMob A");
+    assert_eq!(
+        &mob_a.mob_name[..8],
+        b"Aprendiz",
+        "CreateMob usa nome fresco"
+    );
+    assert_eq!(mob_a.level, 249, "CreateMob usa nível fresco");
+    assert_eq!(mob_a.equip[0], 31, "CreateMob usa equipamento fresco");
+    assert_eq!(
+        (mob_a.pos_x, mob_a.pos_y),
+        (2116, 2100),
+        "CreateMob usa posição fresca"
+    );
+    let (opcode, _) = ler_resposta(&mut a);
+    assert_eq!(opcode, Opcode::PKInfo.wire());
+    assert_eq!(
+        presenca.entradas.lock().expect("entradas").as_slice(),
+        &[(11, 33, Ponto::novo(2116, 2100))],
+        "mundo entra com o resumo fresco"
+    );
+
+    b.write_all(&frame_character_login(3, 1))
+        .expect("CharacterLogin B");
+    for esperado in [Opcode::CNFCharacterLogin, Opcode::CreateMob, Opcode::PKInfo] {
+        let (opcode, _) = ler_resposta(&mut b);
+        assert_eq!(opcode, esperado.wire(), "seleção de B");
+    }
+    let (opcode, pacote) = ler_resposta(&mut b);
+    assert_eq!(opcode, Opcode::CreateMob.wire());
+    let mob_de_a = CreateMob::decode_checked(&pacote).expect("CreateMob de A na cena");
+    assert_eq!(
+        &mob_de_a.mob_name[..8],
+        b"Aprendiz",
+        "cena guarda o nome fresco"
+    );
+    assert_eq!(mob_de_a.level, 249, "cena guarda o nível fresco");
+    assert_eq!(mob_de_a.equip[0], 31, "cena guarda o equipamento fresco");
+    assert_eq!(
+        (mob_de_a.pos_x, mob_de_a.pos_y),
+        (2116, 2100),
+        "cena guarda a posição fresca"
+    );
+    let (opcode, _) = ler_resposta(&mut b);
+    assert_eq!(opcode, Opcode::PKInfo.wire());
+    let (opcode, _) = ler_resposta(&mut a);
+    assert_eq!(opcode, Opcode::CreateMob.wire());
+    let (opcode, _) = ler_resposta(&mut a);
+    assert_eq!(opcode, Opcode::PKInfo.wire());
+
+    a.write_all(&frame_character_login(3, 1))
+        .expect("CharacterLogin repetido A");
+    let (opcode, pacote) = ler_resposta(&mut a);
+    assert_eq!(opcode, Opcode::CNFCharacterLogin.wire());
+    let cnf_rep = CNFCharacterLogin::decode_checked(&pacote).expect("CNF repetido");
+    assert_eq!(
+        &cnf_rep.mob.mob_name[..8],
+        b"Aprendiz",
+        "CNF repetido mantém o resumo fresco"
+    );
+    assert_eq!(cnf_rep.mob.current_score.level, 249);
+    assert_eq!((cnf_rep.pos_x, cnf_rep.pos_y), (2116, 2100));
 }
 
 #[test]
@@ -227,27 +338,13 @@ fn teleporte_avisa_segundo_cliente_com_grid_multicast_remove_mob_e_create_mob() 
 
 #[test]
 fn falha_de_escrita_em_um_observador_nao_impede_o_action_ao_saudavel() {
-    use super::conexao::Conexao;
-    use super::rede::RedeCpsock;
     use super::testes::par_tcp;
     use super::testes_selecao::personagem;
     use super::visibilidade::CentralDeCena;
-    use std::sync::Arc;
     use wyd_core::modelo::id::SessionId;
-    use wyd_net::adaptador::tokio::RuntimeTokio;
-    use wyd_net::observability::Metricas;
 
-    let escritor = |stream| {
-        let runtime = RuntimeTokio::novo().expect("runtime");
-        let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
-        let conexao = rede.conexao_de_std(stream, &runtime).expect("conexão");
-        Conexao::nova(conexao, 0).escritor()
-    };
     let central = CentralDeCena::nova();
-    let (cliente_falho, servidor_falho) = par_tcp();
-    let falho = escritor(servidor_falho);
-    falho.encerrar().expect("encerrar escritor falho");
-    drop(cliente_falho);
+    let falho = repo::escritor_falho();
     let mut personagem_falho = personagem(3, "Falho", 34);
     personagem_falho.pos_x = 100;
     personagem_falho.pos_y = 100;
@@ -259,7 +356,7 @@ fn falha_de_escrita_em_um_observador_nao_impede_o_action_ao_saudavel() {
     personagem_mover.pos_y = 100;
     central.registrar(
         SessionId::novo(1),
-        escritor(servidor_mover),
+        repo::escritor(servidor_mover),
         personagem_mover,
     );
     let (mut cliente_saudavel, servidor_saudavel) = par_tcp();
@@ -271,7 +368,7 @@ fn falha_de_escrita_em_um_observador_nao_impede_o_action_ao_saudavel() {
     personagem_saudavel.pos_y = 100;
     central.registrar(
         SessionId::novo(3),
-        escritor(servidor_saudavel),
+        repo::escritor(servidor_saudavel),
         personagem_saudavel,
     );
     ler_pk_info(&mut cliente_saudavel, 3, PKInfo::NORMAL);
@@ -283,16 +380,11 @@ fn falha_de_escrita_em_um_observador_nao_impede_o_action_ao_saudavel() {
         assert_eq!(ler_resposta(&mut cliente_saudavel).0, Opcode::PKInfo.wire());
     }
 
-    let acao = Action {
-        pos_x: 102,
-        pos_y: 100,
-        effect: 0,
-        speed: 2,
-        route: [0u8; 24],
-        target_x: 102,
-        target_y: 100,
-    };
-    central.mover_sem_resposta(SessionId::novo(1), &acao, 77);
+    central.mover_sem_resposta(
+        SessionId::novo(1),
+        &passo::acao((102, 100), (102, 100), 2),
+        77,
+    );
     let (cabecalho, resposta) = ler_action(&mut cliente_saudavel, 1);
     assert_eq!(cabecalho.client_tick, 77);
     assert_eq!((resposta.pos_x, resposta.pos_y), (102, 100));

@@ -23,4 +23,4 @@ pub mod porta;
 pub mod provisionamento;
 
 /// Maior versão da série viva de migrations do crate.
-pub const SCHEMA_VERSION: u32 = 39;
+pub const SCHEMA_VERSION: u32 = 40;

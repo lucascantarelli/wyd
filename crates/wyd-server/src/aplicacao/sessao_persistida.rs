@@ -13,6 +13,7 @@ use wyd_core::porta::core_repository::StoreError;
 
 use crate::dominio::canal::Canal;
 use crate::dominio::canal_regras::PapelDoCanal;
+use crate::dominio::cidade::posicao_de_entrada;
 use crate::dominio::conversa::PresencaDeChat;
 use crate::dominio::encodacao::codificar_cp1252;
 use crate::dominio::teleporte::PonteDeTeleporte;
@@ -147,6 +148,10 @@ impl SessoesDoCanal {
 
     /// Seleciona o personagem em uma sessão viva do processo.
     ///
+    /// Devolve o resumo fresco carregado para o mundo ou para a conversa, quando
+    /// houver; sem mundo nem conversa, devolve `None` para o chamador manter o
+    /// resumo já conhecido.
+    ///
     /// # Errors
     ///
     /// [`ErroSessaoPersistida::Persistencia`] quando a porta recusa ou falha.
@@ -154,7 +159,7 @@ impl SessoesDoCanal {
         &self,
         sessao: SessionId,
         personagem: CharacterId,
-    ) -> Result<(), ErroSessaoPersistida> {
+    ) -> Result<Option<PersonagemResumo>, ErroSessaoPersistida> {
         let snapshot = self
             .repositorio
             .carregar_sessao(sessao)?
@@ -163,7 +168,7 @@ impl SessoesDoCanal {
         self.repositorio
             .selecionar_personagem(sessao, conta, personagem)?;
         let resumo = self.entrar_no_mundo(sessao, conta, personagem)?;
-        if let Some(resumo) = resumo.filter(|_| self.tem_conversa()) {
+        if let Some(resumo) = resumo.as_ref().filter(|_| self.tem_conversa()) {
             let atributos = self.repositorio.atributos_de_chat(personagem, conta)?;
             let nome = codificar_cp1252(&resumo.name)
                 .map_err(|erro| ErroSessaoPersistida::Conversa(erro.to_string()))?;
@@ -171,14 +176,14 @@ impl SessoesDoCanal {
                 sessao,
                 PresencaDeChat {
                     nome,
-                    posicao: resumo.posicao_inicial(),
+                    posicao: posicao_de_entrada(resumo),
                     party: atributos.party,
                     guilda: atributos.guilda,
                     staff: atributos.staff,
                 },
             );
         }
-        Ok(())
+        Ok(resumo)
     }
 
     /// Canal deste processo.

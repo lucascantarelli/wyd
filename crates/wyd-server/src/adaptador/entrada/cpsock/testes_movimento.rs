@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
+use wyd_core::modelo::personagem::cidade_valida;
 use wyd_core::modelo::posicao::Ponto;
 use wyd_protocol::codec::ofuscacao::encode_in_place;
 use wyd_protocol::payload::{Action, WirePayload};
@@ -21,6 +22,7 @@ pub(super) struct PresencaFalsa {
     pub(super) movimentos: Mutex<Vec<(u64, Ponto, u32)>>,
     pub(super) teleportes: Mutex<Vec<(u64, Ponto)>>,
     pub(super) posicoes: Mutex<HashMap<u64, Ponto>>,
+    pub(super) ultima_cidade: Mutex<HashMap<u64, i16>>,
     pub(super) saidas: Mutex<Vec<u64>>,
     pub(super) recusar_movimento: bool,
     pub(super) recusar_teleporte: bool,
@@ -86,6 +88,23 @@ impl PresencaNoMundo for PresencaFalsa {
             .ok_or_else(|| String::from("sessão sem entidade no mundo"))
     }
 
+    fn ultima_cidade(&self, sessao: SessionId) -> Option<i16> {
+        self.ultima_cidade
+            .lock()
+            .expect("última cidade")
+            .get(&sessao.get())
+            .copied()
+    }
+
+    fn registrar_ultima_cidade(&self, sessao: SessionId, cidade: Option<i16>) {
+        if let Some(cidade) = cidade.filter(|&id| cidade_valida(id)) {
+            self.ultima_cidade
+                .lock()
+                .expect("última cidade")
+                .insert(sessao.get(), cidade);
+        }
+    }
+
     fn teleportar(&self, sessao: SessionId, destino: Ponto) -> Result<Teleporte, String> {
         self.teleportes
             .lock()
@@ -103,7 +122,13 @@ impl PresencaNoMundo for PresencaFalsa {
     }
 }
 
-fn frame_action(pos_x: i16, pos_y: i16, target_x: i16, target_y: i16, tick: u32) -> Vec<u8> {
+pub(super) fn frame_action(
+    pos_x: i16,
+    pos_y: i16,
+    target_x: i16,
+    target_y: i16,
+    tick: u32,
+) -> Vec<u8> {
     let action = Action {
         pos_x,
         pos_y,

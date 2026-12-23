@@ -299,6 +299,10 @@ fn criar_grava_basemob_inventario_e_excluir_libera_sessao_viva() {
             (2096, 2096, 2096, 2096)
         );
         assert_eq!(salvo.posicao_inicial(), Ponto::novo(2096, 2096));
+        assert_eq!(
+            salvo.last_city, None,
+            "personagem novo nasce sem última cidade"
+        );
         assert_eq!((salvo.critical, salvo.save_mana), (255, 255));
         assert_eq!(salvo.resist, [-11; 4]);
         assert_eq!(salvo.short_skill, [255; 4]);

@@ -2,7 +2,7 @@
 > Público: Produto / gestão e arquitetura
 > Dono: equipe do `wyd-db`
 > Base: `migrations/0006_game_character.md` §3–§7; `migrations/0007_game_session.md` §6.2 e §7; `migrations/0009_game_inventory.md` §4; `guia-desenvolvedor/portas-e-contratos.md` §5; `lacunas.md` `A14`; `lacunas.md` §4.2
-> Revisado em: 2026-11-24; adaptador C4 implementado em 2026-12-16; posição separada em 2026-12-22
+> Revisado em: 2026-11-24; adaptador C4 implementado em 2026-12-16; posição separada em 2026-12-22; `last_city` persistida em 2026-12-23 (`0040`)
 
 **Estado:** proposto (2026-11-24); implementação CPSock registrada em 2026-12-20; correções de fio/validação em 2026-12-21
 
@@ -34,8 +34,10 @@
 > (posição atual) e `recall_x`/`recall_y` (ponto da Gema Estelar, `SPX`/`SPY`) a partir de
 > `BaseMob.SPX/SPY` (2096/2096), em campos separados (`V`,
 > `crates/wyd-server/src/adaptador/saida/postgres/sessao/personagem.rs`; `0029_game_character_save`;
-> `0006` §6.1). Os dois pares começam iguais, mas não são o mesmo conceito; **última cidade** não tem
-> coluna nem estado no runtime atual, e `ChangeCity` só registra log (`cidade.rs`).
+> `0006` §6.1). Os dois pares começam iguais, mas não são o mesmo conceito; a **última cidade** agora
+> é `game.character.last_city` (`0040_character_last_city.sql`, `NULL` na criação), atualizada por
+> passo/teleporte aceito em `CityLimit` (D5=T1) e usada para o spawn; `ChangeCity` continua apenas log
+> (`cidade.rs`).
 
 Este fluxo tem duas metades com níveis de fechamento diferentes. **Criação** tem DDL fechado e nenhuma
 operação de contrato: não existe `CreateCharacter` em C4 (o CPSock usa metodo proprio do `AdaptadorCore` desde 2026-12-20). **Seleção** tem a operação `SelectCharacter`
@@ -186,7 +188,7 @@ inventário: C4 não tem `load_inventory`, e `0009` não define um contrato de c
 | operação, rota e tela de criação | C4 cobre sessão e seleção, não criação | produto + arquitetura, onda 3 |
 | satélites e inventário iniciais | o schema não os cria por gatilho; o CPSock/AdaptadorCore grava o `BaseMob` real (incluindo `qty` e kill mark) na criação desde 2026-12-20 | `lacunas.md` §30 |
 | política de nome e vaga | o DDL impõe faixa e unicidade; não há regra de menor vaga, reserva ou palavra proibida para personagem | produto |
-| mapa explícito | `pos_x`/`pos_y` (posição atual) e `recall_x`/`recall_y` (ponto da Gema Estelar, `SPX`/`SPY`) são gravados de `BaseMob.SPX/SPY` (2096/2096), mas `game.character` não tem `map_id` nem coluna de última cidade; o mapa inicial continua implícito no canal (`0`) | schema de mapa futuro, declarado em `carregamento-e-save.md` |
+| mapa explícito | `pos_x`/`pos_y` (posição atual) e `recall_x`/`recall_y` (ponto da Gema Estelar, `SPX`/`SPY`) são gravados de `BaseMob.SPX/SPY` (2096/2096); `game.character.last_city` (`0040`, `NULL` na criação) guarda a última cidade, mas ainda não há `map_id` explícito; o mapa inicial continua implícito no canal (`0`) | schema de mapa futuro, declarado em `carregamento-e-save.md`; `last_city` fechada em `0040` |
 | restauração de personagem apagado | `A14` decide soft-delete, não um fluxo de restauração | produto + arquitetura |
 
 ## Rastreabilidade

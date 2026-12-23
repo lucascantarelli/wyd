@@ -24,13 +24,13 @@ use std::time::{Duration, Instant, SystemTime};
 
 use sqlx::PgPool;
 use wyd_protocol::payload::{
-    CNFAccountLogin, CNFCharacterLogin, CreateMob, DBCNFServerChange, WirePayload,
+    Action, CNFAccountLogin, CNFCharacterLogin, CreateMob, DBCNFServerChange, WirePayload,
 };
 use wyd_protocol::PROTOCOL_VERSION;
 
 use super::login_comum::{
-    abrir_pool, campo_da_linha, enviar_login_e_ler_ate_fechar, frame_login_token, frame_whisper,
-    ler_resposta, runtime, selecionar_personagem, sessao_por_conta, trocar_e_manter,
+    abrir_pool, campo_da_linha, enviar_login_e_ler_ate_fechar, frame_action, frame_login_token,
+    frame_whisper, ler_resposta, runtime, selecionar_personagem, sessao_por_conta, trocar_e_manter,
     trocar_frame_e_manter, url_setup, url_wyd_game, SENHA,
 };
 use super::sessao_pg::{limpar, posicao_personagem, semear, Cenario};
@@ -623,6 +623,254 @@ fn processo_real_recupera_sessao_checkpoint_e_posicao_no_relogin() {
         posicao_personagem(&runtime, &setup, cenario.character_id),
         (Some(321), Some(654), 6),
         "segundo release grava checkpoint e evolui a versão"
+    );
+    drop(processo);
+    runtime.block_on(limpar(&setup, &cenario));
+}
+
+#[test]
+fn processo_real_action_para_cidade_persiste_ultima_cidade_posicao_e_relogin() {
+    let Some(base) = url_setup() else {
+        eprintln!("WYD_SERVER_TEST_URL ausente: sessao_processo_pg não executado");
+        return;
+    };
+    let runtime = runtime();
+    let setup = abrir_pool(&runtime, &base);
+    let cenario = runtime.block_on(semear(&setup));
+    runtime.block_on(async {
+        sqlx::query(
+            "UPDATE game.character
+                SET pos_x = 1076, pos_y = 1730, recall_x = 11, recall_y = 22,
+                    last_city = NULL, version = 4
+              WHERE id = $1",
+        )
+        .bind(cenario.character_id)
+        .execute(&setup)
+        .await
+        .expect("posição inicial fora da cidade 4");
+    });
+    let (_pasta, contas) = preparar_contas(&cenario.login);
+    let processo = Processo::subir(&contas, &url_wyd_game(&base));
+    let ready = http_get(&processo.health, "/ready");
+    assert!(ready.starts_with("HTTP/1.1 200 OK"), "{ready}");
+    assert!(ready.ends_with("{\"pronto\":true}"), "{ready}");
+
+    let (aceito, mut stream) = trocar_e_manter(&processo.login, &cenario.login, SENHA);
+    assert_eq!(aceito.opcode, CNFAccountLogin::OPCODE.wire());
+    let id1 = conferir_sessao(&runtime, &setup, &cenario, "login", (false, None, None));
+    let (cnf_cena, create) = selecionar_personagem(&mut stream, 0);
+    assert_eq!(
+        (cnf_cena.pos_x, cnf_cena.pos_y),
+        (1076, 1730),
+        "sem última cidade, o login usa a posição salva fora da cidade"
+    );
+    assert_eq!((create.pos_x, create.pos_y), (1076, 1730));
+    let id_sel = conferir_sessao(
+        &runtime,
+        &setup,
+        &cenario,
+        "seleção",
+        (false, None, Some(cenario.character_id)),
+    );
+    assert_eq!(id_sel, id1, "seleção mantém a sessão");
+
+    stream
+        .write_all(&frame_action(
+            cnf_cena.pos_x,
+            cnf_cena.pos_y,
+            1020,
+            1730,
+            77,
+        ))
+        .expect("Action para a cidade 4");
+    let passo = ler_resposta(&mut stream);
+    assert_eq!(
+        passo.opcode,
+        Action::OPCODE.wire(),
+        "passo deve responder Action"
+    );
+    assert_eq!(passo.pacote.len(), Action::WIRE_LEN);
+    let passo = Action::decode_checked(&passo.pacote).expect("Action de resposta");
+    assert_eq!(
+        (passo.pos_x, passo.pos_y),
+        (1072, 1730),
+        "Action para dentro do limite da cidade 4"
+    );
+    assert_eq!((passo.target_x, passo.target_y), (1072, 1730));
+
+    drop(stream);
+    processo.esperar_aceite(&cenario.login);
+    conferir_sessao(
+        &runtime,
+        &setup,
+        &cenario,
+        "release",
+        (true, Some("disconnect"), Some(cenario.character_id)),
+    );
+    let apos_release: (Option<i16>, Option<i16>, Option<i16>, i64) = runtime.block_on(async {
+        sqlx::query_as("SELECT pos_x, pos_y, last_city, version FROM game.character WHERE id = $1")
+            .bind(cenario.character_id)
+            .fetch_one(&setup)
+            .await
+            .expect("posição e última cidade após o release")
+    });
+    assert_eq!(
+        apos_release,
+        (Some(1072), Some(1730), Some(4), 5),
+        "release persiste a posição do Action e a última cidade 4"
+    );
+
+    let (aceito2, mut stream2) = trocar_e_manter(&processo.login, &cenario.login, SENHA);
+    assert_eq!(aceito2.opcode, CNFAccountLogin::OPCODE.wire());
+    let id2 = conferir_sessao(&runtime, &setup, &cenario, "relogin", (false, None, None));
+    assert_ne!(id2, id1, "relogin abre nova sessão");
+    let (cnf2, create2) = selecionar_personagem(&mut stream2, 0);
+    assert_eq!(
+        (cnf2.pos_x, cnf2.pos_y),
+        (1050, 1706),
+        "relogin usa o spawn da última cidade persistida (4)"
+    );
+    assert_eq!((create2.pos_x, create2.pos_y), (1050, 1706));
+    conferir_sessao(
+        &runtime,
+        &setup,
+        &cenario,
+        "seleção no relogin",
+        (false, None, Some(cenario.character_id)),
+    );
+
+    drop(stream2);
+    processo.esperar_aceite(&cenario.login);
+    conferir_sessao(
+        &runtime,
+        &setup,
+        &cenario,
+        "release final",
+        (true, Some("disconnect"), Some(cenario.character_id)),
+    );
+    let apos_relogin: (Option<i16>, Option<i16>, Option<i16>, i64) = runtime.block_on(async {
+        sqlx::query_as("SELECT pos_x, pos_y, last_city, version FROM game.character WHERE id = $1")
+            .bind(cenario.character_id)
+            .fetch_one(&setup)
+            .await
+            .expect("posição e última cidade após o relogin")
+    });
+    assert_eq!(
+        apos_relogin,
+        (Some(1050), Some(1706), Some(4), 6),
+        "release do relogin mantém a última cidade persistida"
+    );
+    drop(processo);
+    runtime.block_on(limpar(&setup, &cenario));
+}
+
+#[test]
+fn processo_real_recupera_ultima_cidade_persistida_no_relogin() {
+    let Some(base) = url_setup() else {
+        eprintln!("WYD_SERVER_TEST_URL ausente: sessao_processo_pg não executado");
+        return;
+    };
+    let runtime = runtime();
+    let setup = abrir_pool(&runtime, &base);
+    let cenario = runtime.block_on(semear(&setup));
+    runtime.block_on(async {
+        sqlx::query(
+            "UPDATE game.character
+                SET pos_x = 2104, pos_y = 2080, recall_x = 11, recall_y = 22,
+                    last_city = 4, version = 4
+              WHERE id = $1",
+        )
+        .bind(cenario.character_id)
+        .execute(&setup)
+        .await
+        .expect("posição e última cidade iniciais do personagem");
+    });
+    let (_pasta, contas) = preparar_contas(&cenario.login);
+    let processo = Processo::subir(&contas, &url_wyd_game(&base));
+    let ready = http_get(&processo.health, "/ready");
+    assert!(ready.starts_with("HTTP/1.1 200 OK"), "{ready}");
+    assert!(ready.ends_with("{\"pronto\":true}"), "{ready}");
+
+    let (aceito, mut stream) = trocar_e_manter(&processo.login, &cenario.login, SENHA);
+    assert_eq!(aceito.opcode, CNFAccountLogin::OPCODE.wire());
+    let id1 = conferir_sessao(&runtime, &setup, &cenario, "login", (false, None, None));
+    let (cnf_cena, create) = selecionar_personagem(&mut stream, 0);
+    assert_eq!(
+        (cnf_cena.pos_x, cnf_cena.pos_y),
+        (1050, 1706),
+        "CNFCharacterLogin usa o spawn da última cidade persistida"
+    );
+    assert_eq!((create.pos_x, create.pos_y), (1050, 1706));
+    let id_sel = conferir_sessao(
+        &runtime,
+        &setup,
+        &cenario,
+        "seleção",
+        (false, None, Some(cenario.character_id)),
+    );
+    assert_eq!(id_sel, id1, "seleção mantém a sessão");
+
+    drop(stream);
+    processo.esperar_aceite(&cenario.login);
+    conferir_sessao(
+        &runtime,
+        &setup,
+        &cenario,
+        "release",
+        (true, Some("disconnect"), Some(cenario.character_id)),
+    );
+    let apos_release: (Option<i16>, Option<i16>, Option<i16>, i64) = runtime.block_on(async {
+        sqlx::query_as("SELECT pos_x, pos_y, last_city, version FROM game.character WHERE id = $1")
+            .bind(cenario.character_id)
+            .fetch_one(&setup)
+            .await
+            .expect("posição e última cidade após o release")
+    });
+    assert_eq!(
+        apos_release,
+        (Some(1050), Some(1706), Some(4), 5),
+        "release preserva a última cidade e grava a posição do spawn"
+    );
+
+    let (aceito2, mut stream2) = trocar_e_manter(&processo.login, &cenario.login, SENHA);
+    assert_eq!(aceito2.opcode, CNFAccountLogin::OPCODE.wire());
+    let id2 = conferir_sessao(&runtime, &setup, &cenario, "relogin", (false, None, None));
+    assert_ne!(id2, id1, "relogin abre nova sessão");
+    let (cnf2, create2) = selecionar_personagem(&mut stream2, 0);
+    assert_eq!(
+        (cnf2.pos_x, cnf2.pos_y),
+        (1050, 1706),
+        "relogin reaplica o spawn da última cidade persistida"
+    );
+    assert_eq!((create2.pos_x, create2.pos_y), (1050, 1706));
+    conferir_sessao(
+        &runtime,
+        &setup,
+        &cenario,
+        "seleção no relogin",
+        (false, None, Some(cenario.character_id)),
+    );
+
+    drop(stream2);
+    processo.esperar_aceite(&cenario.login);
+    conferir_sessao(
+        &runtime,
+        &setup,
+        &cenario,
+        "release final",
+        (true, Some("disconnect"), Some(cenario.character_id)),
+    );
+    let apos_relogin: (Option<i16>, Option<i16>, Option<i16>, i64) = runtime.block_on(async {
+        sqlx::query_as("SELECT pos_x, pos_y, last_city, version FROM game.character WHERE id = $1")
+            .bind(cenario.character_id)
+            .fetch_one(&setup)
+            .await
+            .expect("posição e última cidade após o relogin")
+    });
+    assert_eq!(
+        apos_relogin,
+        (Some(1050), Some(1706), Some(4), 6),
+        "relogin mantém a última cidade e evolui a versão no release"
     );
     drop(processo);
     runtime.block_on(limpar(&setup, &cenario));

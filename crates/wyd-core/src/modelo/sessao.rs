@@ -157,6 +157,8 @@ pub enum Operacao {
         character_id: CharacterId,
         /// Posição atual no plano da cena.
         posicao: Ponto,
+        /// Última cidade (`0`–`4`) observada na sessão; `None` preserva a coluna atual.
+        last_city: Option<i16>,
     },
 }
 

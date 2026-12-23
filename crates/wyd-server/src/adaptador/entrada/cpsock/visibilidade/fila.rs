@@ -2,8 +2,11 @@
 //!
 //! O lock global de `CentralDeCena` cobre só o estado e o enfileiramento dos quadros de cada
 //! destino; uma thread própria de cada sessão drena a fila e faz a escrita no socket e o log
-//! fora do lock. A ordem FIFO preserva `CreateMob` → `Action` → `RemoveMob` por observador, e
-//! um destino lento prende apenas a própria fila.
+//! fora do lock. A ordem FIFO preserva por destino `CreateMob` antes de `PKInfo`/`Action` e
+//! `Action` antes de `RemoveMob`, e um destino lento prende apenas a própria fila. O `Portao` segura os quadros do
+//! próprio movente até a resposta sair; `Confirmar` só responde depois de processar todos os
+//! comandos anteriores. Cada escrita tem o teto `PRAZO_DESPACHO`: estourado o prazo, o socket é
+//! desligado, a sessão sai do mapa no release da conexão e a fila drena em erro até o canal fechar.
 
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Condvar, Mutex};

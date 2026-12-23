@@ -1,41 +1,24 @@
-use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Duration;
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::posicao::Ponto;
-use wyd_net::adaptador::tokio::RuntimeTokio;
-use wyd_net::observability::Metricas;
+use wyd_protocol::codec::ofuscacao::decode_in_place;
 use wyd_protocol::payload::{PKInfo, RemoveMob};
+use wyd_protocol::wire::opcode::Opcode;
 
-use super::super::conexao::{Conexao, Escritor};
+use super::super::conexao::Escritor;
 use super::super::leitura::Pedido;
-use super::super::rede::RedeCpsock;
 use super::super::testes::par_tcp;
 use super::super::testes_movimento::PresencaFalsa;
 use super::super::testes_selecao::personagem;
 use super::super::visibilidade::CentralDeCena;
-use super::repo::sessoes_com_cinco_clientes;
+use super::repo::{escritor, escritor_falho, sem_quadro, sessoes_com_cinco_clientes};
 use super::{frame_req_teleport, ler_action, ler_create_mob, ler_pk_info, ler_remove_mob};
 use crate::aplicacao::sessao_persistida::SessaoAberta;
 use crate::dominio::canal_regras::{OrigemDoPapel, PapelDoCanal};
 use crate::porta::mundo::PresencaNoMundo;
-
-fn escritor(stream: TcpStream) -> Escritor {
-    let runtime = RuntimeTokio::novo().expect("runtime");
-    let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
-    let conexao = rede.conexao_de_std(stream, &runtime).expect("conexão");
-    Conexao::nova(conexao, 0).escritor()
-}
-
-fn escritor_falho() -> Escritor {
-    let (cliente, servidor) = par_tcp();
-    let falho = escritor(servidor);
-    falho.encerrar().expect("encerrar escritor falho");
-    drop(cliente);
-    falho
-}
 
 fn sessao_aberta() -> SessaoAberta {
     SessaoAberta {
@@ -46,15 +29,6 @@ fn sessao_aberta() -> SessaoAberta {
         papel: PapelDoCanal::Normal,
         origem_papel: OrigemDoPapel::Banco,
     }
-}
-
-fn pedido_de_fio(frame: Vec<u8>) -> Pedido {
-    let (mut cliente, servidor) = par_tcp();
-    cliente.write_all(&frame).expect("frame de fio");
-    let runtime = RuntimeTokio::novo().expect("runtime");
-    let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
-    let mut conexao = rede.conexao_de_std(servidor, &runtime).expect("conexão");
-    super::super::leitura::ler_frame(&mut conexao).expect("ler frame")
 }
 
 fn preparar() -> (
@@ -98,22 +72,6 @@ fn preparar() -> (
         .expect("entrada do movente");
     let sessoes = sessoes_com_cinco_clientes(presenca);
     (central, escritor_falho, sessoes, cliente_observador)
-}
-
-fn sem_quadro_depois_do_logout(
-    central: &CentralDeCena,
-    sessao: SessionId,
-    observador: &mut TcpStream,
-) {
-    central.aguardar_fila(sessao);
-    observador
-        .set_nonblocking(true)
-        .expect("modo não bloqueante");
-    let mut byte = [0u8; 1];
-    assert!(
-        matches!(observador.read(&mut byte), Err(ref erro) if erro.kind() == ErrorKind::WouldBlock),
-        "quem saiu da vista não recebe RemoveMob de logout"
-    );
 }
 
 #[test]
@@ -184,16 +142,14 @@ fn passo_reconcilia_cena_quando_resposta_ao_proprio_mover_falha() {
     let (central, escritor_falho, sessoes, mut observador) = preparar();
     let aberta = sessao_aberta();
     let guarda = central.guardar(SessionId::novo(11));
-    let pedido = pedido_de_fio(super::passo::frame_action(
-        (2116, 2100),
-        (2137, 2100),
-        2,
-        77,
-    ));
-    assert_eq!(
-        pedido.opcode,
-        Some(wyd_protocol::wire::opcode::Opcode::Action)
-    );
+    let mut pacote = super::passo::frame_action((2116, 2100), (2137, 2100), 2, 77);
+    decode_in_place(&mut pacote).expect("desofuscar Action");
+    let pedido = Pedido {
+        key_word: 0,
+        opcode: Some(Opcode::Action),
+        pacote,
+        client_tick: 77,
+    };
 
     let erro = super::super::selecao::tratar_action(
         &escritor_falho,
@@ -213,7 +169,11 @@ fn passo_reconcilia_cena_quando_resposta_ao_proprio_mover_falha() {
     ler_remove_mob(&mut observador, 11, RemoveMob::OUT_OF_VIEW);
 
     drop(guarda);
-    sem_quadro_depois_do_logout(&central, SessionId::novo(12), &mut observador);
+    central.aguardar_fila(SessionId::novo(12));
+    sem_quadro(
+        &mut observador,
+        "quem saiu da vista não recebe RemoveMob de logout",
+    );
 }
 
 #[test]
@@ -221,11 +181,14 @@ fn teleporte_reconcilia_cena_quando_resposta_ao_proprio_mover_falha() {
     let (central, escritor_falho, sessoes, mut observador) = preparar();
     let aberta = sessao_aberta();
     let guarda = central.guardar(SessionId::novo(11));
-    let pedido = pedido_de_fio(frame_req_teleport(1234, 91, 9));
-    assert_eq!(
-        pedido.opcode,
-        Some(wyd_protocol::wire::opcode::Opcode::ReqTeleport)
-    );
+    let mut pacote = frame_req_teleport(1234, 91, 9);
+    decode_in_place(&mut pacote).expect("desofuscar ReqTeleport");
+    let pedido = Pedido {
+        key_word: 9,
+        opcode: Some(Opcode::ReqTeleport),
+        pacote,
+        client_tick: 91,
+    };
 
     let erro = super::super::teleporte::tratar(
         &escritor_falho,
@@ -247,5 +210,9 @@ fn teleporte_reconcilia_cena_quando_resposta_ao_proprio_mover_falha() {
     ler_remove_mob(&mut observador, 11, RemoveMob::OUT_OF_VIEW);
 
     drop(guarda);
-    sem_quadro_depois_do_logout(&central, SessionId::novo(12), &mut observador);
+    central.aguardar_fila(SessionId::novo(12));
+    sem_quadro(
+        &mut observador,
+        "quem saiu da vista não recebe RemoveMob de logout",
+    );
 }

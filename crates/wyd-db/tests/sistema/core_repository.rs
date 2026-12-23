@@ -10,8 +10,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use sqlx::{PgPool, Row};
 use wyd_core::aplicacao::sessao::{
-    abrir_sessao, abrir_sessao_com_troca, liberar_sessao, salvar_posicao_personagem,
-    selecionar_personagem,
+    abrir_sessao, abrir_sessao_com_troca, liberar_sessao, salvar_posicao_e_cidade,
+    salvar_posicao_personagem, selecionar_personagem,
 };
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::posicao::Ponto;
@@ -272,6 +272,97 @@ fn casos_de_uso_do_core_abrem_selecionam_e_liberam_pelo_adaptador() {
 }
 
 #[test]
+fn ultima_cidade_round_trip_e_preserva_posicao_e_recall() {
+    executar(async {
+        let pool = comum_pool().await;
+        garantir_canal(&pool).await;
+        let c = novo_personagem(&pool).await;
+        let mut repo = AdaptadorCore::de(Pool::de(pool.clone()));
+        let aberta = abrir_sessao(&mut repo, c.conta(), 1, 1, 7662).expect("abrir");
+        selecionar_personagem(&mut repo, aberta.session_id, c.conta(), c.personagem())
+            .expect("selecionar");
+
+        salvar_posicao_e_cidade(
+            &mut repo,
+            aberta.session_id,
+            c.personagem(),
+            Ponto::novo(2086, 2093),
+            Some(0),
+        )
+        .expect("salvar com última cidade");
+        let (x, y, rx, ry): (Option<i16>, Option<i16>, Option<i16>, Option<i16>) = sqlx::query_as(
+            "SELECT pos_x, pos_y, recall_x, recall_y FROM game.character WHERE id = $1",
+        )
+        .bind(c.character_id)
+        .fetch_one(&pool)
+        .await
+        .expect("linha do personagem");
+        let cidade: Option<i16> =
+            sqlx::query_scalar("SELECT last_city FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("última cidade da linha do personagem");
+        assert_eq!((x, y), (Some(2086), Some(2093)));
+        assert_eq!((rx, ry), (None, None), "recall fica intacto");
+        assert_eq!(cidade, Some(0));
+
+        let lista = repo.listar_personagens(c.conta()).expect("listar");
+        let resumo = lista
+            .iter()
+            .find(|p| p.character_id == c.personagem())
+            .expect("personagem na lista");
+        assert_eq!(resumo.last_city, Some(0));
+        assert_eq!((resumo.pos_x, resumo.pos_y), (2086, 2093));
+
+        salvar_posicao_personagem(
+            &mut repo,
+            aberta.session_id,
+            c.personagem(),
+            Ponto::novo(2116, 2100),
+        )
+        .expect("salvar sem cidade");
+        let cidade: Option<i16> =
+            sqlx::query_scalar("SELECT last_city FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("last_city preservado");
+        assert_eq!(cidade, Some(0), "None não apaga a última cidade");
+
+        let erro = salvar_posicao_e_cidade(
+            &mut repo,
+            aberta.session_id,
+            c.personagem(),
+            Ponto::novo(1, 1),
+            Some(5),
+        )
+        .expect_err("cidade fora de 0..=4");
+        assert_eq!(
+            erro,
+            StoreError::InvariantViolation(InvariantViolation::InvalidLastCity)
+        );
+        let (x, y, cidade): (Option<i16>, Option<i16>, Option<i16>) =
+            sqlx::query_as("SELECT pos_x, pos_y, last_city FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("linha preservada");
+        assert_eq!((x, y, cidade), (Some(2116), Some(2100), Some(0)));
+        let erro_sql = sqlx::query("UPDATE game.character SET last_city = 5 WHERE id = $1")
+            .bind(c.character_id)
+            .execute(&pool)
+            .await
+            .expect_err("CHECK recusa última cidade fora de 0..=4");
+        assert_eq!(
+            erro_sql.as_database_error().and_then(|erro| erro.code()),
+            Some(std::borrow::Cow::Borrowed("23514")),
+            "ck_character_last_city"
+        );
+    });
+}
+
+#[test]
 fn checkpoint_grava_posicao_do_personagem_selecionado() {
     executar(async {
         let pool = comum_pool().await;
@@ -299,6 +390,13 @@ fn checkpoint_grava_posicao_do_personagem_selecionado() {
                 .expect("linha do personagem");
         assert_eq!((x, y), (Some(321), Some(654)));
         assert_eq!(versao, 1, "posição invalida a versão anterior");
+        let cidade: Option<i16> =
+            sqlx::query_scalar("SELECT last_city FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("last_city do personagem");
+        assert_eq!(cidade, None, "None preserva a coluna atual");
 
         let erro = salvar_posicao_personagem(
             &mut repo,
@@ -324,6 +422,7 @@ fn checkpoint_grava_posicao_do_personagem_selecionado() {
                 account_id: c.conta(),
                 character_id: c.personagem(),
                 posicao: Ponto::novo(32_768, 0),
+                last_city: None,
             }))
             .expect_err("posição acima de SMALLINT é recusada");
         assert_eq!(
@@ -341,6 +440,7 @@ fn checkpoint_grava_posicao_do_personagem_selecionado() {
                 account_id: c.conta(),
                 character_id: c.personagem(),
                 posicao: Ponto::novo(1, 1),
+                last_city: None,
             }))
             .expect_err("personagem excluído é recusado");
         assert_eq!(
@@ -354,6 +454,7 @@ fn checkpoint_grava_posicao_do_personagem_selecionado() {
                 account_id: c.conta(),
                 character_id: c.personagem(),
                 posicao: Ponto::novo(1, 1),
+                last_city: None,
             }))
             .expect_err("sessão liberada recusa posição");
         assert_eq!(erro, StoreError::VersionConflict);

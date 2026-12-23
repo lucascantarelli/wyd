@@ -53,6 +53,9 @@ fn map_codigo(codigo: Option<&str>, restricao: Option<&str>) -> StoreError {
             Some("ck_character_posicao" | "ck_character_posicao_faixa") => {
                 StoreError::InvariantViolation(InvariantViolation::InvalidPosition)
             }
+            Some("ck_character_last_city") => {
+                StoreError::InvariantViolation(InvariantViolation::InvalidLastCity)
+            }
             _ => StoreError::InvariantViolation(InvariantViolation::Other),
         },
         Some("23502" | "22003" | "22P02") => {
@@ -133,6 +136,10 @@ mod testes {
                 StoreError::InvariantViolation(InvariantViolation::InvalidPosition)
             );
         }
+        assert_eq!(
+            map_codigo(Some("23514"), Some("ck_character_last_city")),
+            StoreError::InvariantViolation(InvariantViolation::InvalidLastCity)
+        );
     }
 
     #[test]

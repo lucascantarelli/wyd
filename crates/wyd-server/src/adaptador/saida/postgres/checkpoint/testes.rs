@@ -52,6 +52,22 @@ fn entidade_vinculada_sem_banco_vira_indisponivel() {
 }
 
 #[test]
+fn ultima_cidade_por_sessao_e_limpa_no_release() {
+    let porta = porta_sem_servidor();
+    let uma = SessionId::novo(1);
+    let outra = SessionId::novo(2);
+    porta.registrar_ultima_cidade(uma, 0);
+    porta.registrar_ultima_cidade(outra, 4);
+    porta.registrar_ultima_cidade(uma, 5);
+    assert_eq!(porta.ultima_cidade(uma), Some(0));
+    assert_eq!(porta.ultima_cidade(outra), Some(4));
+
+    porta.limpar_sessao(uma);
+    assert_eq!(porta.ultima_cidade(uma), None);
+    assert_eq!(porta.ultima_cidade(outra), Some(4));
+}
+
+#[test]
 fn limpar_sessao_nao_retem_alvos_nem_gravadas() {
     let mut porta = porta_sem_servidor();
     let (id, entidade) = entidade();

@@ -523,13 +523,14 @@ escopo aprovada em `planejamento-0.1.0/wyd/senha-numerica.md` §6.
    Esperado: as duas sessões vivas no canal 2 (A e B) e uma linha nova em `game.channel_handoff`
    com `group_id=1`, `channel=2` e `consumed_at` preenchido. O token vale 120 s e é de uso único; o
    consumo durável está na tabela e o replay é coberto pelos testes.
-5. **Sussurro nos dois sentidos.** Com os dois clientes no canal 2, no chat do cliente A digite
+5. **Visibilidade e movimento (com A e B no canal 2).** Confirme os dois personagens no mesmo mapa e a até 16 tiles em x e y (janela Chebyshev de raio 16). Confira: B vê A aparecer (`CreateMob` no bruto S2C de B e personagem na tela); A anda um tile e B recebe `Action` com a nova posição; A sai da janela (mais de 16 tiles em x ou y) e B recebe `RemoveMob`; A volta e B recebe `CreateMob` (e `Action` na vista); A fecha o cliente ou volta à seleção e B recebe `RemoveMob`. Repita com os papéis invertidos. O bruto deve mostrar a ordem `CreateMob` -> `Action` -> `RemoveMob`; o log registra `result=visibilidade ... acoes=... remocoes=... criacoes=...` e uma falha de entrega em cliente saudável aparece como `result=visibilidade_entrega_falhou` (não deve ocorrer).
+6. **Sussurro nos dois sentidos.** Com os dois clientes no canal 2, no chat do cliente A digite
    `/w Guardião <mensagem>` (ou `/sussurro Guardião <mensagem>`) e envie; depois, no cliente B, digite
    `/w Aprendiz <mensagem>`. O alvo é um único token, sem espaço; não use nomes como `[GM] Artur`.
    Esperado: cada mensagem aparece só no cliente par, não no chat geral, e cada sentido gera no log
    do canal 2 uma linha `result=chat ... destinatarios=1` (o log não contém o texto do chat). Grave
    screenshot/vídeo com relógio dos dois lados.
-6. **Confira o estado antes de encerrar.**
+7. **Confira o estado antes de encerrar.**
    ```powershell
    & $cli status --session-dir "$raiz\$sessaoA"
    & $cli status --session-dir "$raiz\$sessaoB"

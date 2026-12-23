@@ -144,8 +144,9 @@ não dedução.
    nível → teto. Cada falha com erro tipado (tabela do §2).
 5. **Pacote de skill** ao entrar no mundo: o cliente espera a lista completa; enviar
    `skill_index` + nível de maestria, não o catálogo inteiro. O personagem novo não tem skill
-   aprendida: `ShortSkill[16] = 0xFF` e `CNFCharacterLogin.short_skill[4..16] = 0xFF`, sem
-   duplicar atalhos; a barra nasce vazia (`classes.md` §1.1; `lacunas.md` §42).
+   aprendida: `ShortSkill[16] = 0xFF` e `CNFCharacterLogin.short_skill[0..16] = 0xFF` (o cliente
+   usa `[4..16]` na barra), sem duplicar atalhos; a barra nasce vazia (`classes.md` §1.1;
+   `lacunas.md` §42).
 6. **Cooldown** por `delay_ticks` no tick, nunca por `sleep`/timer de SO.
 7. **Efeito** aplicado via `affect_type`; resistência por `affect_resist` e atributo.
 8. **Log** de aprendizado com `moderator_id` quando feito por admin (regra do portal).

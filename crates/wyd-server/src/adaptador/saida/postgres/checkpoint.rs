@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use wyd_core::modelo::atributos::Entidade;
 use wyd_core::modelo::id::{AccountId, CharacterId, EntityId, SessionId};
+use wyd_core::modelo::personagem::cidade_valida;
 use wyd_core::porta::core_repository::StoreError;
 use wyd_core::porta::persistencia::{ErroPersistencia, PortaDePersistencia};
 
@@ -28,6 +29,7 @@ struct Alvo {
 struct Estado {
     alvos: HashMap<EntityId, Alvo>,
     gravadas: HashMap<SessionId, usize>,
+    ultima_cidade: HashMap<SessionId, i16>,
 }
 
 impl Estado {
@@ -72,6 +74,7 @@ impl CheckpointPostgres {
             .lock()
             .map_err(|_| String::from("registro de checkpoint indisponível"))?;
         estado.alvos.retain(|_, alvo| alvo.sessao != sessao);
+        estado.ultima_cidade.remove(&sessao);
         estado.alvos.insert(
             entidade,
             Alvo {
@@ -103,6 +106,35 @@ impl CheckpointPostgres {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         estado.alvos.retain(|_, alvo| alvo.sessao != sessao);
         estado.gravadas.remove(&sessao);
+        estado.ultima_cidade.remove(&sessao);
+    }
+
+    /// Registra a última cidade (D5=T1) observada em passo/teleporte aceito da sessão.
+    pub fn registrar_ultima_cidade(&self, sessao: SessionId, cidade: i16) {
+        if !cidade_valida(cidade) {
+            return;
+        }
+        self.estado
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .ultima_cidade
+            .insert(sessao, cidade);
+    }
+
+    /// Última cidade observada na sessão (D5=T1), usada pelo retorno do `Restart` (D4).
+    #[must_use]
+    pub fn ultima_cidade(&self, sessao: SessionId) -> Option<i16> {
+        self.estado
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .ultima_cidade
+            .get(&sessao)
+            .copied()
+    }
+
+    #[cfg(test)]
+    fn alvo(&self, entidade: EntityId) -> Result<Alvo, ErroPersistencia> {
+        self.alvo_e_cidade(entidade).map(|(alvo, _)| alvo)
     }
 
     #[cfg(test)]
@@ -120,32 +152,32 @@ impl CheckpointPostgres {
         Arc::ptr_eq(&self.sessao, sessao)
     }
 
-    fn alvo(&self, entidade: EntityId) -> Result<Alvo, ErroPersistencia> {
-        self.estado
+    fn alvo_e_cidade(&self, entidade: EntityId) -> Result<(Alvo, Option<i16>), ErroPersistencia> {
+        let estado = self
+            .estado
             .lock()
-            .map_err(|_| ErroPersistencia::Invalida(String::from("registro indisponível")))?
-            .alvos
-            .get(&entidade)
-            .copied()
-            .ok_or_else(|| {
-                ErroPersistencia::Invalida(format!(
-                    "entidade {} sem personagem vinculado",
-                    entidade.get()
-                ))
-            })
+            .map_err(|_| ErroPersistencia::Invalida(String::from("registro indisponível")))?;
+        let alvo = estado.alvos.get(&entidade).copied().ok_or_else(|| {
+            ErroPersistencia::Invalida(format!(
+                "entidade {} sem personagem vinculado",
+                entidade.get()
+            ))
+        })?;
+        Ok((alvo, estado.ultima_cidade.get(&alvo.sessao).copied()))
     }
 }
 
 impl PortaDePersistencia for CheckpointPostgres {
     fn salvar(&mut self, id: EntityId, entidade: Entidade) -> Result<(), ErroPersistencia> {
-        let alvo = self.alvo(id)?;
+        let (alvo, ultima_cidade) = self.alvo_e_cidade(id)?;
         let resultado = self.sessao.em_contexto(|| {
             let mut repositorio = self.sessao.core();
-            wyd_core::aplicacao::sessao::salvar_posicao_personagem(
+            wyd_core::aplicacao::sessao::salvar_posicao_e_cidade(
                 &mut repositorio,
                 alvo.sessao,
                 alvo.personagem,
                 entidade.posicao,
+                ultima_cidade,
             )
         });
         resultado.map_err(|erro| match erro {

@@ -1,5 +1,4 @@
 use std::collections::{HashMap, HashSet};
-use std::io::{ErrorKind, Read};
 use std::net::TcpStream;
 
 use wyd_protocol::payload::{Action, CreateMob, PKInfo, RemoveMob, WirePayload};
@@ -7,6 +6,7 @@ use wyd_protocol::wire::header::Header;
 use wyd_protocol::wire::opcode::Opcode;
 
 use super::super::testes::ler_resposta;
+use super::repo::sem_quadro;
 
 pub(super) fn esperar_resposta_propria(stream: &mut TcpStream) -> Action {
     loop {
@@ -104,15 +104,6 @@ pub(super) fn conferir_sequencia(
     }
     assert_eq!(estados.as_slice(), esperados, "{contexto}: estado final");
     sem_quadro(stream, contexto);
-}
-
-pub(super) fn sem_quadro(stream: &mut TcpStream, contexto: &str) {
-    stream.set_nonblocking(true).expect("modo não bloqueante");
-    let mut byte = [0u8; 1];
-    assert!(
-        matches!(stream.read(&mut byte), Err(ref erro) if erro.kind() == ErrorKind::WouldBlock),
-        "{contexto}: recebeu quadro extra"
-    );
 }
 
 #[derive(Default)]

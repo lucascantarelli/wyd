@@ -62,8 +62,8 @@ Este documento é o mapa operacional. As **52 regiões** abaixo vêm do insumo
 
 **CONFIRMADO** para as zonas e para o comando; **B/C** para os itens.
 
-**Posição atual, Gema Estelar e última cidade (2026-12-22, `V`):** são três conceitos distintos no
-código atual, sem mudança de comportamento:
+**Posição atual, Gema Estelar e última cidade (2026-12-23, `V`):** são três conceitos distintos no
+código atual:
 
 - **Posição atual** — `game.character.pos_x/pos_y` (`0029_game_character_save`), gravada no release da
   sessão pelo checkpoint (`SaveCharacterPosition`, `CheckpointPostgres`) e usada na entrada; é a
@@ -72,11 +72,12 @@ código atual, sem mudança de comportamento:
   ponto de retorno gravado pela Gema Estelar. Não é a última cidade; na criação ambos os pares nascem
   de `BaseMob.SPX/SPY` (2096/2096), mas são campos separados
   (`crates/wyd-server/src/adaptador/saida/postgres/sessao/personagem.rs`).
-- **Última cidade** — não tem coluna nem estado persistido no schema ou no runtime atuais; o
-  `ChangeCity` (`crates/wyd-server/src/adaptador/entrada/cpsock/cidade.rs`) só registra log e não
-  altera cena, `Merchant` ou posição, e o Pergaminho do Retorno ainda não tem handler. Se for
-  implementado, precisa de modelo e regra próprios, sem substituir `pos_x/pos_y` nem
-  `recall_x/recall_y`.
+- **Última cidade** — `game.character.last_city` (`0040_character_last_city.sql`, `SMALLINT NULL CHECK 0..4`),
+  lida em `PersonagemResumo`, atualizada por passo/teleporte aceito dentro de um `CityLimit` (`D5=T1`,
+  `PresencaDoCanal`/`CheckpointPostgres`) e persistida no release. Entrada em cena e `Restart` (`0x0289`)
+  usam o spawn base da cidade (`dominio/cidade.rs`), com fallback última cidade → cidade atual → Armia;
+  o `ChangeCity` (`crates/wyd-server/src/adaptador/entrada/cpsock/cidade.rs`) continua apenas log. A
+  captura real do `Restart` está em `planejamento-0.1.0/wyd-server/lacunas.md` §43.
 
 Observação de implementação: `PersonagemResumo::posicao_inicial()` usa `pos_x/pos_y` quando o par
 não está zerado, senão `recall`, senão `(2096, 2096)`; `ponto_retorno()` usa `recall`, senão
@@ -212,7 +213,16 @@ como ponto de chegada coloca o jogador no mapa errado. O ponto de spawn precisa 
 
 | Ponto | Status |
 |---|---|
+| spawn pela última cidade (`last_city`, fonte das cidades, jitter e `Restart`) | aprovado e implementado (2026-12-23): `0040_character_last_city.sql`, `dominio/cidade.rs` com 5 cidades fixas (`0`–`4`), sem jitter, gatilho em passo/teleporte aceito (`D5=T1`) e handler de `Restart` (`0x0289`) com payload real capturado na sessão `restart-d4-140110`; `ChangeCity` continua log; `game.city` não é fonte |
 | coordenada exata de cada NPC do 7662 | parcial (Kersef lista ~19 de Armia; o resto não) |
 | mapa de cada `npc_definition` | existe `map_id`, sem nome de região associado |
 | lista de teleportes por NPC | **UNVERIFIED** — muda muito entre versões |
 | `Karden`, `Castelo_Zakun` | sem documentação pública de propósito |
+
+**Spawn pela última cidade (2026-12-23, `V`):** decisão do dono `D1=A, D2=A, D3=A, D4=A, D5=T1`
+implementada. A entrada usa `last_city` válido (`dominio/cidade.rs::posicao_de_entrada`) e o
+`Restart` (`0x0289`) usa `spawn_de_retorno` com fallback para a cidade da posição atual ou Armia,
+respondendo `Action Effect=1` via `cpsock/restart.rs`; a captura real do frame está em
+`planejamento-0.1.0/wyd-server/lacunas.md` §43. A posição atual (`pos_x`/`pos_y`), a Gema Estelar
+(`recall_x`/`recall_y`) e a última cidade continuam conceitos separados; `ChangeCity` (`0x0291`) só
+registra log.

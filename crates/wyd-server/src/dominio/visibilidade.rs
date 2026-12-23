@@ -5,8 +5,9 @@
 //! cena recebe: o quadro de ação, `RemoveMob` ao sair da vista ou `CreateMob` ao entrar.
 //! [`delta_de_visibilidade`] é a única classificação desse delta; a borda
 //! (`visibilidade::multicast::mover`) calcula os dois estados, aplica a classificação, reconcilia
-//! `visiveis` e a posição sob o lock, enfileira os quadros, escreve a resposta ao movente e espera
-//! a confirmação dos quadros próprios.
+//! `visiveis` e a posição sob o lock e enfileira os quadros (segurando os do próprio movente atrás
+//! de um portão); depois escreve a resposta ao movente fora do lock, libera o portão e espera a
+//! confirmação dos quadros próprios.
 
 use wyd_core::modelo::posicao::Ponto;
 

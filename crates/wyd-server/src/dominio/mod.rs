@@ -7,6 +7,7 @@
 pub mod basemob;
 pub mod canal;
 pub mod canal_regras;
+pub mod cidade;
 pub mod controle;
 pub mod conversa;
 pub mod encodacao;

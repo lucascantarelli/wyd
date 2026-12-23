@@ -113,6 +113,8 @@ pub struct PersonagemResumo {
     pub pos_x: i16,
     /// Posição atual em Y.
     pub pos_y: i16,
+    /// Última cidade onde o servidor viu o personagem (`0`–`4`); `None` mantém o ponto salvo.
+    pub last_city: Option<i16>,
     /// HP atual.
     pub hp: i32,
     /// MP atual.
@@ -139,6 +141,17 @@ pub struct PersonagemResumo {
     pub equip: [ItemResumo; 16],
     /// Mochila (`Carry[64]`).
     pub carry: [ItemResumo; 64],
+}
+
+/// Menor ID de cidade válido (`0`, Armia).
+pub const CIDADE_MIN: i16 = 0;
+/// Maior ID de cidade válido (`4`, Noatum).
+pub const CIDADE_MAX: i16 = 4;
+
+/// Indica se `id` está na faixa de cidades válidas (`0..=4`).
+#[must_use]
+pub fn cidade_valida(id: i16) -> bool {
+    (CIDADE_MIN..=CIDADE_MAX).contains(&id)
 }
 
 /// Posição inicial do mapa implícito do canal (`BaseMob.SPX/SPY` = 2096/2096;
@@ -192,6 +205,7 @@ impl Default for PersonagemResumo {
             recall_y: 0,
             pos_x: 0,
             pos_y: 0,
+            last_city: None,
             hp: 0,
             mp: 0,
             hp_max: 0,

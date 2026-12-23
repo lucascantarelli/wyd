@@ -177,9 +177,13 @@ fn seleciona_personagem_com_a_conta_da_sessao() {
         sessao: Some(snapshot(SessionId::novo(11), conta)),
         ..RepositorioFalso::default()
     });
-    servico(Arc::clone(&repo))
+    let resumo = servico(Arc::clone(&repo))
         .selecionar_personagem(SessionId::novo(11), CharacterId::novo(33))
         .expect("seleciona");
+    assert!(
+        resumo.is_none(),
+        "sem mundo nem conversa não há resumo fresco"
+    );
     assert_eq!(
         repo.chamadas(),
         vec![

@@ -54,7 +54,15 @@ SELECT candidata.id
     SELECT a.person_id AS id, 1 AS prioridade
       FROM game.character c
       JOIN game.account a ON a.id = c.account_id
-     WHERE c.name IN ('Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora')
+      JOIN seed_dev_alvo alvo ON a.login_fold = lower(alvo.login)
+     WHERE a.slot = 1
+       AND c.deleted_at IS NULL
+       AND (c.slot, c.name) IN (
+             (0::SMALLINT, 'Aprendiz'),
+             (1::SMALLINT, 'Cavaleiro'),
+             (2::SMALLINT, 'Feiticeira'),
+             (3::SMALLINT, 'Caçadora')
+           )
     UNION ALL
     SELECT pr.person_id, 2
       FROM portal.person_profile pr

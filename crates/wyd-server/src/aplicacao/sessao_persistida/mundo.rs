@@ -7,6 +7,7 @@ use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::posicao::Ponto;
 
 use super::{ErroSessaoPersistida, SessoesDoCanal};
+use crate::dominio::cidade::{posicao_de_entrada, spawn_de_retorno};
 use crate::dominio::teleporte::{destino_da_ponte_dev, PonteDeTeleporte, Teleporte};
 use crate::porta::mundo::PresencaNoMundo;
 
@@ -86,6 +87,27 @@ impl SessoesDoCanal {
         Ok(teleporte)
     }
 
+    /// Reposiciona o personagem no spawn da última cidade (D4=A) e devolve origem e destino.
+    ///
+    /// Usa a última cidade observada por D5=T1; sem ela, a cidade da posição atual; sem
+    /// nenhuma, o spawn de Armia. Não altera HP, score nem inventário.
+    ///
+    /// # Errors
+    ///
+    /// [`ErroSessaoPersistida::Mundo`] quando não há presença injetada, a sessão não entrou no
+    /// mundo ou o destino não pode ser aplicado.
+    pub fn reiniciar_personagem(
+        &self,
+        sessao: SessionId,
+    ) -> Result<Teleporte, ErroSessaoPersistida> {
+        let presenca = self.presenca()?;
+        let origem = presenca
+            .posicao(sessao)
+            .map_err(ErroSessaoPersistida::Mundo)?;
+        let destino = spawn_de_retorno(presenca.ultima_cidade(sessao), origem);
+        self.teleportar_personagem(sessao, destino)
+    }
+
     /// Aplica a ponte dev-only quando habilitada e a posição atual está em uma das duas rotas.
     ///
     /// Devolve `Ok(None)` quando a ponte está desligada ou a origem não tem rota.
@@ -140,8 +162,9 @@ impl SessoesDoCanal {
             })?;
         if let Some(presenca) = &self.presenca {
             presenca
-                .entrar(sessao, conta, personagem, resumo.posicao_inicial())
+                .entrar(sessao, conta, personagem, posicao_de_entrada(&resumo))
                 .map_err(ErroSessaoPersistida::Mundo)?;
+            presenca.registrar_ultima_cidade(sessao, resumo.last_city);
         }
         Ok(Some(resumo))
     }

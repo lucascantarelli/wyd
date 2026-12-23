@@ -10,7 +10,7 @@ use wyd_protocol::wire::opcode::Opcode;
 use super::super::testes::{frame_character_login, ler_resposta};
 use super::concorrencia_comum::Observador;
 use super::passo::frame_action;
-use super::repo::{servidor_com_cinco_clientes, servidor_com_dois_clientes};
+use super::repo::{sem_quadro, servidor_com_cinco_clientes, servidor_com_dois_clientes};
 use super::{abrir, ler_pk_info, selecionar};
 
 const ID_MOVIDO: u16 = 11;
@@ -25,26 +25,39 @@ fn alvo(pos: (i16, i16)) -> (i16, i16) {
     }
 }
 
+#[derive(Default)]
+struct EntregaDoRegistrar {
+    create: bool,
+    pk_info: bool,
+}
+
+impl EntregaDoRegistrar {
+    fn completa(&self) -> bool {
+        self.create && self.pk_info
+    }
+}
+
 fn esperar_resposta_propria(
     stream: &mut TcpStream,
     id_observado: u16,
-    viu_observado: &mut bool,
-    esperar_entrega: bool,
+    entrega: &mut EntregaDoRegistrar,
 ) {
     let mut resposta = false;
-    while !resposta || (esperar_entrega && !*viu_observado) {
+    while !resposta || !entrega.completa() {
         let (opcode, pacote) = ler_resposta(stream);
         if opcode == Opcode::CreateMob.wire() {
             let mob = CreateMob::decode_checked(&pacote).expect("CreateMob do observador");
             if mob.mob_id == id_observado {
-                assert!(!*viu_observado, "CreateMob do observador duplicado");
-                *viu_observado = true;
+                assert!(!entrega.create, "CreateMob do observador duplicado");
+                entrega.create = true;
             }
         } else if opcode == Opcode::PKInfo.wire() {
             assert_eq!(Header::decode(&pacote).expect("PKInfo").id, id_observado);
-            assert!(*viu_observado);
+            assert!(entrega.create, "PKInfo do observador antes do CreateMob");
+            assert!(!entrega.pk_info, "PKInfo do observador duplicado");
             let info = PKInfo::decode_checked(&pacote).expect("PKInfo");
             assert_eq!(info.parm, PKInfo::NORMAL);
+            entrega.pk_info = true;
         } else {
             assert_eq!(
                 opcode,
@@ -76,21 +89,21 @@ fn selecao_passo_e_logout_concorrentes_entregam_create_action_e_remove_em_ordem(
     let movido_thread = std::thread::spawn(move || {
         inicio_m.wait();
         let mut pos = POSICOES[0];
-        let mut viu_entrante = false;
+        let mut entrega_observada = EntregaDoRegistrar::default();
         let destino = alvo(pos);
         movido
             .write_all(&frame_action(pos, destino, 2, 100))
             .expect("Action inicial de M");
-        esperar_resposta_propria(&mut movido, ID_ENTRANTE, &mut viu_entrante, true);
+        esperar_resposta_propria(&mut movido, ID_ENTRANTE, &mut entrega_observada);
         pos = destino;
         entrega_m.wait();
         let destino = alvo(pos);
         movido
             .write_all(&frame_action(pos, destino, 2, 101))
             .expect("Action final de M");
-        esperar_resposta_propria(&mut movido, ID_ENTRANTE, &mut viu_entrante, true);
+        esperar_resposta_propria(&mut movido, ID_ENTRANTE, &mut entrega_observada);
         drop(movido);
-        viu_entrante
+        entrega_observada
     });
 
     inicio.wait();
@@ -103,9 +116,9 @@ fn selecao_passo_e_logout_concorrentes_entregam_create_action_e_remove_em_ordem(
         observador.ler_quadro(&mut entrante, &[ID_MOVIDO], "observador S");
     }
     entrega.wait();
-    let viu_entrante = movido_thread.join().expect("thread do movido");
+    let entrega_observada = movido_thread.join().expect("thread do movido");
     assert!(
-        viu_entrante,
+        entrega_observada.completa(),
         "mover só seguiu depois da entrega de registrar ao movido"
     );
     observador.ler_ate_logout(&mut entrante, &[ID_MOVIDO], ID_MOVIDO, "observador S");
@@ -117,6 +130,10 @@ fn selecao_passo_e_logout_concorrentes_entregam_create_action_e_remove_em_ordem(
     assert!(
         observador.acoes(ID_MOVIDO) > 0,
         "S não recebeu Action de M antes do logout"
+    );
+    sem_quadro(
+        &mut entrante,
+        "observador S recebeu quadro extra depois do logout",
     );
     drop(entrante);
 }
@@ -147,13 +164,13 @@ fn selecao_passo_e_logout_de_tres_sessoes_concorrem_sem_inverter_ordem() {
         inicio_passo.wait();
         let mut pos = PASSO_A;
         let mut tick = 200u32;
-        let mut viu_observador = false;
+        let mut entrega_observada = EntregaDoRegistrar::default();
         let destino = if pos == PASSO_A { PASSO_B } else { PASSO_A };
         passo_cliente
             .write_all(&frame_action(pos, destino, 2, tick))
             .expect("Action inicial do passo");
         tick += 1;
-        esperar_resposta_propria(&mut passo_cliente, OBSERVADOR, &mut viu_observador, true);
+        esperar_resposta_propria(&mut passo_cliente, OBSERVADOR, &mut entrega_observada);
         pos = destino;
         entrega_passo.wait();
         for _ in 0..PASSOS_APOS_ENTREGA {
@@ -162,9 +179,13 @@ fn selecao_passo_e_logout_de_tres_sessoes_concorrem_sem_inverter_ordem() {
                 .write_all(&frame_action(pos, destino, 2, tick))
                 .expect("Action do passo");
             tick += 1;
-            esperar_resposta_propria(&mut passo_cliente, OBSERVADOR, &mut viu_observador, true);
+            esperar_resposta_propria(&mut passo_cliente, OBSERVADOR, &mut entrega_observada);
             pos = destino;
         }
+        assert!(
+            entrega_observada.completa(),
+            "passo só seguiu depois da entrega de registrar ao observador"
+        );
         passo_cliente
     });
 
@@ -224,6 +245,10 @@ fn selecao_passo_e_logout_de_tres_sessoes_concorrem_sem_inverter_ordem() {
     assert!(
         observador.acoes(PASSO) >= PASSOS_APOS_ENTREGA,
         "passo não drenou todos os Actions antes do logout"
+    );
+    sem_quadro(
+        &mut observador_cliente,
+        "observador recebeu quadro extra depois do logout da saída",
     );
     drop((observador_cliente, passo_cliente));
 }

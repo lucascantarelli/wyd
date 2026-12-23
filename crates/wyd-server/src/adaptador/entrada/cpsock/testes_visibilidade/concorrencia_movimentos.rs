@@ -7,9 +7,9 @@ use wyd_protocol::wire::header::Header;
 use wyd_protocol::wire::opcode::Opcode;
 
 use super::super::testes::ler_resposta;
-use super::concorrencia_comum::{esperar_resposta_propria, sem_quadro};
+use super::concorrencia_comum::esperar_resposta_propria;
 use super::passo::frame_action;
-use super::repo::servidor_com_cinco_clientes;
+use super::repo::{sem_quadro, servidor_com_cinco_clientes};
 use super::{abrir, selecionar};
 
 const MOVENTE_A: u16 = 11;

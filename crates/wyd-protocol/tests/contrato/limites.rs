@@ -16,8 +16,9 @@ use wyd_protocol::{
     CNFAccountLogin, CNFCharacterLogin, CNFDeleteCharacter, CNFNewCharacter, ChangeCity,
     CharacterLogin, CharacterLoginFail, ChecksumPolicy, CreateCharacter, DeleteCharacter,
     DeleteCharacterFail, FrameError, Header, HeaderError, MessagePanel, NewCharacterFail, Opcode,
-    PayloadError, ProtocolError, ReqShopList, ReqTeleport, Sell, SendItem, ShopList, TradingItem,
-    TransformError, UpdateWeather, UseItem, WirePayload, HEADER_SIZE, MAX_MESSAGE_SIZE,
+    PayloadError, ProtocolError, ReqShopList, ReqTeleport, Restart, Sell, SendItem, ShopList,
+    TradingItem, TransformError, UpdateWeather, UseItem, WirePayload, HEADER_SIZE,
+    MAX_MESSAGE_SIZE,
 };
 
 const SIZES_ABSURDOS: [u16; 4] = [0, 11, 8193, u16::MAX];
@@ -156,6 +157,7 @@ fn every_ported_payload_rejects_truncation_size_and_wrong_opcode() {
         contrato_de_erro_do_payload::<CreateMob>(),
         contrato_de_erro_do_payload::<RemoveMob>(),
         contrato_de_erro_do_payload::<PKInfo>(),
+        contrato_de_erro_do_payload::<Restart>(),
     ];
     let mut portados: Vec<u16> = ported_opcodes().map(Opcode::wire).collect();
     cobertos.sort_unstable();
@@ -254,12 +256,13 @@ fn opcode_all_has_no_duplicate_or_unresolved_entry() {
 #[test]
 fn ported_opcodes_are_exactly_the_implemented_layouts() {
     let ported: Vec<_> = ported_opcodes().collect();
-    assert_eq!(ported.len(), 35, "layouts portados atuais");
+    assert_eq!(ported.len(), 36, "layouts portados atuais");
     assert!(ported.contains(&Opcode::AccountLogin));
     assert!(ported.contains(&Opcode::CNFAccountLogin));
     assert!(ported.contains(&Opcode::CNFCharacterLogin));
     assert!(ported.contains(&Opcode::CharacterLoginFail));
     assert!(ported.contains(&Opcode::ReqTeleport));
+    assert!(ported.contains(&Opcode::Restart));
     assert!(ported.contains(&Opcode::ChangeCity));
     assert!(ported.contains(&Opcode::Action));
     assert!(ported.contains(&Opcode::MessageWhisper));

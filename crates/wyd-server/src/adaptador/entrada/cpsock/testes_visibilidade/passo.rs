@@ -11,16 +11,20 @@ use crate::adaptador::entrada::cpsock::teleporte::agora_ms;
 
 pub(super) const ROTA: [u8; 24] = [7u8; 24];
 
-pub(super) fn frame_action(pos: (i16, i16), target: (i16, i16), speed: i32, tick: u32) -> Vec<u8> {
-    let action = Action {
+pub(super) fn acao(pos: (i16, i16), alvo: (i16, i16), speed: i32) -> Action {
+    Action {
         pos_x: pos.0,
         pos_y: pos.1,
         effect: 0,
         speed,
         route: ROTA,
-        target_x: target.0,
-        target_y: target.1,
-    };
+        target_x: alvo.0,
+        target_y: alvo.1,
+    }
+}
+
+pub(super) fn frame_action(pos: (i16, i16), target: (i16, i16), speed: i32, tick: u32) -> Vec<u8> {
+    let action = acao(pos, target, speed);
     let mut frame = vec![0u8; Action::WIRE_LEN];
     action.encode_into(&mut frame).expect("corpo Action");
     Header {

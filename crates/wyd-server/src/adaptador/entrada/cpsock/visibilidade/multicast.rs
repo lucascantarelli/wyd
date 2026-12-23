@@ -2,8 +2,8 @@
 //!
 //! Compara a janela de visão antiga com a nova de cada sessão em cena, classifica o delta e
 //! reconcilia posição e `visiveis` sob o lock global, enfileira `CreateMob`/`PKInfo`/`Action`/
-//! `RemoveMob` nas filas ordenadas por sessão, escreve a resposta ao movente fora do lock e espera
-//! a confirmação dos quadros próprios.
+//! `RemoveMob` nas filas ordenadas por sessão, escreve a resposta ao movente fora do lock, libera o
+//! portão dos quadros próprios e espera a confirmação deles.
 
 use std::collections::HashSet;
 
@@ -17,6 +17,23 @@ use super::entrega;
 use super::fila;
 use super::{mob_normal, CentralDeCena};
 use crate::dominio::visibilidade::{delta_de_visibilidade, na_vista, DeltaDeVisibilidade};
+
+fn atualizar_visiveis(
+    visiveis: &mut HashSet<SessionId>,
+    outro: SessionId,
+    delta: DeltaDeVisibilidade,
+    criado: bool,
+) {
+    match delta {
+        DeltaDeVisibilidade::AcaoERemover => {
+            visiveis.remove(&outro);
+        }
+        DeltaDeVisibilidade::CriarEAcao if criado => {
+            visiveis.insert(outro);
+        }
+        _ => {}
+    }
+}
 
 pub(super) fn mover<F>(
     central: &CentralDeCena,
@@ -36,9 +53,8 @@ where
     };
     let mut afetados = Vec::new();
     let mut remover_mover = Vec::new();
-    let mut remover_ids = Vec::new();
+    let mut atualizacoes_mover = Vec::new();
     let mut criar_mover = Vec::new();
-    let mut criar_mover_ok = HashSet::new();
     for (id, item) in mapa.iter().filter(|(id, _)| **id != sessao) {
         let agora = na_vista(destino, item.posicao);
         let delta_observador = delta_de_visibilidade(item.visiveis.contains(&sessao), agora);
@@ -49,13 +65,11 @@ where
         match delta_mover {
             DeltaDeVisibilidade::AcaoERemover => {
                 remover_mover.push(client_id(*id));
-                remover_ids.push(*id);
+                atualizacoes_mover.push((*id, delta_mover, false));
             }
             DeltaDeVisibilidade::CriarEAcao => {
                 let resultado = mob_normal(&item.personagem, *id, item.posicao);
-                if resultado.is_ok() {
-                    criar_mover_ok.insert(*id);
-                }
+                atualizacoes_mover.push((*id, delta_mover, resultado.is_ok()));
                 criar_mover.push(resultado);
             }
             DeltaDeVisibilidade::Nenhum | DeltaDeVisibilidade::Acao => {}
@@ -94,49 +108,35 @@ where
         acoes += contagem.acoes;
         remocoes += contagem.remocoes;
         criacoes += contagem.criacoes;
-        match delta {
-            DeltaDeVisibilidade::AcaoERemover => {
-                item.visiveis.remove(&sessao);
-            }
-            DeltaDeVisibilidade::CriarEAcao if contagem.criacoes == 1 => {
-                item.visiveis.insert(sessao);
-            }
-            _ => {}
-        }
+        atualizar_visiveis(&mut item.visiveis, sessao, delta, contagem.criacoes == 1);
     }
     let mut avisos = Vec::new();
     falhas_de_create.drenar_avisos(&mut avisos);
     let falhas_construcao = falhas_de_create.total();
-    let fila_mover = mapa.get(&sessao).map(|item| item.fila.clone());
-    let portao = if tem_mover && fila_mover.is_some() {
-        Some(fila::Portao::novo())
+    let fila_mover = if tem_mover {
+        mapa.get(&sessao).map(|item| item.fila.clone())
     } else {
         None
     };
+    let portao = fila_mover.as_ref().map(|_| fila::Portao::novo());
     if let (Some(fila_mover), Some(portao)) = (&fila_mover, &portao) {
         fila_mover.portao(std::sync::Arc::clone(portao));
     }
     let abertura = portao.map(fila::Abertura);
-    let confirmacao = match (&fila_mover, tem_mover) {
-        (Some(fila_mover), true) => {
-            avisos.extend(entrega::atualizar_vista_do_mover(
-                sessao,
-                fila_mover,
-                remover_mover,
-                criar_mover,
-            ));
-            Some(fila_mover.confirmar())
-        }
-        _ => None,
+    let confirmacao = if let Some(fila_mover) = &fila_mover {
+        avisos.extend(entrega::atualizar_vista_do_mover(
+            sessao,
+            fila_mover,
+            remover_mover,
+            criar_mover,
+        ));
+        Some(fila_mover.confirmar())
+    } else {
+        None
     };
-    if tem_mover {
-        if let Some(mover) = mapa.get_mut(&sessao) {
-            for id in &remover_ids {
-                mover.visiveis.remove(id);
-            }
-            for id in &criar_mover_ok {
-                mover.visiveis.insert(*id);
-            }
+    if let Some(mover) = mapa.get_mut(&sessao) {
+        for &(id, delta, criado) in &atualizacoes_mover {
+            atualizar_visiveis(&mut mover.visiveis, id, delta, criado);
         }
     }
     drop(mapa);

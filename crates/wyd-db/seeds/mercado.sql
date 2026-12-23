@@ -95,6 +95,7 @@ DELETE FROM portal.market_listing l
 
 -- 3. Anúncios: 6 de venda (3 ativos, 1 vendido, 1 cancelado, 1 em disputa)
 -- e 4 de leilão (3 ativos, 1 vendido). Nascem em rascunho para receber a custódia.
+-- O personagem é a linha semeada da conta, vaga e nome ativos (`personagens.sql`), não homônimo.
 INSERT INTO portal.market_listing
     (seller_account_id, character_id, item_index, item_kind_slug, qty, refine, ancient,
      gem_effect, gem_value, flags, kind, price, buyout_price, fee_bps, ends_at,
@@ -106,19 +107,22 @@ SELECT a.id, c.id, v.item_index, cat.kind_slug, 1,
        v.ends_at, 'rascunho', v.views,
        v.created_at
   FROM (VALUES
-    (:'login_account', 'Aprendiz',    400,  'venda',  120000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 12, TIMESTAMPTZ '2026-12-01 09:00+00'),
-    ((SELECT login FROM seed_staff WHERE ordem = 2),  '[GM] Selene', 401,  'venda',  150000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  7, TIMESTAMPTZ '2026-12-02 09:00+00'),
-    ((SELECT login FROM seed_staff WHERE ordem = 3),  '[GM] Brutus', 405,  'venda',   90000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  3, TIMESTAMPTZ '2026-12-03 09:00+00'),
-    ((SELECT login FROM seed_staff WHERE ordem = 4),  '[GM] Diana',  428,  'venda',  250000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 25, TIMESTAMPTZ '2026-12-04 09:00+00'),
-    ((SELECT login FROM seed_staff WHERE ordem = 5),  '[GM] Merlin', 572,  'venda',  500000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  4, TIMESTAMPTZ '2026-12-05 09:00+00'),
-    ((SELECT login FROM seed_staff WHERE ordem = 1),  '[GM] Artur',  1103, 'venda',  300000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 18, TIMESTAMPTZ '2026-12-06 09:00+00'),
-    ((SELECT login FROM seed_staff WHERE ordem = 2),  '[GM] Selene', 591,  'leilao', 400000::BIGINT, 700000::BIGINT,      TIMESTAMPTZ '2026-12-20 18:00+00', 40, TIMESTAMPTZ '2026-12-07 09:00+00'),
-    ((SELECT login FROM seed_staff WHERE ordem = 3),  '[GM] Brutus', 1225, 'leilao', 350000::BIGINT, 600000::BIGINT,      TIMESTAMPTZ '2026-12-20 18:30+00', 15, TIMESTAMPTZ '2026-12-08 09:00+00'),
-    (:'login_account', 'Aprendiz',    2694, 'leilao', 200000::BIGINT, 450000::BIGINT,      TIMESTAMPTZ '2026-12-21 18:00+00',  9, TIMESTAMPTZ '2026-12-09 09:00+00'),
-    ((SELECT login FROM seed_staff WHERE ordem = 4),  '[GM] Diana',  1115, 'leilao', 450000::BIGINT, 800000::BIGINT,      TIMESTAMPTZ '2026-12-10 18:00+00', 30, TIMESTAMPTZ '2026-12-10 09:00+00')
-  ) AS v(seller, personagem, item_index, kind, price, buyout, ends_at, views, created_at)
+    (:'login_account', 'Aprendiz',    0::SMALLINT, 400,  'venda',  120000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 12, TIMESTAMPTZ '2026-12-01 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  '[GM] Selene', 0, 401,  'venda',  150000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  7, TIMESTAMPTZ '2026-12-02 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 3),  '[GM] Brutus', 0, 405,  'venda',   90000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  3, TIMESTAMPTZ '2026-12-03 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 4),  '[GM] Diana',  0, 428,  'venda',  250000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 25, TIMESTAMPTZ '2026-12-04 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 5),  '[GM] Merlin', 0, 572,  'venda',  500000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  4, TIMESTAMPTZ '2026-12-05 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  '[GM] Artur',  0, 1103, 'venda',  300000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 18, TIMESTAMPTZ '2026-12-06 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  '[GM] Selene', 0, 591,  'leilao', 400000::BIGINT, 700000::BIGINT,      TIMESTAMPTZ '2026-12-20 18:00+00', 40, TIMESTAMPTZ '2026-12-07 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 3),  '[GM] Brutus', 0, 1225, 'leilao', 350000::BIGINT, 600000::BIGINT,      TIMESTAMPTZ '2026-12-20 18:30+00', 15, TIMESTAMPTZ '2026-12-08 09:00+00'),
+    (:'login_account', 'Aprendiz',    0, 2694, 'leilao', 200000::BIGINT, 450000::BIGINT,      TIMESTAMPTZ '2026-12-21 18:00+00',  9, TIMESTAMPTZ '2026-12-09 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 4),  '[GM] Diana',  0, 1115, 'leilao', 450000::BIGINT, 800000::BIGINT,      TIMESTAMPTZ '2026-12-10 18:00+00', 30, TIMESTAMPTZ '2026-12-10 09:00+00')
+  ) AS v(seller, personagem, slot, item_index, kind, price, buyout, ends_at, views, created_at)
   JOIN game.account a ON a.login_fold = lower(v.seller)
-  JOIN game.character c ON c.name = v.personagem
+  JOIN game.character c ON c.account_id = a.id
+                       AND c.slot = v.slot
+                       AND c.name = v.personagem
+                       AND c.deleted_at IS NULL
   JOIN content.item_catalog cat ON cat.item_index = v.item_index
  WHERE NOT EXISTS (
        SELECT 1 FROM portal.market_listing x

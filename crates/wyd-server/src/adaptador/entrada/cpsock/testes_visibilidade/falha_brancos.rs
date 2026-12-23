@@ -1,46 +1,14 @@
-use std::io::{ErrorKind, Read};
-use std::net::TcpStream;
-use std::sync::Arc;
 use std::time::Duration;
 
 use wyd_core::modelo::id::SessionId;
-use wyd_net::adaptador::tokio::RuntimeTokio;
-use wyd_net::observability::Metricas;
-use wyd_protocol::payload::{Action, PKInfo};
+use wyd_protocol::payload::PKInfo;
 
-use super::super::conexao::{Conexao, Escritor};
-use super::super::rede::RedeCpsock;
 use super::super::testes::par_tcp;
 use super::super::testes_selecao::personagem;
 use super::super::visibilidade::CentralDeCena;
 use super::ler_pk_info;
-
-fn escritor(stream: TcpStream) -> Escritor {
-    let runtime = RuntimeTokio::novo().expect("runtime");
-    let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
-    let conexao = rede.conexao_de_std(stream, &runtime).expect("conexão");
-    Conexao::nova(conexao, 0).escritor()
-}
-
-fn escritor_falho() -> Escritor {
-    let (cliente, servidor) = par_tcp();
-    let falho = escritor(servidor);
-    falho.encerrar().expect("encerrar escritor falho");
-    drop(cliente);
-    falho
-}
-
-fn acao(pos: (i16, i16), alvo: (i16, i16)) -> Action {
-    Action {
-        pos_x: pos.0,
-        pos_y: pos.1,
-        effect: 0,
-        speed: 2,
-        route: [0u8; 24],
-        target_x: alvo.0,
-        target_y: alvo.1,
-    }
-}
+use super::passo::acao;
+use super::repo::{escritor, escritor_falho, sem_quadro};
 
 fn personagem_em(nome: &str, x: i16, y: i16) -> wyd_core::modelo::personagem::PersonagemResumo {
     let mut p = personagem(3, nome, 33);
@@ -51,18 +19,9 @@ fn personagem_em(nome: &str, x: i16, y: i16) -> wyd_core::modelo::personagem::Pe
 
 fn resposta_falha() -> Result<(), super::super::Erro> {
     Err(super::super::Erro::Io(std::io::Error::new(
-        ErrorKind::BrokenPipe,
+        std::io::ErrorKind::BrokenPipe,
         "resposta falha",
     )))
-}
-
-fn sem_quadro(stream: &mut TcpStream) {
-    stream.set_nonblocking(true).expect("modo não bloqueante");
-    let mut byte = [0u8; 1];
-    assert!(
-        matches!(stream.read(&mut byte), Err(ref erro) if erro.kind() == ErrorKind::WouldBlock),
-        "fila deveria estar vazia"
-    );
 }
 
 #[test]
@@ -85,14 +44,14 @@ fn create_mob_de_observador_invalido_nao_marca_visibilidade() {
         personagem_em("Inválido😀", 132, 100),
     );
 
-    central.mover_sem_resposta(SessionId::novo(11), &acao((100, 100), (116, 100)), 77);
+    central.mover_sem_resposta(SessionId::novo(11), &acao((100, 100), (116, 100), 2), 77);
     let mut copia = personagem_em("Aprendiz", 100, 100);
     central.ajustar_posicao(SessionId::novo(11), &mut copia);
     assert_eq!((copia.pos_x, copia.pos_y), (116, 100));
 
-    central.mover_sem_resposta(SessionId::novo(11), &acao((116, 100), (100, 100)), 78);
+    central.mover_sem_resposta(SessionId::novo(11), &acao((116, 100), (100, 100), 2), 78);
     central.aguardar_fila(SessionId::novo(11));
-    sem_quadro(&mut cliente_mover);
+    sem_quadro(&mut cliente_mover, "fila deveria estar vazia");
 }
 
 #[test]
@@ -114,13 +73,13 @@ fn create_mob_de_mover_invalido_nao_marca_observador_visivel() {
     );
     ler_pk_info(&mut cliente_observador, 12, PKInfo::NORMAL);
 
-    central.mover_sem_resposta(SessionId::novo(11), &acao((100, 100), (116, 100)), 77);
+    central.mover_sem_resposta(SessionId::novo(11), &acao((100, 100), (116, 100), 2), 77);
     central.aguardar_fila(SessionId::novo(12));
-    sem_quadro(&mut cliente_observador);
+    sem_quadro(&mut cliente_observador, "fila deveria estar vazia");
 
-    central.mover_sem_resposta(SessionId::novo(11), &acao((116, 100), (100, 100)), 78);
+    central.mover_sem_resposta(SessionId::novo(11), &acao((116, 100), (100, 100), 2), 78);
     central.aguardar_fila(SessionId::novo(12));
-    sem_quadro(&mut cliente_observador);
+    sem_quadro(&mut cliente_observador, "fila deveria estar vazia");
 }
 
 #[test]
@@ -134,7 +93,7 @@ fn falha_de_resposta_sem_delta_atualiza_posicao() {
 
     let erro = central.mover(
         SessionId::novo(11),
-        &acao((100, 100), (105, 100)),
+        &acao((100, 100), (105, 100), 2),
         77,
         resposta_falha,
     );
@@ -162,7 +121,7 @@ fn falha_de_resposta_so_acao_atualiza_posicao() {
 
     let erro = central.mover(
         SessionId::novo(11),
-        &acao((100, 100), (110, 100)),
+        &acao((100, 100), (110, 100), 2),
         77,
         resposta_falha,
     );
@@ -190,7 +149,7 @@ fn falha_de_resposta_criar_e_acao_atualiza_posicao() {
 
     let erro = central.mover(
         SessionId::novo(11),
-        &acao((100, 100), (116, 100)),
+        &acao((100, 100), (116, 100), 2),
         77,
         resposta_falha,
     );

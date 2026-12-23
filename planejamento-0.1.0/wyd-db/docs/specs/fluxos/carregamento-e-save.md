@@ -2,7 +2,7 @@
 > Público: Desenvolvedor novo e arquitetura
 > Dono: equipe do `wyd-db`
 > Base: `guia-desenvolvedor/portas-e-contratos.md` §5; `migrations/0006_game_character.md` §4–§6; `migrations/0007_game_session.md` §6.2; `migrations/0009_game_inventory.md` §4; issue [#98](https://github.com/lucascantarelli/wyd/issues/98); `../../arquitetura/fronteira-hot-cold.md` §3–§4
-> Revisado em: 2026-12-02; adaptador C4 remedido em 2026-12-16; posição atual, Gema Estelar e última cidade separadas em 2026-12-22
+> Revisado em: 2026-12-02; adaptador C4 remedido em 2026-12-16; posição atual, Gema Estelar e última cidade separadas em 2026-12-22; `last_city` persistida em 2026-12-23 (`0040`)
 
 **Estado:** aceito (2026-12-02) — versão otimista e posição decididas em 2026-12-02 (opção A); save em
 lote implementado em `adaptador/postgres/gateway/salvar_personagem/` e na migration
@@ -13,12 +13,15 @@ Carga e save são operações de **C4**, não de SQL solto: o core lê por `load
 `load_character`, altera estado em memória e grava somente por `commit(UnitOfWork)`. O save em lote é
 `WYDDB-017` e foi implementado em 2026-12-02. A posição atual é durável eventual e ganhou colunas
 próprias (`pos_x`/`pos_y`) na `0029_game_character_save.sql`, separadas de `recall_x`/`recall_y`, que
-são o ponto da Gema Estelar (`0006` §6.1). “Última cidade” não é campo nem estado desta porta: o schema
-não tem coluna para ela e o `ChangeCity` do CPSock só registra log (`cidade.rs`), sem mudar cena,
-`Merchant` ou posição. A operação `SaveCharacterPosition` da UoW grava essa posição do personagem
-selecionado no checkpoint de release; o `SaveCharacterPosition` recusa posição inválida com
-`InvariantViolation::InvalidPosition`. Se o produto pedir spawn por última cidade/Pergaminho do
-Retorno, será regra própria, fora de `pos_x`/`pos_y` e de `recall_x`/`recall_y` (`V`).
+são o ponto da Gema Estelar (`0006` §6.1). **Última cidade** ganhou campo próprio: `game.character.last_city`
+(`0040_character_last_city.sql`, `SMALLINT NULL`, `CHECK` 0–4/NULL), lida em `PersonagemResumo` e
+gravada pela operação C4 `SaveCharacterPosition` quando o personagem está dentro de um `CityLimit`
+(D5=T1); `NULL` mantém `pos_x`/`pos_y` na entrada. O `ChangeCity` do CPSock continua apenas log
+(`cidade.rs`), sem mudar cena, `Merchant` ou posição. A operação `SaveCharacterPosition` da UoW grava
+posição e `last_city` do personagem selecionado no checkpoint de release; o `SaveCharacterPosition`
+recusa posição inválida com `InvariantViolation::InvalidPosition`. A decisão e a prova estão em
+[`lacunas.md`](../../../lacunas.md) §11, `migrations/0040_character_last_city.md` e
+`planejamento-0.1.0/wyd-server/lacunas.md` §43.
 
 ## Níveis de afirmação
 
@@ -179,7 +182,7 @@ fronteira hot/cold fica em `../../arquitetura/fronteira-hot-cold.md`.
 | adaptador C4 | interna | implementado em 2026-12-16 em `adaptador/postgres/core_repository/` (leitura, commit transacional, idempotência, posição e mapeamento tipado), com 13 cenários em `tests/sistema/core_repository.rs` | fechada para C4 (`WYDDB-016`) |
 | conjunto exato de `CharacterSnapshot` | interna | “campos que a regra do primeiro domínio exigir” não enumerado; o snapshot carrega as colunas de `0006`/`0029` | `wyd-core` + `wyd-db` |
 | versão otimista | schema | resolvida em 2026-12-02: `version` com CAS (`0029`) | fechada |
-| posição, cena e última cidade | schema | posição atual resolvida em `0029` (`pos_x`/`pos_y`); `recall_x`/`recall_y` são o ponto da Gema Estelar (`0006` §6.1); **cena** e **última cidade** continuam sem coluna | schema futuro, `LCORE-02` |
+| posição, cena e última cidade | schema | posição atual resolvida em `0029` (`pos_x`/`pos_y`); `recall_x`/`recall_y` são o ponto da Gema Estelar (`0006` §6.1); **última cidade** resolvida em `0040` (`last_city`, `CHECK` 0–4/NULL); **cena** continua sem coluna | schema de mapa futuro, `LCORE-02`; `last_city` fechada |
 | carga e save de inventário | contrato | C4 não tem operação de item | `wyd-core` + `wyd-db`, onda 3 |
 | `content_version` divergente | regra de jogo | C4 não define o comportamento | produto + arquitetura |
 | tamanho, timeout e retry do lote | medição | `WYDDB-017` os deixa fora de escopo | `WYDDB-017` |
@@ -205,6 +208,6 @@ Nenhum `RF-DB` cobre carga e save: requisitos de personagem e inventário não f
 
 - Não enumera os campos de `CharacterSnapshot` que o contrato deixa para “a regra do primeiro domínio”.
 - Não define tamanho de lote, timeout de produção, política de retry nem checkpoint periódico.
-- Não decide cena, mapa, spawn/última cidade ou restauração; a posição atual é só `pos_x`/`pos_y` (`0029`), separada de `recall` (`0006`) e de última cidade (sem campo).
+- Não decide cena, mapa, regra de spawn ou restauração; a posição atual é só `pos_x`/`pos_y` (`0029`), separada de `recall` (`0006`) e de `last_city` (`0040`).
 - Não afirma que inventário é carregado ou salvo por esta porta.
 - Não define spawn, mapa inicial, regra de `content_version` divergente ou restauração de personagem.

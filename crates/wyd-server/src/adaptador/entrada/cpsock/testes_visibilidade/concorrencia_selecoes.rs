@@ -4,9 +4,9 @@ use std::sync::{Arc, Barrier};
 
 use wyd_protocol::payload::{PKInfo, RemoveMob};
 
-use super::concorrencia_comum::{conferir_create_mobs, esperar_resposta_propria, sem_quadro};
+use super::concorrencia_comum::{conferir_create_mobs, esperar_resposta_propria};
 use super::passo::frame_action;
-use super::repo::servidor_com_cinco_clientes;
+use super::repo::{sem_quadro, servidor_com_cinco_clientes};
 use super::{abrir, ler_action, ler_create_mob, ler_pk_info, ler_remove_mob, selecionar};
 
 const ENTRANTE_A: u16 = 11;

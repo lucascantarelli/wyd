@@ -48,8 +48,9 @@ Fórmulas para qualquer nível (a tabela acima está no nível 1), sem equipamen
   `memset(ShortSkill, -1, 16)` e o nome do pacote por cima.
 - **Sem skills no personagem novo:** a criação grava `learned_skill_mask = 0`, não insere linhas em
   `character_skill`/`character_learned_skill` e deixa `ShortSkill[16] = 0xFF`. O
-  `CNFCharacterLogin` envia `short_skill[4..16] = 0xFF` e não copia os quatro atalhos para os
-  primeiros slots; a barra e a janela de skills nascem vazias (`lacunas.md` §42).
+  `CNFCharacterLogin` envia `short_skill[0..16] = 0xFF` (o cliente usa `[4..16]` na barra) e não
+  copia os quatro atalhos para os primeiros slots; a barra e a janela de skills nascem vazias
+  (`lacunas.md` §42).
 
 ### 1.2 `BaseMob` — arquivos reais e valores iniciais
 

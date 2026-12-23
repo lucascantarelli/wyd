@@ -12,13 +12,30 @@ SELECT ordem::SMALLINT, login
   FROM jsonb_array_elements_text(:'admin_accounts'::JSONB)
        WITH ORDINALITY AS t(login, ordem);
 -- Depende de `portal.sql` (banner) e de `conteudo.sql` (classe, skill e item).
--- Idempotente: personagem pela chave única de nome, filhos pela PK e por `ON CONFLICT DO NOTHING`.
+-- Idempotente: personagem pela chave de conta/vaga/nome, filhos pela PK e por `ON CONFLICT DO NOTHING`.
+
+-- Identidade das linhas semeadas, definida uma única vez. As seções seguintes usam o id da
+-- linha semeada (conta, vaga e nome), não o nome sozinho, para não atingir homônimo de jogador.
+CREATE TEMP TABLE seed_personagem (
+    nome TEXT PRIMARY KEY,
+    login TEXT NOT NULL,
+    slot SMALLINT NOT NULL,
+    class SMALLINT NOT NULL,
+    tier TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    exp BIGINT NOT NULL,
+    coin BIGINT NOT NULL,
+    mask BIGINT NOT NULL,
+    lineage TEXT NOT NULL,
+    character_id BIGINT
+);
 
 -- 1. Personagens. `class` segue a ordem do cliente: 0 TK, 1 Foema, 2 BeastMaster, 3 Huntress.
 -- `exp` é o limiar cumulativo oficial `g_pNextLevel[level - 1]` (`Basedef.cpp:625`; o jogo usa
 -- nível 0-based no fio e o banco 1-based): nível 1 = 0, 50 = 568215, 60 = 1068035,
 -- 120 = 14764995, 250 = 164046770, 400 = 4000000000 (teto do nível 400 = 4100000000).
-WITH novo (name, login, slot, class, tier, level, exp, coin, mask, lineage) AS (VALUES
+INSERT INTO seed_personagem (nome, login, slot, class, tier, level, exp, coin, mask, lineage)
+VALUES
     ('[GM] Artur',  (SELECT login FROM seed_staff WHERE ordem = 1),  0, 0::SMALLINT, 'nightmare', 400, 4000000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'magic_sword'),
     ('[GM] Selene', (SELECT login FROM seed_staff WHERE ordem = 2),  0, 1::SMALLINT, 'nightmare', 400, 4000000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'black_magic'),
     ('[GM] Brutus', (SELECT login FROM seed_staff WHERE ordem = 3),  0, 2::SMALLINT, 'nightmare', 400, 4000000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'nature'),
@@ -28,37 +45,46 @@ WITH novo (name, login, slot, class, tier, level, exp, coin, mask, lineage) AS (
     ('Cavaleiro',   :'login_account', 1, 0::SMALLINT, 'mortal', 50,  568215::BIGINT,     50000::BIGINT,   1023::BIGINT,       'magic_sword'),
     ('Feiticeira',  :'login_account', 2, 1::SMALLINT, 'mortal', 120, 14764995::BIGINT,   250000::BIGINT,  65535::BIGINT,      'black_magic'),
     ('Caçadora',    :'login_account', 3, 3::SMALLINT, 'mortal', 250, 164046770::BIGINT,  500000::BIGINT,  65535::BIGINT,      'survival'),
-    ('Guardião',    (SELECT login FROM seed_staff WHERE ordem = 1),  1, 2::SMALLINT, 'mortal', 60,  1068035::BIGINT,    75000::BIGINT,   1023::BIGINT,       'nature')
-)
+    ('Guardião',    (SELECT login FROM seed_staff WHERE ordem = 1),  1, 2::SMALLINT, 'mortal', 60,  1068035::BIGINT,    75000::BIGINT,   1023::BIGINT,       'nature');
+
 INSERT INTO game.character
     (account_id, slot, name, class, tier, level, exp, coin, magic,
      learned_skill_mask, content_version)
-SELECT a.id, n.slot, n.name, n.class, n.tier, n.level, n.exp, n.coin,
-       CASE WHEN n.class IN (1, 2) THEN 1000 ELSE 0 END,
-       n.mask,
+SELECT a.id, sp.slot, sp.nome, sp.class, sp.tier, sp.level, sp.exp, sp.coin,
+       CASE WHEN sp.class IN (1, 2) THEN 1000 ELSE 0 END,
+       sp.mask,
        (SELECT max(id) FROM content.content_version)
-  FROM novo n
-  JOIN game.account a ON a.login = n.login
+  FROM seed_personagem sp
+  JOIN game.account a ON a.login = sp.login
 ON CONFLICT DO NOTHING;
+
+-- Mapeia o id da linha semeada (conta, vaga e nome, ativa).
+UPDATE seed_personagem sp
+   SET character_id = c.id
+  FROM game.character c
+  JOIN game.account a ON a.id = c.account_id
+ WHERE a.login = sp.login
+   AND c.slot = sp.slot
+   AND c.name = sp.nome
+   AND c.deleted_at IS NULL;
 
 -- 3. Atributos: base igual ao corrente, como o save grava no primeiro login.
 -- Todos usam AttackRun 82 (nibble baixo 2 = velocidade), Direction 204 e ChaosRate 75 do template;
 -- o Aprendiz usa a ficha BaseMob do TK nível 1 (AC 4, Damage 5, FOR/INT/DES/CON 8/4/7/6).
 WITH calc AS (
     SELECT c.id,
-           CASE WHEN c.name = 'Aprendiz' THEN 4 ELSE c.level * 2 END AS ac,
-           CASE WHEN c.name = 'Aprendiz' THEN 5 ELSE c.level * 3 END AS damage,
-           CASE WHEN c.name = 'Aprendiz' THEN 8
+           CASE WHEN sp.nome = 'Aprendiz' THEN 4 ELSE c.level * 2 END AS ac,
+           CASE WHEN sp.nome = 'Aprendiz' THEN 5 ELSE c.level * 3 END AS damage,
+           CASE WHEN sp.nome = 'Aprendiz' THEN 8
                 ELSE 10 + c.level / CASE c.class WHEN 1 THEN 6 WHEN 2 THEN 3 WHEN 3 THEN 4 ELSE 2 END END AS forca,
-           CASE WHEN c.name = 'Aprendiz' THEN 4
+           CASE WHEN sp.nome = 'Aprendiz' THEN 4
                 ELSE 10 + c.level / CASE c.class WHEN 1 THEN 2 ELSE 5 END END AS inteligencia,
-           CASE WHEN c.name = 'Aprendiz' THEN 7
+           CASE WHEN sp.nome = 'Aprendiz' THEN 7
                 ELSE 10 + c.level / CASE c.class WHEN 3 THEN 2 WHEN 2 THEN 4 ELSE 5 END END AS destreza,
-           CASE WHEN c.name = 'Aprendiz' THEN 6
+           CASE WHEN sp.nome = 'Aprendiz' THEN 6
                 ELSE 10 + c.level / CASE c.class WHEN 2 THEN 4 WHEN 1 THEN 6 ELSE 3 END END AS constituicao
       FROM game.character c
-     WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
-                      'Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
+      JOIN seed_personagem sp ON sp.character_id = c.id
 )
 INSERT INTO game.character_scores
     (character_id, base_ac, base_damage, base_attack_run, base_direction, base_chaos_rate,
@@ -78,7 +104,7 @@ ON CONFLICT (character_id) DO NOTHING;
 -- Aprendiz (nível 1, TK) espelha a criação CPSock do BaseMob: 83/46, sem PvP/regen e resist -11.
 -- GM tem PvP e resistência no teto.
 WITH calc AS (
-    SELECT c.id, c.name, c.tier, c.level,
+    SELECT c.id, sp.nome AS name, c.tier, c.level,
            CASE c.class
              WHEN 0 THEN 80 + (sc.base_con - 6) * 2 + c.level * 3
              WHEN 1 THEN 60 + (sc.base_con - 5) * 2 + c.level * 1
@@ -92,9 +118,8 @@ WITH calc AS (
              ELSE 60 + (sc.base_int - 9) * 2 + c.level * 1
            END AS mp_max
       FROM game.character c
+      JOIN seed_personagem sp ON sp.character_id = c.id
       JOIN game.character_scores sc ON sc.character_id = c.id
-     WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
-                      'Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
 )
 INSERT INTO game.character_status
     (character_id, hp, mp, hp_max, mp_max, pvp_points,
@@ -119,19 +144,17 @@ SELECT c.id,
        CASE WHEN c.tier = 'nightmare' THEN 1000 ELSE 0 END,
        CASE WHEN c.tier = 'nightmare' THEN 1000 ELSE 0 END
   FROM game.character c
- WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
-                  'Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
+  JOIN seed_personagem sp ON sp.character_id = c.id
 ON CONFLICT (character_id) DO NOTHING;
 
 INSERT INTO game.character_short_skill (character_id, slot_1, slot_2, slot_3, slot_4)
-SELECT c.id,
-       CASE WHEN c.name = 'Aprendiz' THEN 255 ELSE CASE c.class WHEN 0 THEN 1 WHEN 1 THEN 27 WHEN 2 THEN 48 ELSE 24 END END,
-       CASE WHEN c.name = 'Aprendiz' THEN 255 ELSE CASE c.class WHEN 0 THEN 5 WHEN 1 THEN 29 WHEN 2 THEN 49 ELSE 72 END END,
-       CASE WHEN c.name = 'Aprendiz' THEN 255 ELSE CASE c.class WHEN 0 THEN 8 WHEN 1 THEN 32 WHEN 2 THEN 53 ELSE 80 END END,
-       CASE WHEN c.name = 'Aprendiz' THEN 255 ELSE CASE c.class WHEN 0 THEN 12 WHEN 1 THEN 33 WHEN 2 THEN 56 ELSE 81 END END
+SELECT sp.character_id,
+       CASE WHEN sp.nome = 'Aprendiz' THEN 255 ELSE CASE c.class WHEN 0 THEN 1 WHEN 1 THEN 27 WHEN 2 THEN 48 ELSE 24 END END,
+       CASE WHEN sp.nome = 'Aprendiz' THEN 255 ELSE CASE c.class WHEN 0 THEN 5 WHEN 1 THEN 29 WHEN 2 THEN 49 ELSE 72 END END,
+       CASE WHEN sp.nome = 'Aprendiz' THEN 255 ELSE CASE c.class WHEN 0 THEN 8 WHEN 1 THEN 32 WHEN 2 THEN 53 ELSE 80 END END,
+       CASE WHEN sp.nome = 'Aprendiz' THEN 255 ELSE CASE c.class WHEN 0 THEN 12 WHEN 1 THEN 33 WHEN 2 THEN 56 ELSE 81 END END
   FROM game.character c
- WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
-                  'Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
+  JOIN seed_personagem sp ON sp.character_id = c.id
 ON CONFLICT (character_id) DO NOTHING;
 
 -- 6. Skills aprendidas: toda skill de catálogo da classe dos personagens de teste; o Aprendiz
@@ -139,6 +162,7 @@ ON CONFLICT (character_id) DO NOTHING;
 INSERT INTO game.character_skill (character_id, skill_index, mastery)
 SELECT c.id, s.skill_index, LEAST(300, c.level)::SMALLINT
   FROM game.character c
+  JOIN seed_personagem sp ON sp.character_id = c.id
   JOIN content.skill_catalog s
     ON s.class_slug = CASE c.class
                         WHEN 0 THEN 'transknight'
@@ -146,8 +170,7 @@ SELECT c.id, s.skill_index, LEAST(300, c.level)::SMALLINT
                         WHEN 2 THEN 'beastmaster'
                         WHEN 3 THEN 'huntress'
                       END
- WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
-                  'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
+ WHERE sp.nome <> 'Aprendiz'
 ON CONFLICT (character_id, skill_index) DO NOTHING;
 
 -- Aprendizado por página: quatro categorias para os personagens de teste; o Aprendiz inicial fica
@@ -159,27 +182,42 @@ SELECT c.id, v.category,
             WHEN c.level >= 50 THEN 15
             ELSE 3 END
   FROM game.character c
+  JOIN seed_personagem sp ON sp.character_id = c.id
  CROSS JOIN (VALUES (0::SMALLINT), (1::SMALLINT), (2::SMALLINT), (3::SMALLINT)) AS v(category)
- WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
-                  'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
+ WHERE sp.nome <> 'Aprendiz'
 ON CONFLICT (character_id, category) DO NOTHING;
+
+-- O Aprendiz é o personagem inicial: em banco já semeado, reaplicar o seed precisa convergir
+-- mask/atalhos e remover as linhas de skill de versões antigas. A convergência atinge apenas a
+-- linha semeada (conta de `WYD_SERVER_LOGIN_USER`, vaga 0, ativa), não um homônimo de jogador.
+UPDATE game.character c
+   SET learned_skill_mask = 0
+  FROM seed_personagem s
+ WHERE s.nome = 'Aprendiz' AND c.id = s.character_id;
+
+UPDATE game.character_short_skill ss
+   SET slot_1 = 255, slot_2 = 255, slot_3 = 255, slot_4 = 255
+  FROM seed_personagem s
+ WHERE s.nome = 'Aprendiz' AND ss.character_id = s.character_id;
+
+DELETE FROM game.character_skill cs
+ USING seed_personagem s
+ WHERE s.nome = 'Aprendiz' AND cs.character_id = s.character_id;
+
+DELETE FROM game.character_learned_skill cl
+ USING seed_personagem s
+ WHERE s.nome = 'Aprendiz' AND cl.character_id = s.character_id;
 
 -- 7. Linhagem: uma por personagem, coerente com a classe.
 INSERT INTO game.character_lineage (character_id, lineage_code, mastery)
-SELECT c.id, v.lineage, CASE WHEN c.tier = 'nightmare' THEN 300 ELSE c.level END
-  FROM (VALUES
-    ('[GM] Artur', 'magic_sword'), ('[GM] Selene', 'black_magic'),
-    ('[GM] Brutus', 'nature'), ('[GM] Diana', 'survival'),
-    ('[GM] Merlin', 'special_magic'), ('Aprendiz', 'magic_sword'),
-    ('Cavaleiro', 'magic_sword'), ('Feiticeira', 'black_magic'),
-    ('Caçadora', 'survival'), ('Guardião', 'nature')
-  ) AS v(name, lineage)
-  JOIN game.character c ON c.name = v.name
+SELECT c.id, sp.lineage, CASE WHEN c.tier = 'nightmare' THEN 300 ELSE c.level END
+  FROM seed_personagem sp
+  JOIN game.character c ON c.id = sp.character_id
 ON CONFLICT (character_id, lineage_code) DO NOTHING;
 
 -- 8. Efeitos: 1–2 por personagem. Só um expirado (`remaining_ticks = 0`) para testar limpeza.
 INSERT INTO game.character_affect (character_id, affect_type, value, level, remaining_ticks)
-SELECT c.id, v.affect_type, v.value, v.level, v.remaining_ticks
+SELECT sp.character_id, v.affect_type, v.value, v.level, v.remaining_ticks
   FROM (VALUES
     ('[GM] Artur',  1::SMALLINT, 20::SMALLINT, 400, 3600::BIGINT),
     ('[GM] Artur',  2::SMALLINT, 15::SMALLINT, 400, 3600::BIGINT),
@@ -197,20 +235,18 @@ SELECT c.id, v.affect_type, v.value, v.level, v.remaining_ticks
     ('Guardião',    1::SMALLINT,  5::SMALLINT,  60, 600::BIGINT),
     ('Guardião',    2::SMALLINT,  5::SMALLINT,  60, 3600::BIGINT)
   ) AS v(name, affect_type, value, level, remaining_ticks)
-  JOIN game.character c ON c.name = v.name
+  JOIN seed_personagem sp ON sp.nome = v.name
 ON CONFLICT (character_id, affect_type) DO NOTHING;
 
 -- 9. Caos: GMs zerados, jogadores numa faixa de 0 a 75.
 INSERT INTO game.character_chaos (character_id, cp)
-SELECT c.id,
-       CASE c.name
+SELECT sp.character_id,
+       CASE sp.nome
          WHEN '[GM] Artur' THEN 0 WHEN '[GM] Selene' THEN 0 WHEN '[GM] Brutus' THEN 0
          WHEN '[GM] Diana' THEN 0 WHEN '[GM] Merlin' THEN 0
          WHEN 'Aprendiz' THEN 0 WHEN 'Cavaleiro' THEN 25 WHEN 'Feiticeira' THEN 50
          WHEN 'Caçadora' THEN 75 ELSE 5 END
-  FROM game.character c
- WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
-                  'Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
+  FROM seed_personagem sp
 ON CONFLICT (character_id) DO NOTHING;
 
 -- 10. Kit: GMs com conjunto Mortal/Anct; mortais com o equipamento inicial da classe.
@@ -252,13 +288,12 @@ SELECT c.id, v.slot,
        CASE WHEN c.tier = 'nightmare' AND v.slot = 6 THEN 1 ELSE 0 END,
        CASE WHEN c.tier = 'nightmare' AND v.slot = 6 THEN 10 ELSE 0 END
   FROM game.character c
+  JOIN seed_personagem sp ON sp.character_id = c.id
  CROSS JOIN (VALUES (0::SMALLINT), (1::SMALLINT), (2::SMALLINT), (3::SMALLINT),
                     (4::SMALLINT), (5::SMALLINT), (6::SMALLINT), (11::SMALLINT),
                     (15::SMALLINT), (16::SMALLINT), (17::SMALLINT), (18::SMALLINT),
                     (19::SMALLINT), (79::SMALLINT)) AS v(slot)
- WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
-                  'Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
-   AND (c.tier = 'nightmare' OR v.slot NOT IN (11, 15))
+ WHERE (c.tier = 'nightmare' OR v.slot NOT IN (11, 15))
 ON CONFLICT (character_id, slot) DO NOTHING;
 
 -- 11. Baú: duas pilhas de consumível por conta (seis contas, 12 linhas).
@@ -273,8 +308,7 @@ ON CONFLICT (account_id, slot) DO NOTHING;
 INSERT INTO game.refine_pity (character_id, slot, pity)
 SELECT c.id, 6, CASE WHEN c.tier = 'nightmare' THEN 3 ELSE 0 END
   FROM game.character c
- WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
-                  'Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
+  JOIN seed_personagem sp ON sp.character_id = c.id
 ON CONFLICT (character_id, slot) DO NOTHING;
 
 -- 13. Guildas: a do staff, a dos jogadores e uma terceira de fixture para a guerra.
@@ -285,7 +319,7 @@ ON CONFLICT (name_fold) DO NOTHING;
 
 -- 14. Membros: cinco GMs na primeira guilda e três jogadores na segunda.
 INSERT INTO game.guild_member (guild_id, character_id, role, joined_at)
-SELECT g.id, c.id, v.role, TIMESTAMPTZ '2026-11-01 12:00+00'
+SELECT g.id, sp.character_id, v.role, TIMESTAMPTZ '2026-11-01 12:00+00'
   FROM (VALUES
     ('[GM] Staff', '[GM] Artur',  'leader'),
     ('[GM] Staff', '[GM] Selene', 'sub_leader'),
@@ -297,7 +331,7 @@ SELECT g.id, c.id, v.role, TIMESTAMPTZ '2026-11-01 12:00+00'
     ('Guardiões',  'Caçadora',    'member')
   ) AS v(guild, personagem, role)
   JOIN game.guild g ON g.name = v.guild
-  JOIN game.character c ON c.name = v.personagem
+  JOIN seed_personagem sp ON sp.nome = v.personagem
 ON CONFLICT (guild_id, character_id) DO NOTHING;
 
 -- 15. Relações: aliança entre as duas guildas de dev e guerra contra a terceira.
@@ -317,7 +351,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- 17. Banner de home aponta para personagem que já existe agora.
 UPDATE portal.banner b
-   SET featured_character_id = c.id
-  FROM game.character c
- WHERE (b.slot = 'home_hero' AND c.name = '[GM] Artur')
-    OR (b.slot = 'home_side' AND c.name = 'Caçadora');
+   SET featured_character_id = sp.character_id
+  FROM seed_personagem sp
+ WHERE (b.slot = 'home_hero' AND sp.nome = '[GM] Artur')
+    OR (b.slot = 'home_side' AND sp.nome = 'Caçadora');

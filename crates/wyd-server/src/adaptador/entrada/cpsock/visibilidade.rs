@@ -1,10 +1,12 @@
 //! Deltas de visibilidade do movimento entre sessões do mesmo CPSock.
 //!
-//! O registro guarda escritor, posição e resumo do personagem em cena por sessão. No passo válido
+//! O registro guarda fila, posição e resumo do personagem em cena por sessão. No passo válido
 //! e no teleporte, os demais clientes recebem o `Action` autoritativo (`GridMulticast`),
-//! `RemoveMob` ao sair da vista e `CreateMob` ao entrar, na ordem da referência
+//! `RemoveMob` ao sair da vista e `CreateMob` ao entrar; o `PKInfo` acompanha o `CreateMob` na
+//! revelação da seleção e na vista do próprio movente, na ordem da referência
 //! (`movement.go`/`view.go`). `multicast::mover` classifica, reconcilia e enfileira; a resposta ao
-//! movente é escrita fora do lock e o despacho das filas é fire-and-forget com teto por destino.
+//! movente é escrita fora do lock, os quadros próprios saem depois dela e o movente espera a
+//! confirmação da própria fila (assim como `registrar`), com teto por quadro em thread por destino.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard};
@@ -17,6 +19,7 @@ use wyd_protocol::payload::{Action, CreateMob};
 use super::conexao::Escritor;
 use super::resposta;
 use super::selecao::{client_id, i16_coordenada};
+use crate::dominio::cidade::posicao_de_entrada;
 use crate::dominio::visibilidade::na_vista;
 
 mod entrega;
@@ -102,7 +105,7 @@ impl CentralDeCena {
         escritor: Escritor,
         personagem: PersonagemResumo,
     ) {
-        let posicao = personagem.posicao_inicial();
+        let posicao = posicao_de_entrada(&personagem);
         let fila = fila::FilaDeSaida::nova(sessao, escritor);
         let mut mapa = self.trancar();
         let mut ids = Vec::new();
@@ -154,11 +157,14 @@ impl CentralDeCena {
         let _ = confirmacao.recv();
     }
 
+    /// Copia a posição atual da cena para o resumo; a posição da cena prevalece sobre o spawn da
+    /// última cidade em um `CharacterLogin` repetido.
     pub(super) fn ajustar_posicao(&self, sessao: SessionId, personagem: &mut PersonagemResumo) {
         let posicao = self.trancar().get(&sessao).map(|item| item.posicao);
         if let Some(posicao) = posicao {
             personagem.pos_x = i16_coordenada(posicao.x);
             personagem.pos_y = i16_coordenada(posicao.y);
+            personagem.last_city = None;
         }
     }
 

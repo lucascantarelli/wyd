@@ -28,6 +28,7 @@ mod rede;
 mod resposta;
 mod resposta_criacao;
 mod resposta_selecao;
+mod restart;
 mod selecao;
 mod servidor;
 mod teleporte;
@@ -55,6 +56,8 @@ mod testes_pin_encerramento;
 mod testes_rede;
 #[cfg(test)]
 mod testes_resposta;
+#[cfg(test)]
+mod testes_restart;
 #[cfg(test)]
 mod testes_selecao;
 #[cfg(test)]

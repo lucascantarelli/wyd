@@ -15,36 +15,40 @@ SELECT ordem::SMALLINT, login
 -- configuração usam checagem por linha, então uma tabela parcialmente apagada é completada.
 
 -- 1. Fila de entrega: 10 pedidos, entre aplicados, pendentes e falhos.
+-- O personagem é a linha semeada da conta, vaga e nome ativos (`personagens.sql`), não homônimo.
 INSERT INTO ops.delivery_queue
     (idempotency_key, kind, account_id, character_id, item_index, qty, gold_amount, level_delta,
      status, attempt_count, claimed_at, closed_at, failure_reason, created_by_person_id, created_at)
 SELECT v.idem::UUID, v.kind, a.id, c.id, v.item_index, v.qty, v.gold_amount, v.level_delta,
        v.status, v.attempts, v.claimed_at, v.closed_at, v.failure_reason, p.id, v.created_at
   FROM (VALUES
-    ('aaaaaaaa-0000-4000-8000-000000000001', 'item',  (SELECT login FROM seed_staff WHERE ordem = 1),  '[GM] Artur', 591::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000001', 'item',  (SELECT login FROM seed_staff WHERE ordem = 1),  '[GM] Artur', 0::SMALLINT, 591::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-10 10:00+00', TIMESTAMPTZ '2026-12-10 10:05+00', NULL, TIMESTAMPTZ '2026-12-10 09:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000002', 'item',  (SELECT login FROM seed_staff WHERE ordem = 2),  '[GM] Selene', 400::INTEGER, 5::INTEGER, NULL::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000002', 'item',  (SELECT login FROM seed_staff WHERE ordem = 2),  '[GM] Selene', 0, 400::INTEGER, 5::INTEGER, NULL::BIGINT,  NULL::INTEGER,
      'pending', 0::SMALLINT, NULL::TIMESTAMPTZ, NULL::TIMESTAMPTZ, NULL, TIMESTAMPTZ '2026-12-11 09:00+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000003', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 3),  NULL,          NULL::INTEGER, NULL::INTEGER, 500000::BIGINT, NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000003', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 3),  NULL,          NULL::SMALLINT, NULL::INTEGER, NULL::INTEGER, 500000::BIGINT, NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-09 10:00+00', TIMESTAMPTZ '2026-12-09 10:01+00', NULL, TIMESTAMPTZ '2026-12-09 09:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000004', 'gold',  :'login_account', NULL,          NULL::INTEGER, NULL::INTEGER, 250000::BIGINT, NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000004', 'gold',  :'login_account', NULL,          NULL, NULL::INTEGER, NULL::INTEGER, 250000::BIGINT, NULL::INTEGER,
      'pending', 0::SMALLINT, NULL::TIMESTAMPTZ, NULL::TIMESTAMPTZ, NULL, TIMESTAMPTZ '2026-12-11 10:00+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000005', 'level', :'login_account', 'Aprendiz',    NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,   5::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000005', 'level', :'login_account', 'Aprendiz',   0, NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,   5::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-08 10:00+00', TIMESTAMPTZ '2026-12-08 10:02+00', NULL, TIMESTAMPTZ '2026-12-08 09:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000006', 'level', (SELECT login FROM seed_staff WHERE ordem = 1),  'Guardião',    NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,  10::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000006', 'level', (SELECT login FROM seed_staff WHERE ordem = 1),  'Guardião',   1, NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,  10::INTEGER,
      'failed',  2::SMALLINT, TIMESTAMPTZ '2026-12-08 11:00+00', TIMESTAMPTZ '2026-12-08 11:03+00', 'limite de nível do personagem', TIMESTAMPTZ '2026-12-08 10:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000007', 'item',  (SELECT login FROM seed_staff WHERE ordem = 4),  '[GM] Diana',  428::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000007', 'item',  (SELECT login FROM seed_staff WHERE ordem = 4),  '[GM] Diana',  0, 428::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
      'failed',  1::SMALLINT, TIMESTAMPTZ '2026-12-09 12:00+00', TIMESTAMPTZ '2026-12-09 12:01+00', 'item recusado pelo save', TIMESTAMPTZ '2026-12-09 11:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000008', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 5),  NULL,          NULL::INTEGER, NULL::INTEGER, 100000::BIGINT, NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000008', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 5),  NULL,          NULL, NULL::INTEGER, NULL::INTEGER, 100000::BIGINT, NULL::INTEGER,
      'pending', 0::SMALLINT, NULL::TIMESTAMPTZ, NULL::TIMESTAMPTZ, NULL, TIMESTAMPTZ '2026-12-12 09:00+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000009', 'item',  :'login_account', 'Caçadora',    591::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000009', 'item',  :'login_account', 'Caçadora',    3, 591::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-10 14:00+00', TIMESTAMPTZ '2026-12-10 14:01+00', NULL, TIMESTAMPTZ '2026-12-10 13:59+00'),
-    ('aaaaaaaa-0000-4000-8000-00000000000a', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 4),  NULL,          NULL::INTEGER, NULL::INTEGER, 75000::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-00000000000a', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 4),  NULL,          NULL, NULL::INTEGER, NULL::INTEGER, 75000::BIGINT,  NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-11 14:00+00', TIMESTAMPTZ '2026-12-11 14:01+00', NULL, TIMESTAMPTZ '2026-12-11 13:59+00')
-  ) AS v(idem, kind, login, personagem, item_index, qty, gold_amount, level_delta,
+  ) AS v(idem, kind, login, personagem, slot, item_index, qty, gold_amount, level_delta,
          status, attempts, claimed_at, closed_at, failure_reason, created_at)
   JOIN game.account a ON a.login = v.login
-  LEFT JOIN game.character c ON c.name = v.personagem
+  LEFT JOIN game.character c ON c.account_id = a.id
+                            AND c.slot = v.slot
+                            AND c.name = v.personagem
+                            AND c.deleted_at IS NULL
   JOIN portal.person p ON p.email_fold = lower(:'admin_email')
 ON CONFLICT (idempotency_key) DO NOTHING;
 

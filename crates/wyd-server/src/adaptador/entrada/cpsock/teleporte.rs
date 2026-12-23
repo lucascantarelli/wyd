@@ -6,9 +6,11 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use wyd_core::modelo::id::SessionId;
 use wyd_protocol::payload::{Action, ReqTeleport, WirePayload};
 
 use crate::aplicacao::sessao_persistida::{SessaoAberta, SessoesDoCanal};
+use crate::dominio::teleporte::Teleporte;
 
 use super::conexao::Escritor;
 use super::leitura::Pedido;
@@ -25,6 +27,39 @@ pub(super) fn agora_ms() -> u32 {
         .map(|duracao| duracao.as_millis() & u128::from(u32::MAX))
         .unwrap_or(0);
     u32::try_from(ms).unwrap_or(0)
+}
+
+/// Monta e envia a `Action` de viagem (teleporte ou restart) com o `ClientTick` do servidor.
+///
+/// # Errors
+///
+/// Propaga erro de montagem ou escrita da resposta.
+pub(super) fn responder_action_de_viagem(
+    escritor: &Escritor,
+    key_word: u8,
+    sessao: SessionId,
+    viagem: Teleporte,
+    cena: Option<&CentralDeCena>,
+) -> Result<Action, Erro> {
+    let resposta = Action {
+        pos_x: i16_coordenada(viagem.origem.x),
+        pos_y: i16_coordenada(viagem.origem.y),
+        effect: 1,
+        speed: 2,
+        route: [0u8; 24],
+        target_x: i16_coordenada(viagem.destino.x),
+        target_y: i16_coordenada(viagem.destino.y),
+    };
+    let id_mob = client_id(sessao);
+    let tick = agora_ms();
+    let responder =
+        || resposta::responder_action_servidor(escritor, key_word, id_mob, tick, &resposta);
+    if let Some(cena) = cena {
+        cena.mover(sessao, &resposta, tick, responder)?;
+    } else {
+        responder()?;
+    }
+    Ok(resposta)
 }
 
 pub(super) fn tratar(
@@ -90,41 +125,23 @@ pub(super) fn tratar(
             return Ok(());
         }
     };
-    let origem_x = i16_coordenada(teleporte.origem.x);
-    let origem_y = i16_coordenada(teleporte.origem.y);
-    let destino_x = i16_coordenada(teleporte.destino.x);
-    let destino_y = i16_coordenada(teleporte.destino.y);
-    let resposta_teleporte = Action {
-        pos_x: origem_x,
-        pos_y: origem_y,
-        effect: 1,
-        speed: 2,
-        route: [0u8; 24],
-        target_x: destino_x,
-        target_y: destino_y,
-    };
-    let id_mob = client_id(aberta.session_id);
-    let tick = agora_ms();
-    let responder = || {
-        resposta::responder_action_servidor(
-            escritor,
-            pedido.key_word,
-            id_mob,
-            tick,
-            &resposta_teleporte,
-        )
-    };
-    if let Some(cena) = cena {
-        cena.mover(aberta.session_id, &resposta_teleporte, tick, responder)?;
-    } else {
-        responder()?;
-    }
+    let resposta = responder_action_de_viagem(
+        escritor,
+        pedido.key_word,
+        aberta.session_id,
+        teleporte,
+        cena,
+    )?;
     log(
         "info",
         "login",
         &format!(
-            "result=teleporte sessao={} pos_x={origem_x} pos_y={origem_y} destino_x={destino_x} destino_y={destino_y}",
-            aberta.session_id.get()
+            "result=teleporte sessao={} pos_x={} pos_y={} destino_x={} destino_y={}",
+            aberta.session_id.get(),
+            resposta.pos_x,
+            resposta.pos_y,
+            resposta.target_x,
+            resposta.target_y
         ),
     );
     Ok(())

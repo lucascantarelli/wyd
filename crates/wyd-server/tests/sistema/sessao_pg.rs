@@ -73,7 +73,8 @@ pub(crate) async fn semear(pool: &PgPool) -> Cenario {
     .await
     .expect("canais de teste");
     let marca = tag();
-    let login = format!("s{marca}");
+    // `MobName` tem 12 bytes no fio; o login da fixture também é o nome do personagem.
+    let login = format!("s{}", &marca[..11]);
     let person_id: i64 = sqlx::query_scalar(
         "INSERT INTO portal.person (email, password_hash) VALUES ($1, $2) RETURNING id",
     )
@@ -279,7 +280,7 @@ fn sessao_e_personagem_persistidos_no_caminho_de_producao() {
     );
     assert!(viva.esta_viva());
 
-    servico
+    let _ = servico
         .selecionar_personagem(aberta.session_id, cenario.personagem())
         .expect("selecionar personagem real");
     let selecionada = porta
@@ -354,7 +355,7 @@ fn release_real_do_cpsock_persiste_posicao_pelo_checkpoint() {
     let aberta = servico
         .abrir_para_login(&cenario.login, 7662)
         .expect("abrir sessão real");
-    servico
+    let _ = servico
         .selecionar_personagem(aberta.session_id, cenario.personagem())
         .expect("selecionar personagem real");
     assert!(
@@ -410,7 +411,7 @@ fn ticks_com_entidade_vinculada_nao_gravam_antes_do_release_e_checkpoint_grava_n
     let aberta = servico
         .abrir_para_login(&cenario.login, 7662)
         .expect("abrir sessão real");
-    servico
+    let _ = servico
         .selecionar_personagem(aberta.session_id, cenario.personagem())
         .expect("selecionar personagem real");
     let inicial = motor.resumo();
@@ -486,14 +487,14 @@ fn release_real_sem_posicao_persistida_devolve_diagnostico_explicito() {
     let aberta = servico
         .abrir_para_login(&cenario.login, 7662)
         .expect("abrir sessão real");
-    servico
+    let _ = servico
         .selecionar_personagem(aberta.session_id, cenario.personagem())
         .expect("selecionar personagem real");
     let outro = runtime.block_on(semear(&setup));
     let aberta_outro = servico
         .abrir_para_login(&outro.login, 7662)
         .expect("abrir outra sessão real");
-    servico
+    let _ = servico
         .selecionar_personagem(aberta_outro.session_id, outro.personagem())
         .expect("selecionar outro personagem real");
     let entidade_outro = motor.spawn(Entidade {
@@ -582,10 +583,10 @@ fn duas_sessoes_liberadas_em_sequencia_sem_entidade_orfa_no_checkpoint() {
     let segunda = servico
         .abrir_para_login(&outro.login, 7662)
         .expect("abrir segunda sessão real");
-    servico
+    let _ = servico
         .selecionar_personagem(primeira.session_id, cenario.personagem())
         .expect("selecionar personagem da primeira sessão");
-    servico
+    let _ = servico
         .selecionar_personagem(segunda.session_id, outro.personagem())
         .expect("selecionar personagem da segunda sessão");
     assert!(motor.resumo().contains(":11,22:"), "{}", motor.resumo());

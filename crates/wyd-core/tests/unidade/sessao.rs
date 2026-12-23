@@ -9,8 +9,8 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use wyd_core::aplicacao::sessao::{
-    abrir_sessao, abrir_sessao_com_troca, liberar_sessao, salvar_posicao_personagem,
-    selecionar_personagem,
+    abrir_sessao, abrir_sessao_com_troca, liberar_sessao, salvar_posicao_e_cidade,
+    salvar_posicao_personagem, selecionar_personagem,
 };
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::posicao::Ponto;
@@ -219,6 +219,7 @@ impl RepositorioFalso {
                 account_id,
                 character_id,
                 posicao,
+                last_city: _,
             } => {
                 let sessao = self
                     .estado
@@ -638,6 +639,7 @@ fn salvar_posicao_grava_apos_selecao_e_devolve_sessao() {
             account_id: AccountId::novo(50),
             character_id: CharacterId::novo(6),
             posicao: Ponto::novo(120, 340),
+            last_city: None,
         }]
     );
 
@@ -659,6 +661,49 @@ fn salvar_posicao_grava_apos_selecao_e_devolve_sessao() {
         repo.posicao(CharacterId::novo(6)),
         Some(Ponto::novo(120, 340))
     );
+}
+
+#[test]
+fn salvar_posicao_e_cidade_grava_cidade_valida_e_recusa_invalida() {
+    let mut repo = RepositorioFalso::novo();
+    let mut selecionada = sessao_viva(5, 50);
+    selecionada.character_id = Some(CharacterId::novo(6));
+    repo.semear_sessao(selecionada);
+    repo.semear_personagem(personagem(6, 50));
+
+    let recibo = salvar_posicao_e_cidade(
+        &mut repo,
+        SessionId::novo(5),
+        CharacterId::novo(6),
+        Ponto::novo(2086, 2093),
+        Some(0),
+    )
+    .expect("cidade válida");
+    assert_eq!(recibo.character_id, Some(CharacterId::novo(6)));
+    assert_eq!(
+        repo.commits()[0],
+        vec![Operacao::SaveCharacterPosition {
+            session_id: SessionId::novo(5),
+            account_id: AccountId::novo(50),
+            character_id: CharacterId::novo(6),
+            posicao: Ponto::novo(2086, 2093),
+            last_city: Some(0),
+        }]
+    );
+
+    let erro = salvar_posicao_e_cidade(
+        &mut repo,
+        SessionId::novo(5),
+        CharacterId::novo(6),
+        Ponto::novo(1, 2),
+        Some(5),
+    )
+    .unwrap_err();
+    assert_eq!(
+        erro,
+        StoreError::InvariantViolation(InvariantViolation::InvalidLastCity)
+    );
+    assert_eq!(repo.commits().len(), 1);
 }
 
 #[test]

@@ -92,7 +92,7 @@ Valores de senha e PIN de desenvolvimento são variáveis (`WYD_SEED_STAFF_PASSW
 | seeds | `cargo test -p wyd-db --test sistema` (`seeds_pg`) | contagens reconciliadas: 3.220 itens, 154 skills, 52 regiões, 6.111 NPCs, 6.704 `npc_shop_item`, 159 `level_item` |
 | auditoria executável | `crates/wyd-db/scripts/auditoria.sql` | ledger em 39, 110 tabelas, FKs validadas, PK em toda tabela, grants e contagens |
 | cobertura de consultas | `crates/wyd-db/scripts/explain_cobertura.py` | 67 leituras distintas, 0 falhas de `PREPARE`/`EXPLAIN` |
-| deploy local | `make db-deploy-check` | volume novo, 39 migrations, sete seeds, admin e portal no ar |
+| deploy local | pendente (`P`) | não há alvo `make` nem script para validar volume novo + 39 migrations + sete seeds com admin e portal no ar; `make docker-deploy-local` apenas constrói, sobe o `db` e roda o `db-init` |
 
 As contagens de seed vêm de `planejamento-0.1.0/GAP_INVENTORY.md`; o dono do
 número é o próprio seed carregado e o teste `seeds_pg`.

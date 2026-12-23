@@ -14,6 +14,7 @@ use wyd_protocol::wire::header::HEADER_SIZE;
 
 use super::Erro;
 use crate::dominio::basemob::{self, EF_AMOUNT, KILL_MARK_EFFECTS, KILL_MARK_ITEM, PK_NEUTRAL};
+use crate::dominio::cidade::posicao_de_entrada;
 use crate::dominio::encodacao::{preencher_nome, preencher_nome_truncado, ErroCp1252};
 use crate::dominio::personagem::{NOME_CAMPO_BYTES, NOME_MAX_BYTES};
 
@@ -181,7 +182,7 @@ fn par(ponto: Ponto) -> (i16, i16) {
 }
 
 fn posicao(personagem: &PersonagemResumo) -> (i16, i16) {
-    par(personagem.posicao_inicial())
+    par(posicao_de_entrada(personagem))
 }
 
 fn retorno(personagem: &PersonagemResumo) -> (i16, i16) {

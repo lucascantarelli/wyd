@@ -1056,3 +1056,23 @@ dono do `wyd-sim` decide se acompanha a versão 8. A execução de 2026-12-22 al
 `crates/wyd-db/seeds/conteudo.sql`, `crates/wyd-db/tests/sistema/seeds_pg.rs` e os documentos da
 tabela do item 4; nenhuma migration, DDL, `db-init`, `wyd-ops` ou CI foi alterado; o banco de dev
 sob `content_version = 7` não foi alterado; sem commit/push.
+
+## 11. Spawn pela última cidade — `last_city` implementada (2026-12-23)
+
+**Estado:** decisão do dono aprovada (`D1=A, D2=A, D3=A, D4=A, D5=T1`) e implementada; a migration
+`0040_character_last_city.sql` entra na série real (`SCHEMA_VERSION=40`). A decisão do servidor e
+as opções de spawn estão em `planejamento-0.1.0/wyd-server/lacunas.md` §43. Pacote:
+[`decisoes-spawn-ultima-cidade.md`](../wyd-server/docs/decisoes-spawn-ultima-cidade.md) e página
+[`migrations/0040_character_last_city.md`](migrations/0040_character_last_city.md).
+
+| Ponto | Medido (`V`) | Decisão aprovada |
+|---|---|---|
+| `game.character.last_city` | `game.character` não tinha coluna `last_city`; `pos_x`/`pos_y` são a posição atual (`0029`), `recall_x`/`recall_y` são a Gema Estelar (`0006` §6.1); `ChangeCity` só registra log | **D1=A:** coluna `last_city SMALLINT NULL CHECK (last_city BETWEEN 0 AND 4)` em `game.character` (`0040`), lida/gravada pela porta C4 e exposta em `PersonagemResumo`; `NULL` preserva `pos_x`/`pos_y` até o primeiro passo/teleporte aceito em `CityLimit` (`D5=T1`) |
+
+**Implementação (`V`):** `0040_character_last_city.sql` (`up`/`down`); `SCHEMA_VERSION=40`;
+`personagem/lista.rs` lê `last_city`; `SaveCharacterPosition` aceita `last_city` opcional e o
+`CHECK` recusa fora de 0–4/NULL; `tests/contrato/contrato_migrations.rs` e
+`tests/runner/runner_pg.rs` passam a contar 40 arquivos; C4 e testes de sistema cobrem o campo.
+`pos_x`/`pos_y` e `recall_x`/`recall_y` não são substituídos; `ChangeCity` continua apenas log.
+A captura real do `Restart` (`0x0289`) está em `planejamento-0.1.0/wyd-server/lacunas.md` §43 e
+`decisoes-spawn-ultima-cidade.md` §9.

@@ -9,10 +9,12 @@ use std::sync::Mutex;
 
 use wyd_core::modelo::atributos::Entidade;
 use wyd_core::modelo::id::{AccountId, CharacterId, EntityId, SessionId};
+use wyd_core::modelo::personagem::cidade_valida;
 use wyd_core::modelo::posicao::Ponto;
 
 use crate::adaptador::saida::postgres::CheckpointPostgres;
 use crate::bootstrap::composicao::MotorDoCanal;
+use crate::dominio::cidade::cidade_em;
 use crate::dominio::teleporte::Teleporte;
 use crate::porta::mundo::PresencaNoMundo;
 
@@ -41,6 +43,13 @@ impl PresencaDoCanal {
             .get(&sessao)
             .copied()
             .ok_or_else(|| format!("sessão {} sem entidade no mundo", sessao.get()))
+    }
+
+    /// D5=T1: um passo/teleporte aceito dentro de um `CityLimit` atualiza a última cidade.
+    fn marcar_cidade(&self, sessao: SessionId, posicao: Ponto) {
+        if let Some(cidade) = cidade_em(posicao) {
+            self.checkpoint.registrar_ultima_cidade(sessao, cidade);
+        }
     }
 }
 
@@ -87,7 +96,9 @@ impl PresencaNoMundo for PresencaDoCanal {
 
     fn mover(&self, sessao: SessionId, destino: Ponto) -> Result<Ponto, String> {
         let id = self.entidade_da_sessao(sessao)?;
-        self.motor.mover_para(id, destino)
+        let posicao = self.motor.mover_para(id, destino)?;
+        self.marcar_cidade(sessao, posicao);
+        Ok(posicao)
     }
 
     fn mover_com_velocidade(
@@ -97,8 +108,11 @@ impl PresencaNoMundo for PresencaDoCanal {
         velocidade: u32,
     ) -> Result<Ponto, String> {
         let id = self.entidade_da_sessao(sessao)?;
-        self.motor
-            .mover_para_com_velocidade(id, destino, velocidade)
+        let posicao = self
+            .motor
+            .mover_para_com_velocidade(id, destino, velocidade)?;
+        self.marcar_cidade(sessao, posicao);
+        Ok(posicao)
     }
 
     fn posicao(&self, sessao: SessionId) -> Result<Ponto, String> {
@@ -106,11 +120,25 @@ impl PresencaNoMundo for PresencaDoCanal {
         self.motor.posicao(id)
     }
 
+    fn ultima_cidade(&self, sessao: SessionId) -> Option<i16> {
+        self.checkpoint.ultima_cidade(sessao)
+    }
+
+    fn registrar_ultima_cidade(&self, sessao: SessionId, cidade: Option<i16>) {
+        if let Some(cidade) = cidade.filter(|&id| cidade_valida(id)) {
+            self.checkpoint.registrar_ultima_cidade(sessao, cidade);
+        }
+    }
+
     fn teleportar(&self, sessao: SessionId, destino: Ponto) -> Result<Teleporte, String> {
         let id = self.entidade_da_sessao(sessao)?;
-        self.motor.teleportar_para(id, destino)
+        let teleporte = self.motor.teleportar_para(id, destino)?;
+        self.marcar_cidade(sessao, teleporte.destino);
+        Ok(teleporte)
     }
 }
 
 #[cfg(test)]
 mod testes;
+#[cfg(test)]
+mod testes_retorno;

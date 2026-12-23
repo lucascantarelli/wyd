@@ -32,7 +32,6 @@ if [[ ! -f "$origem/$script_rel" ]]; then
 fi
 
 destino_mnt="${WYD_AUTOMACOES_WIN:-/mnt/c/Users/Canta/AppData/Local/WYD/automacoes/bin}"
-mkdir -p "$destino_mnt/comum" "$destino_mnt/login"
 
 # Copia os scripts oficiais (somente .ps1) preservando a estrutura.
 find "$origem" -type f -name '*.ps1' | while read -r arquivo; do
@@ -44,8 +43,13 @@ done
 
 script_win="$(wslpath -w "$destino_mnt/$script_rel")"
 script_recuperar_win="$(wslpath -w "$destino_mnt/comum/wyd-recuperar.ps1")"
+script_rec_vis_win="$(wslpath -w "$destino_mnt/visibilidade/recuperar-visibilidade.ps1")"
 
 recuperar() {
+  if [[ "$script_rel" == "visibilidade/validar-dois-clientes.ps1" && -f "$destino_mnt/visibilidade/recuperar-visibilidade.ps1" ]]; then
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script_rec_vis_win" >/dev/null 2>&1 || true
+    return
+  fi
   if [[ -f "$destino_mnt/comum/wyd-recuperar.ps1" ]]; then
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script_recuperar_win" >/dev/null 2>&1 || true
   fi
@@ -59,4 +63,7 @@ set +e
 wait "$child"
 status=$?
 set -e
+if [[ $status -ne 0 && "$script_rel" == "visibilidade/validar-dois-clientes.ps1" ]]; then
+  recuperar
+fi
 exit "$status"

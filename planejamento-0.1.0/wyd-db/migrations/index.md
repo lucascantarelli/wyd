@@ -5,8 +5,8 @@
 >
 > Nota transversal: [`serie-e-regras.md`](serie-e-regras.md) — ordem, ledger, idempotência e drift.
 
-**Estado:** aceito (2026-12-17). A série real é a de `crates/wyd-db/migrations/`: **39 arquivos**
-(`0001_bootstrap.sql` a `0039_channel_handoff.sql`, `V` em 2026-12-17). O DDL mora em
+**Estado:** aceito (2026-12-17; `0040` em 2026-12-23). A série real é a de `crates/wyd-db/migrations/`: **40 arquivos**
+(`0001_bootstrap.sql` a `0040_character_last_city.sql`, `V` em 2026-12-23). O DDL mora em
 [`../ddl-confirmado.md`](../ddl-confirmado.md).
 
 ## 1. Páginas por arquivo
@@ -55,6 +55,7 @@ não descreve a numeração anterior.
 | `0037_portal_consent_rotacao.sql` | [0037 — rotação de consentimento](0037_portal_consent_rotacao.md) |
 | `0038_market_listing_vendedor_criado.sql` | [0038 — índice do vendedor](0038_market_listing_vendedor_criado.md) |
 | `0039_channel_handoff.sql` | [0039 — consumo durável da troca de canal](0039_channel_handoff.md) |
+| `0040_character_last_city.sql` | [0040 — última cidade do personagem](0040_character_last_city.md) |
 
 ## 2. Páginas regeradas em 2026-12-14
 

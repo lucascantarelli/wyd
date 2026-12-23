@@ -41,7 +41,7 @@ pub use payload::{
     CNFDeleteCharacter, CNFNewCharacter, ChangeCity, CharacterLogin, CharacterLoginFail,
     CreateCharacter, CreateMob, DBCNFServerChange, DeleteCharacter, DeleteCharacterFail,
     MessagePanel, MessageWhisper, NewCharacterFail, PKInfo, RemoveMob, ReqShopList, ReqTeleport,
-    SelChar, Sell, SendItem, ShopList, StructItem, StructMob, StructScore, TargetDamage,
+    Restart, SelChar, Sell, SendItem, ShopList, StructItem, StructMob, StructScore, TargetDamage,
     TradingItem, UpdateWeather, UseItem,
 };
 pub use quadro::{

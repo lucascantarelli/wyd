@@ -1,20 +1,14 @@
-use std::io::{ErrorKind, Read, Write};
-use std::net::TcpStream;
-use std::sync::Arc;
+use std::io::Write;
 use std::time::Duration;
 
 use wyd_core::modelo::id::SessionId;
-use wyd_net::adaptador::tokio::RuntimeTokio;
-use wyd_net::observability::Metricas;
-use wyd_protocol::payload::{Action, PKInfo, RemoveMob};
+use wyd_protocol::payload::{PKInfo, RemoveMob};
 
-use super::super::conexao::Conexao;
-use super::super::rede::RedeCpsock;
 use super::super::testes::par_tcp;
 use super::super::testes_selecao::personagem;
 use super::super::visibilidade::CentralDeCena;
-use super::passo::frame_action;
-use super::repo::servidor_com_cinco_clientes;
+use super::passo::{acao, frame_action};
+use super::repo::{escritor, escritor_falho, sem_quadro, servidor_com_cinco_clientes};
 use super::{abrir, ler_action, ler_create_mob, ler_pk_info, ler_remove_mob, selecionar};
 
 #[test]
@@ -39,30 +33,6 @@ fn movimento_seguido_de_logout_remove_o_observador() {
     drop(a);
     ler_remove_mob(&mut b, 11, RemoveMob::LOGOUT);
     drop(b);
-}
-
-fn escritor(stream: TcpStream) -> super::super::conexao::Escritor {
-    let runtime = RuntimeTokio::novo().expect("runtime");
-    let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
-    let conexao = rede.conexao_de_std(stream, &runtime).expect("conexão");
-    Conexao::nova(conexao, 0).escritor()
-}
-
-fn escritor_falho() -> super::super::conexao::Escritor {
-    let (cliente, servidor) = par_tcp();
-    let falho = escritor(servidor);
-    falho.encerrar().expect("encerrar escritor falho");
-    drop(cliente);
-    falho
-}
-
-fn sem_quadro(stream: &mut TcpStream, contexto: &str) {
-    stream.set_nonblocking(true).expect("modo não bloqueante");
-    let mut byte = [0u8; 1];
-    assert!(
-        matches!(stream.read(&mut byte), Err(ref erro) if erro.kind() == ErrorKind::WouldBlock),
-        "{contexto}"
-    );
 }
 
 #[test]
@@ -97,16 +67,8 @@ fn logout_apos_mover_remove_apenas_visiveis_atuais() {
     central.registrar(SessionId::novo(3), escritor(servidor_c), c);
     ler_pk_info(&mut cliente_c, 3, PKInfo::NORMAL);
 
-    let acao = Action {
-        pos_x: 116,
-        pos_y: 100,
-        effect: 0,
-        speed: 2,
-        route: [0u8; 24],
-        target_x: 116,
-        target_y: 100,
-    };
-    central.mover_sem_resposta(SessionId::novo(1), &acao, 77);
+    let passo = acao((116, 100), (116, 100), 2);
+    central.mover_sem_resposta(SessionId::novo(1), &passo, 77);
 
     let (_, action_b) = ler_action(&mut cliente_b, 1);
     assert_eq!((action_b.pos_x, action_b.pos_y), (116, 100));
@@ -119,11 +81,9 @@ fn logout_apos_mover_remove_apenas_visiveis_atuais() {
     ler_remove_mob(&mut cliente_c, 1, RemoveMob::LOGOUT);
     central.aguardar_fila(SessionId::novo(2));
 
-    cliente_b.set_nonblocking(true).expect("não bloqueante");
-    let mut byte = [0u8; 1];
-    assert!(
-        matches!(cliente_b.read(&mut byte), Err(ref erro) if erro.kind() == ErrorKind::WouldBlock),
-        "quem saiu da vista não recebe RemoveMob de logout"
+    sem_quadro(
+        &mut cliente_b,
+        "quem saiu da vista não recebe RemoveMob de logout",
     );
     drop((cliente_a, cliente_b, cliente_c));
 }

@@ -8,10 +8,10 @@ use wyd_protocol::wire::opcode::Opcode;
 
 use super::super::testes::ler_resposta;
 use super::concorrencia_comum::{
-    conferir_create_mobs, conferir_sequencia, esperar_resposta_propria, sem_quadro, Estado,
+    conferir_create_mobs, conferir_sequencia, esperar_resposta_propria, Estado,
 };
 use super::passo::frame_action;
-use super::repo::servidor_com_cinco_clientes;
+use super::repo::{sem_quadro, servidor_com_cinco_clientes};
 use super::{abrir, frame_req_teleport, ler_action, ler_create_mob, ler_pk_info, selecionar};
 
 struct Passo {

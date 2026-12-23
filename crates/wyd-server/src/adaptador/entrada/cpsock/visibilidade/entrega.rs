@@ -41,7 +41,6 @@ pub(super) fn emitir(avisos: Vec<Aviso>) {
 
 pub(super) struct FalhasDeCreateMob {
     avisos: Vec<Aviso>,
-    registrada: bool,
     total: usize,
 }
 
@@ -49,15 +48,13 @@ impl FalhasDeCreateMob {
     pub(super) fn novo() -> Self {
         Self {
             avisos: Vec::new(),
-            registrada: false,
             total: 0,
         }
     }
 
     fn registrar(&mut self, erro: &super::super::Erro) {
-        if !self.registrada {
+        if self.avisos.is_empty() {
             self.avisos.push(aviso_de_falha(erro));
-            self.registrada = true;
         }
         self.total += 1;
     }
@@ -100,12 +97,28 @@ fn enfileirar_criacao(
     true
 }
 
+fn enfileirar_criacoes(
+    quadros: &mut Vec<Quadro>,
+    criacoes: &[Result<CreateMob, super::super::Erro>],
+    falhas: &mut FalhasDeCreateMob,
+) -> usize {
+    let mut total = 0;
+    for criacao in criacoes {
+        if enfileirar_criacao(quadros, criacao, falhas, true) {
+            total += 1;
+        }
+    }
+    total
+}
+
 pub(super) struct ContagemDeMovimento {
     pub(super) acoes: usize,
     pub(super) remocoes: usize,
     pub(super) criacoes: usize,
 }
 
+/// Invariante: `CriarEAcao` sempre recebe `criar_mob` definido. A ausência é erro de
+/// programação e falha alto, em vez de devolver contagem zero em silêncio.
 pub(super) fn despachar_movimento(
     fila: &FilaDeSaida,
     delta: DeltaDeVisibilidade,
@@ -122,9 +135,7 @@ pub(super) fn despachar_movimento(
         criacoes: 0,
     };
     if delta == DeltaDeVisibilidade::CriarEAcao {
-        let Some(resultado) = criar_mob else {
-            return contagem;
-        };
+        let resultado = criar_mob.expect("CriarEAcao exige criar_mob definido");
         if !enfileirar_criacao(&mut quadros, resultado, falhas, false) {
             return contagem;
         }
@@ -162,21 +173,22 @@ pub(super) fn anunciar_entrada(
 ) -> Vec<Aviso> {
     let total = alvos.len();
     let mut falhas = FalhasDeCreateMob::novo();
-    let (criacoes, pk_infos, total_falhas) = match tratar_criacao(&criar_mob, &mut falhas) {
+    let (criacoes, pk_infos) = match tratar_criacao(&criar_mob, &mut falhas) {
         Some(mob) => {
             let id = client_id(sessao);
             for fila in alvos {
                 fila.enviar(vec![Quadro::Criar(mob), Quadro::PkInfo(id)]);
             }
-            (total, total, 0)
+            (total, total)
         }
-        None => (0, 0, total),
+        None => (0, 0),
     };
     let mut avisos = Vec::new();
     falhas.drenar_avisos(&mut avisos);
     avisos.push(Aviso::info(format!(
-        "result=visibilidade_entrada sessao={} criacoes={criacoes} pk_infos={pk_infos} falhas_construcao={total_falhas}",
-        sessao.get()
+        "result=visibilidade_entrada sessao={} criacoes={criacoes} pk_infos={pk_infos} falhas_construcao={}",
+        sessao.get(),
+        falhas.total()
     )));
     avisos
 }
@@ -188,19 +200,12 @@ pub(super) fn revelar_presentes(
 ) -> Vec<Aviso> {
     let mut quadros = Vec::new();
     let mut falhas = FalhasDeCreateMob::novo();
-    let mut criacoes = 0usize;
-    let mut pk_infos = 0usize;
-    for presente in &presentes {
-        if enfileirar_criacao(&mut quadros, presente, &mut falhas, true) {
-            criacoes += 1;
-            pk_infos += 1;
-        }
-    }
+    let criacoes = enfileirar_criacoes(&mut quadros, &presentes, &mut falhas);
     fila.enviar(quadros);
     let mut avisos = Vec::new();
     falhas.drenar_avisos(&mut avisos);
     avisos.push(Aviso::info(format!(
-        "result=visibilidade_presentes sessao={} criacoes={criacoes} pk_infos={pk_infos} falhas_construcao={}",
+        "result=visibilidade_presentes sessao={} criacoes={criacoes} pk_infos={criacoes} falhas_construcao={}",
         sessao.get(),
         falhas.total()
     )));
@@ -223,19 +228,12 @@ pub(super) fn atualizar_vista_do_mover(
         remocoes += 1;
     }
     let mut falhas = FalhasDeCreateMob::novo();
-    let mut criacoes = 0usize;
-    let mut pk_infos = 0usize;
-    for mob in &criar {
-        if enfileirar_criacao(&mut quadros, mob, &mut falhas, true) {
-            criacoes += 1;
-            pk_infos += 1;
-        }
-    }
+    let criacoes = enfileirar_criacoes(&mut quadros, &criar, &mut falhas);
     fila.enviar(quadros);
     let mut avisos = Vec::new();
     falhas.drenar_avisos(&mut avisos);
     avisos.push(Aviso::info(format!(
-        "result=visibilidade_mover sessao={} remocoes={remocoes} criacoes={criacoes} pk_infos={pk_infos} falhas_construcao={}",
+        "result=visibilidade_mover sessao={} remocoes={remocoes} criacoes={criacoes} pk_infos={criacoes} falhas_construcao={}",
         sessao.get(),
         falhas.total()
     )));

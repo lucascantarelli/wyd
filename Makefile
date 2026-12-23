@@ -14,7 +14,7 @@ DOCKER ?= docker
 .PHONY: help \
 		rust-fmt rust-lint rust-build rust-test-unit rust-test-integration rust-test-e2e rust-cov rust-cov-html rust-test-doc \
 		next-fmt next-lint next-typecheck next-build next-test-unit next-test-integration next-test-e2e next-test next-cov \
-		py-cov db-up db-seeds-check db-deploy-check docker-deploy-local doc-build doc-serve
+		py-cov db-seeds-check docker-deploy-local doc-build doc-serve
 
 # help: exibe esta ajuda
 # Valida se tudo que é alvo está em .PHONY, para evitar que make interprete como arquivo.
@@ -50,11 +50,11 @@ rust-build:
 rust-test-unit:
 	$(CARGO) nextest run --workspace -E "kind(lib) + kind(bin)"
 
-# rust-test-integration: test (skill: rust-test) — integração com nextest; sobe o banco antes
+# rust-test-integration: test (skill: rust-test) — integração com nextest; requer banco PostgreSQL preparado
 # Ambiente local: nextest cargo run --workspace --all-features --no-fail-fast -E 'kind(test)'
 # Ambiente de CI/Precommit: cargo nextest run --workspace --all-features --no-fail-fast -E 'kind(test)'
-# O pré-requisito `db-up` garante o `db` saudável e a série aplicada antes do primeiro teste.
-rust-test-integration: db-up
+# O banco precisa estar preparado fora do Makefile; não há alvo local de subida.
+rust-test-integration:
 	$(CARGO) nextest run --workspace --all-features --no-fail-fast -E 'kind(test)'
 
 # rust-test-e2e: test (skill: rust-test) — executa os testes e2e do projeto
@@ -149,6 +149,12 @@ next-test-e2e:
 # Ambiente de CI/Precommit: npm --prefix wyd-portal run test
 next-test:
 	@$(NEXT) --prefix $(NEXT_DIR) run test
+
+# db-seeds-check: banco (skill: provar-schema) — sobe PostgreSQL descartável, aplica migrations e os sete seeds duas vezes e roda as consultas de aceite da §7
+# Ambiente local: wyd-ops/scripts/ci/seeds-aceite.sh (usa initdb+psql do host; sem Docker)
+# Ambiente de CI/Precommit: não usar (o CI tem job próprio de banco)
+db-seeds-check:
+	@wyd-ops/scripts/ci/seeds-aceite.sh
 
 # docker-deploy-local: deploy (skill: docker-deploy) — faz deploy local do projeto
 # Ambiente local: docker compose up

@@ -35,6 +35,7 @@ pub mod inventario;
 pub mod movimento;
 pub mod personagem;
 pub mod quest;
+pub mod restart;
 pub mod selecao;
 pub mod teleporte;
 pub mod troca_de_canal;
@@ -51,6 +52,7 @@ pub use inventario::{ApplyBonus, SendItem, TradingItem, UseItem};
 pub use movimento::Action;
 pub use personagem::{CharacterLogin, CreateCharacter, DeleteCharacter, StructItem, StructScore};
 pub use quest::Quest;
+pub use restart::Restart;
 pub use selecao::{CNFAccountLogin, CharacterLoginFail, SelChar};
 pub use teleporte::{ChangeCity, ReqTeleport};
 pub use troca_de_canal::{DBCNFServerChange, MessageWhisper};
@@ -118,6 +120,7 @@ pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
         Opcode::CreateMob => Some(CreateMob::WIRE_LEN),
         Opcode::RemoveMob => Some(RemoveMob::WIRE_LEN),
         Opcode::PKInfo => Some(PKInfo::WIRE_LEN),
+        Opcode::Restart => Some(Restart::WIRE_LEN),
         _ => None,
     }
 }
@@ -189,6 +192,7 @@ mod tests {
         assert_eq!(declared_len(Opcode::CharacterLoginFail), Some(12));
         assert_eq!(declared_len(Opcode::ReqTeleport), Some(16));
         assert_eq!(declared_len(Opcode::ChangeCity), Some(16));
+        assert_eq!(declared_len(Opcode::Restart), Some(12));
         assert_eq!(declared_len(Opcode::War), None);
     }
 

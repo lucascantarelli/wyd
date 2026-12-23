@@ -36,6 +36,8 @@ pub enum InvariantViolation {
     InvalidReleaseReason,
     /// A posição não cabe no domínio persistido do personagem.
     InvalidPosition,
+    /// A última cidade não está em `0..=4`.
+    InvalidLastCity,
     /// O digest do handoff de troca de canal já foi consumido.
     HandoffAlreadyConsumed,
     /// Outra constraint ou invariante sem motivo específico.
