@@ -94,7 +94,7 @@ Esta é a única tabela do dicionário com `GRANT` explícito de escrita para pa
 - **Enfileira:** `wyd_portal` (`SELECT, INSERT`) — o jogo não enfileira.
 - **Drena:** `wyd_game` (`SELECT, UPDATE`) — marca `claimed`, `applied` ou `failed`.
 - **Lê:** `wyd_read` (`SELECT` por default privilege de `ops`, `0001_bootstrap.md` §7).
-- **Não escreve:** `wyd_admin`; `0032` concede `INSERT` e `SELECT (id)` só em `ops.audit_log`. Dono da
+- **Não escreve:** `wyd_admin`; `0026` concede `INSERT` e `SELECT (id)` só em `ops.audit_log`. Dono da
   permissão: `migrations/0012_ops_delivery.md` §8.
 
 ## Migration

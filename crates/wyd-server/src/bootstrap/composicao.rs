@@ -21,6 +21,9 @@ use wyd_core::tick::Simulacao;
 use crate::dominio::canal::Canal;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioCheckpoint};
 
+/// Lado do mapa implícito do canal em unidades (mapa real 4096×4096; coordenadas 0..4095).
+const LADO_DO_MAPA: i32 = 4096;
+
 /// Erro de composição.
 #[derive(Debug)]
 pub enum Erro {
@@ -61,12 +64,15 @@ pub struct MotorDoCanal {
 impl MotorDoCanal {
     /// Cria o motor do canal e aplica o tick de inicialização.
     ///
-    /// A cena fica vazia (0×0) até o catálogo de mapas do `wyd-db` abrir: o core é ligado ao
-    /// processo sem inventar mapa ou regra de jogo (`LCORE-01`, `S5`).
+    /// A cena usa o mapa real medido do cliente (4096×4096, coordenadas 0..4095):
+    /// o catálogo `content.map_definition` e a colisão por tile seguem abertos (`LCORE-15`).
     #[must_use]
     pub fn do_canal(canal: &Canal) -> Self {
         let (semente, nome) = semente_e_nome(canal);
-        Self::iniciar(Simulacao::nova(semente, Cena::nova(nome, 0, 0)))
+        Self::iniciar(Simulacao::nova(
+            semente,
+            Cena::nova(nome, LADO_DO_MAPA, LADO_DO_MAPA),
+        ))
     }
 
     /// Cria o motor com a persistência injetada no checkpoint explícito de release; o tick só altera memória.
@@ -78,7 +84,7 @@ impl MotorDoCanal {
         let (semente, nome) = semente_e_nome(canal);
         Self::iniciar(Simulacao::com_portas(
             semente,
-            Cena::nova(nome, 0, 0),
+            Cena::nova(nome, LADO_DO_MAPA, LADO_DO_MAPA),
             BarramentoEmMemoria::novo(),
             persistencia,
             RelogioEmMemoria::novo(),
@@ -287,5 +293,7 @@ pub async fn executar_em(
 }
 
 mod mundo;
+#[cfg(test)]
+mod mundo_teleporte;
 #[cfg(test)]
 mod testes;

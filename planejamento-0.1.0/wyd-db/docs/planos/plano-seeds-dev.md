@@ -2,11 +2,11 @@
 > Público: desenvolvimento, QA e operação local
 > Dono: equipe do `wyd-db` com a curadoria de conteúdo
 > Base: `proposta-auditoria-do-banco.md` §9.1, §9.2, §9.3 e §12; `plano-de-dados-e-seeds.md` §1–§4; `plano-migrations.md` §4; DDL de `crates/wyd-db/migrations/`
-> Revisado em: 2026-12-21
+> Revisado em: 2026-12-22
 
-**Estado:** aceito (2026-12-13); correção factual do kit inicial em 2026-12-21 (`V`, `lacunas.md` §38). O aceite liberou os quatro arquivos, já escritos em
+**Estado:** aceito (2026-12-13); correção factual do kit inicial em 2026-12-21 (`V`, `lacunas.md` §38) e curva de EXP/status dos personagens de nível alto no mesmo dia (`V`, `progressao.md` §7 e `classes.md` §1.1). O aceite liberou os quatro arquivos, já escritos em
 `crates/wyd-db/seeds/` e aplicados pelo `db-init` só com `WYD_DB_SEED=1` (`V`, 2026-12-13).
-`conteudo.sql` (catálogo, mundo, regras e quests), `dev.sql` (canais e a conta de teste de
+`conteudo.sql` (catálogo, mundo, regras, quests, mapas e rotas), `dev.sql` (canais e a conta de teste de
 `WYD_SERVER_LOGIN_USER`) e `staff.sql` (uma pessoa e 1–5 contas de jogo, lidas do `.env`) continuam
 sendo a base; os quatro seeds de ambiente leem essa base. Login, senhas e PINs dos seeds vêm do
 `.env` via `db-init`; os seeds versionados não guardam hash literal de credencial.
@@ -28,7 +28,7 @@ valem as linhas deste documento já ajustadas ao DDL.
 ## 2. Grafo de carga
 
 ```text
-conteudo.sql  → catálogo, mundo, regras, quests           (já existe)
+conteudo.sql  → catálogo, mundo, regras, quests, mapas/rotas (já existe)
 dev.sql       → canal + pessoa/conta de WYD_SERVER_LOGIN_USER (já existe; hashes do .env)
 staff.sql     → 1 pessoa (.env) + N contas admin1..adminN   (já existe; hashes do .env)
 portal.sql    → notícia, banner, guia, launcher, recompensa, donate
@@ -40,7 +40,9 @@ admin.sql     → fila, idempotência, auditoria, tentativa de login, config
 A ordem é obrigatória: cada arquivo lê linha do anterior. `portal.sql` lê `staff.sql` (autor das
 notícias). `personagens.sql` lê `staff.sql` e `dev.sql` (contas) e `conteudo.sql` (classe, skill e
 item). `mercado.sql` lê `personagens.sql` (item e personagem) e `portal.sql` (compra e crédito).
-`admin.sql` lê as contas e os personagens.
+`admin.sql` lê as contas e os personagens. `conteudo.sql` inclui o recorte mínimo de mapas e rotas
+medido no cliente 7662 em 2026-12-22: 1 mapa (`map_id = 0`, `Armia`), 2 rotas recíprocas `0→0` e
+duas linhas novas em `content_source`, com `content_version = 8`.
 
 ## 3. `portal.sql` — conteúdo e economia do portal
 
@@ -72,17 +74,18 @@ Regra de saldo: o crédito de cada conta é sempre maior que o débito, e o sald
 | Jogador extra | `admin1` (personagem em vaga 1) | 1, `slot = 1` | 60 | prova dois personagens na mesma conta |
 
 Total: **10 personagens**. Classe por `content.game_class.slug` (`transknight`, `foema`, `huntress`,
-`beastmaster`), com `character_skill_mask` 32 bits ligados nos GMs e máscara da classe nos demais.
+`beastmaster`), com `learned_skill_mask` 32 bits ligados nos GMs, máscara da classe nos demais
+e zero no Aprendiz (personagem inicial sem skills).
 
 | Tabela | Linhas | Dado e vínculo |
 |---|---:|---|
-| `game.character` | 10 | `content_version` = `max(id)` de `content.content_version` (a FK aponta para o `id` da linha única); `exp` coerente com o nível (Aprendiz nível 1 com `exp = 0`, igual à criação CPSock); `coin` 1.000.000 nos GMs e 10.000–500.000 nos demais; `recall_x`/`recall_y` e `pos_x`/`pos_y` de um mapa do catálogo (Aprendiz em 2096/2096, como o `BaseMob`) |
-| `game.character_status` | 10 | `hp_max`/`mp_max` por classe e nível; `hp`/`mp` cheios; Aprendiz nível 1 com a ficha do `BaseMob` (HP 83/MP 46, `resist_* = -11`, `regen_* = 0`, `pvp_points = 0`); `pvp_points` variados (0–500) nos demais; `regen_*` e `resist_*` com valor de classe |
+| `game.character` | 10 | `content_version` = `max(id)` de `content.content_version` (a FK aponta para o `id` da linha única); `exp` = limiar cumulativo oficial `g_pNextLevel[level - 1]` (`Basedef.cpp:625`): Aprendiz nível 1 `0`, Cavaleiro 50 `568215`, Feiticeira 120 `14764995`, Caçadora 250 `164046770`, Guardião 60 `1068035`, GMs nível 400 `4000000000` (teto `g_pNextLevel[400]` = `4100000000`); `coin` 1.000.000 nos GMs e 10.000–500.000 nos demais; `recall_x`/`recall_y` e `pos_x`/`pos_y` de um mapa do catálogo (Aprendiz em 2096/2096, como o `BaseMob`) |
+| `game.character_status` | 10 | `hp_max`/`mp_max` por `BASE_GetHpMp` (`Basedef.cpp:1214`) com a classe, o nível e os atributos do seed: `BaseHP + (Con − BaseCon) × 2 + nível × HP/nível` (idem MP com `Int`); resultados: Aprendiz 83/46, Cavaleiro 270/127, Feiticeira 230/549, Caçadora 749/412, Guardião 170/207, GMs Artur 1554/617, Selene 602/1669, Brutus 680/1023, Diana 1149/622 e Merlin 602/1669; `hp`/`mp` cheios; Aprendiz nível 1 com a ficha do `BaseMob` (HP 83/MP 46, `resist_* = -11`, `regen_* = 0`, `pvp_points = 0`); `pvp_points` variados (0–500) nos demais; `regen_*` e `resist_*` com valor de classe |
 | `game.character_scores` | 10 | `base_*` iguais a `current_*`, como o save grava no primeiro login; todos com `attack_run = 82`, `direction = 204`, `chaos_rate = 75` (template); Aprendiz com a ficha `BaseMob` (AC 4, Damage 5, FOR/INT/DES/CON 8/4/7/6) |
 | `game.character_special` | 10 | quatro especiais com valor > 0 nos GMs; zero só onde o teste pede especial vazio |
-| `game.character_short_skill` | 10 | quatro atalhos com skill da classe (0–255) |
-| `game.character_skill` | 183 | uma linha por skill de catálogo da classe do personagem, com `mastery` coerente com o nível |
-| `game.character_learned_skill` | 40 | quatro linhas por personagem (categorias 0–3), com a máscara de páginas conforme o nível; a skill em si fica em `character_skill` |
+| `game.character_short_skill` | 10 | quatro atalhos com skill da classe (0–255); o Aprendiz fica com 255 nos quatro slots, como a criação CPSock |
+| `game.character_skill` | 164 | uma linha por skill de catálogo da classe dos personagens de teste, com `mastery` coerente com o nível; o Aprendiz não tem linhas |
+| `game.character_learned_skill` | 36 | quatro linhas por personagem de teste (categorias 0–3), com a máscara de páginas conforme o nível; a skill em si fica em `character_skill`; o Aprendiz não tem linhas |
 | `game.character_lineage` | 10 | linhagem de §9.2 nos GMs (`special_magic`, `black_magic`, `nature`, `evocation`, `magic_sword`) |
 | `game.character_affect` | 15 | 1–2 efeitos por personagem, com prazo futuro e um expirado para testar limpeza |
 | `game.character_chaos` | 10 | valor de 0 a 75 (faixa do `CHECK`); GMs com 0, um jogador no topo |
@@ -93,6 +96,10 @@ Total: **10 personagens**. Classe por `content.game_class.slug` (`transknight`, 
 | `game.guild_member` | 8 | os cinco GMs no primeiro, três jogadores no segundo; um `cargo` por linha e um `leader` por guilda |
 | `game.guild_relation` | 2 | aliança entre as duas guildas de dev e guerra contra `Mercadores` |
 | `game.guild_tower` | 1 | o DDL é linha única (`id = 1`); a torre fica com a guilda do staff |
+
+O Aprendiz (personagem inicial) espelha a criação CPSock: `learned_skill_mask = 0`, `character_short_skill`
+com `255` nos quatro slots e nenhuma linha em `character_skill`/`character_learned_skill`; assim a barra
+nasce vazia e a janela de skills não mostra skill aprendida.
 
 Regra de item: todo `item_index` existe em `content.item_catalog`; arma e conjunto são os da classe do
 personagem; `refine` respeita `content.refine_rate` e `content.accessory_refine_rule`.

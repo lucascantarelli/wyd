@@ -25,6 +25,8 @@ pub const FEATURE_METRICS: &str = "metrics";
 pub const FEATURE_CONTROL: &str = "control";
 /// Flag do dreno de `ops.delivery_queue`.
 pub const FEATURE_DELIVERY: &str = "delivery";
+/// Flag dev-only da ponte de teleporte de duas rotas (`ReqTeleport`/`Action Effect=1`).
+pub const FEATURE_TELEPORTE_DEV: &str = "teleporte-dev";
 
 /// Flags ligadas por padrão.
 const DEFAULT_ENABLED: &[&str] = &[

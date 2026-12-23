@@ -37,7 +37,17 @@
 > `proposta-dados-pessoais-e-retencao.md` §4 e §9. Ela não reabre `P-22`, `M7` nem `M22`.
 > Em **2026-11-27**, `M34` entrou e fechou na mesma rodada: exceção pontual ao "sem gerador" em
 > `0017`/`0020`, com script descartável, e as 4 cidades em `game.city` pelo `0020`
-> (`proposta-decisoes-seeds.md` §9).
+> (`proposta-decisoes-seeds.md` §9). Em **2026-12-21**, §9 registra a decisão do dono sobre a fonte
+> única da loja NPC; não é nova lacuna e as contagens de §1 não mudam. O §9.1 registra o plano de
+> execução dessa decisão (migração `0040` e rota admin), sem SQL nem código. Na mesma data, §10 registra a
+> medição do que falta para a cena real (catálogo de mapas e `map_id`), também sem nova lacuna e sem
+> alterar §1; §10.4 registra a decisão de fonte, recorte, seed e ordem conteúdo→servidor de mapas
+> (opção A, cliente 7662 medido; em 2026-12-22 o dono aprovou a ponte dev-only `teleporte-dev`,
+> default desligada e fora de `content`, para validar `mapa-trocado` no cliente real); §10.5 registra
+> a causa dos 49 itens de `world_item_seed` declarados no `content_source` e não carregados; e
+> §10.6 foi executado em 2026-12-22: medição do cliente 7662, seed de mapas/rotas em
+> `seeds/conteudo.sql` (1 mapa `Armia`, 2 rotas `0→0`), `content_source` com 14 linhas,
+> `content_version = 8` e testes `seeds_pg` 7/7 e `sistema` 75/75.
 
 ---
 
@@ -524,3 +534,525 @@ O alvo `runner_pg` (apply/status/down pelo `PgAdapter` real contra PG17) está d
 **`Q-SEP-1` = A′ (2026-11-25), aplicada:** os 28 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`) foram renomeados para
 `NNNN_slug_com_underscores.sql` e as páginas de `migrations/` junto; os nomes parseiam e o `Slug`
 continua estrito. Detalhe em `migrations/serie-e-regras.md` §9.1; nada do parser foi alterado.
+
+## 9. Decisão — fonte única da loja NPC (2026-12-21)
+
+**Decisão do dono (2026-12-21, `V`):** a loja NPC usa o modelo normalizado que já existe em
+`content` + `game`; **não** criar `game.npc_shop`. A referência é o OpenWYD (`Jean1dev/w2pp-OpenWYD`,
+commit `7404db3` analisado nesta data), mas sem copiar o schema dele.
+
+- **Oferta e exibição por NPC:** `content.npc_shop_item` (`npc_id`, `slot`, `item_index`, efeitos e
+`quantity`) é a única fonte do que cada NPC oferece. A quantidade é do slot (pilha), não estoque. A
+lista de loja é exibida para NPC com `content.npc_definition.merchant IN (1, 19)`: `merchant = 1`
+abre lista tipo 1; `merchant = 19` abre lista tipo 3, apenas para exibição. Linha de
+`npc_shop_item` de outro NPC/monstro é `Carry[]` de template e não é oferta. Sem FK para
+`content.item_catalog` (pendência mantida).
+- **Compra/venda separada da exibição:** só `merchant = 1` compra e vende; `merchant = 19` exibe a
+  lista tipo 3 mas não transaciona (`_MSG_Buy`/`_MSG_Sell` rejeitam `Merchant != 1`; V no OpenWYD).
+- **Preço:** `content.item_catalog.base_price` é o preço-base de catálogo (um por item).
+`game.item_price` é **override global por item** (`item_index`), sem `npc_id`, com `buy_price` e
+`sell_price` como override global (a referência OpenWYD tem um único `price` e deriva a venda; a
+fórmula fica para `G-08`/captura). Sem linha de override, vale `base_price`.
+- **Primeira linha de override (decidida em 2026-12-22):** é criada pela rota admin
+  `PUT /items/{item_index}/price` (`admin.item.price`), com `INSERT` no próprio caso de uso e novo
+  `GRANT INSERT ON game.item_price TO wyd_admin` na migração `0040_item_price_global.sql` (revogado
+  no `down`). Seed e servidor ficam recusados; a tabela nasce vazia e vale `base_price` até um staff
+  gravar o override. Contrato em §9.1.2.
+- **Forma atual:** `game.item_price` em `0011` ainda tem PK `(item_index, npc_id)`, tem **0 linhas**
+no banco de dev e **não deve ser semeada**. A migração que troca a PK para `item_index` e o ajuste da
+rota admin `PUT /items/{item_index}/prices/{npc_id}` e respectivos testes ficam para a rodada de
+migração, com o plano em §9.1; esta rodada não cria SQL nem código.
+- **Estoque/reposição:** não existe no modelo base; o cliente/OpenWYD não reduz `Carry[]` do NPC ao
+comprar. `RF-SHP-003` de `G-08` e o timer de reposição de 2026-12-06 ficam superados. Estoque
+limitado, se desejado depois, é regra nova com tabela própria.
+- **Diálogo e compra atômica:** continuam de `LCORE-13`/`G-08` (texto no conteúdo; validação de saldo
+e transação atômica no servidor).
+
+**Evidência medida (`V`, 2026-12-21):**
+
+- PostgreSQL de dev (`wyd-db-1`): `content.npc_shop_item` 6.704 linhas em 549 NPCs; só **1.282 linhas
+em 89 NPCs** pertencem a `merchant IN (1,19)` (merchant 1: 1.090 linhas/81 NPCs; merchant 19: 192/8),
+15 dessas linhas não têm item no catálogo e 325 apontam para item com `base_price = 0`. As outras
+5.422 linhas (460 NPCs) são de `merchant` 0/64/16/6/4/10/128/96/13/100/113/97/111 e não são lojas.
+- `content.npc_definition`: 6.111 linhas (6.100 do insumo `origin/main` + 11 `custom` 6301–6311),
+6.099 com `generator_index`, 5.558 com `merchant = 0`, 553 com `merchant <> 0` (89 com 1, 8 com 19).
+- `content.item_catalog`: 3.220 linhas; 816 com `base_price = 0`. `game.item_price`: 0 linhas.
+- Insumo: `content.content_source` registra `seed_npc_definition.up.sql` com 6.100 linhas e
+`seed_npc_shop_item.up.sql` com 6.706; a tabela fecha em 6.704 porque 2 índices negativos são
+recusados por `ck_npc_shop_item_item` (os 175 restantes sem catálogo em 21 índices vazios são
+preservados de propósito; 15 deles em NPCs de loja).
+- OpenWYD (`7404db3`): `npc_shop_item` não guarda preço; `item_price` é global
+(`item_index INTEGER PRIMARY KEY`, `price BIGINT`, migration `0005`); `tmserver/internal/handler/shop.go`
+lê `npc.Carry[]`, só `Merchant == 1` compra/vende (`Merchant == 19` abre lista tipo 3; `2` abre
+baú); o C++ confirma: `_MSG_REQShopList.cpp:51-55` envia `ShopType=1` para `Merchant == 1` e
+`ShopType=3` para `Merchant == 19`, e `_MSG_Buy.cpp:55`/`_MSG_Sell.cpp:105` rejeitam alvo com
+`Merchant != 1`. Não reduz o `Carry` na compra e deriva a venda de `itemPrices[index]` (`price/4`,
+`/2` se `>10000`, `2/3` se `>5000`). A migration `0006_default_npc_seed.up.sql` tem 80 blocos (um `INSERT`
+multi-linha) e 907 itens de loja; `docs/migration/npc-generator-inventory.md` declara 548 blocos
+merchant em 6.099 slots no catálogo integral, com o `Merchant` também usado por quests, montarias e
+eventos.
+
+**Consequência para a análise do OpenWYD:** ele é a melhor referência de **conteúdo e semântica**
+(lojas por `Carry[]`/27 slots, preço global, sem estoque, NPCs/monstros/geradores em
+`npc_definition` com receita de spawn), e o nosso `content.npc_definition`/`npc_shop_item` já tem a
+mesma forma normalizada com 6.111 definições e 6.099 geradores. Não é base para copiar tabelas: o
+modelo nosso fica; a única divergência de desenho é `game.item_price` por NPC, que esta decisão
+manda convergir para preço global por item na próxima migração.
+
+### 9.1 Plano — migração `0040` e ajuste da rota admin (2026-12-21)
+
+**Estado:** plano (`P`), sem SQL, código ou teste nesta rodada. A execução só começa com aceite
+explícito do dono (`AGENTS.md` §5.1 e §5.8) e com a página `migrations/0040_item_price_global.md` e o
+adendo de DDL em `ddl-confirmado.md` aceitos. As decisões de sufixo `/price` e de criação da
+primeira linha pela rota (2026-12-22) já estão incorporadas em §9.1.2; os cinco documentos donos do
+contrato já registram a forma decidida como pendente (§9.1.2, "Contrato e documentação").
+
+**Medido (`V`, 2026-12-21):**
+
+- `game.item_price`: **0 linhas** (`SELECT count(*)`), série aplicada até `0039`
+  (`SELECT max(version) FROM public.schema_migrations` = 39) e colunas `item_index`, `npc_id`,
+  `buy_price`, `sell_price`, `created_at`, `updated_at` (`information_schema.columns`).
+- Nenhum seed em `crates/wyd-db/seeds/` cita `game.item_price`; nenhuma view ou FK de outra tabela
+  depende de `item_price`; o único consumidor no código é o `wyd-admin`, pelo gateway
+  `crates/wyd-db/src/adaptador/postgres/gateway/economia/{mod,preco}.rs`; `wyd-portal` e
+  `wyd-server` não citam a rota nem a tabela.
+- `0026_admin_grants.sql` concede `SELECT, UPDATE` de tabela em `game.item_price` a `wyd_admin`;
+  privilégio de tabela sobrevive ao `ALTER TABLE`.
+
+#### 9.1.1 Migração `0040_item_price_global.sql`
+
+- **Arquivo e página:** `crates/wyd-db/migrations/0040_item_price_global.sql` e
+  `planejamento-0.1.0/wyd-db/migrations/0040_item_price_global.md` (mesmo radical; a página nasce do
+  `.sql` real). Não editar `0011_game_economy.sql`: arquivo aplicado é imutável e a edição vira
+  drift (`serie-e-regras.md` §2.2 e §4). Esta é a **segunda exceção registrada** à regra “sem `ALTER
+  TABLE` no `up`”, como `0029_game_character_save.sql`; registrar em `plano-migrations.md` §2/§3 e na
+  página.
+- **`up` (proposto):** guarda que recusa a migração se `game.item_price` tiver linha (mensagem nomeia
+  a tabela; não reduzir preço por NPC a global sem critério); depois `DROP CONSTRAINT pk_item_price`,
+  `DROP INDEX game.ix_item_price_npc`, `DROP COLUMN npc_id` e `ADD CONSTRAINT pk_item_price PRIMARY
+  KEY (item_index)`. Preservar colunas `buy_price`/`sell_price` com defaults e `ck_item_price_compra`/
+  `ck_item_price_venda`, `created_at`/`updated_at`, o trigger `trg_item_price_set_updated_at` e os
+  privilégios de `0026`. Conceder no mesmo `up` o privilégio novo
+  `GRANT INSERT ON game.item_price TO wyd_admin` (o `0026` deu só `SELECT, UPDATE`; a rota precisa
+  dele para criar a primeira linha — §9.1.2). Não entra FK nem CHECK novo para `content.item_catalog`.
+- **`down` (proposto):** desfaz a forma: revoga o `INSERT` de `wyd_admin` concedido no `up` (`SELECT`,
+  `UPDATE` de `0026` ficam); derruba a PK `(item_index)`, acrescenta `npc_id INTEGER NOT
+  NULL`, recria `pk_item_price (item_index, npc_id)` e `ix_item_price_npc (npc_id)`. Exige tabela
+  vazia; com linha, falha alto porque `npc_id` não pode ser reconstruído.
+- **Versão e testes do banco:** `SCHEMA_VERSION = 40` em `crates/wyd-db/src/lib.rs`; atualizar
+  `tests/contrato/contrato_migrations.rs` (topo `0040` e `SCHEMA_VERSION = 40`),
+  `tests/runner/runner_pg.rs` (40 arquivos, ledger 40, `down` de `0040` e retorno, `down` até o vazio
+  com 40) e os comentários de `tests/reversibilidade/reversibilidade_pg.rs` (o alvo lê o diretório).
+- **Donos de documentação a atualizar:** `ddl-confirmado.md` (adendo novo depois do §10, com o DDL,
+  40 arquivos e 110 tabelas), `plano-migrations.md` §2/§3 (contagens 40/110 e a exceção), `migrations-checklist.md`,
+  `migrations/index.md`, `migrations/serie-e-regras.md` §1 (lista de 40) e a página nova; as
+  contagens derivadas em `wyd-db-0.1.0.md`, `matriz-donos.md`, `docs/specs/restricoes-e-premissas.md`,
+  `docs/specs/visao-e-escolpo.md`, `docs/planos/plano-de-implantacao.md`,
+  `docs/planos/plano-de-qualidade-e-gates.md`, `docs/planos/proposta-auditoria-do-banco.md`,
+  `proposta-paginas.md`, `specs/alvos/runner-pg.md`, `specs/alvos/contrato-migrations.md` e
+  `specs/regras/capacidades.md`. Apontar para a `0040` as notas de `migrations/0011_game_economy.md`,
+  `migrations/0014_content_item.md` (`base_price`) e `ddl-confirmado.md` §5.14 escolha 3; os
+  comentários de `.sql` já aplicados que citam `item_price.npc_id` (`0016_content_world.sql:51` e
+  `0014_content_item.sql:23`) não são editados e ficam como resíduo histórico, registrado em
+  `migrations/index.md` §3.
+- **Como provar (execução futura):** (1) antes, contar 0 linhas e ledger 39; (2) em PG17 descartável,
+  `migrate up` aplica 40 arquivos e o catálogo mostra PK em `item_index`, sem `npc_id` e sem
+  `ix_item_price_npc`, com checks, trigger e `GRANT`s preservados; repetir `item_index` dá `23505` em
+  `pk_item_price`, preço negativo dá `23514`; `wyd_admin` pode `SELECT`/`INSERT`/`UPDATE` e não tem
+  `DELETE`; `down --to 39` restaura PK composta, índice e privilégios de `0026`, e `up` reaplica; `down --to 0`
+  zera os objetos; (3) no banco de dev, aplicar só a `0040` pelo runner, sem reset, e repetir a
+  conferência de catálogo.
+
+#### 9.1.2 Ajuste da rota admin
+
+- **Rota decidida (2026-12-22):** `PUT /items/{item_index}/price`, sufixo singular `/price`. A
+  decisão de 2026-12-21 fixa preço global por `item_index` (um preço por item, sem `npc_id`); o
+  recurso-pai fica no plural e o atributo no singular, como `PUT /cities/{code}/tax` e
+  `/accounts/{account_id}/moderation` (`V`: catálogo em
+  `crates/wyd-admin/src/adaptadores/entrada/http/rotas/mod.rs`) e como pede `D3` de
+  `planejamento-0.1.0/wyd-admin/wyd-admin-0.1.0.md` §3 (recurso no plural, caminho plano, sem prefixo
+  de finalidade). Recusados `.../prices` (o plural antigo vinha da chave por `npc_id`, que sai) e um
+  sufixo com a palavra `global` (a ação já é `admin.item.price` e a tabela, `game.item_price`). A rota
+  antiga `PUT /items/{item_index}/prices/{npc_id}` sai do catálogo e responde `404`.
+- **Contrato novo:** `PUT`, papel `admin`, cabeçalhos e corpo `{buy_price, sell_price,
+  expected_buy_price, expected_sell_price}` iguais; preço negativo é `422` antes da transação; campo
+  ausente ou tipo errado é `400`. O gateway: (1) confere o item em `content.item_catalog` (`SELECT` de
+  `wyd_admin` desde `0033`); item fora do catálogo é `404` sem escrever; (2) faz `SELECT buy_price,
+  sell_price FROM game.item_price WHERE item_index = $1 FOR UPDATE`; (3) linha ausente: a conferência
+  otimista trata a ausência como `0/0` — `expected_*` diferente de `0/0` é `409` sem escrever, e
+  `0/0` faz `INSERT` de `(item_index, buy_price, sell_price)` (`created_at`/`updated_at` pelos
+  defaults `now()`, porque o trigger é `BEFORE UPDATE`); (4) linha existente: `expected_*` divergente
+  é `409` e, se confere, `UPDATE`. `200` devolve `{item_index, buy_price, sell_price, updated_at,
+  audit_id}` (sem `npc_id`). Tudo na mesma transação da chave de idempotência; auditoria com
+  `action = 'admin.item.price'`, `target = 'item:<item_index>'`, `trace_id` e `before/after` (`before`
+  é `null` no `INSERT`, os preços antigos no `UPDATE`). `0040` concede `INSERT`; `DELETE` continua
+  negado.
+- **Primeira linha (decidida em 2026-12-22):** a primeira linha de override é criada pela própria
+  rota admin, com o `INSERT` acima e o `GRANT INSERT` de `0040`. Recusados: **seed** (a decisão de
+  2026-12-21 diz que `game.item_price` não deve ser semeada; `base_price` é o preço-base, o override
+  é ação deliberada de staff e não há fonte medida de preço de override) e **servidor** (override é
+  configuração administrativa, não estado de jogo; `crates/wyd-server/src` não cita
+  `game.item_price` — `V`, 0 ocorrências em 2026-12-22 — e `G-08` só lê o preço efetivo: override
+  quando existe, `base_price` quando não).
+- **Código a ajustar:** `crates/wyd-admin/src/dominio/economia/preco.rs` (remover `IdNpc` e o campo
+  `npc_id` de `RespostaPreco`, documentar a rota nova), `dominio/economia/mod.rs` (comentários, erro
+  `ItemNaoEncontrado`, teste de JSON da resposta), `aplicacao/caso_de_uso/definir_preco.rs` (tirar `npc`
+  de `Entrada` e `npc_id` de `PedidoPreco`), `bootstrap/banco/economia.rs` (`PedidoPreco` sem `npc_id`,
+  chamada ao gateway com um argumento menos, mapeamento da resposta),
+  `crates/wyd-db/src/adaptador/postgres/gateway/economia/mod.rs` (`ROTA_PRECO` novo, `PrecoAlterado` sem
+  `npc_id`, comentários) e `gateway/economia/preco.rs` (assinatura sem `npc_id`, conferência em
+  `content.item_catalog`, `SELECT ... FOR UPDATE` por `item_index`, `INSERT` quando ausente com
+  `expected_* = 0/0`, `UPDATE` quando existe, auditoria `target = item:<item_index>` com `before`
+  nulo no `INSERT`, JSON sem `npc_id`). No HTTP:
+  `adaptadores/entrada/http/economia.rs` (parser de `/items/{item_index}/price` devolvendo só
+  `IndiceItem`, handler sem `npc`, testes unitários), `http/rotas/mod.rs` (`Rota::Preco { item }`;
+  `acao()` continua `admin.item.price`, `modelo()` vira `/items/{item_index}/price`),
+  `http/rotas/catalogo.rs`, `http/despacho.rs` e `http/mod.rs` (comentário).
+- **Testes a ajustar:** `crates/wyd-admin/src/adaptadores/entrada/http/rotas/testes.rs` (catálogo e
+  identificador tipado), `tests/sistema/economia.rs` (`ROTA_PRECO`, helpers
+  `pedido_preco`/`alterar_preco`, `SELECT`s sem `npc_id`, `target` `item:100`, requisição HTTP
+  `/items/100/price`, resposta sem `npc_id`; `100` e `999` existem em `content.item_catalog` no banco
+  de dev — `V`, 2026-12-22 — logo o caso `404` usa índice ausente do catálogo; casos novos: `INSERT`
+  com linha ausente e `expected_* = 0/0` grava, audita `before = null` e devolve `200`; linha
+  existente continua `UPDATE`; `expected_*` divergente com linha ausente ou existente é `409` sem
+  escrever; item fora do catálogo é `404` sem escrever) e `tests/sistema/auditoria.rs` (fixture,
+  `PedidoPreco` sem `npc_id`, alvo `item:100`). Não há outro consumidor medido da rota.
+- **Contrato e documentação a atualizar:** já registram a forma decidida como pendente
+  `planejamento-0.1.0/wyd-admin/docs/specs/acoes.md` §7, `requisitos.md` (`RF-ADM-007` sem `npc_id`),
+  `sistemas/wyd-admin/arquitetura/contrato-c4.md` (tabela e §4.7),
+  `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §4.7 (`SELECT, INSERT, UPDATE`, sem
+  `DELETE`) e `gerado/item_price.md` (nova PK, colunas, índices, papéis); a execução tira a marca de
+  pendente. Ainda faltam: `planejamento-0.1.0/wyd-admin/docs/planos/plano-de-testes.md` (linha da
+  integração), `docs/planos/reorganizacao-em-camadas.md` (descrição de `preco.rs`); em `wyd-docs`,
+  `referencia/rotas.md`, `guia/uso-e-teste.md`; em `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/`,
+  `dominio-economia.md` e as menções cruzadas em `gerado/item_catalog.md`, `gerado/npc_definition.md`
+  e `gerado/npc_shop_item.md`; depois de executar, tirar “migração futura” de
+  `wyd-core/docs/specs/funcionalidades/g-08-loja-de-npc.md`, `wyd-core/lacunas.md` (`LCORE-13`),
+  `wyd/economia.md` e da nota de `migrations/0011_game_economy.md`. A página
+  `0040_item_price_global.md` registra o `GRANT INSERT`; `banco-catalogo.md` não muda (a tabela
+  continua em `0011`).
+- **Efeitos que não migram:** a chave de idempotência é escopada por rota-modelo; chaves antigas
+  gravadas sob `/items/{item_index}/prices/{npc_id}` não são reproduzidas pela rota nova e expiram na
+  retenção de 7 dias, sem conversão. Linhas antigas de `ops.audit_log` mantêm
+  `item:<item_index>:<npc_id>` (trilha append-only; não há reescrita).
+- **Verificação (execução futura):** `cargo test -p wyd-admin --lib`, alvo `sistema` com
+  `--features pg --test-threads=1`, `cargo clippy -p wyd-admin --all-targets --features pg -- -D
+  warnings`, alvos do `wyd-db` que leem a série (`contrato_migrations`, `runner_pg`,
+  `reversibilidade_pg`), `make doc-build` se link publicado mudar e `git diff --check`. Critério de
+  saída: rota nova grava e audita `item:<item_index>`, cria a primeira linha de um item do catálogo
+  sem seed, rota antiga não é reconhecida, nenhum teste ou spec ativo cita `(item_index, npc_id)` ou
+  `/prices/{npc_id}`, e `SCHEMA_VERSION = 40` confere com o topo da série.
+
+#### 9.1.3 Ordem, rollback e fora de escopo
+
+1. Aceite do plano (o sufixo `/price` e a criação da primeira linha pela rota já estão decididos em
+   9.1.2); escrever e aceitar a página `0040_item_price_global.md` e o adendo de DDL (`0040` inclui o
+   `GRANT INSERT` a `wyd_admin`).
+2. Criar e provar a `0040` em PG17 descartável; atualizar `SCHEMA_VERSION`, testes e documentos da
+   série; aplicar no banco de dev sem reset.
+3. Ajustar o `wyd-admin`, o gateway `wyd-db` e os testes; atualizar specs e documentos publicados.
+4. Rodar as verificações da §9.1.2 e a conferência de catálogo da §9.1.1. Sem commit nem push sem
+   pedido.
+
+**Rollback:** `git revert` do código e `migrate down --to 39` no banco. O `down` perde overrides
+globais e não reconstrói `npc_id`; no estado atual a tabela tem 0 linhas, e overrides criados depois
+pela rota são perdidos no `down` (não há conversão para `npc_id`).
+
+**Fora deste plano:** fórmula de compra/venda e leitura de `base_price`/override pela loja
+(`G-08`/`LCORE-13`), FK ou CHECK para `content.item_catalog`, seed de `game.item_price` (recusado em
+§9.1.2) e uso da tabela pelo `wyd-server`; a criação da primeira linha pela rota admin agora está
+dentro do plano (§9.1.2).
+
+## 10. Medição — cena real, catálogo de mapas e map_id (2026-12-21)
+
+**Medição de 2026-12-21 e execução do recorte em 2026-12-22 (`V`):** não é nova lacuna; as contagens
+de §1 não mudam. Evidência principal: PostgreSQL 17 descartável, `crates/wyd-db/seeds/`,
+`crates/wyd-server/src/`, `crates/wyd-core/src/`, `crates/wyd-admin/src/`,
+`planejamento-0.1.0/wyd-client/inventario-arvore-cliente.tsv` e a medição local do cliente 7662
+(`client/UI/UIString.txt`, `UI/strdef.txt`, `client/minimap.dat` e capturas reais). Detalhe e opções
+em `planejamento-0.1.0/wyd-db/docs/proposta-decisoes-mapas.md`; execução em §10.6.
+
+### 10.1 Banco e seeds: o que falta no catálogo e nos vínculos
+
+| Item | Medido (`V`) | Falta |
+|---|---|---|
+| `content.map_definition` | **1 linha** em 2026-12-22: `map_id = 0`, `name = 'Armia'`, `region_id` nulo, `is_pvp`/`is_safe`/`is_dungeon` `false`; nome medido em `client/UI/UIString.txt` e confirmado por `UI/strdef.txt`/HUD da captura real; DDL de `0019` aceito (`name` NOT NULL, `CHECK` 1..64 após `btrim`) | restante do catálogo (outros mapas, região e sinalizadores sem prova) fica fora do recorte mínimo |
+| `content.teleport_route` | **2 linhas** recíprocas `0:2116,2100 ↔ 0:1044,1724`, com `npc_id`/`req_item_index` nulos, `coin = 0`, `req_level = 1` e `enabled = true`; zonas em `client/minimap.dat`, coordenadas confirmadas nas capturas `teleporte-012615`/`teleporte-085843` | demais rotas do jogo (fora do recorte); campos sem prova no default/ausentes |
+| `content.content_source` | **14 linhas** em 2026-12-22: as 12 anteriores mais `client/UI/UIString.txt` e `client/minimap.dat` (`row_count` 1 e 2; hashes/tamanhos no seed e nos `source.txt` da medição) | linhas dos demais mapas/rotas quando o catálogo completo for medido; nada a mais para o recorte atual |
+| `crates/wyd-db/seeds/` (7 arquivos) | `conteudo.sql` grava **1** `INSERT` em `content.map_definition` (1 linha) e **1** `INSERT` em `content.teleport_route` (2 linhas); 0 nos outros 6 arquivos | outros mapas/rotas fora do recorte; sem arquivo novo de seed |
+| `content.content_version` | **8** (nota `seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente 7662`) | — versão fechada; próximos datasets incrementam |
+| `content.region` | **52 linhas** com `name`, `x1`, `y1`, `x2`, `y2`; **sem coluna `map_id`** | vínculo região↔mapa (`map_definition.region_id` é anulável) |
+| `content.npc_definition` | **6.111 linhas**, todas com `map_id = 0` (único valor distinto); linha do mapa `0` já existe em `content.map_definition`; `pos_x` entre 2 e 4.000, `pos_y` entre 5 e 4.079, nenhuma acima de 4.095 | `map_id` por NPC/cidade/área; hoje todos compartilham o mesmo `map_id = 0` |
+| `content.world_item_seed` | **0 linhas** no banco; `content_source` declara **49** linhas de `origin/main:internal/migrations/seed_world_item_seed.up.sql`, mas **não há `INSERT`** de `world_item_seed` em `crates/wyd-db/seeds/` (causa em §10.5) | os 49 itens de chão e seus `map_id` (a tabela tem `map_id` NOT NULL e único por posição) |
+| `content.quest_step` | **4 linhas** (`campo_de_treinamento`, passos 1–4, `objective = collect`), todas com `map_id`, `pos_x` e `pos_y` nulos | `map_id` e coordenada quando o passo tiver lugar |
+| `game.city` | **4 linhas** (`armia`, `azran`, `erion`, `noatun`), todas com `map_id` nulo; sem coluna `region_id` | `map_id` de cada cidade |
+| `game.character` | **38 linhas**; **sem coluna `map_id`**; 24 com `pos_x` e 21 com `recall_x` (17 sem recall e 14 sem posição) | coluna/regra de mapa para a posição e o ponto de retorno identificarem o mapa |
+
+**Leitura (`V`):** o recorte mínimo de `map_definition`/`teleport_route` foi medido e está em
+`content` (1 mapa, 2 rotas); o restante do catálogo, o `map_id` de NPCs, itens de chão, quests e
+cidades e a coluna de mapa em `game.character` seguem sem vínculo/medição.
+
+### 10.2 Servidor e core: o que falta na cena real
+
+- `Cena` tem apenas `nome`, `largura` e `altura`; não há `map_id` nem grade de colisão (`V`,
+  `crates/wyd-core/src/dominio/cena/area.rs`).
+- `MotorDoCanal::do_canal` e `com_persistencia` criam
+  `Cena::nova("canal-{group_id}-{channel}", 4096, 4096)`; `Canal` tem só `group_id` e `channel`; não
+  há leitura de `content.map_definition` nem de `map_id` no runtime do servidor/core (`V`,
+  `crates/wyd-server/src/bootstrap/composicao.rs`, `crates/wyd-server/src/dominio/canal.rs`; grep sem
+  ocorrência de `map_definition`/`map_id` em `wyd-server/src`, `wyd-core/src` e `wyd-sim/src`, salvo o
+  comentário de abertura).
+- `PersonagemResumo::posicao_inicial()` usa posição salva → `recall` → `POSICAO_INICIAL = (2096,
+  2096)` (`BaseMob.SPX/SPY`), sem mapa (`V`, `crates/wyd-core/src/modelo/personagem.rs`).
+- O bloqueio de PvP do CPSock chama `regras.pvp_permitido(true)` com constante, não com
+  `map_definition.is_pvp` (`V`, `crates/wyd-server/src/adaptador/entrada/cpsock/acoes.rs`).
+- O gateway (`SQL_MAPAS`/`SQL_BUSCA_MAPAS`), o admin (`/maps` e `/search`) e o portal (`/atlas`) já
+  leem `content.map_definition`; com o recorte atual, já leem a linha `map_id = 0`; o restante do
+  catálogo segue fora (`V`,
+  `crates/wyd-db/src/adaptador/postgres/gateway/conteudo/mod.rs`,
+  `crates/wyd-admin/src/adaptadores/entrada/http/conteudo/mod.rs`,
+  `wyd-portal/src/app/atlas/page.tsx`).
+- A colisão por tile continua fora (`LCORE-15`, formato `H` e dependente da captura A1); o catálogo de
+  mapas sozinho não a fecha (`V`,
+  `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/g-10-colisao-e-pathfinding.md`).
+
+### 10.3 Cliente e referência: fonte de nomes e IDs não medida
+
+- Inventário do cliente 7662: **4** `.map` (`Field0815.map`, `Field0816.map`, `Field0915.map`,
+  `Field0916.map`, 53.057 B cada = 212.228 B), **104** `.trn` (5.112.620 B), `AttributeMap.dat`
+  (1.048.576 B em `client/Env/` e `client/UI/`; 1.048.580 B em `client/Mesh/`) e `minimap.dat`
+  (4.058 B em `client/`; 4.051 B em `client/UI/`) (`V`,
+  `planejamento-0.1.0/wyd-client/inventario-arvore-cliente.tsv`).
+- A escala 4096×4096 já está medida (`Field1616.trn` em 2096/2096, 49.160 B = 8 + 128×128×3;
+  `AttributeMap.dat` 1.048.576 B = 1024×1024, ×4 = 4096), mas **nenhum artefato medido liga
+  `map_id` a nome, região ou arquivo de mapa**; `object.bin` foi refutado como tabela de nomes
+  (`V`, `planejamento-0.1.0/wyd-server/lacunas.md` §39;
+  `planejamento-0.1.0/wyd-client/docs/specs/formato-object.md`).
+- O formato de `.map`/`.trn` e o conteúdo de `minimap.dat` para obter nomes ou IDs seguem `H`; o
+  `name` de `map_definition` (NOT NULL) não tem fonte medida.
+- OpenWYD (`/tmp/openwyd`, commit `7404db3`): grep não achou tabela `map_definition` nem
+  `teleport_route`; o mundo roda em um único grid global e `npc_definition.map_id` é guardado, mas
+  não consumido para spawn; o uso no formulário é a tabela fixa de rótulos de cidade (0 Armia,
+  1 Azran, 2 Erion, 3 Nippleheim, 4 Noatum) (`V`, `webserver/internal/mapzones/mapzones.go` e
+  `tmserver/internal/world/city.go`). É referência de semântica, não de catálogo.
+- **Atualização (2026-12-22, `V`):** a medição local do cliente 7662 leu `client/UI/UIString.txt`
+  (sha256 `1906ca236025755a7647ce1fa42c1cce037c5d060ad443272e2514fa03d7e2cd`, 3.890 B; linha 27
+  `Localização`, linha 37 `Armia`), `client/UI/strdef.txt` (`_NN_Armia`) e `client/minimap.dat`
+  (sha256 `76b9a9d9a4615ffbcb5e3efff879db8fda653eba2050e068006c54ec479037d2`, 4.058 B;
+  `Zona_de_Teleporte(Noatun)` em 2117/2101 e `Zona_de_Teleporte(Armia)` em 1045/1725); as capturas
+  reais confirmaram `(2116,2100) ↔ (1044,1724)`. O cliente usa um grid global 4096×4096 e não
+  expôs segundo `map_id`; o nome de `map_id = 0` é `Armia` e as rotas medidas são `0→0`.
+
+### 10.4 Decisão (2026-12-21)
+
+**Decisão do dono (2026-12-21, `V`):** **opção A — cliente 7662 medido** — com recorte mínimo e
+ordem conteúdo→servidor: o lote que antecede `ReqTeleport`/teleporte no servidor grava em
+`content.map_definition` **`map_id = 0`** (o único presente nos 6.111 `npc_definition` e no ponto
+inicial `2096/2096`) mais o `map_id` de destino medido, e em `content.teleport_route` o par
+recíproco **Armia↔Noatun** (duas linhas) com IDs e coordenadas medidos no cliente 7662; as
+coordenadas OpenWYD `(2116,2100) ↔ (1044,1724)` são só pista `H`. Nome, sinalizadores, `region_id`
+e campos de rota entram só quando medidos; sem prova, opcionais no default do schema e ausência em
+`ausentes.tsv`; sem nome medido, não há linha de mapa/rota. Quem mede é operador/QA; o `wyd-db`
+confere e escreve à mão. Em 2026-12-21 a **ponte dev-only** de `mapa-trocado` ficou **recusada**;
+em **2026-12-22** o dono aprovou a ponte dev-only `teleporte-dev` (default desligada, rotas
+`(2116,2100) ↔ (1044,1724)`, fora de `content` e sem `content_source`) e a fatia A
+(`ReqTeleport` 16 B + teleporte imediato + `Action Effect=1`), que foi implementada e validada nas
+capturas reais `teleporte-012615` (Noatun→Armia) e `teleporte-085843` (Armia→Noatun). A ponte não
+conta como catálogo, não fecha
+`G-09`/`LCORE-14`/`C5` e sai quando a opção A entrar; o lote de mapas+rotas foi medido e escrito em
+2026-12-22 (ver abaixo e §10.6). Detalhe em `proposta-decisoes-mapas.md` §6 e
+`planejamento-0.1.0/wyd-server/lacunas.md` §40.5.1; o pedido de medição no formato de §4 está em
+`pedido-de-medicao-mapas.md` (2026-12-22, atendido).
+
+**Recorte desbloqueado e executado (2026-12-22, `V`):** a medição do cliente 7662 forneceu o
+`name = 'Armia'` de `map_id = 0` (`client/UI/UIString.txt`, confirmado por `UI/strdef.txt` e pelo HUD
+das capturas reais) e as duas zonas de teleporte; por isso `content.map_definition` tem **1** linha
+(`0`, `Armia`, `region_id` nulo, sinalizadores `false`), `content.teleport_route` tem **2** rotas
+recíprocas `0→0` (`0:2116,2100 ↔ 0:1044,1724`, `coin=0`, `req_level=1`, `enabled=true`),
+`content.content_source` passou a **14** linhas e `content_version` a **8**. O cliente usa um grid
+global 4096×4096 e não mostrou segundo `map_id`; opcionais sem prova ficaram em default/NULL e estão
+em `ausentes.tsv`. O restante do catálogo, a colisão e `G-09`/`LCORE-14`/`C5` seguem fora.
+
+**Onde o seed foi escrito:** nova seção de mapas/rotas em `crates/wyd-db/seeds/conteudo.sql`, antes
+do bloco final de `content_version`, com duas linhas novas de `content.content_source`
+(`client/UI/UIString.txt` e `client/minimap.dat`); não há arquivo de seed próprio nem mudança no
+`db-init`/`wyd-ops`. **`content_version`:** passou de **7 para 8** em 2026-12-22, com a nota
+`seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente 7662`; o banco de dev
+sob versão 7 não foi alterado.
+
+Detalhe, condições e o que fica fora em
+`planejamento-0.1.0/wyd-db/docs/proposta-decisoes-mapas.md` §6. Execução e prova em §10.6 e no
+`registro-de-execucao.md`; nenhum TSV foi versionado e o restante do catálogo segue fora.
+
+### 10.5 `world_item_seed`: 49 no `content_source` × 0 no banco (medição 2026-12-21)
+
+**Medido (`V`, 2026-12-21):** as 49 linhas nunca foram escritas no schema novo por falta de `map_id`
+na origem; não houve perda de `INSERT` na consolidação do seed. O `content_source` registra a
+procedência e a contagem da fonte, não a contagem carregada.
+
+- **Fonte histórica:** `f39aed38:internal/migrations/seed_world_item_seed.up.sql` tem **49**
+  `INSERT INTO world_item_seed`, 19.081 B e sha256
+  `10bb2a580201b56d9e87f559c780b12e7ece91d9ea05742690896afbebdd663a`, iguais a `size_bytes`/`sha256`
+  da linha de `content_source`; as colunas são `id, item_index, pos_x, pos_y, rotate, enabled,
+  updated_at`, **sem `map_id`**.
+- **Omissão declarada no `0020`:** o cabeçalho de `0020_seed_world.sql` (`3efe7d34`) dizia: "Os 49
+  `world_item_seed` ficam de fora porque o seed canônico não tem mapa" e registrava que não há
+  `map_id` nem `WorldItem.txt` no histórico; `git log --all --name-only -- '*WorldItem*'` segue vazio.
+- **Schema novo:** `content.world_item_seed` exige `map_id SMALLINT NOT NULL` e
+  `uq_world_item_seed_posicao (map_id, pos_x, pos_y, item_index)` (`0016_content_world.sql`); sem
+  `map_id`, as 49 linhas não podem ser inseridas.
+- **Seed atual:** `crates/wyd-db/seeds/conteudo.sql` tem **1** ocorrência de `world_item_seed` (linha
+  3531, a própria linha de `content.content_source`: `row_count = 49`, `loaded_by = 0012`) e **0**
+  `INSERT`; os 7 arquivos de `crates/wyd-db/seeds/` não têm outro `INSERT`. O banco de dev tem
+  `count(*) = 0`; o teste `crates/wyd-db/tests/sistema/seeds_pg.rs` confere 0 e cita o cabeçalho de
+  `0020` como motivo (linhas 11 e 57–58).
+- **Onde o motivo saiu do seed:** `0e775d0d` (2026-12-12) removeu `0020_seed_world.sql`; o mesmo
+  cabeçalho existia em `conteudo.sql` até `28b04bd7` (2026-12-13), que removeu **174** linhas de
+  comentário (0 inserções) de `conteudo.sql`, incluindo o bloco `0020_seed_world` e a frase dos 49
+  itens; os `INSERT` e a linha de `content_source` ficaram. A frase de `migrations-checklist.md`
+  linha 185 ("as 49 linhas de `world_item_seed` ... estão declarados no próprio seed") corresponde ao
+  cabeçalho removido, não ao `conteudo.sql` atual.
+- **`content_source` não é contagem carregada:** a mesma diferença aparece em `npc_template`
+  (declara 1.991, tabela tem 1.983, por 8 aliases de blob) e `npc_definition` (declara 6.100,
+  tabela tem 6.111, com os 11 do Campo de Treinamento de `0027`).
+
+**Leitura (`V`):** o catálogo mínimo de mapas deixou de faltar em 2026-12-22 (`content.map_definition`
+tem a linha `map_id = 0`), mas os 49 `world_item_seed` seguem fora: a origem histórica não tem
+`map_id` por linha e o recorte medido não mediu o mapa de cada item; falta medir cada linha e
+decidir o seed próprio. Nenhum dos 49 foi escrito em 2026-12-22.
+
+### 10.6 Execução — seed de mapas e rotas (2026-12-22)
+
+**Estado:** executado (2026-12-22, `V`). Executa a decisão de §10.4 (opção A, recorte mínimo,
+cliente 7662 medido) e o pedido de `pedido-de-medicao-mapas.md`, conferido conforme o item 1 abaixo.
+
+**Prova da execução (2026-12-22, `V`):** a medição local do cliente 7662 forneceu `name = 'Armia'`
+para `map_id = 0` (`client/UI/UIString.txt`, sha256
+`1906ca236025755a7647ce1fa42c1cce037c5d060ad443272e2514fa03d7e2cd`, 3.890 B; `UI/strdef.txt`
+confirma `_NN_Armia`) e as zonas `Zona_de_Teleporte(Noatun)` em 2117/2101 e
+`Zona_de_Teleporte(Armia)` em 1045/1725 em `client/minimap.dat` (sha256
+`76b9a9d9a4615ffbcb5e3efff879db8fda653eba2050e068006c54ec479037d2`, 4.058 B), com coordenadas
+confirmadas nas capturas `teleporte-012615` e `teleporte-085843`. `content.map_definition` tem
+**1 linha** (`map_id = 0`, `Armia`, `region_id` nulo, sinalizadores `false`),
+`content.teleport_route` tem **2 linhas** recíprocas `0:2116,2100 ↔ 0:1044,1724` (`npc_id` e
+`req_item_index` nulos, `coin = 0`, `req_level = 1`, `enabled = true`; o cliente tem grid global
+4096×4096 e não expôs segundo `map_id`), `content.content_source` tem **14 linhas** (as 12 anteriores
+mais `client/UI/UIString.txt` e `client/minimap.dat`, `row_count` 1 e 2) e `content.content_version`
+tem **8** com a nota `seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente
+7662`. O seed está em `crates/wyd-db/seeds/conteudo.sql`; os campos sem prova ficaram em
+default/NULL em `ausentes.tsv`. Em PostgreSQL 17 descartável com a série `0001`–`0039` e
+`conteudo.sql`, `cargo test -p wyd-db --test sistema seeds_pg` fechou **7/7** e `cargo test -p
+wyd-db --test sistema` **75/75** (0 falhas); `cargo test -p wyd-db --lib` fechou **122**. O banco de
+dev sob `content_version = 7` não foi alterado e nenhum TSV foi versionado.
+
+**1. Entrada e porteira (`P`).** A entrega tem seis arquivos fora do repositório, em
+`mapas/map_definition/{map_definition.tsv,source.txt,ausentes.tsv}` e
+`mapas/teleport_route/{teleport_route.tsv,source.txt,ausentes.tsv}`; nenhum dos seis é versionado
+(`pedido-de-medicao-mapas.md` §3). Antes de escrever qualquer linha, o `wyd-db` aplica a conferência
+de §4 do pedido:
+
+- cabeçalhos exatos, contagem e `row_count`: `map_definition` com **1** linha (`map_id = 0`) ou
+  **2** (`0` e o destino provado); `teleport_route` com **2** linhas recíprocas (Armia→Noatun e
+  Noatun→Armia);
+- recálculo de `sha256` e `size_bytes` do artefato do cliente, com `medido_em`, `medido_por` e
+  `cliente=7662` presentes;
+- `from_map_id`/`to_map_id` existentes em `map_definition.tsv`; `region_id` vazio ou existente em
+  `content.region` (**52 linhas**, `V`); `npc_id` vazio ou existente em `content.npc_definition`
+  (**6.111 linhas**, `V`); `req_item_index` vazio ou existente em `content.item_catalog` (**3.220
+  linhas**, `V`);
+- faixas e unicidade do DDL de `0019`: `map_id >= 0`, `name` de 1 a 64 caracteres após `btrim`,
+  coordenadas `0..32767`, `coin >= 0`, `req_level >= 1`, `map_id` único, chave natural da rota única
+  com `NULLS NOT DISTINCT`;
+- `ausentes.tsv` cobre todo campo sem prova; nenhum default foi apresentado como medido.
+
+Falha em qualquer item: **não se escreve** seed, `content_source` nem teste; o pedido volta à
+curadoria com a divergência nomeada. `name` de `map_id = 0` ausente mantém o bloqueio de §10.4. A
+prova da entrega (datas, hash e contagem) entra em `source.txt`/`ausentes.tsv`; o plano não copia
+TSV para o repositório.
+
+**2. Escrita do seed (`P`).** Tudo em `crates/wyd-db/seeds/conteudo.sql`, à mão, sem gerador e sem
+novo arquivo de seed; `db-init`, `wyd-ops`, DDL e `SCHEMA_VERSION` não mudam (`V`: `0019` já tem as
+duas tabelas; a série segue em 39 arquivos). A nova seção entra antes do bloco final de
+`content_version` e grava, nesta ordem:
+
+1. `content.map_definition`: `INSERT` com as colunas `map_id`, `name`, `region_id`, `is_pvp`,
+   `is_safe`, `is_dungeon`, exatamente as linhas do TSV entregue (**1** ou **2**; `map_id = 0`
+   sempre primeiro; o destino só se distinto e com `name` medido). `region_id` vazio vira `NULL`;
+   sinalizador entregue como default do schema (`false`) só entra com a ausência em `ausentes.tsv`.
+2. `content.teleport_route`: `INSERT` com as colunas `from_map_id`, `from_x`, `from_y`,
+   `to_map_id`, `to_x`, `to_y`, `npc_id`, `coin`, `req_level`, `req_item_index`, `enabled` (sem `id`,
+   que é `IDENTITY`), exatamente as **2** linhas do TSV, na ordem entregue. `npc_id` e
+   `req_item_index` vazios viram `NULL`; os demais campos entram como medidos ou no default do
+   schema com ausência registrada. Mapa origem/destino só pode citar `map_id` já gravado no passo 1.
+3. `content.content_source`: linha nova com `path`, `sha256`, `size_bytes` e `row_count` do
+   `source.txt` entregue; `loaded_by = 'conteudo'` (quem carrega o dataset neste seed; os registros
+   antigos citam o seed legado de origem, que aqui não existe) e `transform` com a regra de
+   decodificação/observação do `source.txt` (vazio quando não houver). Como `path` é PK, entra uma
+   linha por `source.txt` com `path` distinto; se os dois datasets apontarem o mesmo `path`, entra
+   uma só e o `row_count` é a soma das linhas dos dois TSVs.
+4. Bloco final `content_version`: `version` passa de **7** para **8** e a nota nomeia o dataset novo
+   (texto proposto: `seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente
+   7662`), mantendo o `ON CONFLICT` e `applied_at = now()` atuais.
+
+Os `INSERT` são simples, como os demais blocos do seed (roda uma vez); não se usa valor estimado,
+`0` por suposição nem dado da referência/OpenWYD. O comentário do bloco registra `path`, `sha256`,
+`row_count` e as ausências do `ausentes.tsv`, sem colar o TSV.
+
+**3. Conferência e testes (`P`).** Depois de escrever, em PostgreSQL 17 descartável com a série
+**0001–0039** e os seeds na ordem do `db-init`:
+
+- conferir por consulta que `content.map_definition` tem as 1 ou 2 linhas do TSV (com `map_id = 0`
+  e o `name` medido), `content.teleport_route` tem as 2 rotas recíprocas, `content.content_source`
+  tem **12 + N** linhas (N = 1 ou 2 `path`s novos), com `sha256`/`size_bytes`/`row_count` iguais aos
+  `source.txt`, e `content.content_version` tem `version = 8` e a nota nova (`V` da consulta entra
+  no registro de execução).
+- `crates/wyd-db/tests/sistema/seeds_pg.rs`: atualizar o comentário do módulo e adicionar um teste
+  com `conferir("mapas", "map_definition", 1 ou 2)` e `conferir("mapas", "teleport_route", 2)`;
+  em `vocabulario_e_linhas_reais_nao_so_contagem`, trocar a contagem fixa de `content_source` de
+  **12** para **12 + N** e conferir o `path` novo; em `content_version_sela_a_serie`, trocar `7`
+  por `8` e a nota pelo texto novo, mantendo a conferência de linha única. Conferir também uma
+  linha de mapa (`map_id = 0`) e as duas rotas por chave, não só a contagem.
+- `cargo test -p wyd-db --test sistema` (com `WYD_DB_TEST_URL` de PG17 descartável; é o alvo que
+  concentra `seeds_pg`), `cargo test -p wyd-db --lib`, e `git diff --check`; se algum documento
+  publicado mudar, `make doc-build`. Não há seed novo fora de `conteudo.sql` nem teste de migration
+  a mudar.
+
+**4. Documentos a atualizar na mesma entrega (`P`).** Só depois de os testes passarem; cada fato
+tem um dono e os demais citam:
+
+| Documento | O que muda |
+|---|---|
+| `planejamento-0.1.0/wyd-db/plano-migrations.md` | §4: contagens medidas do dataset de mapas/rotas (1/2 mapas e 2 rotas), `content_source` de 12 para 12 + N e `content_version = 8`; a frase “fecha em 7” vira 8; §7 (check de conteúdo) idem. Manter a tabela de medição de 2026-11-27 como histórica. |
+| `planejamento-0.1.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md` | §2: `conteudo.sql` ganha a seção de mapas/rotas; §3: `content_version` fecha em 8 e `content_source` inclui o dataset medido. |
+| `planejamento-0.1.0/wyd-db/docs/planos/plano-seeds-dev.md` | §2 (grafo de carga) e descrição de `conteudo.sql`: incluir mapas/rotas; `db-init` segue sem mudança. |
+| `planejamento-0.1.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md` | linha do check de conteúdo: `content_version = 8`. |
+| `planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md` | verificação pós-implantação: `content_version = 8`. |
+| `planejamento-0.1.0/wyd-db/docs/planos/plano-de-testes.md` | contagem medida do alvo `sistema`/`seeds_pg` após a execução (novo teste e novo total). |
+| `planejamento-0.1.0/wyd-db/docs/planos/registro-de-execucao.md` | linha nova com data, comandos, contagens medidas (1/2 mapas, 2 rotas, 12 + N `content_source`, versão 8) e resultado dos testes. |
+| `planejamento-0.1.0/wyd-db/foco-e-sequencia.md` | regra viva de `content_version`: versão fecha em 8; manter como histórico as medições datadas (2026-12-03), sem reescrever o número medido. |
+| `planejamento-0.1.0/wyd-db/lacunas.md` | §10.1: `map_definition` 1/2, `teleport_route` 2, `content_source` 12 + N, `content_version` 8; §10.4: tirar o bloqueio e apontar para o resultado; §10.5: anotar que o catálogo de mapas deixou de faltar, mas os 49 `world_item_seed` seguem fora por falta de `map_id`; §10.6: estado executado com a prova; ajustar o resumo do topo. |
+| `planejamento-0.1.0/wyd-db/docs/proposta-decisoes-mapas.md` | §6: estado executado e contagens medidas; §7: a frase “não altera agora” vira registro datado, mantendo as alternativas. |
+| `planejamento-0.1.0/wyd-db/pedido-de-medicao-mapas.md` | estado: pedido atendido na data, com a entrega conferida; manter §1–§5 como pedido histórico. |
+| `planejamento-0.1.0/wyd-db/pedido-de-curadoria-dos-seeds.md` | linha 44 (“fecha em 7”): ressalva datada dizendo que o dataset de mapas levou a 8; o resto do pedido continua histórico desde `B3`. |
+
+**Não mudam:** `migrations-checklist.md` (não há migration nova; 39 arquivos, 110 tabelas e 7
+seeds continuam), `banco-catalogo.md` e as páginas de `gerado/` (schema de `0019` não muda),
+`plano-de-dados-e-seeds.md` §5–§6 (seed não tem `down`; correção pós-aplicação continua sem formato
+decidido), e as medições datadas de `plano-migrations.md` §4 e `migrations-checklist.md` §4.
+
+**5. Ordem, ambiente e fora do plano.** Ordem: (1) conferir a entrega (§1); (2) escrever a seção no
+seed e a linha de `content_source`; (3) subir `content_version` para 8; (4) ajustar os testes e
+rodar as verificações; (5) atualizar os documentos da tabela de §4 e registrar no
+`registro-de-execucao.md`. O banco de dev atual (`content_version = 7`) **não** recebe o seed pelo
+`db-init`: o script pula `conteudo.sql` quando `content_version` ou `item_catalog` já existem (`V`,
+`wyd-ops/scripts/db-init.sh`); a atualização do banco de dev exige decisão própria de recarga ou
+reconstrução, fora deste plano. Reversão: seed não tem `down`; em descartável, descarta-se o banco;
+em base aplicada, vale o limite de `plano-de-dados-e-seeds.md` §6. Ficam fora: outros mapas/rotas;
+`map_id` de NPC, `world_item_seed`, `quest_step` e `game.city`; `map_id` em `game.character`;
+colisão `G-10`/`LCORE-15`; `ReqTeleport`/teleporte no servidor e `Action Effect=1`; `db-init`,
+`wyd-ops`, DDL e `SCHEMA_VERSION`. O `wyd-sim` fixa `CONTENT_VERSION = 7` em
+`crates/wyd-sim/src/version/mod.rs` e nos fixtures/docs (`V`); não é alterado por este plano — o
+dono do `wyd-sim` decide se acompanha a versão 8. A execução de 2026-12-22 alterou
+`crates/wyd-db/seeds/conteudo.sql`, `crates/wyd-db/tests/sistema/seeds_pg.rs` e os documentos da
+tabela do item 4; nenhuma migration, DDL, `db-init`, `wyd-ops` ou CI foi alterado; o banco de dev
+sob `content_version = 7` não foi alterado; sem commit/push.

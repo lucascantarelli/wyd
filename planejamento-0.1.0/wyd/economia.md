@@ -89,16 +89,22 @@ tax_ledger (id, at, channel, source_kind, source_id, city_id, gross, guild_cut, 
 
 ## 5. Loja de NPC
 
+Decisão de 2026-12-21 (`../wyd-db/lacunas.md` §9): `content.npc_shop_item` é a fonte única da
+**oferta** por NPC; o preço-base é `content.item_catalog.base_price` e `game.item_price` é override
+global por item (`item_index`). Não há `game.npc_shop`, estoque por item nem reposição por timer.
+A lista é exibida para `merchant IN (1, 19)` (tipo 1 para `merchant = 1`, tipo 3 para `merchant = 19`);
+só `merchant = 1` compra e vende (G-08).
+
 `npc_shop_item` (6.704 linhas na tabela; 6.706 no insumo) já modela: `npc_id`, `slot`,
 `item_index`, `eff1..3`, `effv1..3`, `quantity`.
 
 | Observação do dado | Consequência |
 |---|---|
-| 549 NPCs com `merchant > 0` | são lojas; o resto não vende |
+| 549 NPCs com linhas em `npc_shop_item`; só **89** têm `merchant IN (1,19)` (1.282 linhas; 81/1 com 1.090 e 8 com 192) | os 89 abrem a lista de loja: 81 com `merchant = 1` abrem tipo 1 e compram/vendem; 8 com `merchant = 19` abrem tipo 3 só para exibição, sem compra/venda; os outros 460 NPCs (5.422 linhas) são `Carry[]` de outros NPCs/monstros e não abrem loja |
 | `item_index` negativo (`-25426`, 2 linhas no insumo) | sentinela de "dinheiro" ou serviço — **UNVERIFIED**, sem FK; as 2 são recusadas por `ck_npc_shop_item_item`, por isso a tabela fecha em 6.704 |
-| 22 itens de loja fora do catálogo | loja pode vender item que não está no `ItemList` |
+| 175 linhas em 21 índices fora do catálogo (15 em NPCs de loja) | loja pode citar item que não está no `ItemList`; curadoria pendente, sem FK |
 
-**Não** criar FK em `npc_shop_item.item_index`: o dade referência tem item fora do catálogo, e a
+**Não** criar FK em `npc_shop_item.item_index`: o dado de referência tem item fora do catálogo, e a
 FK quebraria o seed (decisão registrada em `modelo-banco.md` §7).
 
 ---
@@ -143,7 +149,8 @@ FK quebraria o seed (decisão registrada em `modelo-banco.md` §7).
 2. **`wallet` separada do inventário** ou barra como item — escolher **uma** representação e
    documentar; as duas juntas geram duplicação.
 3. **Ledger de imposto** imutável e auditável.
-4. **Preço de NPC no banco** (`npc_shop_item`), não em constante.
+4. **Preço-base no catálogo** (`content.item_catalog.base_price`) e override global por item
+   (`game.item_price`), não em constante; a oferta por NPC vive em `content.npc_shop_item`.
 5. **Log de trade** com `item_instance_id`, para responder disputa.
 6. **Anti-flood de loja** (rate-limit por sessão), porque loja é superfície de exploit.
 
@@ -151,7 +158,7 @@ FK quebraria o seed (decisão registrada em `modelo-banco.md` §7).
 
 | Ponto | Status |
 |---|---|
-| preço de NPC por item no 7662 | **parcial** — `item_catalog.price` existe, semântica de moeda não |
+| preço de NPC por item no 7662 | **parcial** — `content.item_catalog.base_price` existe; fórmula de compra/venda e semântica de moeda ainda não fechadas (`H` em `G-08`) |
 | drop de ouro por monstro | **UNVERIFIED** |
 | taxa de imposto por cidade | 40% do total é confirmado; rateio por cidade não |
 | inflação alvo do servidor | decisão de operação, não de engenharia |

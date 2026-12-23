@@ -52,7 +52,7 @@ cria a factory junto com o primeiro teste que o exigir, não antes.
 - A ordem de exclusão é a inversa da FK; quando o teste é de contrato ou de sistema, a limpeza roda na
   mesma transação do cenário.
 - A limpeza usa `WYD_DB_TEST_URL` (`wyd_migrator`, banco descartável — [`testes-de-sistema.md`](testes-de-sistema.md), seção “DSN de teste”).
-  Os papéis de runtime **não recebem `DELETE`**: `0032` nega ao `wyd_admin`, e `market_ledger` tem
+  Os papéis de runtime **não recebem `DELETE`**: `0026` nega ao `wyd_admin` (fora de `game.character_item`), e `market_ledger` tem
   `UPDATE`/`DELETE` revogados. Limpar com DSN de runtime não funciona — e é bom que não funcione.
 - Limpeza que falha não vira “banco sujo”: o banco é descartável e recriado. Recriar é mais barato que
   caçar resíduo.

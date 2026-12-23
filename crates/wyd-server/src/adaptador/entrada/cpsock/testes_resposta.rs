@@ -240,6 +240,15 @@ fn resposta_emite_rosto_pilha_kill_mark_e_merchant_do_basemob() {
 }
 
 #[test]
+fn cnf_nao_duplica_atalhos_no_cabecalho() {
+    let mut p = personagem(3, "Aprendiz", 33);
+    p.short_skill = [1, 5, 8, 12];
+    let cnf = cnf_personagem(&p, 0, 33).expect("cnf");
+    assert_eq!(cnf.short_skill, [255; 16]);
+    assert_eq!(cnf.mob.skill_bar, [1, 5, 8, 12]);
+}
+
+#[test]
 fn registro_da_recusa_aponta_para_o_texto_do_cliente() {
     assert!(resposta::REGISTRO_DA_RECUSA.starts_with("12"));
     assert_eq!(Opcode::AlreadyPlaying.wire(), 0x011c);

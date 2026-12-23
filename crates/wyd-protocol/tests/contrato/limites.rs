@@ -7,17 +7,17 @@ mod comum;
 
 use comum::sealed_packet;
 use wyd_protocol::payload::{
-    CreateMob, DBCNFServerChange, MessageChat, MessageWhisper, Quest, RemoveMob,
+    CreateMob, DBCNFServerChange, MessageChat, MessageWhisper, PKInfo, Quest, RemoveMob,
 };
 use wyd_protocol::{
     decode_in_place, encode_in_place, fixed_string, inspect, inspect_exact, is_ported,
     ported_opcodes, split_frame, split_frame_exact, validate_size, write_fixed_string,
     AccountLogin, AccountSecure, Action, ApplyBonus, AttackFull, AttackOne, AttackTwo, Buy,
-    CNFAccountLogin, CNFCharacterLogin, CNFDeleteCharacter, CNFNewCharacter, CharacterLogin,
-    CharacterLoginFail, ChecksumPolicy, CreateCharacter, DeleteCharacter, DeleteCharacterFail,
-    FrameError, Header, HeaderError, MessagePanel, NewCharacterFail, Opcode, PayloadError,
-    ProtocolError, ReqShopList, Sell, SendItem, ShopList, TradingItem, TransformError,
-    UpdateWeather, UseItem, WirePayload, HEADER_SIZE, MAX_MESSAGE_SIZE,
+    CNFAccountLogin, CNFCharacterLogin, CNFDeleteCharacter, CNFNewCharacter, ChangeCity,
+    CharacterLogin, CharacterLoginFail, ChecksumPolicy, CreateCharacter, DeleteCharacter,
+    DeleteCharacterFail, FrameError, Header, HeaderError, MessagePanel, NewCharacterFail, Opcode,
+    PayloadError, ProtocolError, ReqShopList, ReqTeleport, Sell, SendItem, ShopList, TradingItem,
+    TransformError, UpdateWeather, UseItem, WirePayload, HEADER_SIZE, MAX_MESSAGE_SIZE,
 };
 
 const SIZES_ABSURDOS: [u16; 4] = [0, 11, 8193, u16::MAX];
@@ -125,6 +125,8 @@ fn every_ported_payload_rejects_truncation_size_and_wrong_opcode() {
         contrato_de_erro_do_payload::<CNFAccountLogin>(),
         contrato_de_erro_do_payload::<CNFCharacterLogin>(),
         contrato_de_erro_do_payload::<CharacterLoginFail>(),
+        contrato_de_erro_do_payload::<ReqTeleport>(),
+        contrato_de_erro_do_payload::<ChangeCity>(),
         contrato_de_erro_do_payload::<AccountSecure>(),
         contrato_de_erro_do_payload::<CreateCharacter>(),
         contrato_de_erro_do_payload::<DeleteCharacter>(),
@@ -153,6 +155,7 @@ fn every_ported_payload_rejects_truncation_size_and_wrong_opcode() {
         contrato_de_erro_do_payload::<AttackTwo>(),
         contrato_de_erro_do_payload::<CreateMob>(),
         contrato_de_erro_do_payload::<RemoveMob>(),
+        contrato_de_erro_do_payload::<PKInfo>(),
     ];
     let mut portados: Vec<u16> = ported_opcodes().map(Opcode::wire).collect();
     cobertos.sort_unstable();
@@ -251,14 +254,17 @@ fn opcode_all_has_no_duplicate_or_unresolved_entry() {
 #[test]
 fn ported_opcodes_are_exactly_the_implemented_layouts() {
     let ported: Vec<_> = ported_opcodes().collect();
-    assert_eq!(ported.len(), 32, "layouts portados atuais");
+    assert_eq!(ported.len(), 35, "layouts portados atuais");
     assert!(ported.contains(&Opcode::AccountLogin));
     assert!(ported.contains(&Opcode::CNFAccountLogin));
     assert!(ported.contains(&Opcode::CNFCharacterLogin));
     assert!(ported.contains(&Opcode::CharacterLoginFail));
+    assert!(ported.contains(&Opcode::ReqTeleport));
+    assert!(ported.contains(&Opcode::ChangeCity));
     assert!(ported.contains(&Opcode::Action));
     assert!(ported.contains(&Opcode::MessageWhisper));
     assert!(ported.contains(&Opcode::DBCNFServerChange));
+    assert!(ported.contains(&Opcode::PKInfo));
     assert!(is_ported(Opcode::AccountLogin));
     assert!(!is_ported(Opcode::Trade));
 }

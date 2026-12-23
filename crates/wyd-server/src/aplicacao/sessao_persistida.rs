@@ -15,6 +15,7 @@ use crate::dominio::canal::Canal;
 use crate::dominio::canal_regras::PapelDoCanal;
 use crate::dominio::conversa::PresencaDeChat;
 use crate::dominio::encodacao::codificar_cp1252;
+use crate::dominio::teleporte::PonteDeTeleporte;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
 use crate::porta::conversa::ConversaNoCanal;
 use crate::porta::mundo::PresencaNoMundo;
@@ -40,6 +41,7 @@ pub struct SessoesDoCanal {
     relatorio: Option<Arc<dyn RelatorioDePosicoes>>,
     presenca: Option<Arc<dyn PresencaNoMundo>>,
     conversa: Option<Arc<dyn ConversaNoCanal>>,
+    pub(super) ponte_teleporte: PonteDeTeleporte,
     pub(super) chave_troca: Option<Arc<str>>,
     pub(super) papel_sobrescrito: Option<PapelDoCanal>,
     pub(super) relogio: Option<Arc<dyn RelogioDeParede>>,
@@ -56,6 +58,7 @@ impl SessoesDoCanal {
             relatorio: None,
             presenca: None,
             conversa: None,
+            ponte_teleporte: PonteDeTeleporte::Desligada,
             chave_troca: None,
             papel_sobrescrito: None,
             relogio: None,
@@ -78,6 +81,7 @@ impl SessoesDoCanal {
             relatorio: None,
             presenca: None,
             conversa: None,
+            ponte_teleporte: PonteDeTeleporte::Desligada,
             chave_troca: None,
             papel_sobrescrito: None,
             relogio: None,
@@ -269,3 +273,5 @@ impl SessoesDoCanal {
 mod testes;
 #[cfg(test)]
 mod testes_limpeza;
+#[cfg(test)]
+mod testes_teleporte;

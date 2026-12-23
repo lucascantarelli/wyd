@@ -15,25 +15,25 @@ use wyd_protocol::wire::header::HEADER_SIZE;
 use super::Erro;
 use crate::dominio::basemob::{self, EF_AMOUNT, KILL_MARK_EFFECTS, KILL_MARK_ITEM, PK_NEUTRAL};
 use crate::dominio::encodacao::{preencher_nome, preencher_nome_truncado, ErroCp1252};
+use crate::dominio::personagem::{NOME_CAMPO_BYTES, NOME_MAX_BYTES};
 
 /// `EF_SANC` do `ItemEffect.h`: efeito que carrega o refino no `STRUCT_ITEM`.
 const EF_SANC: u8 = 43;
-/// Nome do jogador no fio: 12 B CP1252; `MobName[12..16]` guarda PK/kills.
-const NOME_JOGADOR_BYTES: usize = 12;
 
 fn falha_cp1252(erro: ErroCp1252) -> Erro {
     Erro::Frame(format!("CP1252: {erro}"))
 }
 
 fn nome_em_campo(destino: &mut [u8], nome: &str) -> Result<(), Erro> {
-    destino.fill(0);
-    preencher_nome(&mut destino[..NOME_JOGADOR_BYTES], nome).map_err(falha_cp1252)
+    preencher_nome(&mut destino[..NOME_MAX_BYTES], nome).map_err(falha_cp1252)?;
+    destino[NOME_MAX_BYTES..].fill(0);
+    Ok(())
 }
 
 /// Empacota `MobName[16]` de jogador: nome (12 B) + `[12]=PKPoint` neutro + kills zerados.
-fn nome_em_mob_name_jogador(destino: &mut [u8; 16], nome: &str) -> Result<(), Erro> {
+fn nome_em_mob_name_jogador(destino: &mut [u8; NOME_CAMPO_BYTES], nome: &str) -> Result<(), Erro> {
     nome_em_campo(destino, nome)?;
-    destino[NOME_JOGADOR_BYTES] = PK_NEUTRAL;
+    destino[NOME_MAX_BYTES] = PK_NEUTRAL;
     Ok(())
 }
 
@@ -205,8 +205,10 @@ pub(super) fn cnf_personagem(
     cnf.slot = u16::try_from(slot).unwrap_or(0);
     cnf.client_id = client_id;
     cnf.weather = 0;
+    // O cliente monta a barra com `CNFCharacterLogin.short_skill[4..16]` e
+    // `mob.skill_bar[0..4]`; copiar os atalhos para os quatro primeiros slots
+    // duplicaria os ícones na barra.
     cnf.short_skill = [0xFF; 16];
-    cnf.short_skill[..4].copy_from_slice(&personagem.short_skill);
     let mut mob = StructMob::default();
     nome_em_mob_name_jogador(&mut mob.mob_name, &personagem.name)?;
     mob.class = u8_de_i16(personagem.class);
@@ -248,7 +250,7 @@ pub(super) fn cnf_personagem(
 /// Devolve [`Erro::Frame`] quando o nome não é CP1252.
 pub(super) fn create_mob(personagem: &PersonagemResumo, client_id: u16) -> Result<CreateMob, Erro> {
     let (pos_x, pos_y) = posicao(personagem);
-    let mut mob_name = [0u8; 16];
+    let mut mob_name = [0u8; NOME_CAMPO_BYTES];
     nome_em_mob_name_jogador(&mut mob_name, &personagem.name)?;
     let mut equip = [0u16; 16];
     for (index, item) in personagem.equip.iter().enumerate() {

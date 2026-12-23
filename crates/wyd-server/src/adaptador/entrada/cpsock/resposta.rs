@@ -121,7 +121,33 @@ pub(super) fn responder_action(
     client_tick: u32,
     action: &Action,
 ) -> Result<(), Erro> {
-    responder_payload_com_tick(escritor, key_word, ID_CENA, client_tick, action)
+    escrever_payload_com_tick(
+        escritor,
+        key_word,
+        ID_CENA,
+        client_tick,
+        action,
+        Some(super::despacho::PRAZO_DESPACHO),
+    )
+}
+
+/// `_MSG_Action` iniciado pelo servidor (`teleporte`): `HEADER.ID` do mob e
+/// `ClientTick` do relógio do servidor, como `GetAction` (`GetFunc.cpp:1365`).
+pub(super) fn responder_action_servidor(
+    escritor: &Escritor,
+    key_word: u8,
+    id: u16,
+    client_tick: u32,
+    action: &Action,
+) -> Result<(), Erro> {
+    escrever_payload_com_tick(
+        escritor,
+        key_word,
+        id,
+        client_tick,
+        action,
+        Some(super::despacho::PRAZO_DESPACHO),
+    )
 }
 
 /// `_MSG_DBCNFServerChange` com a conta e o token opaco da troca de canal.
@@ -218,7 +244,7 @@ pub(super) fn responder_payload_com_tick<T: WirePayload>(
     escrever_payload_com_tick(escritor, key_word, id, client_tick, payload, None)
 }
 
-fn escrever_payload_com_tick<T: WirePayload>(
+pub(super) fn escrever_payload_com_tick<T: WirePayload>(
     escritor: &Escritor,
     key_word: u8,
     id: u16,

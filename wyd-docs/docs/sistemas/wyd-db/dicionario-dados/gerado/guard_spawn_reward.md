@@ -59,7 +59,7 @@ Os oito números são posicionais: o significado de cada posição é `H`, decla
 
 - **Escreve:** `wyd_migrator`, na carga e no seed (`0020`); nenhum `GRANT` de escrita em runtime.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` (default privilege de `content`, `0001_bootstrap.md` §7).
-- **Não lê:** `wyd_admin` (`0032` não concede `content`). Dono da permissão:
+- **Não lê:** `wyd_admin` (`0026` não concede `content`). Dono da permissão:
   `migrations/0016_content_world.md` §5.
 
 ## Migration

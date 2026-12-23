@@ -7,10 +7,11 @@ use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Duration;
 
-use wyd_core::modelo::sessao::ReleaseReason;
-use wyd_protocol::payload::{MessagePanel, WirePayload};
+use wyd_core::modelo::id::AccountId;
+use wyd_core::modelo::sessao::{ReleaseReason, SessionSnapshot};
+use wyd_protocol::payload::{CreateMob, MessagePanel, RemoveMob, WirePayload};
 use wyd_protocol::wire::frame::INITCODE;
-use wyd_protocol::wire::header::HEADER_SIZE;
+use wyd_protocol::wire::header::{Header, HEADER_SIZE};
 use wyd_protocol::wire::opcode::Opcode;
 
 use self::repo::{repo_com_aviso, Liberacao, RepoControle};
@@ -71,6 +72,7 @@ fn selecionar(stream: &mut TcpStream) {
         .expect("CharacterLogin");
     assert_eq!(ler_resposta(stream).0, Opcode::CNFCharacterLogin.wire());
     assert_eq!(ler_resposta(stream).0, Opcode::CreateMob.wire());
+    assert_eq!(ler_resposta(stream).0, Opcode::PKInfo.wire());
 }
 
 fn post(controle: &Controle, corpo: &str) -> Resposta {
@@ -87,6 +89,51 @@ fn enfileirar(controle: &Controle, corpo: &str) {
     assert_eq!(resposta.corpo, "{\"delivered_to\":1}");
 }
 
+fn ler_create_mob(stream: &mut TcpStream) -> (u16, Vec<u8>) {
+    let (opcode, pacote) = ler_resposta(stream);
+    assert_eq!(opcode, Opcode::CreateMob.wire());
+    let mob = CreateMob::decode_checked(&pacote).expect("CreateMob");
+    let (opcode_pk, pacote_pk) = ler_resposta(stream);
+    assert_eq!(opcode_pk, Opcode::PKInfo.wire(), "PKInfo após CreateMob");
+    assert_eq!(
+        Header::decode(&pacote_pk).expect("cabeçalho PKInfo").id,
+        mob.mob_id
+    );
+    (mob.mob_id, mob.name_bytes().to_vec())
+}
+
+fn criar_mobs_em_ordem(stream: &mut TcpStream, total: usize) -> Vec<(u16, Vec<u8>)> {
+    let mut criados: Vec<_> = (0..total).map(|_| ler_create_mob(stream)).collect();
+    criados.sort_by_key(|(id, _)| *id);
+    criados
+}
+
+fn sessao_da_conta(sessoes: &[SessionSnapshot], conta: u64) -> u64 {
+    sessoes
+        .iter()
+        .find(|sessao| sessao.account_id == AccountId::novo(conta))
+        .unwrap_or_else(|| panic!("conta {conta} sem sessão"))
+        .session_id
+        .get()
+}
+
+fn id_do_mob(sessao: u64) -> u16 {
+    let valor = u16::try_from(sessao & 0x7fff).unwrap_or(0);
+    if valor == 0 {
+        1
+    } else {
+        valor
+    }
+}
+
+fn ler_remove_mob(stream: &mut TcpStream, id: u16) {
+    let (opcode, pacote) = ler_resposta(stream);
+    assert_eq!(opcode, Opcode::RemoveMob.wire());
+    assert_eq!(Header::decode(&pacote).expect("cabeçalho").id, id);
+    let remove = RemoveMob::decode_checked(&pacote).expect("RemoveMob");
+    assert_eq!(remove.remove_type, RemoveMob::LOGOUT);
+}
+
 fn ler_painel(stream: &mut TcpStream) -> Vec<u8> {
     let (opcode, pacote) = ler_resposta(stream);
     assert_eq!(opcode, Opcode::MessagePanel.wire());
@@ -101,6 +148,8 @@ fn broadcast_all_entrega_painel_cp1252_a_todas_as_sessoes() {
     let mut b = abrir(&bind, "teste02");
     selecionar(&mut a);
     selecionar(&mut b);
+    assert_eq!(ler_create_mob(&mut a), (12, b"Guerreiro".to_vec()));
+    assert_eq!(ler_create_mob(&mut b), (11, b"Ca\xe7adora".to_vec()));
 
     enfileirar(
         &controle,
@@ -129,6 +178,8 @@ fn broadcast_de_outro_canal_nao_entrega_e_o_do_canal_entrega() {
     let mut b = abrir(&bind, "teste02");
     selecionar(&mut a);
     selecionar(&mut b);
+    assert_eq!(ler_create_mob(&mut a), (12, b"Guerreiro".to_vec()));
+    assert_eq!(ler_create_mob(&mut b), (11, b"Ca\xe7adora".to_vec()));
 
     enfileirar(
         &controle,
@@ -179,26 +230,56 @@ fn kick_encerra_so_a_sessao_alvo_e_libera_como_admin() {
     selecionar(&mut b);
     selecionar(&mut c);
 
-    let ids: Vec<u64> = repo
-        .sessoes()
-        .iter()
-        .map(|sessao| sessao.session_id.get())
-        .collect();
-    assert_eq!(ids, vec![11, 12, 13]);
-    enfileirar(&controle, "{\"action\":\"kick\",\"session_id\":11}");
+    let sessoes = repo.sessoes();
+    assert_eq!(sessoes.len(), 3);
+    let sessao_a = sessao_da_conta(&sessoes, 7);
+    let sessao_b = sessao_da_conta(&sessoes, 8);
+    let sessao_c = sessao_da_conta(&sessoes, 9);
+    let (id_a, id_b, id_c) = (
+        id_do_mob(sessao_a),
+        id_do_mob(sessao_b),
+        id_do_mob(sessao_c),
+    );
+
+    let mut esperados_a = vec![(id_b, b"Guerreiro".to_vec()), (id_c, b"Mestre".to_vec())];
+    esperados_a.sort_by_key(|(id, _)| *id);
+    assert_eq!(criar_mobs_em_ordem(&mut a, 2), esperados_a);
+    let mut esperados_b = vec![(id_a, b"Ca\xe7adora".to_vec()), (id_c, b"Mestre".to_vec())];
+    esperados_b.sort_by_key(|(id, _)| *id);
+    assert_eq!(criar_mobs_em_ordem(&mut b, 2), esperados_b);
+    let mut esperados_c = vec![
+        (id_a, b"Ca\xe7adora".to_vec()),
+        (id_b, b"Guerreiro".to_vec()),
+    ];
+    esperados_c.sort_by_key(|(id, _)| *id);
+    assert_eq!(criar_mobs_em_ordem(&mut c, 2), esperados_c);
+
+    enfileirar(
+        &controle,
+        &format!("{{\"action\":\"kick\",\"session_id\":{sessao_a}}}"),
+    );
 
     let mut sonda = [0u8; 1];
     assert_eq!(a.read(&mut sonda).expect("fim do socket alvo"), 0);
     let evento = rx
         .recv_timeout(Duration::from_secs(5))
         .expect("release do alvo");
-    assert_eq!(evento.sessao, 11);
+    assert_eq!(evento.sessao, sessao_a);
     assert_eq!(evento.motivo, ReleaseReason::Admin);
 
     let sessoes = repo.sessoes();
-    assert_eq!(sessoes[0].released_reason, Some(ReleaseReason::Admin));
-    assert!(sessoes[1].released_at_ms.is_none());
-    assert!(sessoes[2].released_at_ms.is_none());
+    assert_eq!(sessoes.len(), 3);
+    for sessao in &sessoes {
+        if sessao.session_id.get() == sessao_a {
+            assert_eq!(sessao.released_reason, Some(ReleaseReason::Admin));
+            assert!(sessao.released_at_ms.is_some());
+        } else {
+            assert!(sessao.released_at_ms.is_none());
+            assert!(sessao.released_reason.is_none());
+        }
+    }
+    ler_remove_mob(&mut b, id_a);
+    ler_remove_mob(&mut c, id_a);
 
     enfileirar(
         &controle,

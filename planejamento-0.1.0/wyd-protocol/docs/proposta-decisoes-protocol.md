@@ -29,7 +29,7 @@ socket (`wyd-net`), a regra (`wyd-core`/`wyd-sim`) nem o manifesto (`wyd-launche
 | Fato | Medição | Fonte |
 |---|---|---|
 | lacunas abertas | **0**; `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro (`V`, 2026-12-17) | `lacunas.md` §1 |
-| sessões com bruto medidas | **32** em 2026-12-20/21 (28 incompletas, 4 completas, **0 aceitas**; A1 completa em `a1-7662-2026-12-21-01`) | `registro-do-cliente.md` §7.3 |
+| sessões com bruto medidas | **34** em 2026-12-20/21 (28 incompletas, 6 completas, **0 aceitas**; A1 completa em `a1-7662-2026-12-21-01`) | `registro-do-cliente.md` §7.3 |
 | goldens escritos | **1** — o procedimento, não um frame | `docs/index.md` |
 | build-alvo | **decidido em 2026-11-23: cliente 7662**, identificado por versão e SHA-256 completos | §4 `Q-PRT-1`; `lacunas.md` `LPRT-09` |
 | hash de `WYD.exe` | SHA-256 completo medido em 2026-11-22 | `wyd-client/registro-do-cliente.md` §4 |

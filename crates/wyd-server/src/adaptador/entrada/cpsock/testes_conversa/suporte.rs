@@ -5,7 +5,7 @@ use std::net::TcpStream;
 use std::time::Duration;
 
 use wyd_protocol::codec::ofuscacao::encode_in_place;
-use wyd_protocol::payload::{MessageChat, MessagePanel, WirePayload};
+use wyd_protocol::payload::{CreateMob, MessageChat, MessagePanel, RemoveMob, WirePayload};
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
 use wyd_protocol::wire::opcode::Opcode;
@@ -35,6 +35,7 @@ pub(super) fn selecionar(stream: &mut TcpStream) {
         .expect("CharacterLogin");
     assert_eq!(ler_resposta(stream).0, Opcode::CNFCharacterLogin.wire());
     assert_eq!(ler_resposta(stream).0, Opcode::CreateMob.wire());
+    assert_eq!(ler_resposta(stream).0, Opcode::PKInfo.wire());
 }
 
 pub(super) fn frame_chat(texto: &[u8]) -> Vec<u8> {
@@ -75,6 +76,33 @@ pub(super) fn frame_header_only(opcode: Opcode) -> Vec<u8> {
 
 pub(super) fn enviar(stream: &mut TcpStream, texto: &[u8]) {
     stream.write_all(&frame_chat(texto)).expect("envia chat");
+}
+
+pub(super) fn ler_create_mob(stream: &mut TcpStream, id: u16, nome: &[u8]) {
+    let (opcode, pacote) = ler_resposta(stream);
+    assert_eq!(opcode, Opcode::CreateMob.wire());
+    assert_eq!(pacote.len(), CreateMob::WIRE_LEN);
+    let mob = CreateMob::decode_checked(&pacote).expect("CreateMob");
+    assert_eq!(mob.mob_id, id);
+    assert_eq!(mob.name_bytes(), nome);
+    let (opcode, pacote) = ler_resposta(stream);
+    assert_eq!(opcode, Opcode::PKInfo.wire());
+    assert_eq!(Header::decode(&pacote).expect("cabeçalho PKInfo").id, id);
+    assert_eq!(
+        wyd_protocol::payload::PKInfo::decode_checked(&pacote)
+            .expect("PKInfo")
+            .parm,
+        wyd_protocol::payload::PKInfo::NORMAL
+    );
+}
+
+pub(super) fn ler_remove_mob(stream: &mut TcpStream, id: u16, tipo: i32) {
+    let (opcode, pacote) = ler_resposta(stream);
+    assert_eq!(opcode, Opcode::RemoveMob.wire());
+    assert_eq!(pacote.len(), RemoveMob::WIRE_LEN);
+    assert_eq!(Header::decode(&pacote).expect("cabeçalho").id, id);
+    let remove = RemoveMob::decode_checked(&pacote).expect("RemoveMob");
+    assert_eq!(remove.remove_type, tipo);
 }
 
 pub(super) fn ler_chat(stream: &mut TcpStream) -> Vec<u8> {

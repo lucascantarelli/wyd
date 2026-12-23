@@ -6,9 +6,10 @@
 aprovação.
 
 **Implementação (`V`):** as 11 rotas de ação e as três utilitárias são atendidas
-pelo crate; a suíte tem testes de lib e cenários PostgreSQL, com 87,78% de linha. Não há
-divergência de forma conhecida: `/health` devolve `{"status":"ok"}`, coberto pelo teste de contrato
-`health_tem_a_forma_do_c4`. O dono da forma continua sendo este C4, que segue proposto até a aprovação
+pelo crate; a suíte tem testes de lib e cenários PostgreSQL, com 87,78% de linha. A única divergência de forma conhecida é a de §4.7: a forma global
+(`PUT /items/{item_index}/price` e `INSERT` na primeira linha), decidida em 2026-12-22, depende da
+`0040` e do ajuste de código; o restante da forma está atendido. `/health` devolve `{"status":"ok"}`,
+coberto pelo teste de contrato `health_tem_a_forma_do_c4`. O dono da forma continua sendo este C4, que segue proposto até a aprovação
 de quem consome.
 
 ## 1. Base e cabeçalhos
@@ -107,7 +108,7 @@ resultante.
 | 4 | `POST /sessions/{session_id}/kick` | `moderator` |
 | 5 | `POST /broadcasts` | `moderator` |
 | 6 | `PUT /cities/{code}/tax` | `admin` |
-| 7 | `PUT /items/{item_index}/prices/{npc_id}` | `admin` |
+| 7 | `PUT /items/{item_index}/price` | `admin` |
 | 8 | `POST /characters/{character_id}/escrow` | titular da conta |
 | 9 | `POST /escrows/{escrow_id}/deliver` | titular da conta compradora |
 | 10 | `POST /escrows/{escrow_id}/return` | titular da conta vendedora |
@@ -192,15 +193,22 @@ existe para staff. Elas não chamam o `wyd-server`.
 - Efeito: `game.city` + auditoria. `200` devolve o valor gravado. Erros: `404`, `409
   ADM_STATE_MISMATCH`, `422`.
 
-### 4.7 `PUT /items/{item_index}/prices/{npc_id}`
+### 4.7 `PUT /items/{item_index}/price`
 
 ```json
 { "buy_price": 1200, "sell_price": 800, "expected_buy_price": 1000, "expected_sell_price": 700 }
 ```
 
-- Chave composta de `game.item_price`: `(item_index, npc_id)`; ambos os preços ≥ 0 e os `expected_*`
-  obrigatórios.
-- Efeito: `game.item_price` + auditoria. Erros: `404` (par ausente), `409 ADM_STATE_MISMATCH`, `422`.
+- Preço global de `game.item_price`, chave `item_index` (sem `npc_id`); ambos os preços ≥ 0 e os
+  `expected_*` obrigatórios. A rota antiga `/items/{item_index}/prices/{npc_id}` sai e responde `404`.
+- O item precisa existir em `content.item_catalog`; fora do catálogo, `404` sem escrita.
+- Linha ausente: a conferência otimista trata a ausência como `0/0`; `expected_*` diferente de `0/0`
+  é `409`, e `0/0` faz `INSERT` da linha (a `0040` concede `INSERT` a `wyd_admin`). Linha existente
+  com `expected_*` divergente é `409`.
+- Efeito: `game.item_price` + auditoria (`target = 'item:<item_index>'`; `before = null` no
+  `INSERT`). `200`: `{ "item_index": 100, "buy_price": 1200, "sell_price": 800, "updated_at": "…",
+  "audit_id": 9005 }`. Erros: `404`, `409 ADM_STATE_MISMATCH`, `422`.
+- Forma decidida em 2026-12-22; execução pendente da `0040` e do código (`planejamento-0.1.0/wyd-db/lacunas.md` §9.1.2).
 
 ### 4.8 Limite: preço em `portal`
 
@@ -343,5 +351,5 @@ repetindo com chave nova.
 | Canal real com o `wyd-server` (formato, porta, ack) | **decidido** (`LAC-ADM-03`, opção A): HTTP interno síncrono com ack, sobre mTLS TLS 1.3 obrigatório no `ADR-OPS-0022` — `autenticacao-e-controle.md` §3; o formato do endpoint é do plano do `wyd-server` |
 | Token de serviço, mTLS e assinatura do ator | **decidido** (`LAC-ADM-04`, opção A): token de serviço por ambiente com rotação de dois valores — `autenticacao-e-controle.md` §2 |
 | Dono da escrita de `account_moderation` | **fechado** (`LAC-ADM-05`): é este contrato, §4.1; o `wyd-portal` corrigiu `consumo-do-banco.md` §3 e só lê |
-| Schema de `game.market_escrow` e das tabelas `portal.market_*` | **fechado** (`LAC-ADM-07`): lote `0028_portal_market.sql`, onze tabelas (`ddl-confirmado.md` §5.34), com os `GRANT` da custódia no `0032` emendado |
+| Schema de `game.market_escrow` e das tabelas `portal.market_*` | **fechado** (`LAC-ADM-07`): lote `0028_portal_market.sql`, onze tabelas (`ddl-confirmado.md` §5.34), com os `GRANT` da custódia no `0026_admin_grants.sql` emendado |
 | Verificação de que o personagem pertence à conta declarada | **fechado nesta proposta:** `game.character.account_id` lido na mesma transação; divergência é `403` |

@@ -1,4 +1,4 @@
-//! Entidades na cena: `_MSG_CreateMob` (0x0364) e `_MSG_RemoveMob` (0x0165).
+//! Entidades na cena: `_MSG_CreateMob` (0x0364), `_MSG_RemoveMob` (0x0165) e `_MSG_PKInfo` (0x0166).
 //!
 //! Layout de `MSG_CreateMob` (232 B) levantado nas duas fontes que este repositório já usa
 //! para os demais pacotes S→C (layout portado; golden de captura pendente):
@@ -19,7 +19,10 @@
 //! `HEADER.ID` do `CreateMob` é **`ESCENE_FIELD` (30000)**, nunca o id da entidade: é o mesmo
 //! pacote autoritativo de cena do invariante 4 do `AGENTS.md`. O id da criatura vai em
 //! `MobID` (+16). Já o `_MSG_RemoveMob` (16 B) usa `HEADER.ID` = id da entidade e corpo
-//! `int RemoveType` (0 fora de vista, 1 morte, 2 logout).
+//! `int RemoveType` (0 fora de vista, 1 morte, 2 logout). O `_MSG_PKInfo` também é um
+//! `MSG_STANDARDPARM` de 16 B (`Basedef.h`; `SendFunc.cpp` `SendPKInfo`): `HEADER.ID` = id do
+//! mob alvo e `int Parm` = 0 sem estado PK ou 1 com estado PK (a referência liga 1 para
+//! guilty/PKMode/RvR/Castle/GTorre; este recorte ainda não tem estado PK).
 //!
 //! O que **não** está provado aqui: a captura ao vivo (CLIENT-06) — o cliente 7662 ainda não
 //! foi observado recebendo estes bytes. Este crate garante o layout das fontes acima, não o
@@ -87,6 +90,15 @@ impl RemoveMob {
     pub const DEATH: i32 = 1;
     /// `RemoveType` 2: logout.
     pub const LOGOUT: i32 = 2;
+}
+
+wire_payload!(PKInfo, PKInfo, 16, [(12, parm, i32)]);
+
+impl PKInfo {
+    /// `Parm` 0: jogador sem estado PK ativo.
+    pub const NORMAL: i32 = 0;
+    /// `Parm` 1: jogador com estado PK ativo.
+    pub const PK: i32 = 1;
 }
 
 #[cfg(test)]
@@ -196,6 +208,23 @@ mod tests {
         );
         assert_eq!(RemoveMob::WIRE_LEN - HEADER_SIZE, 4, "corpo do RemoveMob");
         assert_eq!(round_trip(pacote), pacote);
+    }
+
+    #[test]
+    fn pk_info_is_the_entity_id_in_the_header_plus_state() {
+        assert_eq!(PKInfo::WIRE_LEN, 16);
+        assert_eq!(PKInfo::OPCODE.wire(), 0x0166);
+        let pacote = PKInfo { parm: PKInfo::PK };
+        let mut packet = vec![0u8; PKInfo::WIRE_LEN];
+        pacote.encode_into(&mut packet).expect("encode do corpo");
+        assert_eq!(
+            i32::from_le_bytes(packet[12..16].try_into().unwrap()),
+            PKInfo::PK
+        );
+        assert_eq!(round_trip(pacote), pacote);
+        for len in [0usize, 12, 15, 17, 8192] {
+            assert!(PKInfo::decode(&vec![0u8; len]).is_err());
+        }
     }
 
     #[test]

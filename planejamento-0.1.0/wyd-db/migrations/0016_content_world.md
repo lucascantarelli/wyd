@@ -82,6 +82,6 @@ Nenhum comando desta seção foi executado nesta rodada (`P`).
 | Semântica dos blocos `generator_data` e `items` (JSONB) | futuro decodificador; hoje `H` |
 | Correspondência entre `class_id` 0–3 de `level_item` e `content.game_class.slug` | curadoria do seed (`H`) |
 | Estado mutável de guerra de guilda (`charge_guild`, `tax_vault`) | lote de `game` (`0022`) |
-| FK de `npc_shop_item.item_index` para o catálogo | migração aditiva, com a decisão do índice faltante |
+| FK de `npc_shop_item.item_index` para o catálogo | migração aditiva, com a decisão do índice faltante; a decisão de 2026-12-21 (`lacunas.md` §9) mantém `npc_shop_item` como fonte única da oferta (lista exibida para NPC com `merchant IN (1,19)`; só `merchant = 1` compra/vende) e não cria `game.npc_shop` |
 
 *Página de planejamento. O `.sql` existe; nenhum comando foi executado nesta rodada.*

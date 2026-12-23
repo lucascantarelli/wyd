@@ -2,7 +2,7 @@
 > Público: Desenvolvedor novo e arquitetura
 > Dono: equipe do `wyd-db`
 > Base: `guia-desenvolvedor/portas-e-contratos.md` §5; `migrations/0006_game_character.md` §4–§6; `migrations/0007_game_session.md` §6.2; `migrations/0009_game_inventory.md` §4; issue [#98](https://github.com/lucascantarelli/wyd/issues/98); `../../arquitetura/fronteira-hot-cold.md` §3–§4
-> Revisado em: 2026-12-02; adaptador C4 remedido em 2026-12-16
+> Revisado em: 2026-12-02; adaptador C4 remedido em 2026-12-16; posição atual, Gema Estelar e última cidade separadas em 2026-12-22
 
 **Estado:** aceito (2026-12-02) — versão otimista e posição decididas em 2026-12-02 (opção A); save em
 lote implementado em `adaptador/postgres/gateway/salvar_personagem/` e na migration
@@ -11,10 +11,14 @@ lote implementado em `adaptador/postgres/gateway/salvar_personagem/` e na migrat
 
 Carga e save são operações de **C4**, não de SQL solto: o core lê por `load_session` e
 `load_character`, altera estado em memória e grava somente por `commit(UnitOfWork)`. O save em lote é
-`WYDDB-017` e foi implementado em 2026-12-02. A posição é durável eventual e ganhou colunas próprias
-(`pos_x`/`pos_y`), separadas de `recall_x`/`recall_y`, que continuam sendo a posição da gema estelar.
-A operação `SaveCharacterPosition` da UoW grava essa posição do personagem selecionado no checkpoint de
-release; o `SaveCharacterPosition` recusa posição inválida com `InvariantViolation::InvalidPosition`.
+`WYDDB-017` e foi implementado em 2026-12-02. A posição atual é durável eventual e ganhou colunas
+próprias (`pos_x`/`pos_y`) na `0029_game_character_save.sql`, separadas de `recall_x`/`recall_y`, que
+são o ponto da Gema Estelar (`0006` §6.1). “Última cidade” não é campo nem estado desta porta: o schema
+não tem coluna para ela e o `ChangeCity` do CPSock só registra log (`cidade.rs`), sem mudar cena,
+`Merchant` ou posição. A operação `SaveCharacterPosition` da UoW grava essa posição do personagem
+selecionado no checkpoint de release; o `SaveCharacterPosition` recusa posição inválida com
+`InvariantViolation::InvalidPosition`. Se o produto pedir spawn por última cidade/Pergaminho do
+Retorno, será regra própria, fora de `pos_x`/`pos_y` e de `recall_x`/`recall_y` (`V`).
 
 ## Níveis de afirmação
 
@@ -22,7 +26,7 @@ release; o `SaveCharacterPosition` recusa posição inválida com `InvariantViol
 |---|---|---|
 | `V` | DDL, colunas e operações C4 existentes | `0006`, `0007`, `0009`, `portas-e-contratos.md` §5 |
 | `P` | flush de shutdown e checkpoint periódico de posição | `WYDDB-021`; `LCORE-02` |
-| `V` | representação da versão otimista (`version` + CAS) e posição atual (`pos_x`/`pos_y`) | `0035`; decisão de 2026-12-02 |
+| `V` | representação da versão otimista (`version` + CAS) e posição atual (`pos_x`/`pos_y`) | `0029`; decisão de 2026-12-02 |
 | `H` | conjunto completo de campos que a regra do primeiro domínio exigir | lacuna declarada nesta página |
 | sem marca | comportamento do PostgreSQL | `padrao-banco.md` §13 |
 
@@ -110,7 +114,7 @@ O que a fonte **não** decide:
 | flush no shutdown | decidido | `transfer/save/` para de aceitar, drena e só então fecha; provado em `repo_pg` |
 
 `updated_at` **não** é versão: duas escritas no mesmo microssegundo não conflitariam. A decisão de
-2026-12-02 acrescentou a coluna em `0035` (`migrations/0029_game_character_save.md` §2), com o
+2026-12-02 acrescentou a coluna em `0029` (`migrations/0029_game_character_save.md` §2), com o
 `down` correspondente, em vez de editar `0006` e mudar o checksum de ambiente já migrado.
 
 ## 5. Classificação do estado e posição
@@ -123,7 +127,7 @@ O que a fonte **não** decide:
 | durável eventual | posição e cena do personagem | aplicação em memória no passo; checkpoint no release da sessão; sem checkpoint periódico na primeira fatia |
 | memória | buffers, caches, entidades, derivados e `content_version` | não grava; reconstrói ou descarta |
 
-**Posição hoje.** `game.character` tem `pos_x`/`pos_y` desde `0035`, nulos juntos, separados de
+**Posição hoje.** `game.character` tem `pos_x`/`pos_y` desde `0029`, nulos juntos, separados de
 `recall_x`/`recall_y` (posição da gema estelar, `0006` §6.1). O save grava a posição na mesma transação
 do estado e do CAS. O checkpoint no release da sessão é durável eventual; o checkpoint periódico
 continua fora da primeira fatia (`LCORE-02`).
@@ -146,7 +150,7 @@ que o fechamento da sessão grava item. O contrato dessa parte ainda não existe
 | Tabela | Operação nesta porta | Fonte |
 |---|---|---|
 | `game.session` | leitura em `load_session`; escrita por `SelectCharacter`/`ReleaseSession` | `0007` |
-| `game.character` | leitura em `load_character`; escrita por UoW de personagem; `SaveCharacterPosition` grava `pos_x`/`pos_y` | `0006`, `0035` |
+| `game.character` | leitura em `load_character`; escrita por UoW de personagem; `SaveCharacterPosition` grava `pos_x`/`pos_y` | `0006`, `0029` |
 | `game.character_status`, `character_scores`, `character_special`, `character_short_skill` | o conjunto incluído no snapshot não está fechado | `0006`; lacuna declarada |
 | `game.character_item`, `vault_item`, `refine_pity` | fora de C4; sem `load_inventory` ou save de item | `0009` |
 | `content.content_version` | o snapshot carrega o identificador; não há operação de conteúdo nesta porta | `0001`/`0016` |
@@ -173,9 +177,9 @@ fronteira hot/cold fica em `../../arquitetura/fronteira-hot-cold.md`.
 | Item | Tipo | Por que não está fechado | Dono / marco |
 |---|---|---|---|
 | adaptador C4 | interna | implementado em 2026-12-16 em `adaptador/postgres/core_repository/` (leitura, commit transacional, idempotência, posição e mapeamento tipado), com 13 cenários em `tests/sistema/core_repository.rs` | fechada para C4 (`WYDDB-016`) |
-| conjunto exato de `CharacterSnapshot` | interna | “campos que a regra do primeiro domínio exigir” não enumerado; o snapshot carrega as colunas de `0006`/`0035` | `wyd-core` + `wyd-db` |
-| versão otimista | schema | resolvida em 2026-12-02: `version` com CAS (`0035`) | fechada |
-| posição e cena atuais | schema | posição resolvida em `0035` (`pos_x`/`pos_y`); **cena** continua sem coluna | schema futuro, `LCORE-02` |
+| conjunto exato de `CharacterSnapshot` | interna | “campos que a regra do primeiro domínio exigir” não enumerado; o snapshot carrega as colunas de `0006`/`0029` | `wyd-core` + `wyd-db` |
+| versão otimista | schema | resolvida em 2026-12-02: `version` com CAS (`0029`) | fechada |
+| posição, cena e última cidade | schema | posição atual resolvida em `0029` (`pos_x`/`pos_y`); `recall_x`/`recall_y` são o ponto da Gema Estelar (`0006` §6.1); **cena** e **última cidade** continuam sem coluna | schema futuro, `LCORE-02` |
 | carga e save de inventário | contrato | C4 não tem operação de item | `wyd-core` + `wyd-db`, onda 3 |
 | `content_version` divergente | regra de jogo | C4 não define o comportamento | produto + arquitetura |
 | tamanho, timeout e retry do lote | medição | `WYDDB-017` os deixa fora de escopo | `WYDDB-017` |
@@ -187,7 +191,8 @@ fronteira hot/cold fica em `../../arquitetura/fronteira-hot-cold.md`.
 |---|---|
 | `LCORE-02` / `LCORE-04` | classificação durável × memória, porta C4 e `commit` como única escrita |
 | `portas-e-contratos.md` §5 | operações, snapshots, erros e proibições da porta |
-| `0006` §6.1 | ausência de mapa/posição atual e presença de `recall_x`/`recall_y` |
+| `0006` §6.1 | presença de `recall_x`/`recall_y` (ponto da Gema Estelar) e ausência de mapa/posição atual no DDL original |
+| `0029_game_character_save.md` §2 | `version` com CAS e `pos_x`/`pos_y` (posição atual) |
 | `0007` §6.2 | `character_id` anulável e vínculo com a sessão |
 | `0009` §4 | inventário, baú e piedade fora de C4 |
 | `WYDDB-017` / `WYDDB-021` | save em lote, transação, versão otimista e flush de shutdown, implementados em 2026-12-02 |
@@ -200,6 +205,6 @@ Nenhum `RF-DB` cobre carga e save: requisitos de personagem e inventário não f
 
 - Não enumera os campos de `CharacterSnapshot` que o contrato deixa para “a regra do primeiro domínio”.
 - Não define tamanho de lote, timeout de produção, política de retry nem checkpoint periódico.
-- Não decide cena, mapa, spawn ou restauração; a posição atual é só `pos_x`/`pos_y`.
+- Não decide cena, mapa, spawn/última cidade ou restauração; a posição atual é só `pos_x`/`pos_y` (`0029`), separada de `recall` (`0006`) e de última cidade (sem campo).
 - Não afirma que inventário é carregado ou salvo por esta porta.
 - Não define spawn, mapa inicial, regra de `content_version` divergente ou restauração de personagem.

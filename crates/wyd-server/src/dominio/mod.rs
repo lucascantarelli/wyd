@@ -15,4 +15,6 @@ pub mod login;
 pub mod personagem;
 pub mod pin;
 pub mod sessao;
+pub mod teleporte;
 pub mod troca_canal;
+pub mod visibilidade;

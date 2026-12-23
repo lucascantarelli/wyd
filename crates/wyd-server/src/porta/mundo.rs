@@ -6,6 +6,8 @@
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::posicao::Ponto;
 
+use crate::dominio::teleporte::Teleporte;
+
 /// Presença de uma sessão selecionada no mundo do canal.
 pub trait PresencaNoMundo: Send + Sync {
     /// Cria a entidade da sessão/personagem no mundo e a vincula ao checkpoint.
@@ -44,4 +46,19 @@ pub trait PresencaNoMundo: Send + Sync {
         destino: Ponto,
         velocidade: u32,
     ) -> Result<Ponto, String>;
+
+    /// Posição atual da entidade da sessão no mundo do canal.
+    ///
+    /// # Errors
+    ///
+    /// Devolve uma descrição de falha quando a sessão não está no mundo.
+    fn posicao(&self, sessao: SessionId) -> Result<Ponto, String>;
+
+    /// Move a entidade da sessão para `destino` sem limite de passo nem avanço de tick.
+    ///
+    /// # Errors
+    ///
+    /// Devolve uma descrição de falha quando a sessão não está no mundo ou o destino está
+    /// fora dos limites da cena.
+    fn teleportar(&self, sessao: SessionId, destino: Ponto) -> Result<Teleporte, String>;
 }

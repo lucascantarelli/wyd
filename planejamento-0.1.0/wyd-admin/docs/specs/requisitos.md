@@ -2,7 +2,7 @@
 > Público: Produto, arquitetura e desenvolvedor
 > Dono: equipe do wyd-admin
 > Base: [contrato C4](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [ações](acoes.md); `LAC-POR-01`
-> Revisado em: 2026-12-19
+> Revisado em: 2026-12-22
 
 **Estado:** proposto (2026-11-21). Requisito sem critério de aceitação não entra.
 
@@ -60,10 +60,13 @@
 
 ### RF-ADM-007 — Alterar preço de item
 
-- **Entrada:** `item_index`, `npc_id`, `buy_price`, `sell_price`, `expected_*`, staff `admin`.
-- **Saída:** preços gravados em `game.item_price`.
-- **Aceitação:** qualquer `expected_*` divergente devolve `409` sem escrita; valor negativo devolve
-  `422`; par `(item_index, npc_id)` ausente devolve `404`.
+- **Entrada:** `item_index`, `buy_price`, `sell_price`, `expected_*`, staff `admin`.
+- **Saída:** preços gravados em `game.item_price` (preço global por item) e `audit_id`.
+- **Aceitação:** na rota `PUT /items/{item_index}/price` (a antiga `/prices/{npc_id}` sai e responde
+  `404`), qualquer `expected_*` divergente devolve `409` sem escrita; valor negativo devolve `422`;
+  item fora de `content.item_catalog` devolve `404` sem escrita; item do catálogo sem linha de
+  override e com `expected_* = 0/0` recebe `INSERT` da linha e audita `before = null`. A `0040`
+  concede o `INSERT` a `wyd_admin` (decisão de 2026-12-22; execução pendente, `planejamento-0.1.0/wyd-db/lacunas.md` §9.1.2).
 - **Contrato:** C4 §4.7. **Entrega:** `ADM-07`.
 
 ### RF-ADM-008 — Idempotência durável
@@ -109,7 +112,7 @@
   transação; slot vazio devolve `404`; `expected_item_index` divergente devolve `409` sem escrita;
   repetir o mesmo `listing_ref` devolve `409 ADM_ITEM_ALREADY_HELD`; personagem de outra conta devolve
   `403`; repetir a chamada com a mesma chave não cria segunda custódia.
-- **Contrato:** C4 §4.9. **Entrega:** `ADM-10`. **Depende:** `game.market_escrow` (`0034`,
+- **Contrato:** C4 §4.9. **Entrega:** `ADM-10`. **Depende:** `game.market_escrow` (`0028_portal_market.sql`,
   `ddl-confirmado.md` §5.34; `LAC-ADM-07` fechada em 2026-11-22).
 
 ### RF-ADM-013 — Entregar item ao comprador
@@ -170,5 +173,5 @@
 `wyd-server` — obrigação dele, não lacuna deste sistema.
 
 A custódia (`RF-ADM-012` a `RF-ADM-015`) tem forma, contrato e schema fechados: `game.market_escrow` entrou
-no lote `0034` em 2026-11-22 (`LAC-ADM-07`), e os `GRANT` que ela exige estão no `0032` emendado. Nada
+no lote `0028_portal_market.sql` em 2026-11-22 (`LAC-ADM-07`), e os `GRANT` que ela exige estão no `0026` emendado. Nada
 mais a bloqueia além da ordem de fatias do roadmap.

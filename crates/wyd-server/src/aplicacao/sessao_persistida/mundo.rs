@@ -7,6 +7,7 @@ use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::posicao::Ponto;
 
 use super::{ErroSessaoPersistida, SessoesDoCanal};
+use crate::dominio::teleporte::{destino_da_ponte_dev, PonteDeTeleporte, Teleporte};
 use crate::porta::mundo::PresencaNoMundo;
 
 impl SessoesDoCanal {
@@ -14,6 +15,13 @@ impl SessoesDoCanal {
     #[must_use]
     pub fn com_mundo(mut self, presenca: Arc<dyn PresencaNoMundo>) -> Self {
         self.presenca = Some(presenca);
+        self
+    }
+
+    /// Define o estado da ponte dev-only de teleporte (`ReqTeleport`).
+    #[must_use]
+    pub fn com_ponte_de_teleporte(mut self, ponte: PonteDeTeleporte) -> Self {
+        self.ponte_teleporte = ponte;
         self
     }
 
@@ -57,6 +65,50 @@ impl SessoesDoCanal {
         let posicao = passo(presenca.as_ref()).map_err(ErroSessaoPersistida::Mundo)?;
         self.atualizar_na_conversa(sessao, posicao);
         Ok(posicao)
+    }
+
+    /// Move o personagem imediatamente para `destino`, sem limite de passo nem avanço de tick.
+    ///
+    /// # Errors
+    ///
+    /// [`ErroSessaoPersistida::Mundo`] quando não há presença injetada, a sessão não entrou no
+    /// mundo ou o destino não pode ser aplicado.
+    pub fn teleportar_personagem(
+        &self,
+        sessao: SessionId,
+        destino: Ponto,
+    ) -> Result<Teleporte, ErroSessaoPersistida> {
+        let presenca = self.presenca()?;
+        let teleporte = presenca
+            .teleportar(sessao, destino)
+            .map_err(ErroSessaoPersistida::Mundo)?;
+        self.atualizar_na_conversa(sessao, teleporte.destino);
+        Ok(teleporte)
+    }
+
+    /// Aplica a ponte dev-only quando habilitada e a posição atual está em uma das duas rotas.
+    ///
+    /// Devolve `Ok(None)` quando a ponte está desligada ou a origem não tem rota.
+    ///
+    /// # Errors
+    ///
+    /// [`ErroSessaoPersistida::Mundo`] quando não há presença injetada, a sessão não entrou no
+    /// mundo ou o teleporte não pode ser aplicado.
+    pub fn teleportar_personagem_dev(
+        &self,
+        sessao: SessionId,
+    ) -> Result<Option<Teleporte>, ErroSessaoPersistida> {
+        if self.ponte_teleporte != PonteDeTeleporte::DevOnly {
+            return Ok(None);
+        }
+        let presenca = self.presenca()?;
+        let origem = presenca
+            .posicao(sessao)
+            .map_err(ErroSessaoPersistida::Mundo)?;
+        let Some(destino) = destino_da_ponte_dev(origem) else {
+            return Ok(None);
+        };
+        self.teleportar_personagem(sessao, destino).map(Some)
     }
 
     fn presenca(&self) -> Result<&Arc<dyn PresencaNoMundo>, ErroSessaoPersistida> {

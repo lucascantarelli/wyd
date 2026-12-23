@@ -1,16 +1,17 @@
-//! Seeds de conteúdo — as linhas que os seis arquivos `_seed_` gravam, provadas por consulta.
+//! Seeds de conteúdo — as linhas que `seeds/conteudo.sql` grava, provadas por consulta.
 //!
 //! Roda dentro do alvo `sistema_pg`, contra a base que o job migra antes
-//! (`apply-series.sh` aplica os 36 `up`). A prova é por **linha**, não por `exit 0` do aplicador:
+//! (`apply-series.sh` aplica os 39 `up`). A prova é por **linha**, não por `exit 0` do aplicador:
 //! seed ausente, metade aplicada ou `content_version` errada reprovam aqui e no job.
 //!
 //! As contagens vêm de `plano-migrations.md` §4 (tabela "Declarada × Medida") e dos cabeçalhos dos
-//! seis arquivos, que nomeiam cada diferença em relação ao legado: 3.220 itens catalogados com 59
+//! seis seeds originais, que nomeiam cada diferença em relação ao legado: 3.220 itens catalogados com 59
 //! efeitos (55 do vocabulário + 4 códigos de gema), 154 skills, 1.983 templates (8 aliases de blob),
 //! 6.100 NPCs do snapshot + 11 do Campo de Treinamento, 6.704 slots de loja, 159 `level_item` (item
 //! 3751 vazio no cliente), 52 regiões, 49 itens de chão **omitidos** por falta de mapa na origem,
 //! 15 passos de refino, 4 gemas, 36 SANC, 36 combinações, 52 regras de acessório (15 sem item de
-//! bônus provado) e a cadeia de 1 quest com 4 passos e 3 recompensas.
+//! bônus provado), a cadeia de 1 quest com 4 passos e 3 recompensas, e o recorte medido de mapas e
+//! rotas do cliente 7662 (mapa global 0 e o par Armia↔Noatun).
 
 use super::valor;
 
@@ -60,6 +61,33 @@ fn mundo_tem_templates_npcs_lojas_niveis_e_regioes() {
 }
 
 #[test]
+fn mapas_e_rotas_tem_o_recorte_medido() {
+    conferir("mapas", "map_definition", 1);
+    conferir("mapas", "teleport_route", 2);
+    assert_eq!(
+        valor("SELECT name FROM content.map_definition WHERE map_id = 0"),
+        "Armia",
+        "mapas: o mapa global medido no cliente 7662 é Armia"
+    );
+    assert_eq!(
+        valor(
+            "SELECT to_map_id || ':' || to_x || ',' || to_y FROM content.teleport_route \
+             WHERE from_map_id = 0 AND from_x = 2116 AND from_y = 2100"
+        ),
+        "0:1044,1724",
+        "mapas: a rota Armia->Noatun medida no cliente 7662"
+    );
+    assert_eq!(
+        valor(
+            "SELECT to_map_id || ':' || to_x || ',' || to_y FROM content.teleport_route \
+             WHERE from_map_id = 0 AND from_x = 1044 AND from_y = 1724"
+        ),
+        "0:2116,2100",
+        "mapas: a rota Noatun->Armia medida no cliente 7662"
+    );
+}
+
+#[test]
 fn regras_tem_refino_gemas_sanc_composicao_e_acessorio() {
     conferir("0023", "refine_rate", 15);
     conferir("0023", "refine_gem_effect", 4);
@@ -102,8 +130,18 @@ fn vocabulario_e_linhas_reais_nao_so_contagem() {
     );
     assert_eq!(
         valor("SELECT count(*) FROM content.content_source"),
-        "12",
-        "0016/0017/0018/0020/0023: a proveniência dos datasets acompanha as seeds"
+        "14",
+        "0016/0017/0018/0020/0023/mapas: a proveniência dos datasets acompanha as seeds"
+    );
+    assert_eq!(
+        valor("SELECT count(*) FROM content.content_source WHERE path = 'client/UI/UIString.txt'"),
+        "1",
+        "mapas: a linha de proveniência do nome Armia"
+    );
+    assert_eq!(
+        valor("SELECT count(*) FROM content.content_source WHERE path = 'client/minimap.dat'"),
+        "1",
+        "mapas: a linha de proveniência das zonas de teleporte"
     );
     assert_eq!(
         valor("SELECT name FROM content.quest WHERE code = 'campo_de_treinamento'"),
@@ -125,12 +163,12 @@ fn content_version_sela_a_serie() {
     );
     assert_eq!(
         valor("SELECT version FROM content.content_version"),
-        "7",
-        "0027: a série de seeds fecha `content_version` em 7 (plano §4)"
+        "8",
+        "mapas: a série de seeds fecha `content_version` em 8 (plano §4)"
     );
     assert_eq!(
         valor("SELECT note FROM content.content_version"),
-        "seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados",
-        "0027: a nota nomeia quais seeds fecharam a versão"
+        "seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente 7662",
+        "mapas: a nota nomeia o dataset novo de mapas/rotas"
     );
 }

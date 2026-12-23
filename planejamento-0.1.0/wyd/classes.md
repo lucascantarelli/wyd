@@ -19,7 +19,7 @@ wiki das classes; WYD International).
 
 ### 1.1 Ficha inicial de um personagem novo
 
-Fonte primária: `origin/main:Source/Code/Basedef.cpp` — `BaseSIDCHM`, `g_pIncrementHp/Mp`,
+Fonte primária: `08584c4f:Source/Code/Basedef.cpp` (removido da árvore em `4a53d027`) — `BaseSIDCHM`, `g_pIncrementHp/Mp`,
 `BASE_GetHpMp`, `BASE_GetBonusScorePoint` e `BASE_GetBonusSkillPoint`; o porte atual vive em
 `crates/wyd-server/src/characters.rs`. O nível inicial é 1 e `ClassMaster = MORTAL`
 (`DBSrv/CFileDB.cpp`, `_MSG_DBCreateCharacter`).
@@ -31,9 +31,10 @@ Fonte primária: `origin/main:Source/Code/Basedef.cpp` — `BaseSIDCHM`, `g_pInc
 | BeastMaster | 6 | 6 | 9 | 5 | 70 | 55 | 1 | 2 | 71 | 57 |
 | Huntress | 8 | 9 | 13 | 6 | 75 | 60 | 2 | 1 | 77 | 61 |
 
-Fórmulas no nível 1, sem equipamento:
+Fórmulas para qualquer nível (a tabela acima está no nível 1), sem equipamento:
 
 - `MaxHp = BaseHP + (Con - BaseCon) × 2 + nível × HP/nível`; `MaxMp` idem com `Int` e MP.
+- O limiar de EXP cumulativo por nível é `g_pNextLevel[level - 1]` (`progressao.md` §7).
 - Atributos começam iguais à base da classe; `ScoreBonus` e `SkillBonus` saem zerados do
   `BaseMob` e o porte persiste 0 (o cálculo de `BASE_GetBonusScorePoint`/`BASE_GetBonusSkillPoint`
   não é aplicado na criação; ver `lacunas.md` §30).
@@ -45,6 +46,10 @@ Fórmulas no nível 1, sem equipamento:
   `BaseMob` da classe, copiado na criação como o `CFileDB.cpp` fazia
   (`memcpy(mob, &g_pBaseSet[cls], sizeof(STRUCT_MOB))`), com `MortalFace = Equip[0].sIndex`,
   `memset(ShortSkill, -1, 16)` e o nome do pacote por cima.
+- **Sem skills no personagem novo:** a criação grava `learned_skill_mask = 0`, não insere linhas em
+  `character_skill`/`character_learned_skill` e deixa `ShortSkill[16] = 0xFF`. O
+  `CNFCharacterLogin` envia `short_skill[4..16] = 0xFF` e não copia os quatro atalhos para os
+  primeiros slots; a barra e a janela de skills nascem vazias (`lacunas.md` §42).
 
 ### 1.2 `BaseMob` — arquivos reais e valores iniciais
 
@@ -73,7 +78,8 @@ classe sem referência no servidor e não são um tier. Detalhe em
 `.agents/prompts/análises/banco-dados/wyd-db/19-modelo-normalizado-e-exportacao.md` §2.2.
 
 O template também traz `Ac=4`, `Damage=5`, `Merchant=0` (TK/HT) ou `16` (FM/BM) e
-`AttackRun=82` nos dois scores (nibble baixo 2 = velocidade; `BASE_GetSpeed` 1..7); `Direction`
+`AttackRun=82` nos dois scores (nibble baixo 2 = velocidade; `BASE_GetSpeed` 1..6,
+`Basedef.cpp:1250-1262`); `Direction`
 chega `0xCC` (204) do dump de memória do motor antigo e o porte mantém esse byte no login (o
 cliente passa a usar a direção do primeiro `_MSG_Action`). `ChaosRate` é normalizado para 75
 (CP 0 = `0x4B`) e sai nos scores, mas **não** é ele que colore o nome do jogador: a cor vem de
@@ -82,7 +88,31 @@ cliente passa a usar a direção do primeiro `_MSG_Action`). `ChaosRate` é norm
 `GetPKPoint` lê o efeito 75 do kill mark 547 (`Carry[63]`/slot 79). O cliente lê esses bytes em
 `TMFieldScene.cpp:1469-1475` (`CNFCharacterLogin`) e `18124-18134` (`CreateMob`) antes de zerar o
 campo para imprimir o nome; o nome do jogador tem no máximo 12 bytes CP1252
-(`TMSelectCharScene.cpp:526-538` rejeita `strlen > 12`). `Special[4]`, `LearnedSkill`, `Magic`,
+(`TMSelectCharScene.cpp:526-538` rejeita `strlen > 12`). A cor do nome é calculada a partir de
+`m_ucChaosLevel` (`unsigned char`, `TMHuman.h:196`), recebido de `MobName[12]`; na referência do
+cliente 7662 (`alanpetry/OpenWyd`, commit `754ffe18457d2fb7c9531be0d18cb01741ef390a`,
+`Projects/TMProject`; `TMHuman.cpp:432-443` tabela `m_dwNameColor[9]`, `6045-6071` `UpdateScore`,
+`7760-7764`/`8205-8209` `LabelPosition`/`LabelPosition2`; `V` da referência, medido em
+2026-12-22): `TMFieldScene.cpp:1469-1475` lê `MobName[12]` em `CNFCharacterLogin`;
+`18124-18143` e `18329-18345` leem em `CreateMob` só para `MobID` 1..999 e usam `75` nos demais.
+`UpdateScore` só aplica a cor quando há `m_pNameLabel` e o nome não tem prefixo `^...` válido
+(`pDest == nullptr`).
+
+| `PKPoint` | Cor do nome (`0xAARRGGBB`) |
+|---|---|
+| `0` | `0xFF000000` em `UpdateScore` (`m_cBorder = 1`); em `LabelPosition`/`LabelPosition2`, a cor é sobrescrita por `0xFF000000 \| (trunc(sin((t % 2000) × π / 2000) × 255) << 16)`, com `t = GetServerTime()` (`R` de 0 a 255, `G = B = 0`) |
+| `1..9` | `0xFF000000` (preto; `m_cBorder = 1`) |
+| `10..150` | interpolação por canal entre `m_dwNameColor[n]` e `m_dwNameColor[n + 1]`, com `n = (PKPoint - 5) / 20` inteiro e `f = (PKPoint - (20n + 5)) / 20` em `float`: `C = trunc(C[n] × (1 - f) + C[n + 1] × f)`, `A = 0xFF` |
+| `151..255` | `m_ucChaosLevel` limitado a `150` (e gravado como `150` no objeto) → `0xFFFFFCFF` |
+
+`m_dwNameColor[9]` (`TMHuman.cpp:432-443`): `0 0xFF000000`, `1 0xFFFF0000`, `2 0xFFFFAA66`,
+`3 0xFFFFFF00`, `4 0xFFFFFF99`, `5 0xFF99FF99`, `6 0xFF99FFFF`, `7 0xFFFFFFFF`,
+`8 0xFFFFF6FF`. Saídas verificadas na expressão da referência (fora `75`, o restante não foi
+medido no binário 7662): `10` → `0xFF3F0000`; `25` → `0xFFFF0000`; `45` → `0xFFFFAA66`;
+`65` → `0xFFFFFF00`; `75` → `0xFFFFFF4C` = RGB `(255, 255, 76)` (neutro, **não** branco
+`0xFFFFFFFF`; também medido no cliente 7662, `../wyd-client/registro-do-cliente.md` §7.3.3);
+`85` → `0xFFFFFF99`; `105` → `0xFF99FF99`; `125` → `0xFF99FFFF`; `145` → `0xFFFFFFFF`;
+`150` → `0xFFFFFCFF`. `Special[4]`, `LearnedSkill`, `Magic`,
 `Critical`, `SkillBar` e `Resist` também vêm do template (zerados, exceto `Critical=0xFF`,
 `SkillBar=0xFF` e `Resist=-11`).
 

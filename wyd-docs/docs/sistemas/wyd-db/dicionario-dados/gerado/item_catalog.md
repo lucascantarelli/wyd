@@ -21,7 +21,7 @@ Não guarda visual do cliente (`IndexMesh`, `IndexTexture`, `IndexVisualEffect`)
 | `name_fold` | `TEXT` gerada `STORED` | não | — | expressão `content.fn_fold(name)`; chave da busca por prefixo |
 | `kind_slug` | `TEXT` | sim | — | categoria de `content.item_kind`; `NULL` = categoria não provada |
 | `effect_names` | `TEXT[]` | não | `'{}'` | símbolos `EF_*` na ordem em que o item os aplica |
-| `base_price` | `BIGINT` | não | `0` | preço de catálogo na menor unidade; preço por mercador é `game.item_price` |
+| `base_price` | `BIGINT` | não | `0` | preço de catálogo na menor unidade; override global por `item_index` é `game.item_price` (forma decidida, `0040` pendente) |
 | `grade` | `SMALLINT` | não | — | número do grau do cliente, sem tradução para letra |
 | `req_level` / `req_str` / `req_int` / `req_dex` / `req_con` | `SMALLINT` | não | `0` | requisitos de nível, força, inteligência, destreza e constituição; 0 = sem exigência |
 | `enabled` | `BOOLEAN` | não | `true` | aposentadoria sem `DELETE` |
@@ -87,7 +87,7 @@ Triggers `trg_item_catalog_set_updated_at` e `trg_item_catalog_effects`.
 
 - **Escreve:** `wyd_migrator`, na carga e no seed (`0017`); nenhum `GRANT` de escrita em runtime.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` (default privilege de `content`, `0001_bootstrap.md` §7).
-- **Não lê:** `wyd_admin` (`0032` não concede `content`). Dono da permissão:
+- **Não lê:** `wyd_admin` (`0026` não concede `content`). Dono da permissão:
   `migrations/0014_content_item.md` §8.
 
 ## Migration

@@ -1,7 +1,8 @@
 use std::net::TcpStream;
 
 use super::suporte::{
-    abrir, conferir_painel, contem, enviar, receber_ate_marcador, selecionar, servidor_com_conversa,
+    abrir, conferir_painel, contem, enviar, ler_create_mob, receber_ate_marcador, selecionar,
+    servidor_com_conversa,
 };
 
 fn quatro_sessoes() -> [TcpStream; 4] {
@@ -15,6 +16,8 @@ fn quatro_sessoes() -> [TcpStream; 4] {
     for stream in &mut streams {
         selecionar(stream);
     }
+    ler_create_mob(&mut streams[0], 12, b"Guerreiro");
+    ler_create_mob(&mut streams[1], 11, b"Ca\xe7adora");
     streams
 }
 

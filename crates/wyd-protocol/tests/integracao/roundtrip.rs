@@ -8,7 +8,7 @@ mod comum;
 use comum::{open_packet, sealed_packet};
 use wyd_protocol::payload::comercio::MAX_SHOPLIST;
 use wyd_protocol::payload::{
-    CNFDeleteCharacter, CNFNewCharacter, CreateMob, MessageChat, Quest, RemoveMob, SelChar,
+    CNFDeleteCharacter, CNFNewCharacter, CreateMob, MessageChat, PKInfo, Quest, RemoveMob, SelChar,
 };
 use wyd_protocol::{
     decode_in_place, encode_in_place, split_frame, validate_size, verify_checksum, AccountLogin,
@@ -272,6 +272,7 @@ fn confere_restantes() {
         18,
         23,
     );
+    confere_ida_e_volta(&PKInfo { parm: PKInfo::PK }, 35, 60);
 }
 
 fn confere_paineis_e_clima() {

@@ -38,10 +38,11 @@ pub use modelo::{
 pub use payload::{
     declared_len, is_ported, ported_opcodes, require_ported, AccountLogin, AccountSecure, Action,
     ApplyBonus, Attack, AttackFull, AttackOne, AttackTwo, Buy, CNFAccountLogin, CNFCharacterLogin,
-    CNFDeleteCharacter, CNFNewCharacter, CharacterLogin, CharacterLoginFail, CreateCharacter,
-    CreateMob, DBCNFServerChange, DeleteCharacter, DeleteCharacterFail, MessagePanel,
-    MessageWhisper, NewCharacterFail, RemoveMob, ReqShopList, SelChar, Sell, SendItem, ShopList,
-    StructItem, StructMob, StructScore, TargetDamage, TradingItem, UpdateWeather, UseItem,
+    CNFDeleteCharacter, CNFNewCharacter, ChangeCity, CharacterLogin, CharacterLoginFail,
+    CreateCharacter, CreateMob, DBCNFServerChange, DeleteCharacter, DeleteCharacterFail,
+    MessagePanel, MessageWhisper, NewCharacterFail, PKInfo, RemoveMob, ReqShopList, ReqTeleport,
+    SelChar, Sell, SendItem, ShopList, StructItem, StructMob, StructScore, TargetDamage,
+    TradingItem, UpdateWeather, UseItem,
 };
 pub use quadro::{
     fixed_string, inspect, inspect_exact, nul_trimmed, split_frame, split_frame_exact,

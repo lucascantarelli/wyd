@@ -127,4 +127,8 @@ pub(super) fn selecionar_personagem(stream: &mut TcpStream, slot: i32) {
     assert_eq!(opcode_mob, Opcode::CreateMob.wire());
     let mob = wyd_protocol::payload::CreateMob::decode_checked(&pacote_mob).expect("CreateMob");
     assert_eq!(&mob.mob_name[..8], &cnf.mob.mob_name[..8]);
+    let (opcode_pk, pacote_pk) = ler_resposta(stream);
+    assert_eq!(opcode_pk, Opcode::PKInfo.wire());
+    let pk = wyd_protocol::payload::PKInfo::decode_checked(&pacote_pk).expect("PKInfo");
+    assert_eq!(pk.parm, wyd_protocol::payload::PKInfo::NORMAL);
 }

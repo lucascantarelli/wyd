@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use super::*;
+use crate::dominio::teleporte::Teleporte;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioCheckpoint, RelatorioDePosicoes};
 use crate::porta::mundo::PresencaNoMundo;
 use wyd_core::modelo::personagem::PersonagemResumo;
@@ -8,10 +9,20 @@ use wyd_core::modelo::posicao::Ponto;
 use wyd_core::modelo::sessao::{CharacterSnapshot, SessionSnapshot};
 use wyd_core::porta::persistencia::FalhaDePersistencia;
 
-struct RepositorioFalso {
+pub(super) struct RepositorioFalso {
     erro: Option<StoreError>,
     liberacoes: Mutex<Vec<SessionId>>,
     sessao: Option<SessionSnapshot>,
+}
+
+impl RepositorioFalso {
+    pub(super) fn sem_sessao() -> Self {
+        Self {
+            erro: None,
+            liberacoes: Mutex::new(Vec::new()),
+            sessao: None,
+        }
+    }
 }
 
 impl RepositorioSessao for RepositorioFalso {
@@ -74,7 +85,7 @@ impl CheckpointDeSessao for CheckpointFalso {
 }
 
 #[derive(Default)]
-struct RelatorioFalso {
+pub(super) struct RelatorioFalso {
     limpezas: Mutex<Vec<SessionId>>,
 }
 
@@ -90,7 +101,10 @@ impl RelatorioDePosicoes for RelatorioFalso {
     }
 }
 
-fn servico(repo: Arc<RepositorioFalso>, relatorio: Arc<RelatorioFalso>) -> SessoesDoCanal {
+pub(super) fn servico(
+    repo: Arc<RepositorioFalso>,
+    relatorio: Arc<RelatorioFalso>,
+) -> SessoesDoCanal {
     SessoesDoCanal::com_checkpoint_e_relatorio(
         repo,
         Canal::novo(1, 2).expect("canal"),
@@ -149,6 +163,14 @@ impl PresencaNoMundo for PresencaFalsa {
         _velocidade: u32,
     ) -> Result<Ponto, String> {
         Ok(destino)
+    }
+
+    fn posicao(&self, _sessao: SessionId) -> Result<Ponto, String> {
+        Err(String::from("sessão sem entidade no mundo"))
+    }
+
+    fn teleportar(&self, _sessao: SessionId, _destino: Ponto) -> Result<Teleporte, String> {
+        Err(String::from("teleporte não usado"))
     }
 }
 

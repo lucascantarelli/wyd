@@ -23,8 +23,8 @@ Fontes: `docs/wyd/fontes.md` §1 (**A** oficial · **B** oficial de servidor · 
 Duas variações de fonte, registradas e não somadas:
 
 - **Flash**: o guia oficial (Kersef) diz Prateado em Farche/Erion por **2kk** e Dourado em
-  Mai/Niflheim por **12kk**; a wiki de servidor privado diz **5kk** e **15kk**. Preço é
-  `npc_shop_item`, não constante.
+  Mai/Niflheim por **12kk**; a wiki de servidor privado diz **5kk** e **15kk**. Preço vem do catálogo/override
+  (`content.item_catalog.base_price` / `game.item_price`), não de `npc_shop_item` nem de constante.
 - **Fada Verde 3h**: aparece como prêmio de NPC por **50 Moedas de Ouro** (WYD Brazuca) — é a
   mesma fada com **duração menor**, não outra fada. Duração é dado do item, não do tipo.
 

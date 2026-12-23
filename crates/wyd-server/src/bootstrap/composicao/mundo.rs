@@ -6,6 +6,8 @@ use wyd_core::modelo::posicao::Ponto;
 use wyd_core::tick::Simulacao;
 use wyd_sim::movement::{deslocamento, TERRENO_NEUTRO_BPS};
 
+use crate::dominio::teleporte::Teleporte;
+
 use super::MotorDoCanal;
 
 /// Delta por eixo entre `atual` e `destino`, recusando estouro de `i32`.
@@ -73,6 +75,46 @@ impl MotorDoCanal {
     /// Remove a entidade do mundo compartilhado; `false` quando o identificador não existe.
     pub fn despawn(&self, id: EntityId) -> bool {
         self.simulacao().mundo_mut().despawn(id)
+    }
+
+    /// Posição atual da entidade no mundo compartilhado.
+    ///
+    /// # Errors
+    ///
+    /// Devolve uma descrição de erro quando a entidade não existe.
+    pub fn posicao(&self, id: EntityId) -> Result<Ponto, String> {
+        self.simulacao()
+            .mundo()
+            .get(id)
+            .map(|entidade| entidade.posicao)
+            .ok_or_else(|| format!("entidade {} ausente no mundo", id.get()))
+    }
+
+    /// Move a entidade para `destino` imediatamente, sem clamp de passo nem avanço de tick.
+    ///
+    /// # Errors
+    ///
+    /// Devolve uma descrição de erro quando a entidade não existe ou o destino está fora da cena.
+    pub fn teleportar_para(&self, id: EntityId, destino: Ponto) -> Result<Teleporte, String> {
+        let mut simulacao = self.simulacao();
+        if !simulacao.cena().contem(destino) {
+            return Err(format!(
+                "destino ({},{}) fora da cena",
+                destino.x, destino.y
+            ));
+        }
+        let origem = simulacao
+            .mundo()
+            .get(id)
+            .ok_or_else(|| format!("entidade {} ausente no mundo", id.get()))?
+            .posicao;
+        let entidade = simulacao
+            .mundo_mut()
+            .get_mut(id)
+            .ok_or_else(|| format!("entidade {} ausente no mundo", id.get()))?;
+        entidade.posicao = destino;
+        entidade.deslocamento = Ponto::novo(0, 0);
+        Ok(Teleporte { origem, destino })
     }
 
     /// Aplica um passo até `destino` com velocidade derivada do próprio destino, avança um tick

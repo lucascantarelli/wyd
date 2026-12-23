@@ -94,7 +94,7 @@ o `CHECK` exige minúsculas. `min_version` nulo significa "sem piso declarado", 
 - **Escreve:** `wyd_portal` — `SELECT, INSERT, UPDATE, DELETE` herdados do default privilege de `portal`
   (`0001_bootstrap.md` §7), pelo BFF que serve o launcher. Nenhum seed cria lançamento.
 - **Não leem:** `wyd_read` tem `USAGE` em `portal` mas não recebe `SELECT` por default; `wyd_game` não
-  alcança o schema; `wyd_admin` não recebe estas tabelas em `0032`.
+  alcança o schema; `wyd_admin` não recebe estas tabelas em `0026`.
 
 ## Migration
 

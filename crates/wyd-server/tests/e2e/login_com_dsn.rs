@@ -117,6 +117,16 @@ fn conferir_selecao_persistida(
     );
 }
 
+fn passo_esperado(pos_x: i16, pos_y: i16, alvo_x: i16, alvo_y: i16) -> (i16, i16) {
+    fn eixo(atual: i16, alvo: i16) -> i16 {
+        let delta = i32::from(alvo) - i32::from(atual);
+        let magnitude = delta.abs().min(4);
+        let novo = i32::from(atual) + magnitude * delta.signum();
+        i16::try_from(novo.clamp(0, 4095)).unwrap_or(0)
+    }
+    (eixo(pos_x, alvo_x), eixo(pos_y, alvo_y))
+}
+
 fn provar_canal(
     runtime: &tokio::runtime::Runtime,
     setup: &PgPool,
@@ -223,12 +233,13 @@ fn provar_canal(
         "{rotulo}: ClientTick ecoado no resultado"
     );
     let passo = Action::decode_checked(&passo.pacote).expect("Action de resposta");
+    let esperado = passo_esperado(cnf_cena.pos_x, cnf_cena.pos_y, 7, 9);
     assert_eq!(
         (passo.pos_x, passo.pos_y),
-        (0, 0),
-        "{rotulo}: a cena 0x0 limita o passo no core"
+        esperado,
+        "{rotulo}: o passo anda dentro do mapa real 4096×4096"
     );
-    assert_eq!((passo.target_x, passo.target_y), (0, 0), "{rotulo}");
+    assert_eq!((passo.target_x, passo.target_y), esperado, "{rotulo}");
 
     conferir_selecao_persistida(runtime, setup, account_id, session_id, cacadora_id, rotulo);
 
@@ -259,7 +270,7 @@ fn provar_canal(
         });
     assert_eq!(
         (pos_depois_x, pos_depois_y),
-        (Some(0), Some(0)),
+        (Some(esperado.0), Some(esperado.1)),
         "{rotulo}: checkpoint real grava a posição do passo no release"
     );
     assert_eq!(

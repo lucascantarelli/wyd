@@ -3533,7 +3533,9 @@ INSERT INTO content.content_source (path, sha256, size_bytes, row_count, loaded_
 ('origin/main:tmserver/content/TMsrv/run/Guard.txt', '83910b6af4b242aaf280bc5c537391983e8ce1dfb4ebbdd4ea8110e6bce9631b', 699, 5, '0012', 'utf-8 estrito (byte inválido só em comentário); CRLF→LF; comentários descartados; NFC'),
 ('origin/main:tmserver/content/TMsrv/run/LevelItem.txt', '3cd72c78b0ca09c320ffe26f34240a46b44c4b9f22138d08eaa1a4af1db0756b', 17468, 161, '0012', 'utf-8 estrito (byte inválido só em comentário); CRLF→LF; comentários descartados; NFC'),
 ('origin/main:tmserver/content/TMsrv/run/Regions.txt', 'b7777c7f6335c6531ce4323b057b9070ac7082b31931cffd0d121657f813fe05', 1922, 52, '0012', 'utf-8 estrito (byte inválido só em comentário); CRLF→LF; comentários descartados; NFC'),
-('origin/main:tmserver/content/TMsrv/run/gameconfig.txt', '815a1da722a77ee9b654020c0b973a64d46d42427e09b12303489296cd75e957', 2467, 45, '0012', 'utf-8 estrito (byte inválido só em comentário); CRLF→LF; comentários descartados; NFC');
+('origin/main:tmserver/content/TMsrv/run/gameconfig.txt', '815a1da722a77ee9b654020c0b973a64d46d42427e09b12303489296cd75e957', 2467, 45, '0012', 'utf-8 estrito (byte inválido só em comentário); CRLF→LF; comentários descartados; NFC'),
+('client/UI/UIString.txt', '1906ca236025755a7647ce1fa42c1cce037c5d060ad443272e2514fa03d7e2cd', 3890, 1, 'conteudo', 'ISO-8859-1→UTF-8; linha 27 Localização; linha 37 Armia; HUD da captura teleporte-012615'),
+('client/minimap.dat', '76b9a9d9a4615ffbcb5e3efff879db8fda653eba2050e068006c54ec479037d2', 4058, 2, 'conteudo', 'ISO-8859-1→UTF-8; zonas Zona_de_Teleporte(Noatun) em 2117/2101 e Zona_de_Teleporte(Armia) em 1045/1725; coordenadas confirmadas nas capturas teleporte-012615 e teleporte-085843');
 
 INSERT INTO content.npc_template (template_name, file_name, source_size, sha256, encoding_origin, name_recovered) VALUES
 ('@@Gargula', '@@Gargula', 756, '612fb8aec0661ca049fae782167a415742f224f77fddc0aa4732848fdb9eafcd', 'utf8', NULL),
@@ -18936,9 +18938,24 @@ INSERT INTO content.npc_definition (id, slug, template_name, display_name, enabl
 (6310, 'campo_orc_warrior', 'OrcWarrior', 'Guerreiro Orc', true, 0, 2135, 1948, 0, 0, 'custom', NULL, '', 0, 0, 0, 1, 0, '{}'::jsonb),
 (6311, 'campo_sephira_9', 'Refinacoes', 'Sephira +9', true, 0, 2133, 2040, 0, 0, 'custom', NULL, '', 0, 0, 0, 1, 0, '{}'::jsonb);
 
+-- Mapas e rotas — recorte mínimo medido no cliente 7662 (2026-12-22).
+-- Fonte do nome: client/UI/UIString.txt (sha256 1906ca236025755a7647ce1fa42c1cce037c5d060ad443272e2514fa03d7e2cd,
+-- 3890 B, 1 linha; UI/strdef.txt confirma _NN_Armia). O cliente usa um grid global 4096×4096;
+-- não há segundo map_id medido, então as duas rotas ficam 0→0.
+-- Fonte das zonas: client/minimap.dat (sha256 76b9a9d9a4615ffbcb5e3efff879db8fda653eba2050e068006c54ec479037d2,
+-- 4058 B, 2 linhas); coordenadas de disparo/destino confirmadas nas capturas reais teleporte-012615
+-- (Noatun→Armia) e teleporte-085843 (Armia→Noatun). Ausentes no cliente 7662: region_id,
+-- is_pvp/is_safe/is_dungeon, npc_id, coin, req_level e req_item_index; usam NULL/default do schema.
+INSERT INTO content.map_definition (map_id, name, region_id, is_pvp, is_safe, is_dungeon) VALUES
+(0, 'Armia', NULL, false, false, false);
+
+INSERT INTO content.teleport_route (from_map_id, from_x, from_y, to_map_id, to_x, to_y, npc_id, coin, req_level, req_item_index, enabled) VALUES
+(0, 2116, 2100, 0, 1044, 1724, NULL, 0, 1, NULL, true),
+(0, 1044, 1724, 0, 2116, 2100, NULL, 0, 1, NULL, true);
+
 -- Fecha a versão de conteúdo da série; esta linha pertence ao bloco `up` corrente.
 INSERT INTO content.content_version (id, version, note)
-VALUES (1, 7, 'seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados')
+VALUES (1, 8, 'seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente 7662')
 ON CONFLICT (id) DO UPDATE SET
     version = EXCLUDED.version,
     note = EXCLUDED.note,

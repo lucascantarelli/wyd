@@ -39,7 +39,7 @@ E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o 
 
 Os fixtures de `tests/fixtures/cliente/` são sintéticos e versionados; `captura-handshake.json` está
 vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura continua em 0 de 5 famílias
-(`goldens/catalogo.md` §1), apesar das 32 sessões com bruto medidas em 2026-12-20/21 (4 completas,
+(`goldens/catalogo.md` §1), apesar das 34 sessões com bruto medidas em 2026-12-20/21 (6 completas,
 nenhuma aceita; `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §7.3).
 
 ## O que cada teste precisa provar

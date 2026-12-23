@@ -1,7 +1,7 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use wyd_protocol::codec::ofuscacao::{decode_in_place, encode_in_place};
 use wyd_protocol::payload::autenticacao::AccountLogin;
@@ -12,7 +12,7 @@ use wyd_protocol::wire::opcode::Opcode;
 use wyd_protocol::PROTOCOL_VERSION;
 
 use super::resposta::{CORPO_CNF, ID_SELCHAR};
-use super::{atender, servir, Erro};
+use super::{atender, servir_listener, Erro};
 use crate::adaptador::saida::arquivo::contas;
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::porta::controle::FilaControle;
@@ -102,22 +102,11 @@ pub(super) fn subir_com_controle(
     sessoes: Option<Arc<SessoesDoCanal>>,
     controle: Option<Arc<dyn FilaControle>>,
 ) -> String {
-    let sonda = TcpListener::bind("127.0.0.1:0").expect("porta");
-    let endereco = sonda.local_addr().expect("endereço");
-    drop(sonda);
-    let bind = endereco.to_string();
-    let alvo = bind.clone();
+    let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
+    let bind = listener.local_addr().expect("endereço").to_string();
     std::thread::spawn(move || {
-        let _ = servir(&alvo, contas, sessoes, controle);
+        let _ = servir_listener(listener, contas, sessoes, controle);
     });
-    let inicio = Instant::now();
-    while TcpStream::connect(&bind).is_err() {
-        assert!(
-            inicio.elapsed() < Duration::from_secs(5),
-            "listener não subiu"
-        );
-        std::thread::sleep(Duration::from_millis(20));
-    }
     bind
 }
 

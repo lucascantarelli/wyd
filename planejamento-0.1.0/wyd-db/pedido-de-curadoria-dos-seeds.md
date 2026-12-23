@@ -41,8 +41,11 @@ entrega de §4, e a diferença que sobrar volta nomeada, não ajustada.
 **O que já está decidido e não se reabre aqui:** seed é conteúdo versionado, não estado de jogador; é
 escrito à mão, sem gerador; correção de dado acontece **na origem**, antes do seed, e não vira
 migration de correção; cada dataset carrega `content_source` (`path`, `sha256`, `size_bytes`,
-`row_count`); `content_version` incrementa uma vez por seed aplicado e fecha em **7**
-(`plano-migrations.md` §4; `plano-de-dados-e-seeds.md` §3).
+`row_count`); `content_version` incrementa uma vez por seed aplicado e, na decisão original,
+fechava em **7** (`plano-migrations.md` §4; `plano-de-dados-e-seeds.md` §3).
+**Ressalva datada (2026-12-22, `V`):** o recorte de mapas/rotas escrito em `seeds/conteudo.sql`
+acrescentou 1 mapa, 2 rotas e 2 linhas de `content_source`, levando `content_version` a **8**
+(`lacunas.md` §10.6); o restante deste pedido continua histórico desde `B3`.
 
 ## 2. O que o `wyd-db` já tem, e o que ele não tem
 
@@ -104,10 +107,10 @@ aceita**. `H` marca semântica que o dicionário já declara não verificada —
 | **6.706** slots de loja | 1 linha por slot | `npc_shop_item.npc_id`, `slot`, `item_index`, `quantity` | contagem fecha em 6.706; `slot` único por NPC; `quantity` inteiro ≥ 1 |
 | **161** `level_item` | 1 linha por nível | `level_item` (`ordinal`, `level`, `class_id`, `type_id`, `item_index`, `extras`) | contagem fecha em 161; `ordinal` único |
 | **52** regiões | 1 linha por região | `region.name`, `source_line` | contagem fecha em 52; nome único |
-| **49** itens de chão | 1 linha por item | `world_item_seed` (`map_id`, `item_index`, `pos_x`, `pos_y`, `rotate`) | contagem fecha em 49; `map_id` e `item_index` resolvem contra mapa e catálogo |
+| **49** itens de chão | 1 linha por item | `world_item_seed` (`map_id`, `item_index`, `pos_x`, `pos_y`, `rotate`) | contagem fecha em 49; **dependem** de `map_id` medido para cada linha e de uma linha correspondente em `content.map_definition` (0 linhas na data do pedido; o recorte mínimo de 2026-12-22 tem 1 mapa em `lacunas.md` §10.6; `lacunas.md` §10.1 e §10.5); `item_index` resolve no catálogo |
 | **decodificação dos nomes** | regra | `name_recovered` | dizer qual conversão foi aplicada (`cp949-as-latin1` é a registrada, `H`); nome sem `?` nem caractere de substituição |
 | conjuntos **sem contagem declarada** | presença/ausência | `game_setting`, `game_matrix`, `mob_merc`, `guard_spawn`, `guard_spawn_reward`, `guild_zone` | para cada um: ou a contagem medida no cliente, ou "ausente no 7662" com o motivo — nunca 0 por suposição |
-| **mapas** (`map_definition`, `teleport_route`) | fora deste pedido | — | pertencem ao bloco `0024`, que não é seed; se o dado existir no cliente, registrar como insumo de outra frente |
+| **mapas** (`map_definition`, `teleport_route`) | fora deste pedido | — | pertencem ao bloco `0024`, que não é seed; se o dado existir no cliente, registrar como insumo de outra frente; os 49 `world_item_seed` dependem de uma linha em `content.map_definition` com `map_id` medido (ver linha dos 49 e `lacunas.md` §10.5); pedido próprio em `pedido-de-medicao-mapas.md` (2026-12-22) |
 
 ### 3.5 `0023` — regras
 

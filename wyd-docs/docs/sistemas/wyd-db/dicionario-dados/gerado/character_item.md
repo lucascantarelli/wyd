@@ -69,7 +69,7 @@ Trigger `trg_character_item_set_updated_at`.
 - **Escreve:** `wyd_game`.
 - **Lê:** `wyd_game`, `wyd_read`.
 - **Não lê:** `wyd_portal` (sem `USAGE` em `game`).
-- **Administra:** `wyd_admin` — `SELECT, INSERT, DELETE` concedidos por `0032`: a custódia (`ADM-10`)
+- **Administra:** `wyd_admin` — `SELECT, INSERT, DELETE` concedidos por `0026`: a custódia (`ADM-10`)
   tira o item da mochila e o devolve na mesma transação. É a única tabela com `DELETE` para o papel.
 
 ## Migration

@@ -54,7 +54,7 @@ Nenhuma além da PK: eventos iguais em sequência são legítimos.
 
 - **Escreve:** `wyd_game` e `wyd_portal` só com `INSERT`; `wyd_read` lê.
 - **Não escreve:** nenhum runtime recebe `UPDATE`/`DELETE`; o append-only vem do `GRANT`, não de trigger.
-- **Administra:** `wyd_admin` — `INSERT` e `SELECT (id)` concedidos por `0032`; só o `id` é legível, e
+- **Administra:** `wyd_admin` — `INSERT` e `SELECT (id)` concedidos por `0026`; só o `id` é legível, e
   `UPDATE`/`DELETE` ficam fora.
 
 ## Migration

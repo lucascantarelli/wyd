@@ -229,6 +229,43 @@ async fn conferir_base_mob(pool: &PgPool, conta: i64, nome: &str) -> i64 {
 }
 
 #[test]
+fn listar_sem_linha_de_atalhos_usa_slot_vazio_255() {
+    let mut limpeza = Limpeza::nova(dsn_sqlx());
+    executar(async {
+        let pool: PgPool = pool_sqlx().await;
+        factory::versao_de_conteudo(&pool).await;
+        let chave = Chave::nova();
+        let pessoa = factory::pessoa(&pool, &chave, "member", &mut limpeza).await;
+        let conta = factory::conta(&pool, &chave, pessoa, 1, &mut limpeza).await;
+        let repo = AdaptadorCore::de(Pool::de(pool.clone()));
+        let nome = chave.nome();
+        let criados = repo
+            .criar_personagem(conta_id(conta), &huntress(&nome))
+            .expect("criar personagem");
+        assert_eq!(criados[0].short_skill, [255; 4]);
+
+        sqlx::query(
+            "DELETE FROM game.character_short_skill ss\n\
+             USING game.character c\n\
+             WHERE ss.character_id = c.id AND c.account_id = $1 AND c.name = $2",
+        )
+        .bind(conta)
+        .bind(&nome)
+        .execute(&pool)
+        .await
+        .expect("remover linha de atalhos");
+
+        let lista = repo
+            .listar_personagens(conta_id(conta))
+            .expect("listar sem atalhos");
+        assert_eq!(lista.len(), 1);
+        assert_eq!(lista[0].short_skill, [255; 4]);
+        repo.excluir_personagem(conta_id(conta), 2, &nome)
+            .expect("excluir personagem");
+    });
+}
+
+#[test]
 fn criar_grava_basemob_inventario_e_excluir_libera_sessao_viva() {
     let mut limpeza = Limpeza::nova(dsn_sqlx());
     executar(async {

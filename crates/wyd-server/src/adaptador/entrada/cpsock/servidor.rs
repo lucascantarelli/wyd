@@ -27,6 +27,7 @@ use super::controle::{registrar, CentralDeControle};
 use super::listener::atender_listener;
 use super::rede::RedeCpsock;
 use super::resposta;
+use super::visibilidade::CentralDeCena;
 use super::{pin, selecao, troca};
 use super::{Erro, JANELA_DE_ERRO};
 
@@ -98,7 +99,7 @@ pub fn atender(
     let rede = RedeCpsock::medido(Arc::new(wyd_net::observability::Metricas::novas()))?;
     let runtime = RuntimeTokio::novo()?;
     let conexao = rede.conexao_de_std(stream, &runtime)?;
-    atender_com_rede(conexao, contas, sessoes, None)
+    atender_com_rede(conexao, contas, sessoes, None, None)
 }
 
 pub(super) fn atender_com_rede(
@@ -106,6 +107,7 @@ pub(super) fn atender_com_rede(
     contas: &dyn FonteContas,
     sessoes: Option<&SessoesDoCanal>,
     central: Option<&CentralDeControle>,
+    cena: Option<&CentralDeCena>,
 ) -> Result<Desfecho, Erro> {
     let mut conexao = Conexao::nova(conexao_rede, 0);
     let mut init = [0u8; 4];
@@ -218,6 +220,9 @@ pub(super) fn atender_com_rede(
         aberta.as_ref(),
         escritor.clone(),
     );
+    let _guarda = cena
+        .zip(aberta.as_ref())
+        .map(|(cena, aberta)| cena.guardar(aberta.session_id));
     let exigir_pin = sem_token && contas.pin_configurado(sessao.login());
     let mut motivo_pin = None;
     let envio = match resposta::responder_cnf(&escritor, pedido.key_word, &corpo) {
@@ -228,6 +233,7 @@ pub(super) fn atender_com_rede(
                 aberta.as_ref(),
                 contas,
                 &mut personagens,
+                cena,
             ),
             Ok(pin::Avanco::Recusado(motivo)) => {
                 motivo_pin = Some(motivo);

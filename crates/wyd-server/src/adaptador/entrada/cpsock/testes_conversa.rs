@@ -7,12 +7,13 @@ use std::io::Write;
 use std::net::TcpStream;
 use std::time::Duration;
 
+use wyd_protocol::payload::RemoveMob;
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::opcode::Opcode;
 
 use self::suporte::{
-    abrir, frame_chat, frame_header_only, ler_chat, selecionar, servidor_com_conversa,
-    texto_do_painel,
+    abrir, frame_chat, frame_header_only, ler_chat, ler_create_mob, ler_remove_mob, selecionar,
+    servidor_com_conversa, texto_do_painel,
 };
 use super::testes::{frame_character_login, frame_login, ler_resposta};
 use super::testes_selecao::personagem;
@@ -24,6 +25,8 @@ fn chat_social_entrega_ao_remetente_e_a_outra_sessao_em_cena() {
     let mut b = abrir(&bind, "teste02");
     selecionar(&mut a);
     selecionar(&mut b);
+    ler_create_mob(&mut a, 12, b"Guerreiro");
+    ler_create_mob(&mut b, 11, b"Ca\xe7adora");
 
     let mensagem = b"Ol\xe1, Ca\xe7adora";
     a.write_all(&frame_chat(mensagem)).expect("chat");
@@ -53,6 +56,8 @@ fn chat_antes_da_selecao_recebe_painel_e_nao_entrega() {
     assert!(painel.contains("personagem"), "{painel}");
 
     selecionar(&mut a);
+    ler_create_mob(&mut a, 12, b"Guerreiro");
+    ler_create_mob(&mut b, 11, b"Ca\xe7adora");
     a.write_all(&frame_chat(b"depois")).expect("chat");
     assert_eq!(ler_chat(&mut a), b"depois");
     assert_eq!(
@@ -71,6 +76,8 @@ fn chat_vazio_comando_e_corpo_invalido_sao_ignorados_sem_derrubar_sessao() {
     let mut b = abrir(&bind, "teste02");
     selecionar(&mut a);
     selecionar(&mut b);
+    ler_create_mob(&mut a, 12, b"Guerreiro");
+    ler_create_mob(&mut b, 11, b"Ca\xe7adora");
 
     a.write_all(&frame_chat(b"   ")).expect("vazio");
     a.write_all(&frame_chat(b"/cp")).expect("comando");
@@ -89,6 +96,31 @@ fn chat_vazio_comando_e_corpo_invalido_sao_ignorados_sem_derrubar_sessao() {
     assert_eq!(ler_chat(&mut b), b"segundo");
     drop(a);
     drop(b);
+}
+
+#[test]
+fn logout_remove_mob_do_observador_em_cena() {
+    let (bind, _repo) = servidor_com_conversa();
+    let mut a = abrir(&bind, "teste01");
+    let mut b = abrir(&bind, "teste02");
+    selecionar(&mut a);
+    selecionar(&mut b);
+    ler_create_mob(&mut a, 12, b"Guerreiro");
+    ler_create_mob(&mut b, 11, b"Ca\xe7adora");
+
+    a.write_all(&frame_chat(b"antes")).expect("chat antes");
+    assert_eq!(ler_chat(&mut a), b"antes");
+    assert_eq!(ler_chat(&mut b), b"antes");
+
+    drop(b);
+    ler_remove_mob(&mut a, 12, RemoveMob::LOGOUT);
+    a.write_all(&frame_chat(b"depois")).expect("chat depois");
+    assert_eq!(
+        ler_chat(&mut a),
+        b"depois",
+        "o remetente continua recebendo o próprio chat"
+    );
+    drop(a);
 }
 
 #[test]
@@ -114,5 +146,4 @@ fn chat_sem_conversa_injetada_nao_responde_e_sessao_continua() {
         Opcode::CNFCharacterLogin.wire(),
         "chat sem central não emite resposta"
     );
-    assert_eq!(ler_resposta(&mut stream).0, Opcode::CreateMob.wire());
 }

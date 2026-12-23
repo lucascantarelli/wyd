@@ -22,7 +22,7 @@ grava a posição resultante pelo checkpoint, com duas sessões liberadas em seq
 (`lacunas.md` §19). A conversa de jogo completa de `G-05` via `MessageChat` entrou em 2026-12-17, fora do
 esqueleto (`lacunas.md` §17, com party em produção pendente do subsistema de party e valores `H` pendentes
 de `F-chat`/C); `LCLI-03`/`LPRT-03`/`LPRT-06` fecharam como decisão de escopo/registro; as capturas reais do `WYD.exe`
-foram executadas em 2026-12-20/21 (4 completas, 0 aceitas), mas falta a segunda leitura independente e o
+foram executadas em 2026-12-20/21 (6 completas, 0 aceitas), mas falta a segunda leitura independente e o
 aceite. O consumo de controle (`kick`/`broadcast`) pelo CPSock
 entrou em 2026-12-17 (`lacunas.md` §18): a fila aceita pelo HTTP é consumida com o listener no ar,
 `broadcast` entrega `MessagePanel` CP1252/128 B no escopo e `kick` encerra só o alvo com release `Admin`.
@@ -56,7 +56,7 @@ sistema.
 | autenticação de conta de jogo | cadastro e login web: `wyd-portal` (auto-cadastro decidido em `A7`); a fatia usa conta sintética do seed de desenvolvimento |
 | lista e seleção de personagem | criação/edição de personagem: não é necessária para entrar e andar |
 | entrada na cena com estado inicial | combate, inventário, chat completo (canais/sussurro/grito/`/gm`) e comércio: famílias de `0.4.0`–`0.7.0` (`wyd-protocol-0.1.0.md` §9.1) |
-| mapa e passo observável: `Action` chega pelo CPSock, a velocidade e o destino atravessam `SessoesDoCanal`/`PresencaDoCanal` até `MotorDoCanal::mover_para_com_velocidade`, que consome `wyd_sim::movement::deslocamento` em terreno neutro (`FORMULA_VERSION = 1`), avança 1 tick e deixa o core validar/limitar à cena 0×0; save de posição no release é provado pelo checkpoint real (posição/versão em `game.character`), e catálogo de mapas/cena jogável segue fora |
+| mapa e passo observável: `Action` chega pelo CPSock, a velocidade e o destino atravessam `SessoesDoCanal`/`PresencaDoCanal` até `MotorDoCanal::mover_para_com_velocidade`, que consome `wyd_sim::movement::deslocamento` em terreno neutro (`FORMULA_VERSION = 1`), avança 1 tick e deixa o core validar/limitar à cena real 4096×4096 (`LADO_DO_MAPA`, `lacunas.md` §39); save de posição no release é provado pelo checkpoint real (posição/versão em `game.character`), e catálogo de mapas/cena jogável segue fora |
 | ciclo de vida da sessão: aberta e liberada | dois canais no mesmo verificação; o segundo entra depois da primeira fatia (`LSRV-02`) |
 | — | patch, launcher e serverlist: `X11` decidida em 2026-11-23 (JSON canônico + Ed25519), launcher implementado (`L0`–`L6`) e instalador/updater (`LLCH-04`) pendente; carga e convivência: bots implementados (`B0`–`B6`, 68 testes), com `seeds/dev.sql` e escada de jogo (`LBOT-03`) pendentes |
 
@@ -82,7 +82,7 @@ de §3.
 | 3 | o servidor devolve a lista de personagens da conta | `X3`, `X5` | implementado em 2026-12-16: `listar_personagens` no `wyd-db`/`RepositorioSessao` e `CNFAccountLogin` (2008 B, `SelChar` 840 B) montado com `CP1252` | nada de decisão; captura real executada em 2026-12-20/21, aceite pendente |
 | 4 | a seleção grava `character_id` na mesma sessão | `X5` | implementado em 2026-12-16: `CharacterLogin` (20/36 B, slot @12) → `SessoesDoCanal::selecionar_personagem` → `CNFCharacterLogin` (1832 B; `CharacterLoginFail` 12 B para corpo inválido, slot fora de 0–3/vazio, sessão ausente ou falha de persistência), com `character_id` persistido na mesma linha de `game.session` e provado no e2e real `tests/e2e/login_com_dsn.rs` | nada de decisão; captura real executada em 2026-12-20/21, aceite pendente |
 | 5 | o personagem entra na cena com estado inicial | `X3` | implementado em 2026-12-16: `CNFCharacterLogin` (`ID 30000`, `StructMob` 816 B) + `CreateMob` (`CreateType=2`, `HEADER.ID=30000`, `mob_id=client_id`) enviados pelo `selecao.rs`, verificados pelo fio no e2e real; a seleção cria a entidade em `posicao_inicial()` via `PresencaDoCanal` e vincula no `CheckpointPostgres` | catálogo de mapas/cena jogável continua fora; a fórmula do deslocamento (`LSIM-09`) é consumida no passo 6 desde 2026-12-17 (`lacunas.md` §19) |
-| 6 | um passo muda a posição e o resultado chega ao cliente | `X2`, `X3` | implementado em 2026-12-16 e ampliado em 2026-12-17: `Action` do CPSock → `SessoesDoCanal::mover_personagem_com_velocidade` → `PresencaDoCanal::mover_com_velocidade` → `MotorDoCanal::mover_para_com_velocidade`; a velocidade do `Action.speed` vira entrada de `wyd_sim::movement::deslocamento(velocidade, 1, TERRENO_NEUTRO_BPS)` (`FORMULA_VERSION = 1`), o passo é limitado por eixo e o core valida/limita à cena 0×0, avança 1 tick em `Simulacao::avancar` e drena eventos; resposta `Action` com posição resultante/target, `HEADER.ID=30000` e `ClientTick` ecoado; testes unitários (7 do motor + 6 da presença), CPSock (velocidade chega à presença), PostgreSQL e e2e (`pos_x/pos_y=(0,0)`) | mapa jogável/catálogo de cena; `economy/repasse` decidido fora do servidor em 2026-12-17 (opção A, `lacunas.md` §19) |
+| 6 | um passo muda a posição e o resultado chega ao cliente | `X2`, `X3` | implementado em 2026-12-16 e ampliado em 2026-12-17: `Action` do CPSock → `SessoesDoCanal::mover_personagem_com_velocidade` → `PresencaDoCanal::mover_com_velocidade` → `MotorDoCanal::mover_para_com_velocidade`; a velocidade do `Action.speed` vira entrada de `wyd_sim::movement::deslocamento(velocidade, 1, TERRENO_NEUTRO_BPS)` (`FORMULA_VERSION = 1`), o passo é limitado por eixo e o core valida/limita à cena real 4096×4096 (`LADO_DO_MAPA`), avança 1 tick em `Simulacao::avancar` e drena eventos; resposta `Action` com posição resultante/target, `HEADER.ID=30000` e `ClientTick` ecoado; testes unitários (7 do motor + 6 da presença), CPSock (velocidade chega à presença), PostgreSQL e e2e (posição esperada por `passo_esperado` a partir da posição inicial do CNF) | mapa jogável/catálogo de cena; `economy/repasse` decidido fora do servidor em 2026-12-17 (opção A, `lacunas.md` §19) |
 | 7 | a sessão é liberada com `released_at` e motivo | `X5` | decidido (`A10`, `A14`); `liberar_sessao` grava `released_at`/motivo e o login CPSock libera a sessão persistida com `ReleaseReason::Disconnect` ao fim da conexão (2026-12-16) e com `ReleaseReason::Admin` quando o `kick` consome o comando e encerra o socket alvo (2026-12-17, `lacunas.md` §18), provado no processo real + PostgreSQL + cliente TCP em `tests/sistema/sessao_processo_pg.rs` (incluindo relogin que recupera a posição do checkpoint) e no e2e `tests/e2e/login_com_dsn.rs` (login, seleção, entrada em cena, passo `Action`, sessão persistida e release `disconnect`, sem `sleep`); o vínculo de produção `PresencaDoCanal`/`SessoesDoCanal::com_mundo` faz despawn e `CheckpointPostgres::limpar_sessao` limpa alvos e contagem sem estado residual, com duas sessões liberadas em sequência provadas em `tests/sistema/sessao_pg.rs` | mundo jogável completo/mapa seguem fora; o deslocamento `LSIM-09` é consumido no passo 6 desde 2026-12-17; captura real executada em 2026-12-20/21, aceite pendente |
 
 ### 2.1 Regra `core` × `sim` aplicada ao passo 6 (`LCORE-03`, 2026-11-23)
@@ -167,12 +167,14 @@ sem `SKIP` e sem captura nova para o replay. O passo 0 já tem login CPSock, hea
 provados nos dois canais (`tests/e2e/login_dois_canais.rs`, R6); a persistência de sessão/personagem, a
 seleção e a entrada em cena pelo fio CPSock foram implementadas e provadas em PostgreSQL real
 (`tests/sistema/sessao_pg.rs`, `tests/sistema/sessao_processo_pg.rs` e `tests/e2e/login_com_dsn.rs` no
-PostgreSQL 17 descartável, sem `sleep`; 2026-12-16). C3, C4 e C6 estão provados no fluxo real; C5 está provado para o passo observável na cena 0×0 (resposta
-`Action` com posição resultante e `ClientTick`, posição/versão gravadas no release) e para o consumo do
-deslocamento puro `LSIM-09` em 2026-12-17 (`lacunas.md` §19), mas não para o deslocamento esperado de um
-mapa real (catálogo de mapas); C1 continua dependente do golden de captura real
+PostgreSQL 17 descartável, sem `sleep`; 2026-12-16). C3, C4 e C6 estão provados no fluxo real; C5 está provado para o passo observável na cena real
+4096×4096 (resposta `Action` com posição resultante e `ClientTick`, posição/versão gravadas no
+release; `lacunas.md` §39), para o consumo do deslocamento puro `LSIM-09` em 2026-12-17
+(`lacunas.md` §19) e para o passo medido no cliente real 7662 em 2026-12-21 (sessão 272,
+2098/2092 → 2100/2088 no banco), mas não para o deslocamento esperado de um mapa com catálogo e
+colisão (catálogo de mapas); C1 continua dependente do golden de captura real
 (`LPRT-03` fechada como escopo/registro, captura operacional pendente) e C2 depende do replay do golden.
-C7 está provado para login, recusas, health/ready/métricas, controle, seleção e passo `Action` nos dois canais (o e2e `login_com_dsn` roda os dois canais com persistência e release); falta repetir C1 e C2 (golden/captura) e C5 em mapa real.
+C7 está provado para login, recusas, health/ready/métricas, controle, seleção e passo `Action` nos dois canais (o e2e `login_com_dsn` roda os dois canais com persistência e release); falta repetir C1 e C2 (golden/captura) e C5 com catálogo/colisão de mapa.
 
 | # | Critério | Como se observa |
 |---|---|---|
@@ -180,9 +182,9 @@ C7 está provado para login, recusas, health/ready/métricas, controle, seleçã
 | C2 | o handshake aceita o declarado e recusa o resto | replay do golden de login no servidor local cria sessão com `game.session.client_version` igual à versão da build capturada; byte alterado é recusado com erro tipado e **nada** é gravado (`N2`, `N3`) |
 | C3 | o login cria exatamente uma sessão viva | `game.session` nasce com `account_id`, `group_id`/`channel` e `client_version`; credencial errada não cria linha; a segunda sessão viva da mesma conta é recusada por `ux_session_viva_por_conta` (`23505`) |
 | C4 | a lista e a seleção são da conta autenticada | a lista é o conjunto de `game.character` da conta com `deleted_at IS NULL` (`A14`); depois da seleção, `game.session.character_id` deixa de ser nulo na **mesma** linha |
-| C5 | entrar e andar produz o resultado esperado | a resposta `Action` traz a posição resultante com o destino validado/limitado pelo core (cena 0×0 hoje), o `ClientTick` ecoado e o release grava posição/versão pelo `CheckpointPostgres`; duas execuções do mesmo replay produzem o mesmo resultado; o passo consome o deslocamento puro `LSIM-09` em terreno neutro desde 2026-12-17 (`lacunas.md` §19); o deslocamento esperado em mapa real depende de catálogo de mapas |
+| C5 | entrar e andar produz o resultado esperado | a resposta `Action` traz a posição resultante com o destino validado/limitado pelo core (cena 4096×4096 desde 2026-12-21, `LADO_DO_MAPA`; `lacunas.md` §39), o `ClientTick` ecoado e o release grava posição/versão pelo `CheckpointPostgres`; duas execuções do mesmo replay produzem o mesmo resultado; o passo consome o deslocamento puro `LSIM-09` em terreno neutro desde 2026-12-17 (`lacunas.md` §19); o catálogo de mapas (`content.map_definition`) e a colisão por tile seguem fora |
 | C6 | a sessão é liberada com motivo | ao desconectar, a linha recebe `released_at` e `released_reason = 'disconnect'` (`A10`, `A14`); o reaper (60 s, órfã acima de 180 s) não é critério desta fatia |
-| C7 | isolamento de canal | login, recusas, health/ready/métricas e controle kick/broadcast repetidos no canal 2 em processo próprio, sem estado compartilhado (`tests/e2e/login_dois_canais.rs`, 2026-12-15) e na stack real na R6 (`V`, 2026-12-15); persistência, seleção, passo `Action` e release foram provados nos dois canais em `tests/e2e/login_com_dsn.rs` com PostgreSQL descartável (2026-12-16); falta repetir C1/C2 (captura/golden) e C5 em mapa real |
+| C7 | isolamento de canal | login, recusas, health/ready/métricas e controle kick/broadcast repetidos no canal 2 em processo próprio, sem estado compartilhado (`tests/e2e/login_dois_canais.rs`, 2026-12-15) e na stack real na R6 (`V`, 2026-12-15); persistência, seleção, passo `Action` e release foram provados nos dois canais em `tests/e2e/login_com_dsn.rs` com PostgreSQL descartável (2026-12-16); falta repetir C1/C2 (captura/golden) e C5 com catálogo/colisão de mapa |
 
 **Não são critério:** taxa de quadros, latência, número de jogadores, combate, balanceamento, aparência da tela.
 Medir qualquer um deles aqui seria ampliar a fatia.
@@ -202,7 +204,7 @@ Sem provisionar o canal, nenhuma sessão nasce — e o erro aparece como falha d
 | operação da captura real | D3–D6 (`LCLI-04`); `docs/specs/endpoint-de-captura.md` | `wyd-server` + `wyd-client` | ECAP e CLI implementados em 2026-12-03; capturas reais executadas em 2026-12-20/21; falta segunda leitura independente e aceite |
 | peer de A1 | condição de `LSRV-05` reprovada em 2026-11-23 (§9.1 da spec) | `wyd-server` | A1 depende da opção A; peer `wyd-peer-a1` implementado em 2026-12-03 |
 | segundo canal para C7 | `LSRV-02` | produto + `wyd-server` | login, health/ready/métricas e controle do canal 2 provados localmente e na stack em 2026-12-15 (`tests/e2e/login_dois_canais.rs`, R6); C7 completo depende de C1–C6 (captura, mundo, sessão e banco) |
-| catálogo de mapas/cena jogável | `G-10`/`LCORE-15` | `wyd-db` + arquitetura + `wyd-server` | próximo item em aberto da fila do servidor; o repositório não contém catálogo de mapas/cena jogável (o consumo do deslocamento `LSIM-09` no passo 6 entrou em 2026-12-17, `lacunas.md` §19) |
+| catálogo de mapas/cena jogável | `G-10`/`LCORE-15` | `wyd-db` + arquitetura + `wyd-server` | próximo item em aberto da fila do servidor; a cena do canal passou a 4096×4096 e o passo autoritativo foi medido no cliente 7662 em 2026-12-21 (`lacunas.md` §39), mas o repositório segue sem catálogo `content.map_definition` e sem colisão por tile (o consumo do deslocamento `LSIM-09` no passo 6 entrou em 2026-12-17, `lacunas.md` §19) |
 | conta sintética do seed de desenvolvimento | `seeds/dev.sql` (`M19`) | `wyd-db` | **fechado:** `crates/wyd-db/seeds/dev.sql` cria `teste01` em `game.account` (`V`, 2026-12-14) |
 | senha do seed sob a política de senha | `B3`, `M19` | produto + arquitetura | conferir que a conta semeada autentica sob 15–128 chars sem reabrir `M19` |
 
@@ -230,7 +232,7 @@ Com `LPRT-03` fechada como decisão de escopo/registro e `ECAP`/`PEER-A1` implem
 | 3 | captura B e C (`LPRT-06` fechada como escopo/registro e CP1252 implementado) | idem | `0.2.0`, passos 2–4 |
 | 4 | capturas D e E | idem | `0.3.0`, passos 5–6 |
 | 5 | replay dos 7 goldens no bot, em CI | `wyd-bots` + `wyd-ops` | C2–C6 como regressão |
-| 6 | repetir o fluxo no canal 2 | `wyd-server` | C7 provado para login, recusas, health/ready/métricas, controle e passo `Action` nos dois canais (2026-12-16); falta repetir C1/C2 (golden/captura) e C5 em mapa real |
+| 6 | repetir o fluxo no canal 2 | `wyd-server` | C7 provado para login, recusas, health/ready/métricas, controle e passo `Action` nos dois canais (2026-12-16); falta repetir C1/C2 (golden/captura) e C5 com catálogo/colisão de mapa |
 
 Cada etapa fecha em issue própria, com DoD copiado do critério que ela serve. Esta página não cria issue
 (`AGENTS.md` §5, item 9).

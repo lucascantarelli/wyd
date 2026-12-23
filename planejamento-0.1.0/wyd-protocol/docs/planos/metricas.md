@@ -52,7 +52,7 @@ header-only (12 B). A matriz `P0` está em
 - **Handshake e prova de byte:** o codec executa o pipeline e os 28 layouts passam por roundtrip
   sintético; `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como **decisão de escopo/registro**
   (`lacunas.md` §2), com a seleção/entrada em cena implementada e provada no e2e do `wyd-server`.
-  As **capturas reais do `WYD.exe`** foram executadas em 2026-12-20/21 (32 sessões com bruto, 4
+  As **capturas reais do `WYD.exe`** foram executadas em 2026-12-20/21 (34 sessões com bruto, 6
   completas, 0 aceitas), mas a aceitação segue pendente de segunda leitura independente e anonimização
   (`registro-do-cliente.md` §7.3).
 - **Golden de captura:** o catálogo continua com 0 de 5 famílias provadas por byte de cliente

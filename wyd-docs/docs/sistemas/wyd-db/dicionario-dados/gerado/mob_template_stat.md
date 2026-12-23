@@ -78,7 +78,7 @@ significa "sem ouro", não "não configurado"; `mob_template_stat` não tem flag
   `migrations-checklist.md` §2); nenhum `GRANT` de escrita em runtime.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` — `SELECT` herdado do default privilege de `content`
   (`0001_bootstrap.md` §7).
-- **Não lê:** `wyd_admin` — `0032` não concede `content` (`migrations/0026_admin_grants.md` §2).
+- **Não lê:** `wyd_admin` — `0026` não concede `content` (`migrations/0026_admin_grants.md` §2).
 
 ## Migration
 

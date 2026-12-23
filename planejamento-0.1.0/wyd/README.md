@@ -70,7 +70,7 @@ Números que este manual usa e que **só existem** no nosso dado: prêmios de n�
 | Tema | O que falta |
 |---|---|
 | Fórmula de dano | ordem de aplicação (defesa, absorção, crítico, perfuração) — FASE-10 |
-| Curva de EXP | não publicada; exige extração do binário |
+| Curva de EXP | `g_pNextLevel` da referência local (`progressao.md` §7) |
 | Taxa de drop por item | idem |
 | Texto de diálogo | não publicado em nenhuma fonte |
 | Catálogo de 151 skills × classe | mapeamento por nome confirmado (12 feitos) |

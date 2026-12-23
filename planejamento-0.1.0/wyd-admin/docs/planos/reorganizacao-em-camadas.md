@@ -138,7 +138,7 @@ crates/wyd-admin/src/
 │   │   └── configuracao.rs     grupo, canal, capacidade, manutenção
 │   ├── economia/
 │   │   ├── imposto.rs          alíquota e faixa
-│   │   └── preco.rs            preço de item por NPC
+│   │   └── preco.rs            preço global de item
 │   ├── controle/
 │   │   ├── expulsao.rs         kick: sessão e motivo
 │   │   └── transmissao.rs      broadcast: canal e texto

@@ -552,20 +552,28 @@ segunda leitura por QA designado.
 
 ### 19.6 Capturas reais de 2026-12-20 e 2026-12-21 (medidas, nenhuma aceita)
 
-**Registro medido:** `registro-do-cliente.md` §7.3. Foram medidas 32 sessões com `capture.wydcap`:
-28 incompletas (16 A1 anteriores, 10 tentativas F-login e 2 diagnósticos) e 4 completas
+**Registro medido:** `registro-do-cliente.md` §7.3. Foram medidas 34 sessões com `capture.wydcap`:
+28 incompletas (16 A1 anteriores, 10 tentativas F-login e 2 diagnósticos) e 6 completas
 (`captura-login-2026-12-20-13`, `captura-personagem-2026-12-20-14`,
-`captura-cena-2026-12-20-15` e `a1-7662-2026-12-21-01`). Todas as completas têm `verify` exit 0,
-`complete=true`, `reason=stop`, `client_changed=false` e bruto restaurado/fora do repositório; nenhuma
-tem segunda leitura assinada, e o catálogo segue em 0 goldens / 0 de 5 famílias.
+`captura-cena-2026-12-20-15`, `a1-7662-2026-12-21-01`, `captura-personagem-2026-12-21-16` e
+`captura-cena-2026-12-21-17`). Todas as completas têm `verify` exit 0, `complete=true`,
+`reason=stop`, `client_changed=false` e bruto restaurado/fora do repositório; nenhuma tem segunda
+leitura assinada, e o catálogo segue em 0 goldens / 0 de 5 famílias.
 
 **Limites medidos:** `F-personagem` 14 tem as marcas `lista-aberta`/`personagem-escolhido`, mas o bruto
 não contém `CharacterLogin`; `F-cena` 15 contém `CharacterLogin` (slot 0, force 0), `CNFCharacterLogin`
-(1832 B) e `CreateMob` (232 B), mas não tem as marcas `cena-carregada`/`mapa-trocado`; `A1` 21-01 foi
-capturada com o `wyd-server` local como peer (`--peer 127.0.0.1:18281`, `peer_spawned=false`), parou na
-tela do PIN e contém a credencial sintética local no frame `AccountLogin` (exceção de 2026-12-20).
-Nenhuma dessas capturas vira golden nem promove lacuna sem segunda leitura independente e anonimização
-aprovada.
+(1832 B) e `CreateMob` (232 B), mas não tem as marcas `cena-carregada`/`mapa-trocado`; as duas
+sessões novas de 2026-12-21 em `C:\Users\Canta\AppData\Local\WYD\capture-f-20261221\` fecham as
+lacunas de conteúdo: `F-personagem` 16 tem `CharacterLogin` (`0x0213`, 36 B) e as marcas
+`lista-aberta`/`personagem-escolhido`; `F-cena` 17 tem `cena-carregada` e os frames `CharacterLogin`
+(36 B), `CNFCharacterLogin` (1832 B) e `CreateMob` (232 B); as duas têm `ChangeCity` (`0x0291`,
+16 B, corpo zero), tolerado pelo servidor (`tolerado camada=selecao size=16`) sem handler.
+`mapa-trocado` continua não observado na `F-cena` 17: não há passagem a pé no ponto inicial e o
+teleporte não tem caminho no cliente; a cena abriu (`Localização: Armia`, `[Campo de Treino] Quest`).
+`A1` 21-01 foi capturada com o `wyd-server` local como peer (`--peer 127.0.0.1:18281`,
+`peer_spawned=false`), parou na tela do PIN e contém a credencial sintética local no frame
+`AccountLogin` (exceção de 2026-12-20). Nenhuma dessas capturas vira golden nem promove lacuna sem
+segunda leitura independente e anonimização aprovada.
 
 ## 20. O que estes guias não fazem
 

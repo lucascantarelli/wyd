@@ -55,7 +55,7 @@ Desbloquear força `blocked_at` nulo; `reason` e `blocked_by` podem permanecer �
 - **Escreve:** `wyd_game`.
 - **Lê:** `wyd_game`, `wyd_read`.
 - **Não lê:** `wyd_portal` (o portal chega ao bloqueio por API, não por SQL).
-- **Administra:** `wyd_admin` — `SELECT, INSERT, UPDATE` concedidos por `0032`; `DELETE` fica fora.
+- **Administra:** `wyd_admin` — `SELECT, INSERT, UPDATE` concedidos por `0026`; `DELETE` fica fora.
 
 Dono do assunto no dicionário: [moderação](../dominio-moderacao.md).
 

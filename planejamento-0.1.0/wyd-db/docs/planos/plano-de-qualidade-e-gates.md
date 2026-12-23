@@ -21,7 +21,7 @@ ausência.
 | tipos | nenhum `serial`, `timestamp` sem fuso, `money`, `varchar` ou `enum` | conferência manual hoje; a verificação automático é do PR de ferramentas | qualquer tipo proibido em coluna |
 | constraints | 100% nomeadas; toda constraint tem teste que a viola e recebe o erro esperado | `contrato_migrations` + `sistema_pg` | constraint anônima ou invariante sem teste |
 | fronteira | `permission denied` para portal escrevendo em `game`; jogo não lê `portal.person` cru | `sistema_sessoes` e `psql` com a DSN de cada papel | a escrita passa ou a leitura crua funciona |
-| conteúdo | contagens de `plano-migrations.md` §4 idênticas às medidas; `content_version = 7` | consultas de contagem por dataset | qualquer contagem diverge ou a versão não fecha |
+| conteúdo | contagens de `plano-migrations.md` §4 idênticas às medidas; `content_version = 8` | consultas de contagem por dataset | qualquer contagem diverge ou a versão não fecha |
 | vertical | o corte de `plano-migrations.md` §3.2 passa com o cliente 7662: login, PIN, seleção, 5 contas | execução manual com o cliente e o PG17 efêmero | qualquer passo falha |
 | ambiente | DSN ausente falha **nomeando a variável**; nenhum binário lê `DATABASE_URL` | executar sem a variável e conferir a mensagem; `rg DATABASE_URL` | erro genérico, default silencioso ou leitura de `DATABASE_URL` |
 

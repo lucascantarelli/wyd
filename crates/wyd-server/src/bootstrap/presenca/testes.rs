@@ -6,6 +6,7 @@ use wyd_core::modelo::posicao::Ponto;
 use super::*;
 use crate::adaptador::saida::postgres::SessaoPostgres;
 use crate::dominio::canal::Canal;
+use crate::dominio::teleporte::Teleporte;
 use crate::porta::checkpoint::RelatorioDePosicoes;
 
 fn presenca() -> (PresencaDoCanal, MotorDoCanal, CheckpointPostgres) {
@@ -35,10 +36,10 @@ fn entrar_move_com_tick_e_sair_remove_do_mundo() {
     let tick_antes = motor.ticks();
     let resultado = presenca
         .mover(sessao, Ponto::novo(9, 9))
-        .expect("mover com cena 0x0");
-    assert_eq!(resultado, Ponto::novo(0, 0), "o core limita a cena 0x0");
+        .expect("mover no mapa real");
+    assert_eq!(resultado, Ponto::novo(9, 9), "o passo anda no mapa real");
     assert_eq!(motor.ticks(), tick_antes + 1, "um passo avança um tick");
-    assert!(motor.resumo().contains(":0,0:0,0;"), "{}", motor.resumo());
+    assert!(motor.resumo().contains(":9,9:0,0;"), "{}", motor.resumo());
 
     presenca.sair(sessao);
     assert_eq!(
@@ -71,8 +72,53 @@ fn mover_com_velocidade_aplica_passo_e_avanca_tick() {
         .mover_com_velocidade(sessao, Ponto::novo(9, 9), 4)
         .expect("passo com velocidade");
 
-    assert_eq!(resultado, Ponto::novo(0, 0), "o core limita a cena 0x0");
+    assert_eq!(
+        resultado,
+        Ponto::novo(9, 9),
+        "o passo com velocidade anda no mapa real"
+    );
     assert_eq!(motor.ticks(), ticks + 1, "um passo avança um tick");
+    presenca.sair(sessao);
+}
+
+#[test]
+fn teleportar_move_alem_do_passo_e_sem_avancar_tick() {
+    let (presenca, motor, _checkpoint) = presenca();
+    let sessao = SessionId::novo(10);
+    presenca
+        .entrar(
+            sessao,
+            AccountId::novo(1),
+            CharacterId::novo(2),
+            Ponto::novo(2116, 2100),
+        )
+        .expect("entrar no mundo");
+    let ticks = motor.ticks();
+
+    let resultado = presenca
+        .teleportar(sessao, Ponto::novo(1044, 1724))
+        .expect("teleporte no mapa real");
+
+    assert_eq!(
+        resultado,
+        Teleporte {
+            origem: Ponto::novo(2116, 2100),
+            destino: Ponto::novo(1044, 1724),
+        }
+    );
+    assert_eq!(
+        presenca.posicao(sessao).expect("posição após teleporte"),
+        Ponto::novo(1044, 1724)
+    );
+    assert_eq!(motor.ticks(), ticks, "teleporte não avança tick");
+    let erro = presenca
+        .teleportar(sessao, Ponto::novo(4096, 0))
+        .expect_err("destino fora do mapa real");
+    assert!(erro.contains("fora da cena"), "{erro}");
+    assert_eq!(
+        presenca.posicao(sessao).expect("posição preservada"),
+        Ponto::novo(1044, 1724)
+    );
     presenca.sair(sessao);
 }
 

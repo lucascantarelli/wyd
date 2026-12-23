@@ -33,12 +33,15 @@ retenção é de 7 dias. A descrição completa dos cabeçalhos e do token está
 | 4 | `POST /sessions/{session_id}/kick` | staff `moderator` | ack do `wyd-server`, depois `released_at` na sessão | `admin.session.kick` | C4 §4.4 |
 | 5 | `POST /broadcasts` | staff `moderator` | envia ao `wyd-server`; nenhuma tabela de jogo | `admin.broadcast` | C4 §4.5 |
 | 6 | `PUT /cities/{code}/tax` | staff `admin` | `UPDATE` em `game.city` | `admin.city.tax` | C4 §4.6 |
-| 7 | `PUT /items/{item_index}/prices/{npc_id}` | staff `admin` | `UPDATE` em `game.item_price` | `admin.item.price` | C4 §4.7 |
+| 7 | `PUT /items/{item_index}/price` | staff `admin` | `INSERT` ou `UPDATE` em `game.item_price` (preço global) | `admin.item.price` | C4 §4.7 |
 | 8 | `POST /characters/{character_id}/escrow` | titular da conta | move `character_item` → `market_escrow` (`retido`) | `admin.escrow.hold` | C4 §4.9 |
 | 9 | `POST /escrows/{escrow_id}/deliver` | titular da conta compradora | `character_item` no destino + `escrow` `entregue` | `admin.escrow.deliver` | C4 §4.10 |
 | 10 | `POST /escrows/{escrow_id}/return` | titular da conta vendedora | item volta ao personagem de origem; `escrow` `devolvido` | `admin.escrow.return` | C4 §4.11 |
 | 11 | `POST /escrows/{escrow_id}/cancel` | titular da conta vendedora | mesmo estado de `return`, com ação distinta | `admin.escrow.cancel` | C4 §4.12 |
 | 12 | `POST /accounts` | serviço do portal (`X-Person-Id`) | cria `game.account` + `game.account_wallet` com `coin = 0` | `admin.account.create` | C4 §4.14 |
+
+A rota 7 segue a forma decidida em 2026-12-22 (preço global por `item_index`, `INSERT` na primeira
+linha); a execução depende da `0040` e do ajuste de código.
 
 A rota 12 é de serviço: o portal autentica a pessoa e envia `X-Person-Id`; não aceita staff nem conta de
 jogador como ator e nasce da decisão registrada no C4 §4.13 para o `RF-POR-004`.

@@ -65,7 +65,7 @@ página espera o mesmo `42501`. Resta uma pergunta que esta página não respond
 conta de jogo **nasce no portal** depois do `email_verify`, mas nenhuma migration dá ao portal caminho
 de escrita em `game`, então quem escreve ali hoje é `wyd_game` e a criação pelo portal ainda não tem
 prova de execução. `M27` e `M28` fecharam: a escrita de staff em `game` é do `wyd_admin`
-(`0032`) e a "API interna" é o serviço `wyd-admin`. `game.pin_reset` continua escrito pelo
+(`0026`) e a "API interna" é o serviço `wyd-admin`. `game.pin_reset` continua escrito pelo
 portal no desenho e cai na mesma pergunta; a célula continua com o papel porque a criação pelo portal
 segue sem prova de execução.
 

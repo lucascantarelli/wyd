@@ -20,7 +20,7 @@ carteira da conta ([acesso](dominio-acesso.md)), refino como custo (`dominio-ref
 | Tabela | Papel em uma linha | Escreve | Lê | Colunas |
 |---|---|---|---|---|
 | `game.city` | cidade, capital e alíquota em bps | `wyd_game` | `wyd_game`, `wyd_read` | `gerado/city.md` |
-| `game.item_price` | preço de compra e venda por `(item_index, npc_id)` | `wyd_game` | `wyd_game`, `wyd_read` | `gerado/item_price.md` |
+| `game.item_price` | preço global de compra e venda por `item_index` (forma decidida; `0040` pendente) | `wyd_game` | `wyd_game`, `wyd_read` | `gerado/item_price.md` |
 | `game.personal_shop` | loja de personagem, uma aberta por vez | `wyd_game` | `wyd_game`, `wyd_read` | `gerado/personal_shop.md` |
 | `game.city_tax_ledger` | imposto arrecadado por cidade, com motivo | `wyd_game` | `wyd_game`, `wyd_read` | `gerado/city_tax_ledger.md` |
 | `game.account_ledger` | lançamento de moeda com saldo e motivo | `wyd_game` | `wyd_game`, `wyd_read` | `gerado/account_ledger.md` |
@@ -56,7 +56,7 @@ fechado e a série não foi aplicada. `gerado/index.md` é o dono da contagem.
 Escreve e lê das dez primeiras são de `0011` §8, dono da permissão delas: `wyd_game` escreve as
 quatro de `game`, `wyd_portal` escreve as seis de `portal` e `wyd_read` lê as dez. As onze do mercado
 seguem o mesmo recorte, com uma diferença declarada: `game.market_escrow` é escrita por `wyd_admin`
-(`0032`), não por `wyd_game`, porque custódia é ato do executor (`LAC-POR-01`). `account_ledger`, de `0005`, fica no
+(`0028`), não por `wyd_game`, porque custódia é ato do executor (`LAC-POR-01`). `account_ledger`, de `0005`, fica no
 mesmo `game` e herda o mesmo default privilege — por isso a quinta linha de `wyd_game`. Nenhuma tabela
 deste domínio tem escritor dos dois lados: `wyd_portal` não tem `USAGE` em `game` e `wyd_game` não tem
 em `portal` (`P-17`), e o cruzamento falha com `42501` (`0011` §9, item 15).

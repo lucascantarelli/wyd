@@ -158,14 +158,18 @@ ancorado no dado e não só em wiki.
    mesmo commit.
 5. **`maxNightmare = 3`** é configuração; o código não pode ter `3` hardcoded.
 
-## 7. Curva de EXP — o que não sabemos
+## 7. Curva de EXP — tabela da referência local
 
-Nenhuma fonte pública publica a tabela de EXP por nível do build 7662. O insumo
-`LevelItem.txt` dá **equipamento**, não EXP. Portanto:
+A referência C++ versionada no histórico (`08584c4f:Source/Code/Basedef.cpp:625`, `Basedef.h:177`)
+traz a curva em `g_pNextLevel` para Mortal/Arch (e `g_pNextLevel_2`, linear de 20.000.000 por
+índice, para Celestial). Nenhuma fonte pública publica os números, mas a tabela do corte
+Mortal/Arch está verificada na referência (`V`).
 
-- **UNVERIFIED:** a curva exata. Não inventar progressão "parecida".
-- Caminho correto: extrair do binário do servidor/cliente de referência, ou medir no cliente
-  oficial com personagem novo, e só então gravar `exp_table` como dado versionado.
-
-Enquanto isso, a coluna `character.exp` existe e a fórmula fica em FASE-10 — nunca no core
-como constante mágica.
+- `Exp` é cumulativo; o limiar para estar no nível `L` do banco (1-based) é `g_pNextLevel[L - 1]`
+  (o jogo usa nível 0-based no fio). O personagem sobe quando `Exp >= g_pNextLevel[cur + 1]`
+  (`CMob.cpp:1091-1113`).
+- Valores usados no seed: nível 1 = `0`, 50 = `568215`, 60 = `1068035`, 120 = `14764995`,
+  250 = `164046770`, 400 = `4000000000`. O teto no nível 400 é `g_pNextLevel[400]` =
+  `4100000000` (`MAX_LEVEL = 399`; `MobKilled.cpp` retém o excedente).
+- `LevelItem.txt` continua sendo só equipamento. A tabela não vira constante mágica no core:
+  o dado vai para seed/conteúdo versionado (`exp_table` quando houver consumidor).

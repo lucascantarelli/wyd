@@ -65,7 +65,7 @@ enums: a lista de famílias é `H` e não existe tabela de família nesta série
   `DELETE` é o reset para a base.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` — `SELECT` herdado do default privilege de `content`
   (`0001_bootstrap.md` §7); o `GRANT` de `0022` cobre `wyd_portal`.
-- **Não lê:** `wyd_admin` — `0032` não concede `content` (`migrations/0026_admin_grants.md` §2).
+- **Não lê:** `wyd_admin` — `0026` não concede `content` (`migrations/0026_admin_grants.md` §2).
 
 ## Migration
 

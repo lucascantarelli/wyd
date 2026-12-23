@@ -424,11 +424,11 @@ fn ticks_com_entidade_vinculada_nao_gravam_antes_do_release_e_checkpoint_grava_n
         motor.avancar();
     }
     assert_eq!(motor.ticks(), ticks_iniciais + 100);
-    // A cena do canal é 0×0 até o catálogo de mapas; o tick limita a posição a (0, 0).
+    // A cena do canal é o mapa real 4096×4096; o tick mantém a posição dentro dele.
     let pos_tick = motor.resumo();
     assert!(
-        pos_tick.contains(":0,0:") && !pos_tick.contains(":10,20:"),
-        "estado em memória pós-tick difere do inicial: {pos_tick}"
+        pos_tick.contains(":10,20:"),
+        "estado em memória pós-tick preserva a posição no mapa real: {pos_tick}"
     );
     assert_eq!(
         relatorio.gravadas_da_sessao(aberta.session_id),
@@ -448,8 +448,8 @@ fn ticks_com_entidade_vinculada_nao_gravam_antes_do_release_e_checkpoint_grava_n
     let depois_do_release = posicao_personagem(&runtime, &setup, cenario.character_id);
     assert_eq!(
         depois_do_release,
-        (Some(0), Some(0), 4),
-        "checkpoint explícito grava o estado pós-tick e incrementa a versão no release"
+        (Some(10), Some(20), 4),
+        "checkpoint explícito grava a posição no mapa real e incrementa a versão no release"
     );
     assert_eq!(
         motor.resumo().split("mundo=").nth(1),

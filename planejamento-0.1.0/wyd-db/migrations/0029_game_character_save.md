@@ -29,8 +29,8 @@ O cabeçalho do `.sql` ainda diz `0029_game_character_save` e cita `0029_game_ch
 | Coluna | Tipo | Papel |
 |---|---|---|
 | `version` | `BIGINT NOT NULL DEFAULT 0` | versão otimista; a escrita usa CAS |
-| `pos_x` | `SMALLINT` | coordenada durável do personagem |
-| `pos_y` | `SMALLINT` | coordenada durável do personagem |
+| `pos_x` | `SMALLINT` | posição atual em X (distinta de `recall_x`/`recall_y`, Gema Estelar, e de última cidade) |
+| `pos_y` | `SMALLINT` | posição atual em Y (distinta de `recall_x`/`recall_y`, Gema Estelar, e de última cidade) |
 
 Restrições:
 

@@ -23,7 +23,7 @@ use crate::porta::controle::FilaControle;
 
 use super::controle_tls as tls_controle;
 use super::prontidao::DependenciasDoProcesso;
-use super::{configuracao, contas, servicos};
+use super::{configuracao, contas, persistencia, servicos};
 
 /// Executa o bootstrap inteiro; `Err` carrega o código de saída que o processo devolve.
 pub fn subir() -> Result<(), ExitCode> {
@@ -48,11 +48,11 @@ pub fn subir() -> Result<(), ExitCode> {
         .count();
     let controle = controle_do_processo(&flags);
     let fila: Arc<dyn FilaControle> = Arc::clone(&controle) as Arc<dyn FilaControle>;
-    let servicos::PersistenciaDoProcesso {
+    let persistencia::PersistenciaDoProcesso {
         motor,
         sessoes,
         banco,
-    } = match servicos::preparar_persistencia(&canal) {
+    } = match persistencia::preparar_persistencia(&canal, &flags) {
         Ok(par) => par,
         Err(erro) => {
             eprintln!("event=fatal motivo=persistencia_canal erro={erro}");

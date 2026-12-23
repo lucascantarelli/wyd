@@ -6,8 +6,7 @@ use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Duration;
 
-use crate::dominio::build_wyd;
-pub(super) use crate::dominio::build_wyd::VarianteWyd;
+use crate::dominio::build_wyd::{self, variante_wyd, VarianteWyd};
 
 /// Nome do executável do cliente na pasta do jogo.
 pub(super) const WYD_EXE: &str = "WYD.exe";
@@ -33,10 +32,6 @@ fn eh_wyd(programa: &Path) -> bool {
         .file_name()
         .and_then(|nome| nome.to_str())
         .is_some_and(|nome| nome.eq_ignore_ascii_case(WYD_EXE))
-}
-
-pub(super) fn variante_wyd(bytes: &[u8]) -> Option<VarianteWyd> {
-    build_wyd::variante_wyd(bytes)
 }
 
 pub(super) fn precisa_ajuste_render_target(programa: &Path) -> bool {

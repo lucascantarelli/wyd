@@ -84,7 +84,7 @@ até alguém desligar; a limpeza é do `wyd-ops`.
 - **Escreve:** `wyd_portal` — `SELECT, INSERT, UPDATE, DELETE` herdados do default privilege de `portal`
   (`0001_bootstrap.md` §7), pelo BFF do CMS. Nenhum seed cria banner.
 - **Não leem:** `wyd_read` tem `USAGE` em `portal` mas não recebe `SELECT` por default; `wyd_game` não
-  alcança o schema; `wyd_admin` não recebe estas tabelas em `0032`.
+  alcança o schema; `wyd_admin` não recebe estas tabelas em `0026`.
 
 ## Migration
 

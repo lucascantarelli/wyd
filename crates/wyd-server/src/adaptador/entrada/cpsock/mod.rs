@@ -15,6 +15,7 @@
 
 mod acoes;
 mod chat;
+mod cidade;
 mod conexao;
 mod controle;
 mod conversa;
@@ -29,10 +30,13 @@ mod resposta_criacao;
 mod resposta_selecao;
 mod selecao;
 mod servidor;
+mod teleporte;
 #[cfg(test)]
 mod testes;
 #[cfg(test)]
 mod testes_acoes;
+#[cfg(test)]
+mod testes_cidade;
 #[cfg(test)]
 mod testes_controle;
 #[cfg(test)]
@@ -58,8 +62,13 @@ mod testes_selecao_erros;
 #[cfg(test)]
 mod testes_sessao;
 #[cfg(test)]
+mod testes_teleporte;
+#[cfg(test)]
 mod testes_troca;
+#[cfg(test)]
+mod testes_visibilidade;
 mod troca;
+mod visibilidade;
 
 use std::time::Duration;
 

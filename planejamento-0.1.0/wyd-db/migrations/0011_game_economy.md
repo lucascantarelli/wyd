@@ -37,6 +37,13 @@ Guardar a configuração econômica por cidade e por mercador, a loja pessoal co
 do que foi recolhido, além das tabelas de cash do portal: o que a loja de donate vende, a recompensa
 diária e seu resgate único, o preço da capa por reino e os razões idempotentes de crédito e débito.
 
+!!! note "Decisão de 2026-12-21 (fora desta entrega)"
+    A fonte única da loja NPC (`lacunas.md` §9) define `game.item_price` como **override global por
+    `item_index`**, sem `npc_id`. A PK composta `(item_index, npc_id)` abaixo é a forma vigente
+    deste lote e será trocada em migração futura; a tabela tem 0 linhas no banco de dev e não deve
+    ser semeada antes da migração. A oferta da loja vive em `content.npc_shop_item` (sem
+    `game.npc_shop`).
+
 ## 3. Pré-requisitos
 
 1. `0001_bootstrap` aplicado: schemas, `ops.fn_set_updated_at()` e default privileges.
@@ -420,7 +427,7 @@ As quatro escolhas de forma foram decididas com o lote em 2026-11-20:
 |---|---|---|
 | 1 | Fronteira das seis de cash | `portal` conforme `A19`, com `account_id` **sem FK** para `game.account` e validação na borda |
 | 2 | Idempotência (`M17`) | `UUID` nativo único por tabela; janela de 24 h é política do BFF |
-| 3 | Preço por mercador | PK `(item_index, npc_id)` com `npc_id` obrigatório; preço de catálogo em `0014` |
+| 3 | Preço por mercador (vigente até a migração da decisão de 2026-12-21) | PK `(item_index, npc_id)` com `npc_id` obrigatório; preço de catálogo em `0014`; alvo da decisão: override global por `item_index` (§9 de `lacunas.md`) |
 | 4 | Loja pessoal | uma aberta por personagem (índice parcial) e `CASCADE` do personagem |
 
 | Assunto | Onde é decidido |

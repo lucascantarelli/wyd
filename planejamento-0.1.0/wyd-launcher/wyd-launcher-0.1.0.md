@@ -63,7 +63,7 @@ As medições de módulo, teste e cobertura estão na §2 do
 - **`L6`**: feita em 2026-12-15; `tests/contrato/importacao.rs` guarda importações entre camadas, a
   fronteira da UI e o teto de 300 linhas reprovando pelo nome, e os três arquivos acima do teto
   (`modelo/configuracao.rs`, `dominio/verificacao.rs`, `dominio/assinatura.rs`) foram divididos em
-  14 módulos ≤300 sem mudar fachadas nem comportamento; 71 `.rs` em `src/` (5648 linhas hoje;
+  14 módulos ≤300 sem mudar fachadas nem comportamento; 71 `.rs` em `src/` (5636 linhas hoje;
   4905 na `L6`), 23 `.rs` de teste e 171 testes verdes no launcher (77 lib, 11 unidade, 52 contrato,
   31 integração) + 66 na UI (21 na L6; 8 novos em 2026-12-19). A fila do launcher fecha em `L0`–`L6`.
 - **`U1` da UI**: feita em 2026-12-16; `tests/estado.rs` (5 testes) e `tests/comando.rs` (7 testes)

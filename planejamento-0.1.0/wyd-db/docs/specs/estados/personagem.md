@@ -2,7 +2,7 @@
 > Público: Produto / gestão e arquitetura
 > Dono: equipe do `wyd-db`
 > Base: `migrations/0006_game_character.md` §4–§7; `migrations/0007_game_session.md` §6.2 e §7; `lacunas.md` `A14`; `guia-desenvolvedor/portas-e-contratos.md` §5; `../../dicionario-dados/dominio-personagem.md` §Ciclo de vida
-> Revisado em: 2026-11-24
+> Revisado em: 2026-11-24; posição separada em 2026-12-22
 
 **Estado:** proposto (2026-11-24)
 
@@ -126,7 +126,8 @@ suportado**.
 | atomicidade exclusão + liberação da sessão | implementação | `A14` decide o efeito; `core_repository/personagem.rs::excluir` executa `UPDATE game.session ... released_reason=character_deleted` e `UPDATE game.character SET deleted_at=now()` na mesma transacao desde 2026-12-20 | `wyd-core` + `wyd-db` |
 | restauração | produto | operação, guarda de nome/vaga, auditoria e permissão | produto + arquitetura |
 | regra de progressão entre `tier`s | regra de jogo | a sequência de `tier` está no `CHECK`; a progressão não tem trace | `wyd-core`/`wyd-sim`, `H` |
-| posição e cena atuais | schema | não há coluna; só `recall_x`/`recall_y` | schema futuro |
+| posição atual e cena | schema | `pos_x`/`pos_y` são a posição atual desde `0029` (par nulo/faixa não negativa), gravada no release; **cena/mapa** seguem sem coluna | schema futuro (`LCORE-02`) |
+| Gema Estelar (`recall`) e última cidade | schema | `recall_x`/`recall_y` (`0006` §6.1) são o ponto da Gema Estelar; **última cidade** não tem coluna nem estado persistido no runtime (`ChangeCity` só registra log) | modelagem futura de última cidade/Pergaminho do Retorno |
 | catálogo de classes | conteúdo | `content.game_class` é a fonte do mapa classe → nome | curadoria + cliente 7662 |
 | leitura do personagem apagado | contrato | `load_character` devolve `None`; não há operação de consulta histórica | `wyd-core` + `wyd-db` |
 
@@ -136,6 +137,7 @@ suportado**.
 |---|---|
 | `0006` §4–§7 | linha, defaults, `CHECK`s, índices parciais, FK e soft-delete |
 | `0007` §6.2 e §7 | `character_id`, sessão viva única por personagem e FK `RESTRICT` |
+| `0029_game_character_save.md` §2 | `pos_x`/`pos_y` (posição atual) e `version` |
 | `A14` | soft-delete derruba a sessão e registra `character_deleted` |
 | `portas-e-contratos.md` §5 | `SelectCharacter`, `load_character` e a guarda de conta/exclusão |
 | `RN-DB-002` | uma sessão viva por conta e por personagem |
@@ -149,5 +151,5 @@ como `R`.
 - Não cria `DeleteCharacter`, `RestoreCharacter`, gatilho, coluna de status, tabela, índice ou migration.
 - Não transforma “restaurado” em operação suportada nem define conflito de nome/vaga na restauração.
 - Não afirma que exclusão e liberação de sessão são atômicas.
-- Não define progressão de nível/tier, posição, mapa, auditoria de exclusão ou retenção de personagem.
+- Não define progressão de nível/tier, regra de movimento/mapa, última cidade, auditoria de exclusão ou retenção de personagem.
 - Não impede `DELETE` físico por schema; isso exigiria decisão e mecanismo próprios.

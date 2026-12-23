@@ -19,7 +19,7 @@ use sqlx::PgPool;
 use wyd_protocol::codec::ofuscacao::{decode_in_place, encode_in_place};
 use wyd_protocol::payload::autenticacao::AccountLogin;
 use wyd_protocol::payload::{
-    Action, CNFCharacterLogin, CharacterLogin, CreateMob, MessageWhisper, WirePayload,
+    Action, CNFCharacterLogin, CharacterLogin, CreateMob, MessageWhisper, PKInfo, WirePayload,
 };
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
@@ -372,6 +372,20 @@ pub(crate) fn selecionar_personagem(
     assert_eq!(mob.pacote.len(), CreateMob::WIRE_LEN);
     assert_eq!(u16::from_le_bytes([mob.pacote[6], mob.pacote[7]]), 30000);
     let mob = CreateMob::decode_checked(&mob.pacote).expect("CreateMob");
+    let pk = ler_resposta(stream);
+    assert_eq!(
+        pk.opcode,
+        PKInfo::OPCODE.wire(),
+        "seleção deve emitir PKInfo"
+    );
+    assert_eq!(pk.pacote.len(), PKInfo::WIRE_LEN);
+    assert_eq!(
+        u16::from_le_bytes([pk.pacote[6], pk.pacote[7]]),
+        mob.mob_id,
+        "PKInfo do próprio personagem após CreateMob"
+    );
+    let pk = PKInfo::decode_checked(&pk.pacote).expect("PKInfo");
+    assert_eq!(pk.parm, PKInfo::NORMAL);
     (cnf, mob)
 }
 

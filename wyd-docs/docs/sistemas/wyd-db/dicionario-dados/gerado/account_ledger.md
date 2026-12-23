@@ -53,7 +53,7 @@ Nenhuma além da PK: o mesmo motivo pode lançar várias vezes.
 - **Escreve:** `wyd_game`.
 - **Lê:** `wyd_game`, `wyd_read`.
 - **Não lê:** `wyd_portal`.
-- **Administra:** `wyd_admin` — `SELECT, INSERT` concedidos por `0032`; o extrato não se corrige, então
+- **Administra:** `wyd_admin` — `SELECT, INSERT` concedidos por `0026`; o extrato não se corrige, então
   `UPDATE` e `DELETE` ficam fora.
 
 ## Migration

@@ -8,7 +8,9 @@ use std::sync::Arc;
 
 use wyd_core::modelo::id::{AccountId, CharacterId};
 use wyd_core::modelo::sessao::ReleaseReason;
-use wyd_protocol::payload::{CNFAccountLogin, DBCNFServerChange, MessagePanel, WirePayload};
+use wyd_protocol::payload::{
+    CNFAccountLogin, CNFCharacterLogin, DBCNFServerChange, MessagePanel, WirePayload,
+};
 use wyd_protocol::wire::header::HEADER_SIZE;
 use wyd_protocol::wire::opcode::Opcode;
 
@@ -58,6 +60,15 @@ fn srv_emite_token_fecha_origem_e_reloga_no_canal_2_com_mesmo_personagem() {
     assert_eq!(pacote_recusa.len(), HEADER_SIZE);
 
     selecionar_personagem(&mut s2, 3);
+    for _ in 0..2 {
+        s2.write_all(&frame_character_login(0, 1))
+            .expect("CharacterLogin repetido com outro slot");
+        let (opcode, pacote) = ler_resposta(&mut s2);
+        assert_eq!(opcode, Opcode::CNFCharacterLogin.wire());
+        let cnf = CNFCharacterLogin::decode_checked(&pacote).expect("CNF do repetido");
+        assert_eq!(cnf.slot, 3, "slot em cena preservado");
+        assert_eq!(&cnf.mob.mob_name[..8], b"Ca\xe7adora");
+    }
     let sessoes = repo.sessoes();
     assert_eq!(sessoes.len(), 2);
     assert_eq!(sessoes[1].canal, 2);

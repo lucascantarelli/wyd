@@ -54,7 +54,7 @@ a janela com o número medido no ensaio, não com estimativa.
 |---|---|
 | tabelas por schema (`content`, `game`, `portal`, `ops`) | soma **109** (`plano-migrations.md` §3), com fonte e data na página da série |
 | views | 2 (`plano-migrations.md` §3) |
-| versão de conteúdo | `content_version = 7` (`plano-migrations.md` §4) |
+| versão de conteúdo | `content_version = 8` (`plano-migrations.md` §4) |
 | papéis | os seis existem; `wyd_owner` é `NOLOGIN` (`seguranca.md`) |
 | ledger | uma linha por arquivo aplicado, sem drift de checksum (`src/migrate/spec.md` §3–§4) |
 | fronteira | `portal` recebe `permission denied` ao escrever em `game` (`padrao-banco.md` §2) |

@@ -42,7 +42,7 @@ ramos de erro de `iniciar_pelo_auxiliar` via `ler_pid_do_auxiliar`: auxiliar sem
 auxiliar que encerra antes de devolver o PID. O recorte focado
 `cargo test -p wyd-launcher --lib adaptador::processo` passou 10/10.
 
-**Medido em 2026-12-21 (`V`):** `cargo test -p wyd-launcher` passou 171/171 (77/77 lib, 11/11 unidade, 52/52 contrato, 31/31 integração), incluindo a guarda `adaptadores::adaptadores_nao_decidem_confianca_nem_leem_ambiente`; `cargo fmt -p wyd-launcher -- --check` e `git diff --check` verdes. A divisão atual de `src/adaptador/processo/` é `mod.rs` (235 linhas), `apoio.rs` (221) e `testes.rs` (183), todos ≤300; a classificação de build/hash está em `src/dominio/build_wyd.rs` (68 linhas), e `src/` tem 71 `.rs` com 5648 linhas.
+**Medido em 2026-12-21 (`V`):** `cargo test -p wyd-launcher` passou 171/171 (77/77 lib, 11/11 unidade, 52/52 contrato, 31/31 integração), incluindo a guarda `adaptadores::adaptadores_nao_decidem_confianca_nem_leem_ambiente`; `cargo fmt -p wyd-launcher -- --check` e `git diff --check` verdes. A divisão atual de `src/adaptador/processo/` é `mod.rs` (228 linhas), `apoio.rs` (216) e `testes.rs` (183), todos ≤300; a classificação de build/hash está em `src/dominio/build_wyd.rs` (68 linhas), e `src/` tem 71 `.rs` com 5636 linhas.
 
 Em 2026-12-19 a revisão de supervisão de processo (`lacunas.md` §6) acrescentou dois testes Linux em
 `tests/integracao/processo.rs`: `processo_filho_encerrado_e_recolhido_sem_zumbi` e

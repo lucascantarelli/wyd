@@ -90,7 +90,7 @@ Trigger `trg_character_set_updated_at`.
 
 - **Escreve:** `wyd_game`.
 - **Lê:** `wyd_game`, `wyd_read`; o portal lê por view de `0029` (sem `USAGE` em `game`).
-- **Administra:** `wyd_admin` — só `SELECT`, concedido por `0032` para conferir o titular na custódia
+- **Administra:** `wyd_admin` — só `SELECT`, concedido por `0026` para conferir o titular na custódia
   de item.
 
 ## Migration

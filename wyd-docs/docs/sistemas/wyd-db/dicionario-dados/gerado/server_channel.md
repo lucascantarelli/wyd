@@ -62,7 +62,7 @@ Nenhum além da PK: a leitura é sempre por `(group_id, channel)`. Trigger
 - **Escreve:** `wyd_game`; na prática, **operação**, não a série — `0007` não semeia canal.
 - **Lê:** `wyd_game`, `wyd_read`.
 - **Não lê:** `wyd_portal`.
-- **Administra:** `wyd_admin` — `SELECT, UPDATE` concedidos por `0032`; sem `INSERT`/`DELETE`.
+- **Administra:** `wyd_admin` — `SELECT, UPDATE` concedidos por `0026`; sem `INSERT`/`DELETE`.
 
 `host` e `status_url` são dado de instalação: cada ambiente tem os seus, e migration com IP/host fixo
 seria mentira sobre o segundo ambiente.

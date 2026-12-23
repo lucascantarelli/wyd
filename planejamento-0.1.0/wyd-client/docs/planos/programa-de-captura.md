@@ -25,7 +25,7 @@ Em 2026-12-04 o dono decidiu: **o próprio dono opera a A1** e o dono do `wyd-pr
 segunda leitura (`D-CAP-1` = A); **guilda/guerra e habilidades ganham família própria** (`D-CAP-3` = A);
 e as janelas do programa valem como alvo (`D-CAP-5` = aprovadas). Nenhuma dessas decisões executa a
 captura: `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro; as capturas reais foram
-executadas em 2026-12-20/21 (4 completas, 0 aceitas; `registro-do-cliente.md` §7.3) e a segunda leitura
+executadas em 2026-12-20/21 (6 completas, 0 aceitas; `registro-do-cliente.md` §7.3) e a segunda leitura
 independente segue pendente.
 
 ## 2. Princípios

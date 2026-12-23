@@ -168,7 +168,7 @@ pub fn nome_de_campo(campo: &[u8; NOME_CAMPO_BYTES]) -> Result<String, RecusaPer
         return Err(RecusaPersonagem::NomeInvalido);
     }
     let bytes = codificar_cp1252(texto).map_err(|_| RecusaPersonagem::NomeInvalido)?;
-    if bytes.is_empty() || bytes.len() > NOME_MAX_BYTES {
+    if bytes.len() > NOME_MAX_BYTES {
         return Err(RecusaPersonagem::NomeInvalido);
     }
     if !texto

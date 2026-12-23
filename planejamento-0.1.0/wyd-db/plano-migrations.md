@@ -325,15 +325,25 @@ Os sete seeds atuais vivem em `crates/wyd-db/seeds/` e são escritos à mão qua
 | Regra | Efeito |
 |---|---|
 | Correção de dado é feita no dado de origem, antes de o seed ser escrito, e não vira migration | a série nova não tem `seed_correcao_*` |
-| Um arquivo por dataset gerado (taxonomia, item, skill, mundo, regras, quests/eventos) | 7 arquivos em vez de 26 |
+| Um arquivo por dataset gerado (taxonomia, item, skill, mundo, regras, quests/eventos) | 7 arquivos em vez de 26; mapas/rotas entram em `conteudo.sql` sem arquivo próprio |
 | `content_version` incrementa uma vez por seed aplicado | continua sendo a versão do conteúdo |
 | `content_source` (`path`, `sha256`, `size_bytes`, `row_count`) acompanha cada dataset | proveniência preservada |
 | Idempotência por `ON CONFLICT DO NOTHING` só onde o dataset é reaplicável | seed roda uma vez; reaplicar não duplica |
 
-Contagens a preservar (medidas em 2026-11-08/15): 3.220 itens, 55 efeitos, 154 skills (63 com
-linhagem), 1.991 templates, 6.100 NPCs, 6.706 slots de loja, 161 `level_item`, 52 regiões, 49 itens
-de chão, 14 passos de refino, 4 gemas, 4 cidades (no `0020`, `Q-M34-3`), 2 arenas e 3 eventos (no
-`0027`), `content_version = 7`.
+Contagens a preservar (medidas em 2026-11-08/15, acrescidas do recorte de mapas/rotas de
+2026-12-22): 3.220 itens, 55 efeitos, 154 skills (63 com linhagem), 1.991 templates, 6.100 NPCs,
+6.706 slots de loja, 161 `level_item`, 52 regiões, 49 itens de chão, 14 passos de refino, 4 gemas,
+4 cidades (no `0020`, `Q-M34-3`), 2 arenas e 3 eventos (no `0027`), 1 mapa e 2 rotas,
+`content_version = 8`.
+
+**Recorte de mapas e rotas (2026-12-22, `V`):** o cliente 7662 tem grid global 4096×4096 e não
+mostrou segundo `map_id`; `content.map_definition` recebeu **1** linha (`map_id = 0`, `name =
+'Armia'`, `region_id` nulo, `is_pvp`/`is_safe`/`is_dungeon` `false`) e `content.teleport_route`
+recebeu **2** linhas recíprocas (`0:2116,2100 → 0:1044,1724` e `0:1044,1724 → 0:2116,2100`,
+`coin=0`, `req_level=1`, `enabled=true`, `npc_id`/`req_item_index` nulos). `content_source` passou
+de **12 para 14** linhas (`client/UI/UIString.txt` e `client/minimap.dat`, `row_count` 1 e 2). Os
+campos sem prova ficaram em default/NULL e estão em `ausentes.tsv`; o restante do catálogo, a
+colisão e o `map_id` de NPC/item/quest/cidade seguem fora.
 
 **Medição dos seeds referência (2026-11-27).** As contagens acima são as **declaradas** em 2026-11-08/15;
 a medição abaixo é a que os arquivos de seed referência (`referência do jogo`) e o
@@ -371,7 +381,7 @@ calendário de eventos. Enquanto o dado não estiver conferido, o arquivo não �
 **Como os 7 seeds nasceram (2026-12-03):** à mão, arquivo por arquivo, a partir do DDL fechado e do
 dado conferido na fonte. Cada linha foi escrita e revisada como qualquer outra da série — não há
 gerador, saída de script ou dependência de ferramenta. O bloqueio de dado foi fechado: os cabeçalhos
-registram hash, comando e contagem, a cadeia limpa aplica os sete e `content_version` fecha em 7. O que
+registram hash, comando e contagem, a cadeia limpa aplica os sete e, com o recorte de mapas/rotas acrescentado em 2026-12-22, `content_version` fecha em 8. O que
 resta em `migrations-checklist.md` §2 é a página/aceite, não a migration.
 
 **Decisão de 2026-11-23 (dono), executada em 2026-12-03:** a fonte dos sete seeds é o **cliente 7662
@@ -422,7 +432,7 @@ stubs vazios. Nenhum deles tem marcador de migration nem linha no ledger.
 | tipos | nenhum `serial`, `timestamp`, `money`, `varchar`, `enum` na série |
 | constraints | 100% nomeadas; toda constraint tem teste que a viola e recebe o erro esperado |
 | fronteira | `permission denied` para portal escrevendo em `game`; jogo lendo `portal.person` |
-| conteúdo | contagens de §4 idênticas às medidas, `content_version = 7` |
+| conteúdo | contagens de §4 idênticas às medidas (inclui 1 mapa e 2 rotas), `content_version = 8` |
 | vertical | o corte de §3.2 passa com o cliente 7662 (login + PIN + seleção + 5 contas) |
 | ambiente | o contrato de ambiente vale em todo binário: DSN ausente falha **nomeando-a** e nenhum lê `DATABASE_URL` (`src/provision/spec.md` §3) |
 

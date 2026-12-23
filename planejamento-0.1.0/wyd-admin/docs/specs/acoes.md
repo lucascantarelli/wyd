@@ -2,12 +2,13 @@
 > Público: Desenvolvedor do `wyd-admin` e revisor de schema
 > Dono: `wyd-admin` + `wyd-db`
 > Base: `ddl-confirmado.md` §5.2, §5.5, §5.14; `plano-migrations.md` §3; `padrao-banco.md` §11; `wyd-db/armaria-e-mercado.md` §3.11 e §5 (custódia de item)
-> Revisado em: 2026-12-01
+> Revisado em: 2026-12-22
 
 **Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§8); imposto e preço
 implementados em 2026-12-01 (§6 e §7); kick e broadcast implementados em 2026-12-01 (§4 e §5); log
 estruturado e nota do kick sem PII em 2026-12-01 (ADM-09). As oito seções têm SQL ou chamada de
-controle e teste em `crates/wyd-admin/`.
+controle e teste em `crates/wyd-admin/`; a forma nova de §7 (preço global, `INSERT`) foi decidida
+em 2026-12-22 e sua execução depende da `0040` e do ajuste de código (`planejamento-0.1.0/wyd-db/lacunas.md` §9.1.3).
 
 ## Regra comum
 
@@ -111,14 +112,24 @@ entram no evento; a trilha de negócio continua em `ops.audit_log`, na mesma tra
 
 ## 7. Preço de item
 
-- **Tabela:** `game.item_price`, PK composta `(item_index, npc_id)` e colunas `buy_price`/`sell_price`
-  (DDL em `0011`).
-- **Sequência:** 422 se qualquer preço novo for negativo, antes da transação; `SELECT buy_price,
-  sell_price … FOR UPDATE`; 404 se o par não existir; 409 se qualquer preço divergir do `expected_*`;
-  `UPDATE`; auditoria e chave de idempotência no mesmo `COMMIT`. Não há `INSERT`: o par é catálogo
-  por mercador.
-- **Auditoria:** `action = 'admin.item.price'`, `target = 'item:<item_index>:<npc_id>'`, detalhe com
-  `before/after` dos dois preços e o `trace_id` da requisição.
+- **Rota:** `PUT /items/{item_index}/price` (decidida em 2026-12-22); a rota antiga
+  `/items/{item_index}/prices/{npc_id}` sai do catálogo e responde `404`.
+- **Tabela:** `game.item_price`, preço global por `item_index` (PK `item_index` na `0040`; até a
+  execução, a PK vigente em `0011` é composta `(item_index, npc_id)`) e colunas
+  `buy_price`/`sell_price`.
+- **Sequência:** 422 se qualquer preço novo for negativo, antes da transação; confere o item em
+  `content.item_catalog` (`SELECT` de `wyd_admin` desde `0033`) e devolve 404 sem escrever se o item
+  não existir; `SELECT buy_price, sell_price … FOR UPDATE` por `item_index`; linha ausente: a
+  conferência otimista trata a ausência como `0/0` — `expected_*` divergente é 409 sem escrever e
+  `0/0` faz `INSERT` de `(item_index, buy_price, sell_price)` (`created_at`/`updated_at` pelos
+  defaults `now()`, porque o trigger é `BEFORE UPDATE`); linha existente: 409 se `expected_*`
+  divergir, senão `UPDATE`; auditoria e chave de idempotência no mesmo `COMMIT`. A `0040` concede
+  `INSERT` a `wyd_admin` para a rota criar a primeira linha de override (`planejamento-0.1.0/wyd-db/lacunas.md` §9.1.2); `DELETE`
+  continua negado. `200` devolve `{item_index, buy_price, sell_price, updated_at, audit_id}` (sem
+  `npc_id`).
+- **Auditoria:** `action = 'admin.item.price'`, `target = 'item:<item_index>'`, detalhe com
+  `before/after` dos dois preços (`before` é `null` no `INSERT`, os preços antigos no `UPDATE`) e o
+  `trace_id` da requisição.
 
 ## 8. Custódia de item do mercado
 

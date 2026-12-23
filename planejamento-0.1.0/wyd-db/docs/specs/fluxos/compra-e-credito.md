@@ -29,7 +29,7 @@ fila `ops.delivery_queue` (`0012`).
 | Histórico | `game.account_ledger` (`delta`, `balance_after`, `reason`) | as duas tabelas de crédito e débito, cada uma com sua chave idempotente |
 | Faixa | `0`–`2147483647` (`ck_account_wallet_coin`) | `credits > 0` em cada lançamento; sem `CHECK` de saldo |
 | Quem escreve | `wyd_game` | `wyd_portal` |
-| Escrita do staff | `wyd_admin` tem `SELECT, UPDATE` na carteira e `SELECT, INSERT` no ledger (`0032` §4) | não há `GRANT` de staff nas duas tabelas |
+| Escrita do staff | `wyd_admin` tem `SELECT, UPDATE` na carteira e `SELECT, INSERT` no ledger (`0026` §4) | não há `GRANT` de staff nas duas tabelas |
 | Implementação | `WYDDB-020`, planejada | **nenhuma issue cobre cash**: `WYDDB-020` declara “não implementar loja ou cash” |
 
 `A19` fixou a divisão: dinheiro real e cash em `portal`, preço e imposto de jogo em `game`. Ela não fixa

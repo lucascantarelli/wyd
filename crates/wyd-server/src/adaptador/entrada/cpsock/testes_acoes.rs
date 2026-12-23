@@ -52,6 +52,7 @@ fn selecionar(stream: &mut TcpStream) {
         .expect("CharacterLogin");
     assert_eq!(ler_resposta(stream).0, Opcode::CNFCharacterLogin.wire());
     assert_eq!(ler_resposta(stream).0, Opcode::CreateMob.wire());
+    assert_eq!(ler_resposta(stream).0, Opcode::PKInfo.wire());
 }
 
 fn enviar_loja_sem_resposta(stream: &mut TcpStream) {
@@ -79,7 +80,6 @@ fn canal_normal_libera_pvp_e_bloqueia_loja_pessoal_no_fio() {
         Opcode::CNFCharacterLogin.wire(),
         "PvP não pode emitir resposta do gate"
     );
-    assert_eq!(ler_resposta(&mut stream).0, Opcode::CreateMob.wire());
 
     // Loja pessoal bloqueada fora do canal verde.
     for opcode in LOJA_PESSOAL {
@@ -101,7 +101,6 @@ fn canal_normal_libera_pvp_e_bloqueia_loja_pessoal_no_fio() {
         ler_resposta(&mut stream).0,
         Opcode::CNFCharacterLogin.wire()
     );
-    assert_eq!(ler_resposta(&mut stream).0, Opcode::CreateMob.wire());
 }
 
 #[test]
@@ -132,5 +131,4 @@ fn canal_verde_bloqueia_pvp_e_libera_loja_pessoal_no_fio() {
         Opcode::CNFCharacterLogin.wire(),
         "loja pessoal não pode emitir resposta do gate no canal verde"
     );
-    assert_eq!(ler_resposta(&mut stream).0, Opcode::CreateMob.wire());
 }

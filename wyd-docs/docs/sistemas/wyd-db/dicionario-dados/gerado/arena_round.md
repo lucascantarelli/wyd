@@ -70,7 +70,7 @@ próprio aqui.
 - **Escreve:** `wyd_game` — `SELECT, INSERT, UPDATE, DELETE` herdados do default privilege de `game`
   (`0001_bootstrap.md` §7). Nenhum seed cria round.
 - **Leem:** `wyd_game`; o portal não tem `USAGE` em `game` e depende da view de `0029` (sem permissão
-  concedida por decisão). `wyd_admin` não recebe esta tabela em `0032`.
+  concedida por decisão). `wyd_admin` não recebe esta tabela em `0026`.
 
 ## Migration
 

@@ -13,6 +13,7 @@ use wyd_core::modelo::posicao::Ponto;
 
 use crate::adaptador::saida::postgres::CheckpointPostgres;
 use crate::bootstrap::composicao::MotorDoCanal;
+use crate::dominio::teleporte::Teleporte;
 use crate::porta::mundo::PresencaNoMundo;
 
 /// Presença de sessões no mundo compartilhado do canal.
@@ -98,6 +99,16 @@ impl PresencaNoMundo for PresencaDoCanal {
         let id = self.entidade_da_sessao(sessao)?;
         self.motor
             .mover_para_com_velocidade(id, destino, velocidade)
+    }
+
+    fn posicao(&self, sessao: SessionId) -> Result<Ponto, String> {
+        let id = self.entidade_da_sessao(sessao)?;
+        self.motor.posicao(id)
+    }
+
+    fn teleportar(&self, sessao: SessionId, destino: Ponto) -> Result<Teleporte, String> {
+        let id = self.entidade_da_sessao(sessao)?;
+        self.motor.teleportar_para(id, destino)
     }
 }
 

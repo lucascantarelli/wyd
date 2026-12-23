@@ -19,6 +19,7 @@ use super::leitura::Pedido;
 use super::resposta;
 use super::servidor::log;
 use super::troca;
+use super::visibilidade::CentralDeCena;
 use super::Erro;
 
 pub(super) fn client_id(session_id: SessionId) -> u16 {
@@ -31,32 +32,28 @@ pub(super) fn client_id(session_id: SessionId) -> u16 {
 }
 
 fn recusar(escritor: &Escritor, key_word: u8, motivo: &str) -> Result<(), Erro> {
-    log(
-        "warn",
-        "login",
-        &format!("result=selecao_recusada motivo={motivo}"),
-    );
+    let mensagem = format!("result=selecao_recusada motivo={motivo}");
+    log("warn", "login", &mensagem);
     resposta::responder_falha_selecao(escritor, key_word)
 }
 
-fn i16_coordenada(valor: i32) -> i16 {
+pub(super) fn i16_coordenada(valor: i32) -> i16 {
     i16::try_from(valor).unwrap_or(if valor < 0 { i16::MIN } else { i16::MAX })
 }
 
-fn tratar_action(
+pub(super) fn tratar_action(
     escritor: &Escritor,
     sessoes: Option<&SessoesDoCanal>,
     aberta: Option<&SessaoAberta>,
     pedido: &Pedido,
+    cena: Option<&CentralDeCena>,
 ) -> Result<(), Erro> {
     let (Some(aberta), Some(sessoes)) = (aberta, sessoes) else {
-        log(
-            "warn",
-            "login",
-            "result=movimento_recusado motivo=sessao_ausente",
-        );
+        let motivo = "result=movimento_recusado motivo=sessao_ausente";
+        log("warn", "login", motivo);
         return Ok(());
     };
+    let sessao = aberta.session_id;
     let action = match Action::decode_checked(&pedido.pacote) {
         Ok(action) => action,
         Err(erro) => {
@@ -85,8 +82,7 @@ fn tratar_action(
                 return Ok(());
             }
         };
-    let x = i16_coordenada(resultado.x);
-    let y = i16_coordenada(resultado.y);
+    let (x, y) = (i16_coordenada(resultado.x), i16_coordenada(resultado.y));
     let resposta_passo = Action {
         pos_x: x,
         pos_y: y,
@@ -94,12 +90,20 @@ fn tratar_action(
         target_y: y,
         ..action
     };
-    resposta::responder_action(
-        escritor,
-        pedido.key_word,
-        pedido.client_tick,
-        &resposta_passo,
-    )?;
+    let responder = || {
+        resposta::responder_action(
+            escritor,
+            pedido.key_word,
+            pedido.client_tick,
+            &resposta_passo,
+        )
+    };
+    if let Some(cena) = cena {
+        let tick = super::teleporte::agora_ms();
+        cena.mover(sessao, &resposta_passo, tick, responder)?;
+    } else {
+        responder()?;
+    }
     log(
         "info",
         "login",
@@ -114,21 +118,20 @@ fn tratar_action(
 
 fn selecionar(
     conexao: &mut Conexao,
-    sessoes: Option<&SessoesDoCanal>,
-    aberta: Option<&SessaoAberta>,
+    sessao: Option<(&SessaoAberta, &SessoesDoCanal)>,
     contas: &dyn FonteContas,
     personagens: &mut Vec<PersonagemResumo>,
     slot_em_cena: &mut Option<i16>,
     encerrar: &mut bool,
+    cena: Option<&CentralDeCena>,
 ) -> Result<(), Erro> {
+    let sessoes = sessao.map(|(_, sessoes)| sessoes);
+    let aberta = sessao.map(|(aberta, _)| aberta);
     let pedido = match conexao.ler_frame() {
         Ok(pedido) => pedido,
         Err(Erro::Frame(motivo)) => {
-            log(
-                "info",
-                "login",
-                &format!("result=tolerado camada=selecao motivo=frame detalhe={motivo}"),
-            );
+            let aviso = format!("result=tolerado camada=selecao motivo=frame detalhe={motivo}");
+            log("info", "login", &aviso);
             return Ok(());
         }
         Err(erro) => return Err(erro),
@@ -156,18 +159,22 @@ fn selecionar(
         return super::chat::tratar(&escritor, sessoes, aberta, &pedido, *slot_em_cena);
     }
     if opcode == Some(Opcode::Action) {
-        return tratar_action(&escritor, sessoes, aberta, &pedido);
+        return tratar_action(&escritor, sessoes, aberta, &pedido, cena);
+    }
+    if opcode == Some(Opcode::ReqTeleport) {
+        return super::teleporte::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
+    }
+    if opcode == Some(Opcode::ChangeCity) {
+        super::cidade::tratar(aberta, &pedido);
+        return Ok(());
     }
     if opcode == Some(Opcode::MessageWhisper) {
         return troca::atender_srv(&escritor, sessoes, aberta, &pedido, *slot_em_cena, encerrar);
     }
     if opcode != Some(Opcode::CharacterLogin) {
         let tamanho = pedido.pacote.len();
-        log(
-            "info",
-            "login",
-            &format!("result=tolerado camada=selecao size={tamanho}"),
-        );
+        let aviso = format!("result=tolerado camada=selecao size={tamanho}");
+        log("info", "login", &aviso);
         return Ok(());
     }
     let login = match CharacterLogin::decode_client(&pedido.pacote) {
@@ -193,34 +200,48 @@ fn selecionar(
         recusar(&escritor, pedido.key_word, "sessao_ausente")?;
         return Ok(());
     };
-    if let Some(esperado) = aberta.slot_permitido {
-        if slot != esperado {
-            recusar(&escritor, pedido.key_word, "outro_personagem")?;
-            return Ok(());
-        }
+    let (slot, repetido) = (*slot_em_cena).map_or((slot, false), |em_cena| (em_cena, true));
+    let permitido = aberta.slot_permitido;
+    if !repetido && permitido.is_some_and(|esperado| slot != esperado) {
+        recusar(&escritor, pedido.key_word, "outro_personagem")?;
+        return Ok(());
     }
-    let Some(personagem) = personagens.iter().find(|item| item.slot == slot) else {
+    let Some(mut personagem) = personagens.iter().find(|item| item.slot == slot).cloned() else {
         recusar(&escritor, pedido.key_word, "slot_vazio")?;
         return Ok(());
     };
-    if let Err(erro) = sessoes.selecionar_personagem(aberta.session_id, personagem.character_id) {
-        log(
-            "warn",
-            "login",
-            &format!(
-                "result=selecao_recusada motivo=persistencia sessao={} personagem={} erro={erro}",
-                aberta.session_id.get(),
-                personagem.character_id.get()
-            ),
-        );
-        resposta::responder_falha_selecao(&escritor, pedido.key_word)?;
-        return Ok(());
+    if repetido {
+        if let Some(cena) = cena {
+            cena.ajustar_posicao(aberta.session_id, &mut personagem);
+        }
+    }
+    if !repetido {
+        if let Err(erro) = sessoes.selecionar_personagem(aberta.session_id, personagem.character_id)
+        {
+            log(
+                "warn",
+                "login",
+                &format!(
+                    "result=selecao_recusada motivo=persistencia sessao={} personagem={} erro={erro}",
+                    aberta.session_id.get(),
+                    personagem.character_id.get()
+                ),
+            );
+            resposta::responder_falha_selecao(&escritor, pedido.key_word)?;
+            return Ok(());
+        }
     }
     let client_id = client_id(aberta.session_id);
-    let cnf = resposta::cnf_personagem(personagem, slot, client_id)?;
+    let cnf = resposta::cnf_personagem(&personagem, slot, client_id)?;
     resposta::responder_cnf_personagem(&escritor, pedido.key_word, &cnf)?;
-    let mob = resposta::create_mob(personagem, client_id)?;
+    if repetido {
+        return Ok(());
+    }
+    let mob = resposta::create_mob(&personagem, client_id)?;
     resposta::responder_create_mob(&escritor, pedido.key_word, &mob)?;
+    if let Some(cena) = cena {
+        cena.registrar(aberta.session_id, escritor.clone(), personagem.clone());
+    }
     *slot_em_cena = Some(slot);
     log(
         "info",
@@ -249,6 +270,7 @@ pub(super) fn manter(
     aberta: Option<&SessaoAberta>,
     contas: &dyn FonteContas,
     personagens: &mut Vec<PersonagemResumo>,
+    cena: Option<&CentralDeCena>,
 ) -> Result<(), Erro> {
     if let (Some(sessoes), Some(aberta)) = (sessoes, aberta) {
         sessoes.entrar_na_conversa(
@@ -262,12 +284,12 @@ pub(super) fn manter(
         let mut encerrar = false;
         match selecionar(
             conexao,
-            sessoes,
-            aberta,
+            aberta.zip(sessoes),
             contas,
             personagens,
             &mut slot_em_cena,
             &mut encerrar,
+            cena,
         ) {
             Ok(()) if encerrar => return Ok(()),
             Ok(()) => {}

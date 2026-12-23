@@ -8,7 +8,7 @@ use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
 use wyd_core::porta::core_repository::StoreError;
 use wyd_protocol::payload::{
-    CNFAccountLogin, CNFCharacterLogin, CharacterLoginFail, CreateMob, WirePayload,
+    CNFAccountLogin, CNFCharacterLogin, CharacterLoginFail, CreateMob, PKInfo, WirePayload,
 };
 use wyd_protocol::wire::header::HEADER_SIZE;
 use wyd_protocol::wire::opcode::Opcode;
@@ -18,6 +18,7 @@ use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::dominio::basemob::PK_NEUTRAL;
 use crate::dominio::canal::Canal;
 use crate::dominio::canal_regras::PapelDoCanal;
+use crate::dominio::teleporte::PonteDeTeleporte;
 use crate::porta::mundo::PresencaNoMundo;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
@@ -152,6 +153,22 @@ fn servidor_com_opcoes(
     falhar_selecao: bool,
     papel: Option<PapelDoCanal>,
 ) -> (String, Arc<RepoSelecao>, mpsc::Receiver<String>) {
+    servidor_com_ponte(
+        personagens,
+        presenca,
+        falhar_selecao,
+        papel,
+        PonteDeTeleporte::Desligada,
+    )
+}
+
+pub(super) fn servidor_com_ponte(
+    personagens: Vec<PersonagemResumo>,
+    presenca: Option<Arc<dyn PresencaNoMundo>>,
+    falhar_selecao: bool,
+    papel: Option<PapelDoCanal>,
+    ponte: PonteDeTeleporte,
+) -> (String, Arc<RepoSelecao>, mpsc::Receiver<String>) {
     let (tx, rx) = mpsc::channel();
     let repo = Arc::new(RepoSelecao {
         personagens,
@@ -169,6 +186,7 @@ fn servidor_com_opcoes(
     if let Some(papel) = papel {
         sessoes = sessoes.com_papel_sobrescrito(Some(papel));
     }
+    sessoes = sessoes.com_ponte_de_teleporte(ponte);
     let bind = subir_com(contas_de_teste(), Some(Arc::new(sessoes)));
     (bind, repo, rx)
 }
@@ -244,6 +262,15 @@ fn login_lista_personagens_e_selecao_entra_em_cena_pelo_fio() {
     assert_eq!(mob.level, 249);
     assert_eq!(mob.equip[0], 31);
     assert_eq!(mob.equip[1], 1553);
+
+    let (opcode_pk, pacote_pk) = ler_resposta(&mut stream);
+    assert_eq!(opcode_pk, Opcode::PKInfo.wire());
+    assert_eq!(
+        u16::from_le_bytes([pacote_pk[6], pacote_pk[7]]),
+        cnf.client_id
+    );
+    let pk = PKInfo::decode_checked(&pacote_pk).expect("PKInfo");
+    assert_eq!(pk.parm, PKInfo::NORMAL);
 
     assert_eq!(
         *repo.selecionados.lock().expect("lock"),

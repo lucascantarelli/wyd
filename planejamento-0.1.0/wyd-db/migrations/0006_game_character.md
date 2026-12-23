@@ -231,7 +231,7 @@ DROP TABLE game.character;
 | `learned_skill_mask` | `BIGINT` | não | `0` | Máscara compatível com 32 bits; cache do fio por aprovação de `0008`. |
 | `score_bonus` / `special_bonus` / `skill_bonus` | `INTEGER` | não | `0` | Pontos disponíveis (`STRUCT_MOB`, `H`). |
 | `critical` / `save_mana` | `SMALLINT` | não | `0` | Campos unsigned-char do struct (`H`). |
-| `recall_x` / `recall_y` | `SMALLINT` | sim | — | Posição de retorno `SPX`/`SPY` (`H`). |
+| `recall_x` / `recall_y` | `SMALLINT` | sim | — | Ponto da Gema Estelar (`SPX`/`SPY`, `H`), distinto da posição atual (`0029`) e da última cidade (sem coluna). |
 | `content_version` | `SMALLINT` | não | — | Versão de conteúdo que criou personagem (`D-39`); FK a `content.content_version`. |
 | `created_at` / `updated_at` | `TIMESTAMPTZ` | não | `now()` | Criação e atualização via trigger (`A9`). |
 | `deleted_at` | `TIMESTAMPTZ` | sim | — | Soft-delete; a linha fica, nome/vaga liberam (`A14`). |

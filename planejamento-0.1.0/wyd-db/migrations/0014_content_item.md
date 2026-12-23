@@ -152,7 +152,7 @@ DROP FUNCTION content.fn_item_catalog_effects();
 | `name_fold` | `TEXT` | gerada | — | `V`: `P-11` — dobra por `content.fn_fold` (`0013`), sem depender da collation; é a chave de busca por prefixo. |
 | `kind_slug` | `TEXT` | sim | — | `P`: categoria de `content.item_kind` (`0013`). `NULL` = categoria não provada; o seed de `0017` só preenche o que estiver mapeado. |
 | `effect_names` | `TEXT[]` | não | `'{}'` | `P`: símbolos `EF_*` de `content.item_effect` (`0013` §10), na ordem em que o item os aplica; validados pelo trigger. |
-| `base_price` | `BIGINT` | não | `0` | `V`: `P-07` (inteiro na menor unidade) e §5.14, escolha 3 — preço de catálogo mora aqui, não em `game.item_price`, que é por mercador. |
+| `base_price` | `BIGINT` | não | `0` | `V`: `P-07` (inteiro na menor unidade) e §5.14, escolha 3 — preço-base de catálogo mora aqui; `game.item_price` é override (hoje por mercador em `0011`; alvo da decisão de 2026-12-21: global por `item_index`, migração futura). |
 | `grade` | `SMALLINT` | não | — | `P`: número do grau do cliente, sem tradução para letra; o mapeamento N/M/A/Le/Anct/E não está provado e este lote não o inventa. |
 | `req_level` | `SMALLINT` | não | `0` | `V`: campo `ReqLvl` do `STRUCT_ITEMLIST` (`Basedef.h:1168`); 0 = sem exigência. |
 | `req_str` | `SMALLINT` | não | `0` | `V`: campo `ReqStr` (`Basedef.h:1169`). |

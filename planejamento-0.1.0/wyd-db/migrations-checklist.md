@@ -182,7 +182,7 @@ O detalhe de cada decisão fica em `lacunas.md`; aqui está só o que **impede a
 | `M25` | **Fechada em 2026-11-20:** o dreno reivindica com `SELECT … FOR UPDATE SKIP LOCKED` em transação curta; `applied`/`failed` expurgadas 30 dias após `closed_at`, `pending` nunca. Nenhum arquivo trava por ela. | `0012` (fechada) | arquitetura + frente `wyd-server` |
 | `A19` | Loja e cash existem? Entra em `portal`, fica fora do schema, ou não existe. | `0011` | produto |
 | `A14` | Soft-delete de personagem derruba a sessão viva? | `0006` | arquitetura |
-| Dado de seed | **Fechado em 2026-12-03**: os 6 seeds foram reconferidos no cliente 7662, aplicam na cadeia limpa e têm página com as contagens medidas; as 49 linhas de `world_item_seed`, 15 regras Bahamut e outros recortes estão declarados no próprio seed. Nenhum valor herdado entrou sem reconferência. | `0016`–`0018`, `0020`, `0023`, `0027` | arquitetura + curadoria de conteúdo |
+| Dado de seed | **Fechado em 2026-12-03**: os 6 seeds foram reconferidos no cliente 7662, aplicam na cadeia limpa e têm página com as contagens medidas; as 15 regras Bahamut e outros recortes estão declarados no próprio seed; as 49 linhas de `world_item_seed` não estão no seed atual (causa em `lacunas.md` §10.5). Nenhum valor herdado entrou sem reconferência. | `0016`–`0018`, `0020`, `0023`, `0027` | arquitetura + curadoria de conteúdo |
 
 **Bloqueios que não impedem DDL** — citados aqui porque aparecem nas páginas, mas não mudam coluna,
 constraint nem índice: `B1` (provedor de e-mail: quando `0004`/`0005` passam a ser usadas de verdade),

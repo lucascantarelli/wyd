@@ -44,8 +44,8 @@ hospedagem (`wyd-ops`).
 | tamanho de `WYD.exe` | **2.347.008 bytes** | `registro-do-cliente.md` |
 | hash de `WYD.exe` | SHA-256 completo medido em 2026-11-22; promovido a identidade do alvo em 2026-11-23 | idem |
 | arquivos do cliente versionados no git | **0** de conteúdo do cliente; a CLI versionada tem **6** arquivos em `git ls-files wyd-client` (2026-12-07) | `registro-do-cliente.md` §3 |
-| capturas existentes | **32 sessões com bruto** em 2026-12-20/21 (28 incompletas, 4 completas, **0 aceitas**; A1 completa em `a1-7662-2026-12-21-01`) | `registro-do-cliente.md` §7.3 |
-| código do cliente | CLI `wyd-captura` em `wyd-client/tools/` implementada (`V`, 2026-12-19: 56 testes verdes; desde 2026-12-17 com duas sessões ECAP simultâneas; guarda de `--client-dir` já adaptado ou compartilhado entre sessões desde 2026-12-18; cliente TCP de controle com prazos e `ErroControle` tipificado desde 2026-12-18; `contas` gera/confere `contas.seed`/`contas.dev` do `.env` desde 2026-12-19); ECAP e peer A1 implementados no `wyd-server`; não há crate do cliente; capturas reais executadas em 2026-12-20/21 (4 completas, 0 aceitas; sem segunda leitura independente; `registro-do-cliente.md` §7.3) | `GAP_INVENTORY.md`; `lacunas.md` |
+| capturas existentes | **34 sessões com bruto** em 2026-12-20/21 (28 incompletas, 6 completas, **0 aceitas**; A1 completa em `a1-7662-2026-12-21-01`) | `registro-do-cliente.md` §7.3 |
+| código do cliente | CLI `wyd-captura` em `wyd-client/tools/` implementada (`V`, 2026-12-19: 56 testes verdes; desde 2026-12-17 com duas sessões ECAP simultâneas; guarda de `--client-dir` já adaptado ou compartilhado entre sessões desde 2026-12-18; cliente TCP de controle com prazos e `ErroControle` tipificado desde 2026-12-18; `contas` gera/confere `contas.seed`/`contas.dev` do `.env` desde 2026-12-19); ECAP e peer A1 implementados no `wyd-server`; não há crate do cliente; capturas reais executadas em 2026-12-20/21 (6 completas, 0 aceitas; sem segunda leitura independente; `registro-do-cliente.md` §7.3) | `GAP_INVENTORY.md`; `lacunas.md` |
 
 ## 3. Já decidido — não reabrir
 
@@ -146,7 +146,7 @@ cada uma autoriza e não autoriza está na página própria, §8.
 |---|---|---|
 | `LCLI-01` | — | fechada em 2026-11-23 pela decisão de `LPRT-09`/`Q-PRT-1` (cliente 7662 + SHA-256); não duplicada aqui |
 | `LCLI-02` | `Q-CLI-2` | fechada (2026-11-25, executada) |
-| `LCLI-03` | `Q-CLI-3` | fechada em 2026-12-16 como decisão de escopo/registro; papel A decidido e QA definido (**Lucas Cantarelli**, dono do produto, que não é o operador); capturas reais executadas em 2026-12-20/21 (4 completas, 0 aceitas; `registro-do-cliente.md` §7.3); falta a segunda leitura independente; local fixado por `LPRT-10` |
+| `LCLI-03` | `Q-CLI-3` | fechada em 2026-12-16 como decisão de escopo/registro; papel A decidido e QA definido (**Lucas Cantarelli**, dono do produto, que não é o operador); capturas reais executadas em 2026-12-20/21 (6 completas, 0 aceitas; `registro-do-cliente.md` §7.3); falta a segunda leitura independente; local fixado por `LPRT-10` |
 | `LCLI-04` | — | fechada em 2026-11-23 (opção A); D3–D6 decididos; CLI `wyd-captura` implementada em `wyd-client/tools/` (56 testes; `contas` lê credenciais do `.env`) e ECAP/peer implementados no `wyd-server`; capturas reais executadas em 2026-12-20/21 (A1 completa em 2026-12-21), 0 aceitas |
 | `LCLI-05` | `Q-IP-1`–`Q-IP-6` | **fechada por decisão de uso (2026-12-04)**; responsável nominal e distribuição de conteúdo congelada; `Q-IP-3`–`Q-IP-6` decididas, pedido de `Q-IP-1`/`Q-IP-2` arquivado, sem evidência documental; `LCLI-02` fechada em 2026-11-25 |
 

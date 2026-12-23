@@ -36,10 +36,11 @@ pub mod movimento;
 pub mod personagem;
 pub mod quest;
 pub mod selecao;
+pub mod teleporte;
 pub mod troca_de_canal;
 
 pub use autenticacao::{AccountLogin, AccountSecure};
-pub use cena::{CreateMob, RemoveMob};
+pub use cena::{CreateMob, PKInfo, RemoveMob};
 pub use combate::{Attack, AttackFull, AttackOne, AttackTwo, TargetDamage};
 pub use comercio::{Buy, ReqShopList, Sell, ShopList};
 pub use criacao::{CNFDeleteCharacter, CNFNewCharacter, DeleteCharacterFail, NewCharacterFail};
@@ -51,6 +52,7 @@ pub use movimento::Action;
 pub use personagem::{CharacterLogin, CreateCharacter, DeleteCharacter, StructItem, StructScore};
 pub use quest::Quest;
 pub use selecao::{CNFAccountLogin, CharacterLoginFail, SelChar};
+pub use teleporte::{ChangeCity, ReqTeleport};
 pub use troca_de_canal::{DBCNFServerChange, MessageWhisper};
 
 /// Exige layout documentado para o opcode (etapa payload do pipeline).
@@ -85,6 +87,8 @@ pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
         Opcode::CNFAccountLogin => Some(CNFAccountLogin::WIRE_LEN),
         Opcode::CNFCharacterLogin => Some(CNFCharacterLogin::WIRE_LEN),
         Opcode::CharacterLoginFail => Some(CharacterLoginFail::WIRE_LEN),
+        Opcode::ReqTeleport => Some(ReqTeleport::WIRE_LEN),
+        Opcode::ChangeCity => Some(ChangeCity::WIRE_LEN),
         Opcode::CreateCharacter => Some(CreateCharacter::WIRE_LEN),
         Opcode::DeleteCharacter => Some(DeleteCharacter::WIRE_LEN),
         Opcode::CNFNewCharacter => Some(CNFNewCharacter::WIRE_LEN),
@@ -113,6 +117,7 @@ pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
         Opcode::AttackTwo => Some(AttackTwo::WIRE_LEN),
         Opcode::CreateMob => Some(CreateMob::WIRE_LEN),
         Opcode::RemoveMob => Some(RemoveMob::WIRE_LEN),
+        Opcode::PKInfo => Some(PKInfo::WIRE_LEN),
         _ => None,
     }
 }
@@ -182,6 +187,8 @@ mod tests {
         assert_eq!(declared_len(Opcode::CNFAccountLogin), Some(2008));
         assert_eq!(declared_len(Opcode::CNFCharacterLogin), Some(1832));
         assert_eq!(declared_len(Opcode::CharacterLoginFail), Some(12));
+        assert_eq!(declared_len(Opcode::ReqTeleport), Some(16));
+        assert_eq!(declared_len(Opcode::ChangeCity), Some(16));
         assert_eq!(declared_len(Opcode::War), None);
     }
 

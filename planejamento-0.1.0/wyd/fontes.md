@@ -73,7 +73,8 @@ para servidor e até entre patches do mesmo servidor.
 ## 3. Fontes que **não** existem ou não servem
 
 - **Não há** API ou base oficial de dados do build 7662. Nem item, nem drop, nem EXP.
-- **Não há** publicação da curva de EXP por nível. Quem diz que tem, copiou de servidor.
+- **Não há** publicação pública da curva de EXP por nível; a referência C++ do histórico traz
+  `g_pNextLevel` (ver `progressao.md` §7). Quem diz que tem sem citar fonte, copiou de servidor.
 - Documentação coreana original (WYD2) é fechada; o pouco que circula está em fóruns
   arquivados e é sobre o cliente, não sobre regra.
 

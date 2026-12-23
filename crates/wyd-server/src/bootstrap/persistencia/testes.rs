@@ -9,8 +9,12 @@ use wyd_core::porta::persistencia::ErroPersistencia;
 #[test]
 fn bootstrap_usa_checkpoint_real_sobre_o_mesmo_sessao_postgres() {
     let canal = Canal::novo(1, 1).expect("canal");
-    let montada = montar_persistencia(&canal, Some("postgres://127.0.0.1:1/wyd"))
-        .expect("monta persistência");
+    let montada = montar_persistencia(
+        &canal,
+        Some("postgres://127.0.0.1:1/wyd"),
+        PonteDeTeleporte::Desligada,
+    )
+    .expect("monta persistência");
     let adaptador = montada.adaptador.expect("adaptador de produção");
     let checkpoint = montada.checkpoint.expect("checkpoint de produção");
     assert!(checkpoint.compartilha_sessao(&adaptador));
@@ -20,7 +24,8 @@ fn bootstrap_usa_checkpoint_real_sobre_o_mesmo_sessao_postgres() {
     let repo_concreto = Arc::clone(&adaptador);
     let repo: Arc<dyn RepositorioSessao> = repo_concreto;
     assert!(sessoes.usa_repositorio(&repo));
-    let sem_dsn = montar_persistencia(&canal, None).expect("sem DSN monta memória");
+    let sem_dsn = montar_persistencia(&canal, None, PonteDeTeleporte::Desligada)
+        .expect("sem DSN monta memória");
     assert!(sem_dsn.sessoes.is_none());
     assert!(sem_dsn.adaptador.is_none());
     let id = montada.motor.spawn(Entidade::default());

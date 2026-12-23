@@ -1,36 +1,41 @@
-> Pergunta: "o que `game.item_price` guarda e por que `npc_id` é obrigatório na chave?"
+> Pergunta: "o que `game.item_price` guarda e por que `item_index` é a chave?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
 
-**Estado:** proposto.
+**Estado:** proposto. Forma decidida em 2026-12-22 (`planejamento-0.1.0/wyd-db/lacunas.md` §9.1): preço global por `item_index`.
+Até a execução da `0040`, a forma vigente é a de `0011`, com PK `(item_index, npc_id)` e `wyd_admin`
+só com `SELECT`/`UPDATE`.
 
 ## Papel
 
-Preço de compra e de venda de um item em um mercador específico, um par por linha. Preço de catálogo
-(genérico) fica em `content`, não aqui.
+Override global de preço de compra e de venda de um item, um par por linha. O preço-base de catálogo
+é `content.item_catalog.base_price`; a loja usa o override quando existe e o `base_price` quando não
+(`G-08`). A primeira linha de override é criada pela rota admin `PUT /items/{item_index}/price`
+(`planejamento-0.1.0/wyd-db/lacunas.md` §9.1.2), com `INSERT`.
 
 ## Colunas
 
 | Coluna | Tipo | Nulo | Default | Observação |
 |---|---|---|---|---|
 | `item_index` | `INTEGER` | não | — | PK; índice de item do cliente |
-| `npc_id` | `INTEGER` | não | — | PK; mercador que pratica o preço |
 | `buy_price` | `BIGINT` | não | `0` | preço de compra, `>= 0` |
 | `sell_price` | `BIGINT` | não | `0` | preço de venda, `>= 0` |
 | `created_at` | `TIMESTAMPTZ` | não | `now()` | criação da linha |
 | `updated_at` | `TIMESTAMPTZ` | não | `now()` | mantido pelo trigger |
 
+A `0040` retira `npc_id`; um item tem um preço global.
+
 ## Chave primária
 
-`pk_item_price (item_index, npc_id)` — um preço por item e mercador; `npc_id` é obrigatório, não
-anulável, porque preço sem mercador não tem dono.
+`pk_item_price (item_index)` — um preço por item (`0040`). A PK composta `(item_index, npc_id)` de
+`0011` sai junto com `npc_id`.
 
 ## FKs de saída e de entrada
 
 - **Saída:** nenhuma.
 - **Entrada:** nenhuma.
-- **Sem FK para conteúdo:** nem `item_index` (`content.item_catalog`, `0014`) nem `npc_id`
-  (`content.npc_definition`, `0019`) apontam para catálogo, porque os dois arquivos são posteriores.
+- **Sem FK para conteúdo:** `item_index` não aponta para `content.item_catalog` (`0014`), porque o
+  arquivo de preço é anterior (`0011`).
 
 ## Unicidade
 
@@ -47,9 +52,7 @@ Não há `CHECK` de `sell_price <= buy_price`: a relação entre os dois é regr
 
 ## Índices
 
-| Índice | Consulta que justifica |
-|---|---|
-| `ix_item_price_npc (npc_id)` | catálogo de preços de um mercador |
+Só o índice da PK; o `ix_item_price_npc (npc_id)` de `0011` sai na `0040` com a coluna `npc_id`.
 
 Trigger `trg_item_price_set_updated_at`.
 
@@ -58,8 +61,12 @@ Trigger `trg_item_price_set_updated_at`.
 - **Escreve:** `wyd_game`.
 - **Lê:** `wyd_game`, `wyd_read`.
 - **Não lê:** `wyd_portal` (sem `USAGE` em `game`).
-- **Administra:** `wyd_admin` — `SELECT, UPDATE` concedidos por `0032`; sem `INSERT`/`DELETE`.
+- **Administra:** `wyd_admin` — `SELECT`, `INSERT`, `UPDATE`; `SELECT`/`UPDATE` desde `0026` e
+  `INSERT` concedido pela `0040` (pendente); sem `DELETE`.
 
 ## Migration
 
-Forma (dona): `migrations/0011_game_economy.md` — arquivo `0011_game_economy.sql`.
+- **Forma vigente:** `migrations/0011_game_economy.md` — arquivo `0011_game_economy.sql`, com PK
+  `(item_index, npc_id)`.
+- **Forma decidida (pendente):** `0040_item_price_global` — PK `item_index`, remoção de `npc_id` e
+  de `ix_item_price_npc`, e `GRANT INSERT` a `wyd_admin`; plano em `planejamento-0.1.0/wyd-db/lacunas.md` §9.1.

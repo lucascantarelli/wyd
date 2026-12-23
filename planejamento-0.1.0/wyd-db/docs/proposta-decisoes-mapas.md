@@ -4,34 +4,35 @@
 > Público: dono do produto, arquitetura, `wyd-db`, `wyd-core`, `wyd-server` e curadoria de conteúdo
 > Dono: `wyd-db` + arquitetura (os mesmos donos nomeados em `GAP_INVENTORY.md` e `wyd-server/lacunas.md`)
 > Base: `crates/wyd-db/migrations/0019_content_maps.sql`; `crates/wyd-db/seeds/conteudo.sql`; `planejamento-0.1.0/wyd-db/migrations/0019_content_maps.md`; `planejamento-0.1.0/wyd-db/ddl-confirmado.md` §5.24; `planejamento-0.1.0/wyd-db/pedido-de-curadoria-dos-seeds.md` §3.4 e §4; `planejamento-0.1.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md` §4; `planejamento-0.1.0/wyd-db/plano-migrations.md` §4; `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/g-10-colisao-e-pathfinding.md`; `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/g-09-teleporte-e-portais.md`; `planejamento-0.1.0/wyd-core/lacunas.md`; `planejamento-0.1.0/wyd-server/lacunas.md`; `planejamento-0.1.0/wyd-client/docs/specs/inventario-da-arvore.md`; `planejamento-0.1.0/wyd-client/docs/specs/formato-object.md`; `planejamento-0.1.0/wyd-client/inventario-arvore-cliente.tsv`; `planejamento-0.1.0/wyd/sistemas/mundo.md`; `planejamento-0.1.0/GAP_INVENTORY.md`
-> Revisado em: 2026-12-18
+> Revisado em: 2026-12-22
 
-**Estado:** proposto (2026-12-18). Nenhuma linha de seed, código, migration ou teste foi escrita; a decisão é do dono. As opções abaixo são alternativas, não uma escolha já feita.
+**Estado:** decidido (2026-12-21, opção A com recorte mínimo e ordem conteúdo→servidor — ver §6) e executado em 2026-12-22: `seeds/conteudo.sql` grava 1 mapa (`map_id = 0`, `Armia`), 2 rotas recíprocas `0→0` e 2 linhas novas de `content_source` (total 14), com `content_version = 8`; a medição está em `lacunas.md` §10 e a prova em §6. As opções abaixo ficam como registro das alternativas avaliadas.
 
 ## 1. O bloqueio, medido
 
 | Fato | Medição | Fonte |
 |---|---|---|
 | Tabelas de mapa | `content.map_definition` e `content.teleport_route` existem; DDL aprovado em 2026-11-21 e página `aceito` em 2026-12-14 | `crates/wyd-db/migrations/0019_content_maps.sql`; `planejamento-0.1.0/wyd-db/migrations/0019_content_maps.md`; `planejamento-0.1.0/wyd-db/ddl-confirmado.md` §5.24 |
-| Linhas de mapa no seed | **0** `INSERT` em `content.map_definition` e **0** em `content.teleport_route` nos sete arquivos de `crates/wyd-db/seeds/` (`V`, 2026-12-18) | `crates/wyd-db/seeds/` |
-| Proveniência | `content.content_source` tem **12** linhas em `conteudo.sql`; nenhuma de mapa (`V`, 2026-12-18) | `crates/wyd-db/seeds/conteudo.sql` |
-| Versão de conteúdo | `content_version` = **7**, com a nota dos seis seeds `0016`, `0017`, `0018`, `0020`, `0023` e `0027` (`V`, 2026-12-18) | `crates/wyd-db/seeds/conteudo.sql`; `planejamento-0.1.0/wyd-db/plano-migrations.md` §4 |
-| Referências já existentes | `content.region` tem **52** linhas; `content.npc_definition` tem **6.100** linhas com `map_id` entre 0 e 255; `content.world_item_seed` tem **49** linhas com `map_id`; `quest_step.map_id` e `game.city.map_id` são anuláveis; `game.character.recall_x`/`recall_y` devem apontar para um mapa do catálogo | `planejamento-0.1.0/wyd/sistemas/mundo.md` §3; `planejamento-0.1.0/wyd-db/pedido-de-curadoria-dos-seeds.md` §1 e §3.4; `planejamento-0.1.0/wyd-db/docs/planos/plano-seeds-dev.md` §4 |
-| Cena no core | `Cena` tem `nome`, `largura` e `altura`; `Cena::limitar` prende o ponto a `0..largura-1` e `0..altura-1` | `crates/wyd-core/src/dominio/cena/area.rs` |
-| Cena no servidor | `MotorDoCanal::do_canal` e `com_persistencia` criam `Cena::nova(nome, 0, 0)`; com 0×0 o passo fica em `(0, 0)` | `crates/wyd-server/src/bootstrap/composicao.rs`; `crates/wyd-server/src/bootstrap/composicao/mundo.rs` |
+| Linhas de mapa no seed e no banco | **0 linhas** em `content.map_definition` e **0** em `content.teleport_route` no banco de dev; **0** `INSERT` de mapa nos sete arquivos de `crates/wyd-db/seeds/` (`V`, 2026-12-21) | `crates/wyd-db/seeds/`; `planejamento-0.1.0/wyd-db/lacunas.md` §10 |
+| Proveniência | `content.content_source` tem **12** linhas em `conteudo.sql`; nenhuma de mapa (`V`, 2026-12-21) | `crates/wyd-db/seeds/conteudo.sql`; `planejamento-0.1.0/wyd-db/lacunas.md` §10 |
+| Versão de conteúdo | `content_version` = **7**, com a nota dos seis seeds `0016`, `0017`, `0018`, `0020`, `0023` e `0027` (`V`, 2026-12-21) | `crates/wyd-db/seeds/conteudo.sql`; `planejamento-0.1.0/wyd-db/plano-migrations.md` §4; `planejamento-0.1.0/wyd-db/lacunas.md` §10 |
+| Referências já existentes | `content.region` tem **52** linhas e não tem coluna `map_id`; `content.npc_definition` tem **6.111** linhas, todas com `map_id = 0`; `content.world_item_seed` tem **0** linhas no banco (o `content_source` declara 49, sem `INSERT` no seed); `content.quest_step` tem **4** linhas com `map_id`/`pos_x`/`pos_y` nulos; `game.city` tem **4** linhas com `map_id` nulo; `game.character` tem **38** linhas e **não tem coluna `map_id`** | `planejamento-0.1.0/wyd-db/lacunas.md` §10 (medição de 2026-12-21); `planejamento-0.1.0/wyd/sistemas/mundo.md` §3 |
+| Cena no core | `Cena` tem `nome`, `largura` e `altura` (sem `map_id`); `Cena::limitar` prende o ponto a `0..largura-1` e `0..altura-1`; `POSICAO_INICIAL = (2096, 2096)` | `crates/wyd-core/src/dominio/cena/area.rs`; `crates/wyd-core/src/modelo/personagem.rs` |
+| Cena no servidor | `MotorDoCanal::do_canal` e `com_persistencia` criam `Cena::nova(nome, 4096, 4096)` (`LADO_DO_MAPA`), com `nome = canal-{group_id}-{channel}`; não há leitura de `content.map_definition` nem `map_id` no runtime; o PvP do CPSock usa `pvp_permitido(true)` constante | `crates/wyd-server/src/bootstrap/composicao.rs`; `crates/wyd-server/src/dominio/canal.rs`; `crates/wyd-server/src/adaptador/entrada/cpsock/acoes.rs`; `planejamento-0.1.0/wyd-db/lacunas.md` §10 |
 | Colisão | `LCORE-15` fechou em 2026-12-06: grade por tile com altura, bloqueio por tile, jogadores não colidem entre si, A* por tile, dados no content carregados no boot e paridade com o cliente 7662; a spec foi aceita em 2026-12-07; formato da grade e ordem dos passos seguem `H` | `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-15`); `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/g-10-colisao-e-pathfinding.md` §5 |
 | Teleporte | `LCORE-14` fechou em 2026-12-06: destinos fixos, custo em item, GM livre, comando e portal físico, validação de colisão no destino; a spec foi aceita em 2026-12-07 | `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-14`); `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/g-09-teleporte-e-portais.md` |
-| Fila do servidor | O próximo item em aberto é o catálogo de mapas/cena jogável, bloqueado por **fonte/curadoria**; `wyd-db` e o dono de arquitetura precisam fornecer o dado | `planejamento-0.1.0/wyd-server/lacunas.md` (fila e bloqueios); `planejamento-0.1.0/GAP_INVENTORY.md` |
+| Fila do servidor | O próximo item em aberto é o catálogo de mapas/cena jogável; antes da decisão de §6 estava bloqueado por **fonte/curadoria**, e o dado ainda não existe (o `wyd-db` escreve depois da medição do cliente) | `planejamento-0.1.0/wyd-server/lacunas.md` (fila e bloqueios); `planejamento-0.1.0/GAP_INVENTORY.md` |
 | Fila do core | `C5` está bloqueada por `LPRT-03`/captura A1 e pelo catálogo/curadoria de mapas do `wyd-db` (`LCORE-15`) | `planejamento-0.1.0/wyd-core/lacunas.md`; `planejamento-0.1.0/wyd-core/docs/planos/reorganizacao-em-camadas.md` |
 | Árvore do cliente | **7.147** arquivos; **4** `.map` (212.228 B: `Field0815.map`, `Field0816.map`, `Field0915.map`, `Field0916.map`), **104** `.trn` (5.112.620 B), `AttributeMap.dat` (1.048.576 B em `client/Env/`, 1.048.580 B em `client/Mesh/`, 1.048.576 B em `client/UI/`) e `minimap.dat` (4.058 B em `client/`, 4.051 B em `client/UI/`) | `planejamento-0.1.0/wyd-client/docs/specs/inventario-da-arvore.md`; `planejamento-0.1.0/wyd-client/inventario-arvore-cliente.tsv` |
-| Nomes de mapa | `object.bin` foi medido e **refutado** como tabela de nomes de mapa; se o produto precisar de nomes, a fonte tem de ser procurada em outro artefato do cliente | `planejamento-0.1.0/wyd-client/docs/specs/formato-object.md` |
+| Nomes de mapa e resolução de `map_id` | `object.bin` foi medido e **refutado** como tabela de nomes de mapa; **nenhum artefato medido** liga `map_id` a nome, região ou arquivo; a escala 4096×4096 está medida (`Field1616.trn` 49.160 B; `AttributeMap.dat` 1.048.576 B) | `planejamento-0.1.0/wyd-client/docs/specs/formato-object.md`; `planejamento-0.1.0/wyd-server/lacunas.md` §39; `planejamento-0.1.0/wyd-db/lacunas.md` §10 |
+| Referência OpenWYD | `/tmp/openwyd` (`7404db3`): grep não achou `map_definition` nem `teleport_route`; mundo em grid global; `npc_definition.map_id` não é consumido para spawn; uso no formulário é a tabela fixa de 5 rótulos de cidade (0 Armia, 1 Azran, 2 Erion, 3 Nippleheim, 4 Noatum) | `webserver/internal/mapzones/mapzones.go`; `tmserver/internal/world/city.go`; `planejamento-0.1.0/wyd-db/lacunas.md` §10 |
 | Árvore local | `wyd-client/files/` não está no repositório (só `wyd-client/tools/`); o cliente 7662 fica na máquina do operador, em árvore ignorada pelo git | `planejamento-0.1.0/wyd-client/docs/planos/roteiro-manual-de-captura-a1.md` §1; `planejamento-0.1.0/wyd-client/docs/specs/inventario-da-arvore.md` §3 |
 | Pedido de curadoria dos seeds | Mapas (`map_definition`, `teleport_route`) estão **fora** do pedido dos seis seeds; pertencem ao bloco `0024` (hoje `0019`), que não é seed; se o dado existir no cliente, deve ser registrado como insumo de outra frente | `planejamento-0.1.0/wyd-db/pedido-de-curadoria-dos-seeds.md` §3.4 |
 | Regra de conteúdo | Conteúdo (item, skill, NPC, **mapa**, quest, evento) mora em `content.*`, por `seeds/conteudo.sql`, escrito pela curadoria, em seed fora da série | `planejamento-0.1.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md` §4 |
 | Regra de seed | Seed é escrito à mão, sem gerador; cada dataset grava `content_source` com `path`, `sha256`, `size_bytes` e `row_count`; valor estimado ou inventado reprova a entrega; ausência é dado | `planejamento-0.1.0/wyd-db/plano-migrations.md` §4; `planejamento-0.1.0/wyd-db/pedido-de-curadoria-dos-seeds.md` §4 |
 | Uso do cliente | O uso técnico do cliente 7662 foi autorizado por decisão do dono em 2026-12-04; a distribuição de conteúdo continua congelada; `Q-IP-2` pergunta sobre autorização para reproduzir, modificar ou redistribuir mapas | `planejamento-0.1.0/wyd-client/docs/specs/propriedade-intelectual-e-distribuicao.md`; `planejamento-0.1.0/wyd-client/docs/specs/inventario-da-arvore.md` §6 |
 
-**Leitura do bloqueio.** O schema está fechado e o servidor já tem onde guardar mapa e rota; o que falta é o **dado** de `content.map_definition` e `content.teleport_route` com fonte e curadoria. Sem ele, a cena do canal continua 0×0, o movimento fica preso em `(0, 0)`, as rotas de teleporte não têm origem/destino e o `map_id` de NPCs, itens de chão e quests não resolve contra um catálogo. A colisão por tile (`LCORE-15`) é um segundo dado, derivado do cliente (`AttributeMap.dat` e artefatos correlatos), e continua dependente de medição e da captura A1 (`F-movimento`/`F-cena`); o catálogo de mapas sozinho não fecha `G-10` nem `C5`.
+**Leitura do bloqueio.** O schema está fechado e o servidor já usa o grid fixo 4096×4096, mas o que falta é o **dado** de `content.map_definition` e `content.teleport_route` com fonte e curadoria. Sem ele, a cena do canal usa um mapa único implícito (`map_id = 0`), sem nome nem sinalizadores; as rotas de teleporte não têm origem/destino; o `map_id` de NPCs (todos `0`), itens de chão (0 linhas), quests (4 linhas nulas) e cidades (4 linhas nulas) não resolve contra um catálogo; e `game.character` não guarda `map_id`. A colisão por tile (`LCORE-15`) é um segundo dado, derivado do cliente (`AttributeMap.dat` e artefatos correlatos), e continua dependente de medição e da captura A1 (`F-movimento`/`F-cena`); o catálogo de mapas sozinho não fecha `G-10` nem `C5`.
 
 ## 2. O que já está decidido — não reabrir
 
@@ -58,7 +59,7 @@
 
 **O que desbloqueia.**
 - `content.map_definition` e `content.teleport_route` com procedência (`content_source`), destravando o item de fila do `wyd-server`.
-- `Cena` com nome e dimensões reais; `MotorDoCanal` deixa de usar 0×0; o passo deixa de ficar preso em `(0, 0)`.
+- `Cena` com nome e dimensões do mapa do catálogo; o `MotorDoCanal` deixa de usar o nome `canal-*` e o grid fixo 4096×4096 sem mapa; o passo passa a ter limite por mapa.
 - Posição inicial e `recall_x`/`recall_y` com mapa do catálogo; `map_id` de `npc_definition`, `world_item_seed`, `quest_step` e `game.city` passa a resolver contra `map_definition`.
 - Rotas de teleporte (`G-09`) com origem/destino explícitos.
 - Atlas do portal (`content.map_definition` já é lido pelo gateway em `crates/wyd-db/src/adaptador/postgres/gateway/conteudo/mod.rs`).
@@ -76,7 +77,7 @@
 **Custo (artefatos e esforço).** Baixo-médio. Poucas linhas e nenhuma engenharia reversa; o custo real é a decisão do dono sobre os valores e sobre a exceção de colocar conteúdo em seed de desenvolvimento. Não altera `content_version` se ficar fora de `conteudo.sql`, mas também não gera proveniência.
 
 **O que desbloqueia.**
-- Cena maior que 0×0 no Compose/dev, com movimento limitado por dimensões reais.
+- Cena com nome e dimensões no Compose/dev, em vez do grid fixo 4096×4096 sem mapa.
 - Ponto de spawn/recall e uma rota de teleporte para exercitar o fluxo.
 - E2E com cena não vazia e preparação das capturas `F-cena`/`F-movimento`.
 - **Não desbloqueia:** o catálogo de produção, `content_source`, o atlas do portal em produção, `G-09`/`G-10` completos nem `C5`.
@@ -124,18 +125,77 @@
 
 **Opção C** só se a `referência do jogo` já tiver o dado estruturado e a reconferência no 7662 for mais barata que medir do zero; não é atalho para pular a medição. **Opção D** não resolve o bloqueio e só serve para teste isolado.
 
-## 6. Decisão pedida
+## 6. Decisão do dono (2026-12-21) — executada em 2026-12-22
 
-1. **Qual opção:** A, B, C ou D.
-2. **Se A ou C:** qual recorte mínimo (quais `map_id` e rotas) e quem mede (operador/QA).
-3. **Onde o seed de mapas mora:** nova seção em `crates/wyd-db/seeds/conteudo.sql` (recomendado; segue `plano-de-dados-e-seeds.md` §4 e não mexe em `wyd-ops`) ou arquivo de seed próprio (exigiria mudança no `db-init` em `wyd-ops`, que precisa de autorização).
-4. **`content_version`:** se o mapa entrar como dataset novo, `content_version` passa de 7 para 8 e a nota de `conteudo.sql` muda; se entrar como parte do seed existente, a regra "incrementa uma vez por seed aplicado" precisa ser interpretada. A aprovação deve dizer qual vale.
-5. **Se B:** confirmar a exceção `dev-only`, a marcação e a data de expiração.
+**Decisão do dono (2026-12-21, `V`):** **opção A — cliente 7662 medido**, com o recorte mínimo abaixo.
+O pedido de medição no formato de §4 está em `planejamento-0.1.0/wyd-db/pedido-de-medicao-mapas.md`
+(2026-12-22), atendido em 2026-12-22.
+
+**Entrega e execução (2026-12-22, `V`):** a medição local do cliente 7662 deu `name = 'Armia'` para
+`map_id = 0` (`client/UI/UIString.txt`, sha256
+`1906ca236025755a7647ce1fa42c1cce037c5d060ad443272e2514fa03d7e2cd`, 3.890 B; `client/UI/strdef.txt`
+confirma `_NN_Armia`) e as zonas de teleporte `Zona_de_Teleporte(Noatun)` em 2117/2101 e
+`Zona_de_Teleporte(Armia)` em 1045/1725 em `client/minimap.dat` (sha256
+`76b9a9d9a4615ffbcb5e3efff879db8fda653eba2050e068006c54ec479037d2`, 4.058 B), com coordenadas
+confirmadas pelas capturas reais `teleporte-012615` (Noatun→Armia) e `teleporte-085843`
+(Armia→Noatun): `0:2116,2100 ↔ 0:1044,1724`. O cliente usa um grid global 4096×4096 e não expôs
+segundo `map_id`; por isso `content.map_definition` tem **1 linha** (`0`, `Armia`, `region_id` nulo,
+sinalizadores `false`) e `content.teleport_route` tem **2 linhas** recíprocas `0→0` (`npc_id` e
+`req_item_index` nulos, `coin=0`, `req_level=1`, `enabled=true`). `content.content_source` passou de
+12 para **14** linhas (`client/UI/UIString.txt` e `client/minimap.dat`, `row_count` 1 e 2) e
+`content.content_version` passou de **7 para 8**. Os campos sem prova ficaram em default/NULL e estão
+em `ausentes.tsv`; o seed está em `crates/wyd-db/seeds/conteudo.sql` e os testes `seeds_pg` (7/7) e
+`sistema` (75/75) passaram em PostgreSQL 17 descartável. O bloqueio de `name` de §10.4 ficou
+desfeito; o restante do catálogo, colisão e `map_id` de NPC/item/quest/cidade seguem fora.
+
+1. **Fonte:** cliente 7662 medido (`.map`, `.trn`, `AttributeMap.dat` e `minimap.dat`), com entrega de
+   `TSV` + `source.txt` (`path`, `sha256`, `size_bytes`, `row_count`, `medido_em`, `medido_por`,
+   `cliente=7662`) + `ausentes.tsv`, no formato de `pedido-de-curadoria-dos-seeds.md` §4. A
+   `referência do jogo` e o OpenWYD/`w2pp` entram só como pista `H`; `object.bin` não fornece nomes
+   de mapa (`V`, `formato-object.md`). Quem mede é o operador/QA; o `wyd-db` confere contagem,
+   `sha256`, chave e unicidade e escreve o seed à mão.
+2. **Recorte mínimo e ordem conteúdo→servidor:** o lote de conteúdo que antecede `ReqTeleport` e o
+   teleporte no servidor grava, na mesma entrega:
+   - `content.map_definition` com **`map_id = 0`** — o único `map_id` presente nos 6.111
+     `content.npc_definition` e no ponto inicial `2096/2096` — e com o `map_id` de destino do
+     primeiro par de rota, quando a medição do cliente provar um segundo mapa (se o destino for o
+     mesmo `map_id = 0`, a rota fica `0→0`);
+   - `content.teleport_route` com o par recíproco **Armia↔Noatun** (zona de teleporte e portal de
+     retorno de `mundo.md` §2), isto é, duas linhas origem→destino e destino→origem, com
+     `from_map_id`/`to_map_id`/coordenadas medidos no cliente 7662. As coordenadas OpenWYD
+     `(2116,2100) ↔ (1044,1724)` são só pista `H` até a captura.
+   O `name` (NOT NULL), os sinalizadores `is_pvp`/`is_safe`/`is_dungeon`, o `region_id` e os campos
+   de rota sem prova entram apenas quando medidos; sem prova, os opcionais ficam no default do
+   schema (`region_id`, `npc_id`, `req_item_index` nulos; sinalizadores `false`; `coin=0`;
+   `req_level=1`; `enabled=true`) e a ausência é registrada em `ausentes.tsv`. Se o nome dos mapas
+   não tiver fonte medida, nenhuma linha de mapa/rota é escrita e o bloqueio continua. A
+   largura/altura não é coluna de `map_definition`: a cena já usa 4096×4096 medido (`lacunas.md`
+   §10; §39 do `wyd-server`) e esta decisão não cria DDL novo.
+3. **Onde o seed mora:** nova seção de mapas/rotas em `crates/wyd-db/seeds/conteudo.sql`, antes do
+   bloco final de `content_version`, com uma linha nova em `content.content_source` para o dataset
+   medido. Não criar arquivo de seed próprio nem alterar `db-init`/`wyd-ops`.
+4. **`content_version`:** o seed de mapas, escrito em 2026-12-22, levou de **7 para 8** (dataset novo
+   em `conteudo.sql`) e a nota do bloco final cita o dataset de mapas; `plano-migrations.md` §4,
+   `plano-de-dados-e-seeds.md` e as citações de "fecha em 7" foram atualizadas na mesma entrega. O
+   banco de dev sob `content_version = 7` não foi alterado.
+5. **Ordem e fora desta decisão:** em 2026-12-21 a ponte dev-only de `mapa-trocado`
+   (`wyd-server/lacunas.md` §40.5) ficou **recusada**. Em **2026-12-22** o dono aprovou a ponte
+   dev-only `teleporte-dev` (default desligada, rotas `(2116,2100) ↔ (1044,1724)`, máscara
+   `x & 0xFFFC`/`y & 0xFFFC`), fora de `content` e sem `content_source`, junto com a fatia A
+   (`ReqTeleport` 16 B + teleporte imediato + `Action Effect=1`); ela **não conta como catálogo**,
+   não fecha `G-09`/`LCORE-14`/`C5` e sai quando a opção A entrar. As capturas reais
+   `teleporte-012615` (Noatun→Armia) e `teleporte-085843` (Armia→Noatun) confirmaram C2S
+   `ReqTeleport` `0x0290` 16 B, S2C `Action` `0x036c` 52 B com `HEADER.ID` do mob e `ClientTick`
+   do servidor, e a troca visual nas duas rotas; a implementação está registrada em
+   `wyd-server/lacunas.md` §40.5.1. O lote de mapas+rotas acima foi escrito em
+   `seeds/conteudo.sql` em 2026-12-22 (`content_version = 8`); `ReqTeleport` em conteúdo segue
+   pendente de aprovação. Ficam fora: outros mapas/rotas além do par medido, `map_id` em
+   `game.character`, `world_item_seed`, `quest_step`, `game.city.map_id` e colisão `G-10`.
 
 ## 7. O que esta proposta não decide
 
-- Não escreve seed, TSV, `content_source`, migration, código ou teste.
-- Não mede o cliente 7662 nem a `referência do jogo`.
+- Na decisão de 2026-12-21 não escreveu seed, TSV, `content_source`, migration, código ou teste; a execução de 2026-12-22 escreveu a seção de mapas/rotas e o teste, sem versionar TSV.
+- Não mediu o cliente 7662 na decisão de 2026-12-21; a medição local de 2026-12-22 está em §6 e `lacunas.md` §10.6. A referência OpenWYD foi consultada em 2026-12-21 (`lacunas.md` §10), sem gerar dado de catálogo.
 - Não fecha `LCORE-15`, `LCORE-14`, `C5` nem `LPRT-03`; a colisão e a paridade continuam dependentes da captura A1 (`F-movimento`/`F-cena`).
-- Não altera `content_version`, `seeds/conteudo.sql`, `db-init` nem CI.
+- Em 2026-12-21 não alterava `content_version`, `seeds/conteudo.sql`, `db-init` nem CI; em 2026-12-22 o recorte levou `seeds/conteudo.sql` e `content_version` a 8, sem mudar `db-init` nem CI.
 - Não cria ADR: a decisão é de dado e de curadoria, não muda schema, fronteira nem operação; fica no documento dono, com o ID desta proposta.

@@ -31,11 +31,11 @@ Comandos executados na raiz do repositório.
 | páginas em `docs/planos/` | **4** | `find planejamento-0.1.0/wyd-launcher/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **0** — as 6 saíram em 2026-12-14 (`o corte documental` §8.17) | — |
 | arquivos `.rs` em `crates/wyd-launcher/src` | **71** (inclui `bin/wyd-manifest-sign.rs`, `dominio/build_wyd.rs` com 68 linhas e `adaptador/processo/{mod,apoio,testes}.rs`; `modelo/` e `dominio/` na `L2`, `porta/`, `aplicacao/` e `adaptador/arquivo/` na `L3`, `adaptador/{http,processo,relogio,formato}/` na `L4`, `api/` na `L5` e a divisão dos 3 arquivos em 14 módulos na `L6`) | `find crates/wyd-launcher/src -name '*.rs' \| wc -l` |
-| arquivos de `src/adaptador/processo/` | **3** (`mod.rs` 235 linhas; `apoio.rs` 221; `testes.rs` 183; todos ≤300) | `find crates/wyd-launcher/src/adaptador/processo -name '*.rs' -exec wc -l {} +` |
+| arquivos de `src/adaptador/processo/` | **3** (`mod.rs` 228 linhas; `apoio.rs` 216; `testes.rs` 183; todos ≤300) | `find crates/wyd-launcher/src/adaptador/processo -name '*.rs' -exec wc -l {} +` |
 | maior arquivo de `src/` | **262** (`dominio/canonizacao.rs`); nenhum acima de 300 | `find crates/wyd-launcher/src -name '*.rs' -exec wc -l {} + \| sort -nr \| head` |
 | arquivos `.rs` em `crates/wyd-launcher/src/api/` | **7** (todos ≤ 300; maior `api/estado.rs`, 240 linhas) | `find crates/wyd-launcher/src/api -name '*.rs' \| wc -l` |
 | arquivos `.rs` em `crates/wyd-launcher/tests/` | **23** (`V`, 2026-12-19; inclui `tests/integracao/processo.rs`) | `find crates/wyd-launcher/tests -name '*.rs' \| wc -l` |
-| linhas em `crates/wyd-launcher/src/` | **5648** (`V`, 2026-12-21); `api/` soma **771** linhas | `find crates/wyd-launcher/src -name '*.rs' -exec wc -l {} +` |
+| linhas em `crates/wyd-launcher/src/` | **5636** (`V`, 2026-12-21); `api/` soma **771** linhas | `find crates/wyd-launcher/src -name '*.rs' -exec wc -l {} +` |
 | testes `#[test]` em `src/` | **77** | `grep -rc '#\[test\]' crates/wyd-launcher/src` |
 | testes `#[test]` em `tests/` | **94** | `grep -rc '#\[test\]' crates/wyd-launcher/tests` |
 | total de testes `#[test]` | **171** (11 unidade, 52 contrato, 31 integração, 77 lib; 2 de processo Linux) | soma das duas linhas anteriores |

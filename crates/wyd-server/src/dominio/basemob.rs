@@ -16,12 +16,10 @@ pub const EF_AMOUNT: u8 = 61;
 pub const KILL_MARK_ITEM: i16 = 547;
 /// Slot persistido do kill mark (`16 + Carry[63]`).
 pub const SLOT_KILL_MARK: i16 = 79;
-/// `MobName[12]` neutro (PKPoint 75 = CP 0 = `0x4B`); vem do efeito do kill mark.
+/// CP 0 neutro (`0x4B` = 75): PKPoint em `MobName[12]` e `ChaosRate`; vem do efeito do kill mark.
 pub const PK_NEUTRAL: u8 = 75;
 /// `EF_CURKILL`/`EF_LTOTKILL`/`EF_HTOTKILL` fixos no item 547.
 pub const KILL_MARK_EFFECTS: [[u8; 2]; 3] = [[PK_NEUTRAL, 0], [76, 0], [77, 0]];
-/// `ChaosRate` neutro (CP 0 = `0x4B`); o template traz lixo `0xCC`.
-const CP_NEUTRO: u8 = PK_NEUTRAL;
 
 const BASE_MOB_TK: &[u8] = include_bytes!("../../assets/basemob/TK");
 const BASE_MOB_FM: &[u8] = include_bytes!("../../assets/basemob/FM");
@@ -186,8 +184,8 @@ impl BaseMob {
         }
         let mut base_score = ler_score(buf, 44);
         let mut current_score = ler_score(buf, 92);
-        base_score.chaos_rate = CP_NEUTRO;
-        current_score.chaos_rate = CP_NEUTRO;
+        base_score.chaos_rate = PK_NEUTRAL;
+        current_score.chaos_rate = PK_NEUTRAL;
         Some(Self {
             coin: i64::from(ler_i32(buf, 28)),
             spx: ler_i16(buf, 40),

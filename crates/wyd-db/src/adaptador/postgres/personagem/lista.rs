@@ -37,8 +37,8 @@ SELECT c.id, c.account_id, c.slot, c.name, c.class, c.level, c.exp, c.coin, c.ma
        COALESCE(sc.current_con, 0)::smallint AS current_con,
        COALESCE(sp.special_1, 0) AS special_1, COALESCE(sp.special_2, 0) AS special_2,
        COALESCE(sp.special_3, 0) AS special_3, COALESCE(sp.special_4, 0) AS special_4,
-       COALESCE(ss.slot_1, 0)::smallint AS slot_1, COALESCE(ss.slot_2, 0)::smallint AS slot_2,
-       COALESCE(ss.slot_3, 0)::smallint AS slot_3, COALESCE(ss.slot_4, 0)::smallint AS slot_4
+       COALESCE(ss.slot_1, 255)::smallint AS slot_1, COALESCE(ss.slot_2, 255)::smallint AS slot_2,
+       COALESCE(ss.slot_3, 255)::smallint AS slot_3, COALESCE(ss.slot_4, 255)::smallint AS slot_4
   FROM game.character c
   LEFT JOIN game.character_status st ON st.character_id = c.id
   LEFT JOIN game.character_scores sc ON sc.character_id = c.id

@@ -125,7 +125,7 @@ pelo custo por item (não é a frente do projeto; D-01 = A):
 | 1 | **1 entrega por dataset**: `.tsv` + `source.txt` (`path`, `sha256`, `size_bytes`, `row_count`) + `ausentes.tsv` | as **6** linhas `bloqueada` saem de §3 | `pedido-de-curadoria-dos-seeds.md` §4 |
 | 2 | a **página** da migration do seed, escrita e revisada | **6** páginas (28 → 34) | `migrations-checklist.md` §4; `plano-migrations.md` §3 |
 | 3 | o **`.sql`** escrito à mão e aplicado depois do DDL do domínio | **6** arquivos; série fecha **36 de 36** (medido 2026-12-07) | `plano-migrations.md` §2 e §4 |
-| 4 | `content_version` incrementa **uma vez por seed aplicado** | a versão fecha em **7** | `plano-migrations.md` §4 e §7 |
+| 4 | `content_version` incrementa **uma vez por seed aplicado** | a versão fecha em **8** (mapas/rotas em 2026-12-22) | `plano-migrations.md` §4 e §7 |
 | 5 | a página de fluxo deixa de declarar dependência | **1** página (`docs/specs/fluxos/carga-de-conteudo.md` §"Depende de") e o risco **`R-6`** | `riscos.md` |
 
 O elo 1 é o único que depende de terceiro; os elos 2 a 5 são do `wyd-db` e são **mecânicos** — por isso a

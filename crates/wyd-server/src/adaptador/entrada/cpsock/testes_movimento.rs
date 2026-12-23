@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -11,14 +12,18 @@ use wyd_protocol::wire::opcode::Opcode;
 
 use super::testes::{abrir_login, frame_character_login, ler_resposta};
 use super::testes_selecao::{personagem, servidor_com_presenca};
+use crate::dominio::teleporte::Teleporte;
 use crate::porta::mundo::PresencaNoMundo;
 
 #[derive(Default)]
-struct PresencaFalsa {
-    entradas: Mutex<Vec<(u64, u64, Ponto)>>,
-    movimentos: Mutex<Vec<(u64, Ponto, u32)>>,
-    saidas: Mutex<Vec<u64>>,
-    recusar_movimento: bool,
+pub(super) struct PresencaFalsa {
+    pub(super) entradas: Mutex<Vec<(u64, u64, Ponto)>>,
+    pub(super) movimentos: Mutex<Vec<(u64, Ponto, u32)>>,
+    pub(super) teleportes: Mutex<Vec<(u64, Ponto)>>,
+    pub(super) posicoes: Mutex<HashMap<u64, Ponto>>,
+    pub(super) saidas: Mutex<Vec<u64>>,
+    pub(super) recusar_movimento: bool,
+    pub(super) recusar_teleporte: bool,
 }
 
 impl PresencaNoMundo for PresencaFalsa {
@@ -33,11 +38,19 @@ impl PresencaNoMundo for PresencaFalsa {
             .lock()
             .expect("entradas")
             .push((sessao.get(), personagem.get(), posicao));
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .insert(sessao.get(), posicao);
         Ok(())
     }
 
     fn sair(&self, sessao: SessionId) {
         self.saidas.lock().expect("saídas").push(sessao.get());
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .remove(&sessao.get());
     }
 
     fn mover(&self, sessao: SessionId, destino: Ponto) -> Result<Ponto, String> {
@@ -57,7 +70,36 @@ impl PresencaNoMundo for PresencaFalsa {
         if self.recusar_movimento {
             return Err(String::from("movimento recusado"));
         }
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .insert(sessao.get(), destino);
         Ok(destino)
+    }
+
+    fn posicao(&self, sessao: SessionId) -> Result<Ponto, String> {
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .get(&sessao.get())
+            .copied()
+            .ok_or_else(|| String::from("sessão sem entidade no mundo"))
+    }
+
+    fn teleportar(&self, sessao: SessionId, destino: Ponto) -> Result<Teleporte, String> {
+        self.teleportes
+            .lock()
+            .expect("teleportes")
+            .push((sessao.get(), destino));
+        if self.recusar_teleporte {
+            return Err(String::from("teleporte recusado"));
+        }
+        let origem = self.posicao(sessao)?;
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .insert(sessao.get(), destino);
+        Ok(Teleporte { origem, destino })
     }
 }
 
@@ -103,7 +145,7 @@ fn frame_action_sem_corpo() -> Vec<u8> {
     frame
 }
 
-fn aguardar_saida(presenca: &PresencaFalsa, sessao: u64) {
+pub(super) fn aguardar_saida(presenca: &PresencaFalsa, sessao: u64) {
     let prazo = Instant::now() + Duration::from_secs(5);
     loop {
         if *presenca.saidas.lock().expect("saídas") == vec![sessao] {
@@ -129,6 +171,7 @@ fn selecao_entra_no_mundo_e_action_responde_com_tick_e_posicao() {
     assert_eq!(opcode_cnf, Opcode::CNFCharacterLogin.wire());
     let (opcode_mob, _) = ler_resposta(&mut stream);
     assert_eq!(opcode_mob, Opcode::CreateMob.wire());
+    assert_eq!(ler_resposta(&mut stream).0, Opcode::PKInfo.wire());
     assert_eq!(
         *presenca.entradas.lock().expect("entradas"),
         vec![(11, 33, Ponto::novo(4, 5))],
@@ -181,6 +224,7 @@ fn action_invalido_e_movimento_recusado_nao_respondem_e_sessao_continua() {
         Opcode::CNFCharacterLogin.wire()
     );
     assert_eq!(ler_resposta(&mut stream).0, Opcode::CreateMob.wire());
+    assert_eq!(ler_resposta(&mut stream).0, Opcode::PKInfo.wire());
 
     stream
         .write_all(&frame_action_sem_corpo())
@@ -196,13 +240,16 @@ fn action_invalido_e_movimento_recusado_nao_respondem_e_sessao_continua() {
         Opcode::CNFCharacterLogin.wire(),
         "falhas de Action não emitem resposta"
     );
-    assert_eq!(ler_resposta(&mut stream).0, Opcode::CreateMob.wire());
     assert_eq!(
         *presenca.movimentos.lock().expect("movimentos"),
         vec![(11, Ponto::novo(9, 8), 4)],
         "corpo inválido não chega ao mundo"
     );
-    assert_eq!(presenca.entradas.lock().expect("entradas").len(), 2);
+    assert_eq!(
+        presenca.entradas.lock().expect("entradas").len(),
+        1,
+        "CharacterLogin repetido não reentra no mundo"
+    );
 
     drop(stream);
     assert_eq!(

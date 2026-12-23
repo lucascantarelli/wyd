@@ -1,6 +1,7 @@
 //! Suporte dos testes de jogo: servidor CPSock real do `wyd-server` em loopback
 //! com fonte de contas real e persistência/presença mínimas em memória.
 
+use std::collections::HashMap;
 use std::net::{SocketAddr, TcpListener};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -15,6 +16,7 @@ use wyd_server::adaptador::saida::arquivo::contas::{self, Contas};
 use wyd_server::aplicacao::sessao_persistida::SessoesDoCanal;
 use wyd_server::dominio::canal::Canal;
 use wyd_server::dominio::login::Desfecho;
+use wyd_server::dominio::teleporte::Teleporte;
 use wyd_server::porta::checkpoint::{CheckpointDeSessao, RelatorioCheckpoint};
 use wyd_server::porta::mundo::PresencaNoMundo;
 use wyd_server::porta::repositorio_sessao::RepositorioSessao;
@@ -176,6 +178,7 @@ pub struct PresencaFalsa {
     pub movimentos: Mutex<Vec<(u64, Ponto)>>,
     pub velocidades: Mutex<Vec<u32>>,
     pub saidas: Mutex<Vec<u64>>,
+    pub posicoes: Mutex<HashMap<u64, Ponto>>,
 }
 
 impl PresencaNoMundo for PresencaFalsa {
@@ -190,11 +193,19 @@ impl PresencaNoMundo for PresencaFalsa {
             .lock()
             .expect("entradas")
             .push((sessao.get(), personagem.get(), posicao));
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .insert(sessao.get(), posicao);
         Ok(())
     }
 
     fn sair(&self, sessao: SessionId) {
         self.saidas.lock().expect("saídas").push(sessao.get());
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .remove(&sessao.get());
     }
 
     fn mover(&self, sessao: SessionId, destino: Ponto) -> Result<Ponto, String> {
@@ -202,6 +213,10 @@ impl PresencaNoMundo for PresencaFalsa {
             .lock()
             .expect("movimentos")
             .push((sessao.get(), destino));
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .insert(sessao.get(), destino);
         Ok(destino)
     }
 
@@ -216,5 +231,23 @@ impl PresencaNoMundo for PresencaFalsa {
             .expect("velocidades")
             .push(velocidade);
         self.mover(sessao, destino)
+    }
+
+    fn posicao(&self, sessao: SessionId) -> Result<Ponto, String> {
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .get(&sessao.get())
+            .copied()
+            .ok_or_else(|| String::from("sessão sem entidade no mundo"))
+    }
+
+    fn teleportar(&self, sessao: SessionId, destino: Ponto) -> Result<Teleporte, String> {
+        let origem = self.posicao(sessao)?;
+        self.posicoes
+            .lock()
+            .expect("posições")
+            .insert(sessao.get(), destino);
+        Ok(Teleporte { origem, destino })
     }
 }

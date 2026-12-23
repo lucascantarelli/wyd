@@ -7,7 +7,7 @@
 > Revisado em: 2026-12-21
 
 **Estado:** planejamento ativo (2026-12-21). A frente de captura existe como processo e ferramenta; há
-capturas reais executadas em 2026-12-20/21 (32 sessões com bruto, 4 completas, **0 aceitas**;
+capturas reais executadas em 2026-12-20/21 (34 sessões com bruto, 6 completas, **0 aceitas**;
 `registro-do-cliente.md` §7.3). Não há crate `crates/wyd-client`: o cliente é a árvore local
 `wyd-client/files/`, ignorada pelo git, e a ferramenta é a CLI versionada em `wyd-client/tools/`
 (crate `wyd-captura`, membro do workspace desde 2026-12-11, no `make` e no CI). Os **7 `RF-CLI` + 5

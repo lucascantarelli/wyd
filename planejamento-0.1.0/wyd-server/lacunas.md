@@ -14,11 +14,31 @@
 > limpeza das bombas, linha limitada e atendimento concorrente); o estado corrente e a fila estão no
 > final da página.
 
-> **Atualização 2026-12-21 (`V`):** as capturas reais foram executadas em 2026-12-20/21 (32 sessões com
-> bruto: 16 A1 antigas incompletas, 1 A1 completa nova, 10 F-login incompletas, 2 diagnósticos, 3 F
-> completas — F-login 13, F-personagem 14, F-cena 15; 4 completas, 0 aceitas; A1 completa em
-> `a1-7662-2026-12-21-01`, `verify` exit 0). A segunda leitura independente e o golden seguem pendentes;
-> o estado corrente e a fila estão no final da página (`wyd-client/registro-do-cliente.md` §7.3).
+> **Atualização 2026-12-21 (`V`):** as capturas reais foram executadas em 2026-12-20/21 (34 sessões com
+> bruto: 16 A1 antigas incompletas, 1 A1 completa nova, 10 F-login incompletas, 2 diagnósticos, 5 F
+> completas — F-login 13, F-personagem 14, F-cena 15, F-personagem 16, F-cena 17; 6 completas, 0 aceitas;
+> A1 completa em `a1-7662-2026-12-21-01`, `verify` exit 0). A segunda leitura independente e o golden
+> seguem pendentes; o estado corrente e a fila estão no final da página
+> (`wyd-client/registro-do-cliente.md` §7.3).
+>
+> **§40 (2026-12-21, `V`/`P`):** registra a causa do `ChangeCity` (`0x0291`) em
+> `result=tolerado camada=selecao` e a proposta mínima de `ReqTeleport`/`Action Effect=1` para
+> capturar `mapa-trocado`; nenhum código foi escrito. Decisão do dono (2026-12-21): **sem ponte
+> dev-only**; o catálogo de mapas e as rotas entram primeiro em conteúdo; `ReqTeleport` e o
+> teleporte no servidor ficam para depois. Em **2026-12-22** o dono aprovou a fatia A com ponte
+> dev-only (`teleporte-dev`, default desligada, rotas `(2116,2100) ↔ (1044,1724)`): `ReqTeleport`
+> 16 B, teleporte imediato e `Action Effect=1` foram implementados; a captura real
+> `teleporte-012615` (`F-cena`) confirmou o C2S `ReqTeleport` `0x0290` 16 B, o S2C `Action`
+> `0x036c` 52 B com `HEADER.ID` do mob (297) e `ClientTick` do relógio do servidor, e a troca
+> visual Noatun→Armia; a captura real `teleporte-085843` confirmou a rota direta Armia→Noatun
+> (C2S `ChangeCity` `0x0291` 16 B e `ReqTeleport` `0x0290` 16 B; S2C `Action` `0x036c` 52 B com
+> `id=301`, `tick=2644444395`, `pos=(2116,2100)`, `target=(1044,1724)`; banco em `(1044,1724)`,
+> `version=57`). A primeira captura (`teleporte-011347`, `ID=30000`/tick ecoado) não mudou
+> a cena e não vale como aceite. `content.map_definition` e `content.teleport_route` seguem vazios;
+> `G-09`/`LCORE-14` e `C5` não fecharam.
+>
+> **§41 (2026-12-21, `V`/`P`):** compara `Action.speed` fixo no servidor com a velocidade derivada de
+> `attack_run` para corrida por padrão; proposta pendente, nenhum código escrito.
 
 ## 0. Como ler
 
@@ -1431,7 +1451,7 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   rodar `cargo test -p wyd-server`, `cargo test -p wyd-db` (focados) e validar o SQL no PostgreSQL;
   sem commit/push e sem alterar CI.
 - **Implementado e medido (2026-12-21):** `basemob::PK_NEUTRAL = 75` (reaproveitado pelo
-  `KILL_MARK_EFFECTS[0][0]` e pelo `CP_NEUTRO`); `resposta_selecao.rs` ganhou
+  `KILL_MARK_EFFECTS[0][0]` e pelo `ChaosRate` neutro); `resposta_selecao.rs` ganhou
   `nome_em_mob_name_jogador` (12 B CP1252 + `[12]=75` + `[13..15]=0`, usado em `CNFCharacterLogin`
   e `CreateMob`; `SELCHAR` fica com nome cru NUL-preenchido em 16 B) e `nivel_para_wire`
   (`saturating_sub(1)`, aplicado em `score_para_wire`/`score_corrente`, cobrindo `SelChar`,
@@ -1459,5 +1479,922 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   vivo (`UPDATE 1`; os GMs já eram 0). Documentos donos atualizados: `wyd/classes.md` (§1.1/§1.2: nome 12 B,
   `MobName[12]`/kill mark, nível 0-based no fio, bônus zero), `plano-seeds-dev.md` (linhas reais do
   kit/130 itens) e `criacao-e-selecao-de-personagem.md` (1-12 B e atualização de 2026-12-21).
-  **Não verificado:** aparição visual no cliente real (nome/cor/itens/andar no mundo) — a cena 0x0
-  e o `Action` seguem como `LCORE-01`/`S5`; sem commit/push e sem mudar CI.
+  **Não verificado naquela entrega:** aparição visual no cliente real (nome/cor/itens/andar no
+  mundo) — a cena 0x0 e o `Action` seguem como `LCORE-01`/`S5`; medido depois no bullet de
+  validação visual abaixo, com o andar autoritativo ainda bloqueado; **superado em 2026-12-21
+  (`lacunas.md` §39):** cena 4096×4096 e passo autoritativo medido no cliente 7662; sem
+  commit/push e sem mudar CI.
+- **Curva de EXP e status do seed (2026-12-21):** a curva Mortal/Arch veio de
+  `08584c4f:Source/Code/Basedef.cpp:625` (`g_pNextLevel`, limiar `g_pNextLevel[level - 1]`;
+  nível 400 = `4000000000`, teto `4100000000`) e HP/MP de `BASE_GetHpMp` (`Basedef.cpp:1214`),
+  aplicados nos 9 personagens seed de nível alto: Cavaleiro `568215`/270/127, Feiticeira
+  `14764995`/230/549, Caçadora `164046770`/749/412, Guardião `1068035`/170/207 e GMs
+  `4000000000` com 1554/617, 602/1669, 680/1023, 1149/622 e 602/1669. O seed foi revalidado em
+  `BEGIN … ROLLBACK` (`ON_ERROR_STOP=1`, exit 0) e o banco vivo reparado em transação
+  (`UPDATE 9` character, `UPDATE 9` status), sem tocar nos personagens de teste.
+- **Validação visual local no cliente 7662 (2026-12-21, V):** sessões reais com o Aprendiz da
+  conta `teste01` (personagem 4, slot 0) em `127.0.0.1:18281`; evidências fora do repo em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\validacao-mundo-20261221-083322` (sessão 267) e
+  `validacao-mundo4-20261221-084440` (sessão 268), ambas com ficha completa (`verify=0`,
+  `restore=0`, `cliente_restaurado=True`, `arquivos_originais=True`). Medido: painel `Level 1`,
+  `Experiência 0`, atributos `8/4/7/6`, `Ouro 10.000`, modelo com o kit inicial completo visível
+  (capacete/rosto, armadura, manoplas, calças, botas e arma); HUD `Nv 1 Aprendiz`, HP `83/83`,
+  MP `46/46`; rótulo do nome no mundo em 95 pixels RGB `(255,255,76)` = `0xFFFFFF4C` (amarelo-claro
+  neutro, sem vermelho/rosa de PK; não é branco puro); cliques no chão enviaram `Action` e o log
+  registrou
+  `result=passo sessao=268 pos_x=0 pos_y=0 client_tick=13845` e `... client_tick=19866` (sessão
+  267: `client_tick=11036`), com deslocamento progressivo do sprite/cenário no cliente após cada
+  clique; teclas `RIGHT`/`D` não geraram `result=passo` e o `D` após parado não alterou a imagem
+  (diferença média 0,42/765 por pixel). O limite é o mesmo `LCORE-01`/`S5`: `MotorDoCanal` usa
+  `Cena::nova(nome, 0, 0)`, o core limita o passo a `(0,0)` e o checkpoint de release gravou
+  `pos_x=0, pos_y=0` no Aprendiz (id 4; `recall` 2096 preservado). **Restauração medida em
+  2026-12-21T14:59Z (`V`):** no banco de desenvolvimento `wyd` (container `db`, usuário `wyd`), o
+  Aprendiz (id 4) já estava em `pos_x=2096, pos_y=2096`, `recall_x=2096, recall_y=2096`,
+  `version=31`, `updated_at=2026-12-21 13:04:29.751578+00`; nenhum `UPDATE` foi necessário.
+  Portanto a aparição visual foi medida, mas o andar autoritativo no servidor continua não
+  validado; **superado em 2026-12-21 (`lacunas.md` §39):** cena 4096×4096 e passo autoritativo
+  medido no cliente 7662, com gravação no banco; sem commit/push e sem mudar CI.
+- **Validação das demais classes e de personagem criado pelo CPSock (2026-12-21, V):** sessões
+  reais no cliente 7662 em `127.0.0.1:18281` com `teste01`/`admin1`; evidências fora do repo em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\validacao-classes-20261221-*` e detalhe em
+  `registro-do-cliente.md` §7.3.6. Medido: Foema (`Feiticeira`, id 2, slot 2) painel `Level 120`,
+  EXP `14.764.995`, ouro `250.000`, atributos `30/70/34/30`, HUD `Nv 120 Feiticeira`, HP `230/230`,
+  MP `549/549`; Huntress (`Caçadora`, id 1, slot 3) `Level 250`, `164.046.770`, `500.000`,
+  `72/60/135/93`, HUD `Nv 250 Caçadora`, HP `749/749`, MP `412/412`; BeastMaster (`Guardião`,
+  id 5, slot 1) `Level 60`, `1.068.035`, `75.000`, `30/22/25/25`, HUD `Nv 60 Guardião`, HP `170/170`,
+  MP `207/207`; o personagem `CriadoCPS` criado por `CreateCharacter`
+  (`result=personagem_criado conta=2 slot=2 classe=3`, id 194, Huntress nível 1, `exp=0`,
+  `coin=5000000`, HP 77/77, MP 61/61, atributos 8/9/13/6 e 12 itens do `BaseMob` HT) entrou em cena
+  na sessão 278 (`result=em_cena sessao=278 conta=2 personagem=194 slot=2 client_id=278`) e foi
+  excluído pela UI depois (`result=personagem_excluido conta=2 slot=2 personagem=CriadoCPS`,
+  soft-delete `2026-12-21 16:40:45.204094+00`). Todas as sessões de validação fecharam com
+  `motivo=stop`, `verify=0`, `restore=0`, `cliente_restaurado=True`, `arquivos_originais=True`,
+  `processos_limpos=True`; sem commit/push.
+
+## 39. Cena real do mapa no motor do canal e passo autoritativo no cliente 7662 (2026-12-21)
+
+- **Problema:** `MotorDoCanal` montava a cena com `Cena::nova(nome, 0, 0)` (`LCORE-01`/`S5`), então
+  `Simulacao` limitava todo passo a `(0,0)`, mesmo com o personagem em 2096/2096.
+- **Decisão (`V` — medido no cliente 7662):** o mapa real tem 4096×4096 unidades: 32 campos de
+  128×128 (`Field1616.trn` em 2096/2096, `2096 >> 7 = 16`); `Field1616.trn` tem 49.160 B = header
+  8 B + 49.152 = 128×128×3 e `AttributeMap.dat` tem 1.048.576 B = 1024×1024 (×4 = 4096). A cena do
+  canal passa a usar `LADO_DO_MAPA = 4096` nos dois eixos (coordenadas válidas 0..4095) em
+  `bootstrap/composicao.rs`; catálogo `content.map_definition` e colisão por tile continuam fora,
+  sem mudança de schema/seed/migration.
+- **Implementação:** `bootstrap/composicao.rs` define `const LADO_DO_MAPA: i32 = 4096` e usa
+  `Cena::nova(nome, LADO_DO_MAPA, LADO_DO_MAPA)` em `MotorDoCanal::do_canal` e
+  `MotorDoCanal::com_persistencia`; `bootstrap/composicao/testes.rs` cobre
+  `cena_do_canal_usa_o_mapa_real_e_limita_a_borda` (passo em 2096/2096 e borda em 4095/4095);
+  expectativas de movimento em `bootstrap/presenca/testes.rs` passaram para `(9,9)`;
+  `tests/sistema/sessao_pg.rs` preserva posição `(10,20)` no tick e no release;
+  `tests/e2e/login_com_dsn.rs` calcula o passo esperado a partir da posição inicial do CNF
+  (`passo_esperado`, passo 4 por eixo, clamp 0..4095) e confere resposta e posição gravada no
+  release. `wyd-core` não mudou. `cargo fmt -p wyd-server`, `cargo build -p wyd-server` e
+  `cargo test -p wyd-server` passaram: 355 verdes com `pg` desligado (286 lib, 21 contrato, 6
+  `controle_tls`, 12 e2e, 30 integração); `cargo test -p wyd-server --features pg --no-run`
+  compila os testes `pg`.
+- **Prova no cliente real 7662 (sessão 272, `teste01`, Aprendiz id 4, slot 0):** servidor local
+  `127.0.0.1:18281` (canal 1; `health`/`ready` em `17101`) com o binário final; probe
+  `%LOCALAPPDATA%\WYD\automacoes\bin\probe-mundo5.ps1`; evidência fora do repo em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\validacao-mundo5-20261221-123644` e sessão
+  `mundo5-123644`. Banco antes: Aprendiz em `pos_x=2098, pos_y=2092`, `recall=2096/2096`,
+  `version=32`, `updated_at=2026-12-21 15:28:59.155781+00` (posição do passeio anterior, sem
+  `UPDATE` manual). Log do servidor: `result=em_cena sessao=272 conta=1 personagem=4 slot=0
+  client_id=272`,   `result=passo sessao=272 pos_x=2098 pos_y=2090 client_tick=13651` e
+  `result=passo sessao=272 pos_x=2100 pos_y=2088 client_tick=20476`; `LOG_SETA=` vazio (seta não
+  gerou passo no log; investigado no bullet de teclado abaixo). Banco após o release:
+  `pos_x=2100, pos_y=2088`, `recall=2096/2096`,
+  `version=33`, `updated_at=2026-12-21 15:37:59.372696+00`, sem `UPDATE` manual. Ficha: início UTC
+  `2026-12-21T15:36:49Z`, SHA-256 do cliente `04c9d2a1235cba57f7b588347fae935a2466824ddf9d7d92e541e0cc8a27ddf8`
+  antes/depois, `client_changed=false`, 24 registros, 352 B cliente→servidor/4.188 B
+  servidor→cliente, `motivo=stop`, `verify=0`, `restore=0`, `cliente_restaurado=True`,
+  `arquivos_originais=True`, certificado
+  `6a71a64ecb715ed31a72511a94f1f766a65e520a76011ad2550dd92e46a95aeb`. Imagens: rótulo amarelo
+  estável em `(377, 211, 415, 220, 95)`; diferença média amostrada (0–765):
+  `03-antes-a→03-antes-b` 0,24; `03-antes-b→04a-clique-035` 44,33; `04a→04b` 44,93;
+  `04b→04c` 0,36; `04c→04d` 0,32; `04d→05-clique2` 49,86; `05-clique2→06-seta` 0,38 (sem passo
+  da seta no log). A sessão 271 anterior (evidência
+  `validacao-mundo5-20261221-122720`) mediu passos em `(2096,2094)` e `(2098,2092)`, deixando o
+  banco em `2098/2092` (`version=32`); a tentativa de sessão `mundo5-122617` falhou na abertura do
+  cliente (`processo nao apareceu: WYD`) antes do login, sem tráfego.
+- **Teclas RIGHT/D sem `Action`/`passo` (complemento medido em 2026-12-21):** em sessões novas
+  do cliente 7662 no servidor local (`teclas-141731`/283, evidência
+  `teclas-20261221-141731`, 43 registros, 284 B c2s/4.136 B s2c, certificado
+  `46ae8c8f8683816c734512470c5db8be8f62ec0d7a77f220e79729c6b92e2976`; `teclas-142406`/284,
+  evidência `teclas-20261221-142406`, 39 registros, 320 B c2s/4.136 B s2c, certificado
+  `66fd922f661edcc6f64d91f8375cd2d460f3a76975939ec544573cf5c7037761`; ambas completas com
+  `motivo=stop`, `verify=0`, `restore=0`, `arquivos_originais=True`), o clique no chão gerou
+  `Action` `0x036c` e `result=passo` (sessão 283: `pos_x=2100, pos_y=2080,
+  client_tick=7151`; sessão 284: `pos_x=2100, pos_y=2078, client_tick=6985`), enquanto nove
+  testes de `RIGHT` e `D` (keybd_event, `SendInput` VK/scan e `PostMessage` WM_KEYDOWN/UP) não
+  geraram nenhum quadro C2S (último C2S em 50,314 s; `capture_stop` em 89,062 s), linha de log
+  nem `result=passo`, com imagens estáveis (1,03–1,75/765 contra 55,52/765 do clique). O mesmo
+  `SendInput` abriu o chat com Enter e digitou `dd` com `D` na interface (`Esc` fechou, sem
+  `MessageChat`), provando foco e injeção. Na sessão 284, `W` gerou `UseItem` `0x0373` (36 B,
+  log `result=tolerado camada=selecao size=36`), não `Action`/`passo`, e `S` abriu o painel
+  `Técnicas` localmente sem C2S; nenhuma tecla testada produziu `Action`/`passo`. Na sessão 285
+  (`teclas-143927`, 37 registros, 420 B c2s/4.240 B s2c, certificado
+  `4034b17939164a2c06c214d48734c60efe0791d086e344c9456b0f922181e956`), `R` (`0x52`) não gerou
+  C2S nem mudou o `Action.speed=2` dos cliques; os três cliques moveram 2 unidades cada
+  (`(2100,2076)`, `(2100,2074)`, `(2100,2072)`). Análise estática do `WYD.exe` (`04c9d2a1…`)
+  confirma `DirectInput8` só com `GUID_SysMouse` (sem
+  `GUID_SysKeyboard`) e teclado tratado por `WM_KEYDOWN/WM_KEYUP/WM_CHAR` no `WndProc`,
+  encaminhado à UI. Tabela e limites em `registro-do-cliente.md` §7.3.7; sem commit/push.
+- **Restauração da posição no banco de desenvolvimento após a validação da cena (2026-12-21,
+  `V`):** depois da sessão 285, o Aprendiz (id 4) estava em `pos_x=2100, pos_y=2072`,
+  `recall_x=2096, recall_y=2096`, `version=39`, `updated_at=2026-12-21 17:40:28.238291+00`. Em
+  `2026-12-21T18:59:24Z`, em transação no banco `wyd` (container `wyd-db-1`, usuário `wyd`), foi
+  executado `UPDATE game.character SET pos_x=2096, pos_y=2096, version=version+1 WHERE id=4 AND
+  name='Aprendiz' AND deleted_at IS NULL AND recall_x=2096 AND recall_y=2096` (`UPDATE 1`, `COMMIT`);
+  o `recall` permaneceu `2096/2096` e a linha ficou em `pos_x=2096, pos_y=2096`, `version=40`,
+  `updated_at=2026-12-21 18:59:24.340825+00`. No momento do `UPDATE` o servidor local
+  (`target/debug/wyd-server`, PID 24243) estava de pé, sem conexão TCP de cliente nas portas
+  18281/17101 e com o log encerrado após `result=aceito account=teste01`; nenhum release posterior
+  gravou a posição. Sem commit/push.
+- **Restauração após a sessão 286 (2026-12-21, `V`):** depois da medição de animação, o Aprendiz
+  (id 4) estava em `pos_x=2096, pos_y=2090`, `recall_x=2096, recall_y=2096`, `version=41`,
+  `updated_at=2026-12-21 19:35:16.010163+00`. Em `2026-12-21T19:43:32Z`, no mesmo banco/transação,
+  foi executado o mesmo `UPDATE game.character SET pos_x=2096, pos_y=2096, version=version+1
+  WHERE id=4 AND name='Aprendiz' AND deleted_at IS NULL AND recall_x=2096 AND recall_y=2096`
+  (`UPDATE 1`, `COMMIT`); a linha ficou em `pos_x=2096, pos_y=2096`, `recall=2096/2096`,
+  `version=42`, `updated_at=2026-12-21 19:43:32.494384+00`. Nenhum cliente ou ECAP estava ativo
+  no momento (servidor local de pé, PID 24243). Sem commit/push.
+- **Controle positivo de `R` e animação antes/depois (sessão 287, 2026-12-21, `V`):** sessão
+  `controle-r-191747` do cliente 7662 no servidor local (evidência fora do repo
+  `...\evidencias\controle-r-20261221-191747`, 41 registros, 420 B c2s/4.240 B s2c, início UTC
+  `2026-12-21T22:17:49Z`, certificado
+  `4ae1ccca15d177a99e55ff81bbe9c78fc66c283be59276e469d338a2153d80f1`, `motivo=stop`, `verify=0`,
+  `restore=0`, `cliente_restaurado=True`, `arquivos_originais=True`, `client_changed=false`). No
+  mesmo cliente/sessão, o controle positivo no chat mostrou `rr` com `SendInput` de `R` (`0x52`);
+  nos intervalos do controle (`controle-chat-*`) e das duas injeções de `R` parado
+  (`r1-idle-*`/`r2-idle-*`) houve 0 B C2S/S2C e nenhuma linha no log. Os três cliques em
+  `(520,340)` (antes de `R`, depois de `R` e depois de `R` de novo) mantiveram `Action` `0x036c`
+  52 B com `speed=2`/`effect=0` e o log registrou `result=passo sessao=287` em `(2096,2094)`,
+  `(2096,2092)` e `(2096,2090)`; a mudança quadro a quadro do sprite teve o mesmo perfil nos três
+  cliques (correlação 0,868–0,895) e o mesmo ciclo de passada antes e depois de `R`, sem animação
+  de corrida distinta. Detalhe e números em `registro-do-cliente.md` §7.3.7. Sem commit/push.
+- **Restauração após a sessão 287 (2026-12-21, `V`):** depois do teste, o Aprendiz (id 4) estava
+  em `pos_x=2096, pos_y=2090`, `recall_x=2096, recall_y=2096`, `version=43`,
+  `updated_at=2026-12-21 22:19:04.770749+00`. Em `2026-12-21T22:23:13Z`, no mesmo banco/transação
+  (`wyd-db-1`, usuário `wyd`), foi executado o mesmo `UPDATE game.character SET pos_x=2096,
+  pos_y=2096, version=version+1 WHERE id=4 AND name='Aprendiz' AND deleted_at IS NULL AND
+  recall_x=2096 AND recall_y=2096` (`BEGIN`, `UPDATE 1`, `COMMIT`); a linha ficou em
+  `pos_x=2096, pos_y=2096`, `recall=2096/2096`, `version=44`,
+  `updated_at=2026-12-21 22:23:14.781687+00`. No momento não havia cliente, launcher ou ECAP ativo
+  (0 processos; servidor local de pé, log encerrado em `result=aceito account=teste01`). Sem
+  commit/push.
+- **Limites:** C5 segue parcial: o passo é autoritativo e gravado no banco na cena 4096×4096, mas
+  sem catálogo (`content.map_definition`), sem colisão por tile e sem validar que o destino é o
+  mapa esperado; `map_id` sem resolução no runtime e `game.character` sem coluna de mapa (medição de
+  2026-12-21 em `planejamento-0.1.0/wyd-db/lacunas.md` §10). C1/C2 dependem do golden/captura aceita.
+  O teclado não foi medido além dos métodos/teclas de §7.3.7 (sem combinações ou outra versão do
+  cliente). Sem commit/push e sem mudar CI.
+
+## 40. `ChangeCity` (`0x0291`) tolerado na seleção e proposta mínima para `mapa-trocado` (2026-12-21)
+
+- **Pergunta:** por que o `ChangeCity` `0x0291` aparece como `result=tolerado camada=selecao` e qual
+  é o caminho mínimo para o servidor responder à troca de mapa e permitir capturar `mapa-trocado`?
+- **Estado:** investigação medida (`V`), proposta (`P`) e decisão parcial do dono (2026-12-21):
+  sem ponte dev-only; catálogo e rotas em conteúdo antes de `ReqTeleport`/teleporte no servidor.
+  **Nenhum código, payload, seed, migration ou teste foi escrito** nesta rodada, e nada foi
+  commitado/enviado. Nesta seção, hipóteses sobre o cliente 7662 (`H`) fecham com a captura
+  `F-cena`/golden `cena-e-mundo` (`LCLI-03`).
+
+### 40.1 Por que é tolerado (`V`)
+
+- O loop pós-login é `selecao::manter` → `selecionar` em
+  `crates/wyd-server/src/adaptador/entrada/cpsock/selecao.rs`. Depois de `CharacterLogin`, o slot é
+  marcado (`*slot_em_cena = Some(slot)`, linha 224), mas o loop continua na mesma função/módulo.
+  `selecionar` só despacha `CreateCharacter`/`DeleteCharacter`, `MessageChat`, `Action`,
+  `MessageWhisper` e `CharacterLogin`; qualquer outro opcode cai no fallback
+  `result=tolerado camada=selecao size={tamanho}` (linhas 155–172). O nome `camada=selecao` é só a
+  etiqueta de log desse módulo; a cena já está aberta.
+- `acoes::bloquear` não inclui `ChangeCity` (só ações de PvP/loja/ranking, `acoes.rs:47`).
+- `ChangeCity` existe apenas como opcode gerado (`= 0x0291`, `gerado/opcodes.rs:134-135,
+  695-696,1108-1109`): não há tipo de payload, `payload::declared_len` não o cobre
+  (`payload/mod.rs:81+`) e não há handler no `wyd-server`. Por isso o fallback o consome sem
+  inventar resposta.
+- A captura confirma o quadro: `ChangeCity` de 16 B (12 B de header + 4 B de corpo zero) em
+  `F-personagem` 16 e `F-cena` 17, com log `result=tolerado camada=selecao size=16`
+  (`wyd-client/registro-do-cliente.md` §7.3.4). `slot_em_cena` já está preenchido quando ele chega.
+
+### 40.2 O que o `ChangeCity` é — e por que não se responde a ele (`V` referência; `H` no 7662)
+
+- Na referência OpenWYD (commit `7404db3`, `Source/Code/TMSrv`), `_MSG_ChangeCity.cpp` calcula a
+  cidade a partir da posição atual (`BASE_GetVillage(TargetX, TargetY)`), grava o valor 0..4 nos bits
+  6–7 de `MOB.Merchant` (`(Merchant & 0x3F) | (city << 6)`) e loga; **não envia resposta**. O
+  OpenWYD Go (`tmserver/internal/handler/movement.go:204-218`) replica isso, com `villageAt` ainda
+  placeholder que retorna `-1`. O body é `MSG_STANDARDPARM` (`_MSG` 12 B + `int Parm` 4 B = 16 B,
+  `Basedef.h:1254`), e `Basedef.cpp:7204-7205` exige `sizeof(MSG_STANDARDPARM)` para `0x0290` e
+  `0x0291`.
+- `docs/migration/investigacao-freeze-cliente.md` registra `0x0334×2 + 0x0291` cerca de 1 s depois
+  de todo login de personagem: é sequência automática do cliente. Logo, `0x0291` é um aviso
+  automático de cidade/posição, **não** a troca de mapa, e o cliente não espera resposta. Responder
+  ao `ChangeCity` não é caminho mínimo para `mapa-trocado`.
+- Se for desejado apenas eliminar o ruído `tolerado` no log (`P`, separável do objetivo): decodificar
+  os 16 B, registrar `result=change_city` e **não** responder; não escrever nos bits de `Merchant`
+  agora, para não colidir com os bits de classe/loja usados pelo `CreateMob`. Isso não muda a cena.
+
+### 40.3 O caminho real de troca de cena na referência (`V` referência; `H` no 7662)
+
+- `ReqTeleport` `0x0290` é C2S de 16 B (`Basedef.cpp:7204-7205`). Em `_MSG_ReqTeleport.cpp`, o
+  servidor lê a posição atual, resolve destino/custo em `GetTeleportPosition`
+  (`GetFunc.cpp:782+`; rotas fixas por coordenada, ex.: Armia `(2116,2100)` → Noatum
+  `(1044,1724)`) e chama `DoTeleport` (`Server.cpp:9151+`).
+- `DoTeleport` move a posição no mesmo grid global 4096×4096 e envia ao próprio jogador um
+  `MSG_Action` `0x036c` de 52 B montado por `GetAction` (`GetFunc.cpp:1365-1381`): `ID=mob`,
+  `ClientTick=CurrentTime`, `TargetX/TargetY` = destino, `Route[0]=0`, `Speed=2`, `Effect=1`,
+  `PosX/PosY` = posição atual; depois faz `GridMulticast`. Não existe opcode s2c próprio de
+  teleporte. O OpenWYD Go (`doTeleport`, `movement.go:348+`) confirma `Action` com `Effect=1` e
+  deltas de visibilidade (`RemoveMob`/`CreateMob` das redondezas), sem reenviar `CreateMob` do
+  próprio jogador.
+- No `wyd-server` atual (`V`): não há handler de `ReqTeleport` nem envio de `Action` iniciado pelo
+  servidor; `tratar_action` só responde a um `Action` do cliente e limita o passo ao tick
+  (`selecao.rs:46-115`, `bootstrap/composicao/mundo.rs:96-145`). O payload `Action` já tem 52 B e
+  `effect` no offset 16 (`payload/movimento.rs:12`); `responder_action` reusa o `key_word` e o
+  `client_tick` do pedido (`resposta.rs:118-125`), e há `escritor.key_word()` para envio não
+  solicitado (`conversa.rs:247`). Para responder ao `ReqTeleport`, o `key_word` do próprio pedido
+  basta, sem mecanismo novo de envio.
+- `mapa-trocado` é marca manual de nome livre: `wyd-captura mark <nome>` aceita qualquer nome
+  (`wyd-client/tools/src/main.rs:826-833`), o ECAP grava a marca (`sessao.rs:88`) e `verify` não
+  valida o texto da marca. **Não é necessária mudança na CLI** para marcar `mapa-trocado` (`V`).
+  O que falta é o servidor produzir a troca observável; o cliente 7662 nunca exibiu `ReqTeleport`
+  nem `Action Effect=1` de teleporte em captura (`H`, fecha em `F-cena`/`LCLI-03`).
+
+### 40.4 O que existe de dados e de posição hoje (`V`)
+
+- `content.map_definition` = 0 linhas, `content.teleport_route` = 0 linhas, `game.character` sem
+  coluna `map_id`; `Cena` só tem nome e limites 4096×4096 (`wyd-db/lacunas.md` §10; §39 acima).
+- A posição do personagem já é persistida no release pelo checkpoint (`game.character.pos_x/pos_y`,
+  sem mapa), e a presença tem `entrar`, `sair`, `mover` e `mover_com_velocidade`
+  (`porta/mundo.rs`, `bootstrap/presenca.rs`). Não há operação de **teleporte imediato** (sem clamp
+  de passo) em `PresencaNoMundo`/`PresencaDoCanal`.
+- Consequência (`P`): para a captura mínima em um grid global 4096×4096, o teleporte é um salto de
+  posição dentro da mesma cena; não precisa de catálogo de mapas, `map_id` nem mudança de schema
+  para produzir o bruto. Isso **não** fecha `G-09`/`LCORE-14` nem `C5`.
+- **Decisão do dono (2026-12-21, `V`):** esse atalho (ponte dev-only) foi **recusado**; o catálogo de
+  mapas e as rotas entram primeiro em conteúdo, e só depois `ReqTeleport`/teleporte no servidor.
+- **Revisão do dono (2026-12-22, `V`):** para validar `mapa-trocado` no cliente real, foi aprovada
+  a fatia A da §40.5 com ponte dev-only `teleporte-dev` (default desligada, duas rotas
+  `(2116,2100) ↔ (1044,1724)`, máscara `x & 0xFFFC`/`y & 0xFFFC`). A ponte fica fora de
+  `content`, não substitui o catálogo e não fecha `G-09`/`LCORE-14`/`C5`.
+
+### 40.5 Fatia A: proposta, decisão do dono e implementação (2026-12-21; implementada em 2026-12-22)
+
+**Fatia A — obrigatória para capturar `mapa-trocado`:**
+
+1. **Protocolo:** portar `MSG_STANDARDPARM` (16 B: header de 12 + `Parm` de 4) para `ChangeCity` e
+   `ReqTeleport`; declarar em `payload::declared_len` e testar 16 B aceito / 15 e 17 recusados. O
+   corpo de `ReqTeleport` é ignorado como no legado; para `ChangeCity`, o zero medido é aceito.
+   (`V` layout de referência; `ReqTeleport` 16 B no 7662 é `H` até a captura.)
+2. **`ReqTeleport` no CPSock:** ramo antes do fallback no mesmo loop pós-login (`selecao.rs`),
+   decodificando os 16 B e exigindo cena/sessão (`slot_em_cena` e `SessoesDoCanal`). Resolver o
+   destino, mover a entidade **imediatamente** (nova operação de presença/motor que grava a posição
+   sem clamp de passo de um tick, por exemplo `teleportar_personagem`/`PresencaNoMundo::teleportar`,
+   atualizando a posição da conversa como `mover_com_passo` faz) e responder com `Action` 52 B
+   `Effect=1`, `Speed=2`, `Route=0`, `PosX/PosY` = origem e `TargetX/TargetY` = destino, usando o
+   `key_word` do pedido. Logar `result=teleporte sessao=... pos_x=... pos_y=... destino_x=...
+   destino_y=...`. O checkpoint de release grava a nova posição sem mudança de schema.
+3. **Rota mínima — decisão do dono (2026-12-21, `V`; revista em 2026-12-22):** a ponte **dev-only**
+   de duas rotas da referência (Armia `(2116,2100)` ↔ Noatun `(1044,1724)`) foi **recusada** em
+   2026-12-21; em 2026-12-22 foi aprovada como ponte dev-only `teleporte-dev` (default desligada,
+   máscara `x & 0xFFFC`/`y & 0xFFFC`), fora de `content`, para a captura. O catálogo e as rotas
+   continuam pendentes em conteúdo: ver `planejamento-0.1.0/wyd-db/docs/proposta-decisoes-mapas.md`
+   §6 (`map_definition` com `map_id = 0` e o destino medido; `teleport_route` com o par recíproco
+   Armia↔Noatun medido no cliente 7662; seed em `conteudo.sql`; `content_version` 7→8). Nenhum
+   valor OpenWYD/`H` entra em `content`.
+4. **Detalhes de fio a conferir na captura (`H`):** o `ID` do `Action` de teleporte no legado é o id
+   do mob (`GetAction`), enquanto as respostas de passo atuais usam `ID_CENA` (30000); o
+   `ClientTick` no legado é `CurrentTime` do servidor, enquanto `tratar_action` ecoa o tick do
+   cliente. O primeiro bruto deve conferir qual `ID`/`ClientTick` o cliente 7662 aceita para o
+   próprio jogador; não fixar um byte sem essa medição. O `GridMulticast`/`RemoveMob`/`CreateMob` de
+   visibilidade das redondezas fica fora da captura de uma sessão só (não há outras entidades); se
+   houver segundo cliente, esses deltas entram como fatia própria.
+5. **Passos de captura propostos (`P`, depois da implementação):** `start --scenario F-cena`,
+   login, marcar `cena-carregada`; a partir de Armia `(2100,2088)`, clicar até a coordenada do
+   portal `(2116,2100)` (o passo atual é 2 unidades por clique; cerca de 14 cliques, sem colisão por
+   tile no servidor — se o cliente/modelo local bloquear, registrar e não forçar). Conferir no bruto
+   o C2S `ReqTeleport` `0x0290` de 16 B (**ainda não observado no 7662**), a resposta S2C `Action`
+   `0x036c` de 52 B com `Effect=1` e origem/destino; confirmar visualmente a cena de destino
+   (`Localização` literal e coordenada) e rodar `wyd-captura mark mapa-trocado`; opcionalmente voltar
+   pela rota inversa e marcar de novo; `stop`, `verify`, `restore`. Nenhuma mudança na CLI é
+   necessária. Se o cliente 7662 não emitir `ReqTeleport` ao pisar no portal, a captura falha sem
+   caminho de cliente e a alternativa seria um gatilho dev-only de servidor/controle — decisão
+   separada, não incluída nesta proposta mínima.
+
+#### 40.5.1 Implementação e evidência da captura (`V`, 2026-12-22)
+
+- **Protocolo:** `ReqTeleport` e `ChangeCity` são `MSG_STANDARDPARM` de 16 B (header 12 B + `Parm`
+  de 4 B) em `crates/wyd-protocol/src/payload/teleporte.rs`, declarados no limite de payload e
+  cobertos por testes de 16 B aceito / 15 e 17 recusados.
+- **Ponte dev-only:** `dominio::teleporte::PonteDeTeleporte` tem a variante `DevOnly` ligada pela
+  flag `teleporte-dev` (default desligada) e as duas rotas recíprocas com a máscara dos dois eixos.
+- **Teleporte imediato:** `PresencaNoMundo::teleportar` / `PresencaDoCanal::teleportar` /
+  `MotorDoCanal::teleportar_para` movem a entidade sem clamp de passo de tick, validam que o
+  destino pertence à cena, atualizam a posição da conversa e o checkpoint de release grava a nova
+  posição; `content.teleport_route` continua com 0 linhas.
+- **CPSock:** `cpsock::teleporte::tratar` decodifica `ReqTeleport`, exige sessão/personagem em cena
+  e chama `SessoesDoCanal::teleportar_personagem_dev`; a resposta é `Action` de 52 B com
+  `Effect=1`, `Speed=2`, `Route=0`, `PosX/PosY` = origem, `TargetX/TargetY` = destino, `key_word`
+  do pedido, `HEADER.ID = client_id` do mob da sessão e `ClientTick` do relógio do servidor
+  (`agora_ms`, Unix ms truncado em `u32`, como `CurrentTime`/`GetAction`). O log registra
+  `result=teleporte sessao=... pos_x=... pos_y=... destino_x=... destino_y=...`.
+- **Evidência bruta (`teleporte-012615`, `F-cena`, 2026-12-22):** C2S `ReqTeleport` `0x0290` de
+  16 B (`id=297`, `tick=6492`); S2C `Action` `0x036c` de 52 B (`id=297`, `tick=2617297217`,
+  `pos=(1044,1724)`, `target=(2116,2100)`, `effect=1`, `speed=2`, `route0=0`); cliente aceitou e
+  a tela mudou de Noatun (diálogo “Ir para 'Armia'?”) para a cena de Armia; banco do Aprendiz
+  ficou em `(2116,2100)`, `version=54`. Ficha completa, `verify=0`, `restore=0`,
+  `client_changed=false`, SHA-256 bruto
+  `29357ad7ea255a30911e1da9972899fc428b54d2836e1bbe119e9abb87a78f7a`. A captura
+  `teleporte-011347` anterior marcou `mapa-trocado` com `ID=30000`/tick ecoado, mas a tela não
+  mudou e o `Action` não foi aceito; ela não vale como evidência de aceite.
+- **Evidência bruta direta (`teleporte-085843`, `F-cena`, 2026-12-22):** C2S `ChangeCity` `0x0291`
+  de 16 B (`id=301`, `parm=0`) e C2S `ReqTeleport` `0x0290` de 16 B (`id=301`, `parm=0`); S2C
+  `Action` `0x036c` de 52 B (`id=301`, `tick=2644444395`, `pos=(2116,2100)`, `effect=1`,
+  `speed=2`, `route0=0`, `target=(1044,1724)`). O cliente abriu o diálogo em Armia “Ir para
+  'Reino de Noatun'?” e a tela mudou para a cena de Noatun; banco do Aprendiz ficou em
+  `(1044,1724)`, `version=57`. Ficha completa, marcas incluindo `mapa-trocado`, `verify=0`,
+  `restore=0`, `client_changed=false`, SHA-256 bruto
+  `0c074f9544fc81bca0666541c340be4f28db1f00df761cbb699807d2b2752347`. O log registrou
+  `result=change_city sessao=301 parm=0` e
+  `result=teleporte sessao=301 pos_x=2116 pos_y=2100 destino_x=1044 destino_y=1724`.
+- **Testes:** `cargo test -p wyd-server --lib teleporte` passou (10 testes); o módulo CPSock ficou
+  dentro do teto de 300 linhas. `content.map_definition`, `content.teleport_route`,
+  `content_version=7` e `game.character` sem `map_id` continuam como estavam.
+
+**Fatia B — limpeza do `ChangeCity` (implementada em 2026-12-22):** `cpsock::cidade::tratar`
+decodifica o `ChangeCity` de 16 B, registra `result=change_city` (com `sessao` e `parm`) e **não
+responde**; não escreve em `Merchant` nem muda a cena. Corpo inválido registra
+`result=change_city_recusado` sem resposta. O teste de fio em `cpsock::testes_cidade` confirma que o
+`ChangeCity` não emite resposta e mantém `Merchant` e posição; `cargo test -p wyd-server --lib
+cidade` cobre o caso. Retira `result=tolerado camada=selecao` do log para esse opcode.
+
+- **Validação real no cliente 7662 (2026-12-22, `V`):** sessão `teleporte-092514` (`F-cena`,
+  `verify=0`, `restore=0`, `client_changed=false`, SHA-256 bruto
+  `7055442352de53bffb6835d6a449a6e6124ffb7c4492bb040197344694d32d01`) registrou C2S `ChangeCity`
+  `0x0291` de 16 B (`id=302`, `parm=0`, corpo `00000000`, checksum ok) no registro 18; depois dele
+  o bruto só tem as marcas `mapa-trocado`/`capture_stop` e o fim, sem nenhum quadro S2C de resposta
+  (o último S2C é o `Action` do `ReqTeleport` anterior). O log do servidor registrou
+  `result=change_city sessao=302 parm=0`, sem `change_city_recusado`. O `CreateMob` de entrada
+  (`mob_id=302`, `merchant=0`) e o `CNFCharacterLogin` da classe 0 permaneceram com `Merchant=0`;
+  não houve novo `CreateMob` nem outra resposta ao `ChangeCity`. `cargo test -p wyd-server --lib
+  cidade` passou (6 testes).
+
+**Fatia C — deltas de visibilidade de terceiros (implementada em 2026-12-22):** quando uma sessão
+seleciona, dá passo válido, teleporta ou termina a conexão, `cpsock::visibilidade::CentralDeCena`
+encaminha aos demais clientes em cena do mesmo processo os deltas do mesmo personagem. O passo
+válido (`Action` de movimento aceito em `tratar_action`) e o teleporte compartilham a reconciliação
+`visibilidade::multicast::mover` (`GridMulticast`/`moveMulticast` de `movement.go`/`view.go`): o
+`Action` autoritativo devolvido ao mover (posição/target resultantes; `speed`/`route`/`effect`
+preservados) é encaminhado com `HEADER.ID` do mob e `ClientTick` do relógio do servidor aos
+observadores na vista antiga ou nova, sem duplicar a `Action` no socket do mover; quem perdeu a
+vista recebe `RemoveMob` (`OUT_OF_VIEW`) depois da ação e quem ganhou recebe `CreateMob`
+(`CreateType=0`, `HEADER.ID=30000`, posição de destino) antes. O mover também
+recebe `RemoveMob` (`OUT_OF_VIEW`, `HEADER.ID` do mob alheio) de quem saiu da vista dele e, de cada
+personagem que entrou na vista dele, `CreateMob` (`CREATE_NORMAL`, `HEADER.ID=30000`, posição atual
+do alheio) seguido de `PKInfo` (`0x0166`, `MSG_STANDARDPARM` de 16 B, `HEADER.ID` do mob alheio,
+`Parm=0` sem estado PK), como `GridMulticast`/`SendPKInfo` da referência. **Decisão:** o `Action`
+do passo é o autoritativo calculado por `mover_personagem_com_velocidade`, não o quadro bruto do
+cliente, porque o servidor limita o deslocamento; o teleporte difunde o `Action Effect=1` com
+origem e destino da rota. O `ClientTick` da resposta própria continua o do pedido, enquanto o
+`Action` multicast leva o relógio do servidor como no `movement.go`. Na seleção,
+o cliente entrante recebe `CreateMob` próprio (`CREATE_JUST_ENTERED`, `HEADER.ID=30000`) seguido
+de `PKInfo` próprio (`HEADER.ID` do mob próprio), recebe `CreateMob` (`CREATE_NORMAL`,
+`HEADER.ID=30000`) seguido de `PKInfo` (`HEADER.ID` do mob alheio) de cada personagem já presente
+na vista, e os observadores na vista recebem o `CreateMob` (`CREATE_NORMAL`, `HEADER.ID=30000`)
+seguido do `PKInfo` do personagem que entrou; no fim da conexão/logout, recebem `RemoveMob`
+(`LOGOUT`) do personagem que saiu. A referência OpenWYD confirma esse `PKInfo` após o `CreateMob`.
+`PKInfo` usa sempre `Parm=0` (`PKInfo::NORMAL`) e o `HEADER.ID` do mob alvo. Evidência (`V`,
+2026-12-22): `character.go::enterWorldView` de
+`https://raw.githubusercontent.com/Jean1dev/w2pp-OpenWYD/main/tmserver/internal/handler/character.go`
+(commit `7404db393a6983c204e471a240e387e6caaa9712`), que envia `CreateMob`+`PKInfo` próprios ao
+entrante e, para cada jogador na vista, `CreateMob`+`PKInfo` ao entrante e ao observador; no C++
+da referência, `SendFunc.cpp::SendGridMob` chama `SendCreateMob` e `SendPKInfo`. O `PKInfo` próprio
+é enviado em `CentralDeCena::registrar` para manter `selecao.rs` no teto de 300 linhas. A sessão só é registrada em `CentralDeCena` depois de o cliente
+receber `CNFCharacterLogin` e o `CreateMob` próprio; `CharacterLogin` repetido na cena (inclusive com
+outro slot) não reentra no mundo, não reanuncia `CreateMob` aos observadores, não reenvia o
+`CreateMob` próprio e preserva o personagem e a posição atual (inclusive no `CNFCharacterLogin` da
+resposta). A janela
+usa Chebyshev de raio 16 (`dominio::visibilidade`), como `GridMulticast`/`ViewRange` da referência;
+a posição de cada sessão acompanha seleção, passo e teleporte, e a entrega é enfileirada sob o
+lock global em uma fila FIFO por sessão (`visibilidade::fila`), com a escrita no socket fora do lock
+em thread própria de cada destino; cada quadro tem teto `PRAZO_DESPACHO`, e só os destinos afetados
+pelo delta são enfileirados (sessões fora das duas janelas não são clonadas nem entram no limite). A posição lógica é mutada por `multicast::mover` sob o lock, na mesma seção que
+reconcilia `visiveis`; a visibilidade efetiva de cada sessão é o conjunto `visiveis`: ele nasce na
+seleção, só muda pelos deltas entregues em passo/teleporte e é a fonte do `RemoveMob` no logout,
+então passo sem delta não gera remoção indevida nem deixa fantasma. Em passo e teleporte,
+`CentralDeCena::mover` chama `multicast::mover`, que classifica cada observador por
+`delta_de_visibilidade` no domínio, reconcilia sob o lock a posição e `visiveis` dos dois lados,
+enfileira os quadros por sessão, e só depois executa a escrita da resposta ao movente como closure
+fora do lock e espera a confirmação dos quadros próprios; falha na resposta é propagada depois da
+reconciliação, sem pular os deltas. Os testes de fio `cpsock::testes_visibilidade` provam os deltas
+de passo e teleporte em um segundo cliente (no teleporte, nas duas pontas da ponte dev-only e no
+socket do mover: `RemoveMob` na ida e `CreateMob`/`PKInfo` na volta), o passo válido na vista
+(`Action` no observador e sem duplicação no mover), a travessia de vista no passo
+(`RemoveMob`/`CreateMob`+`PKInfo` bilaterais), o passo com
+quatro observadores nas quatro janelas (incluindo `Acao` pura e um observador fora das duas janelas
+sem quadro extra), a falha de escrita de um observador sem impedir a entrega aos demais e a falha
+de escrita da resposta ao próprio movente no passo e no teleporte (o observador ainda recebe
+`Action` e `RemoveMob` `OUT_OF_VIEW`, e o logout não manda `RemoveMob` a quem saiu da vista), além de
+`CreateMob` bilateral na seleção (o entrante vê os presentes na posição atual, inclusive depois de
+passo, e os existentes recebem o entrante), `RemoveMob` no logout e os dois fluxos após passo sem
+delta (logout notifica quem está na vista da posição atual; teleporte usa essa posição como origem do
+`Action` e dos deltas); `cargo test -p wyd-server --lib
+visibilidade` e o contrato de módulos passam. A captura real
+de 2026-12-22 cobre o teleporte; seleção, logout e passo têm prova de fio. Sem mudança de
+cliente/CLI/CI/seed/migration; `G-09`/`LCORE-14`/`C5` seguem fora.
+
+- **Validação real com segundo cliente (2026-12-22, `V`):** duas execuções no cliente 7662 com
+  Aprendiz (`personagem=4`, sessão A) e Guardião (`personagem=5`, sessão B) no mesmo canal
+  normal, com B em `(2100,2092)` e A em `(2116,2100)` ↔ `(1044,1724)`. Na ida
+  (`visib-ida-b-100824`, `verify=0`, `restore=0`, `client_changed=false`, SHA-256 bruto
+  `3ea7e61d2c7a44ebd0b599b14ba47103b9eb1e863e7e1d248aa5a95bb734df5c`), o bruto completo de B
+  trouxe S2C `Action` `0x036c` de 52 B (`id=306`, `tick=2648664936`, `pos=(2116,2100)`,
+  `target=(1044,1724)`, `effect=1`, `speed=2`) seguido de `RemoveMob` `0x0165` de 16 B (`id=306`,
+  `remove_type=0`); o log registrou `result=visibilidade sessao=306 acoes=1 remocoes=1
+  criacoes=0 falhas_construcao=0` e `result=teleporte sessao=306 pos_x=2116 pos_y=2100 destino_x=1044
+  destino_y=1724`. O bruto de A dessa ida (`visib-ida-a-100824`) fechou com `peer_eof` no
+  encerramento conjunto e não é a fonte da prova. Na volta (`visib-volta-b-101200`, capturas A
+  e B completas com `stop`, `verify=0`, `restore=0`, `client_changed=false`; SHA-256 de B
+  `335fe1f6a050d7bfd05f5ed7457762e1be07337cc6ecec7dc59bbf05d9b97dae`), o bruto de B trouxe S2C
+  `CreateMob` `0x0364` de 232 B (`HEADER.ID=30000`, `mob_id=308`, `pos=(2116,2100)`,
+  `nome=Aprendiz`, `create_type=0`) antes de `Action` `0x036c` de 52 B (`id=308`,
+  `tick=2648880292`, `pos=(1044,1724)`, `target=(2116,2100)`, `effect=1`, `speed=2`); o log
+  registrou `result=visibilidade sessao=308 acoes=1 remocoes=0 criacoes=1 falhas_construcao=0` e
+  `result=teleporte sessao=308 pos_x=1044 pos_y=1724 destino_x=2116 destino_y=2100`. O banco
+  terminou com Aprendiz em `(2116,2100)` (`version=64`) e Guardião em `(2100,2092)` (`version=5`),
+  sessões 306/307/308/309 liberadas com `disconnect`, e os clientes A/B restaurados com os hashes
+  originais (`A=True B=True`).
+
+### 40.6 Riscos, limites e decisão do dono
+
+- **Risco principal (`V` em 2026-12-22):** as capturas reais `teleporte-012615` (Noatun→Armia)
+  e `teleporte-085843` (Armia→Noatun) confirmaram que o cliente 7662 emite `ReqTeleport` `0x0290`
+  de 16 B no portal e carrega a cena de destino com o `Action Effect=1` de 52 B quando
+  `HEADER.ID` é o id do mob e `ClientTick` é o relógio do servidor. Os deltas de visibilidade para
+  um segundo cliente (`GridMulticast`/`RemoveMob`/`CreateMob`) foram implementados e provados por
+  teste de fio em 2026-12-22 (Fatia C) e confirmados em captura real com segundo cliente em
+  2026-12-22 (`Action`/`RemoveMob` na ida e `CreateMob`/`Action` na volta, ver §40.5.1); o
+  recorte mínimo de `content.map_definition`/`content.teleport_route` foi medido e escrito em
+  `seeds/conteudo.sql` em 2026-12-22 (1 mapa `Armia`, 2 rotas `0→0`, `content_version = 8`;
+  `wyd-db/lacunas.md` §10.6).
+- **Fora do escopo:** `G-09`/`LCORE-14` completo (custo, `/tp`, GM, destino em conteúdo), colisão
+  `G-10`/`LCORE-15`, catálogo `content.map_definition`/`teleport_route`, `map_id` em
+  `game.character`, segunda leitura/golden, qualquer mudança de cliente/CLI/CI/seed/migration.
+  `ChangeCity` não vira troca de mapa e não recebe resposta.
+- **Decisão do dono (2026-12-21, `V`):** (1) **sem ponte dev-only:** primeiro o catálogo de mapas
+  e as rotas em conteúdo (`planejamento-0.1.0/wyd-db/docs/proposta-decisoes-mapas.md` §6), depois
+  `ReqTeleport` e o teleporte no servidor; (2) `ReqTeleport` + `Action Effect=1` + teleporte
+  imediato na presença ficam condicionados a esse conteúdo existir e a nova aprovação; (3) a fatia
+  B (`ChangeCity` sem resposta) segue pendente. Nenhum código, seed, SQL ou teste foi escrito; sem
+  commit/push.
+- **Revisão do dono (2026-12-22, `V`):** (1) aprovada a ponte dev-only `teleporte-dev` (default
+  desligada) e implementada a fatia A (`ReqTeleport` 16 B + teleporte imediato + `Action` 52 B);
+  (2) a captura real `teleporte-012615` validou a aceitação do `Action` com `HEADER.ID` do mob e
+  `ClientTick` do servidor e a troca visual Noatun→Armia, sem fechar `G-09`/`LCORE-14`/`C5` nem
+  escrever em `content`; (3) a fatia B (`ChangeCity` de 16 B: log, sem resposta e sem `Merchant`) foi
+  implementada em 2026-12-22; a fatia C (deltas de visibilidade de terceiros) foi implementada,
+  provada por teste de fio e confirmada em captura real com segundo cliente em 2026-12-22 (ver
+  §40.5.1); sem commit/push.
+- **Entrega de visibilidade simplificada (2026-12-22, `V`):** a fatia C passou a usar um
+  orçamento de despacho comum (`visibilidade::entrega::Despacho`) para todos os envios de
+  visibilidade; `create_mob` do entrante só é calculado quando há observador na vista, e a falha
+  de construção do `CreateMob` é registrada uma vez, sem repetir o mesmo aviso por destino. Os
+  helpers de teste de conversa e controle não descartam mais `CreateMob`/`RemoveMob`
+  silenciosamente: os testes consomem e conferem esses quadros explicitamente, incluindo o
+  `RemoveMob` de logout na conversa e o `RemoveMob` de kick no controle. `cargo test -p
+  wyd-server --lib` passou com 315 testes. Sem commit/push.
+- **PKInfo na revelação da seleção (2026-12-22, `V`):** a revelação da seleção envia `PKInfo`
+  (`0x0166`, `MSG_STANDARDPARM` de 16 B, `HEADER.ID` do mob alvo, `Parm=0`) após o `CreateMob`
+  próprio do entrante, após cada `CreateMob` de personagem presente ao entrante e após o `CreateMob`
+  do entrante aos observadores da vista. A referência OpenWYD Go `character.go::enterWorldView`
+  (commit `7404db393a6983c204e471a240e387e6caaa9712`) e o C++ `SendFunc.cpp::SendGridMob`
+  confirmam o par `CreateMob`+`PKInfo`; os logs de entrega ganharam o campo `pk_infos`. Os testes
+  de fio e de concorrência consomem e conferem esses `PKInfo` (próprio, presentes e observadores),
+  sem alterar a visibilidade de movimento. `cargo fmt --all`, `cargo test -p wyd-server --lib`
+  (324 testes), `cargo test -p wyd-server --test contrato` (21 testes, incluindo o teto de 300
+  linhas) e `cargo clippy -p wyd-server --all-targets -- -D warnings` passaram em 2026-12-22;
+  sem commit/push.
+- **Revisão da seleção repetida (2026-12-22, `V`):** na seleção, `slot_permitido` só é cobrado
+  na primeira entrada; `CharacterLogin` repetido com outro slot, inclusive em sessão vinda de
+  token, devolve o `CNFCharacterLogin` do personagem já em cena e preserva a posição, sem
+  reentrar no mundo nem reanunciar `CreateMob`. A ordem permanece: persistir a seleção, enviar
+  `CNFCharacterLogin` e o `CreateMob` próprio, registrar em `CentralDeCena` e marcar o slot em
+  cena; os testes de fio cobrem o repetido com outro slot na visibilidade e na troca de canal.
+- **Revisão da visibilidade efetiva (2026-12-22, `V`):** passo e teleporte atualizam a posição
+  em `CentralDeCena::trocar_posicao` antes de responder ao mover e usam a mesma difusão
+  (`CentralDeCena::mover`), removendo a assimetria de `passo`/`teleportou`. O logout usa o
+  `visiveis` de quem observa para remover a sessão que sai e anunciar `RemoveMob` (corrigido em
+  §42 para não depender da simetria); o teste direto de posição trocada sem delta cobre esse contrato. A preparação dos dois testes de passo sem delta
+  foi compartilhada; a confirmação por `CharacterLogin` repetido foi mantida como barreira de
+  sincronização, não como redundância. `cargo test -p wyd-server --lib` passou com 315 testes.
+- **Revisão de `multicast::mover` e teleporte (2026-12-22, `V`):** `multicast::mover` passou a calcular
+  o `CreateMob` do mover dentro do bloqueio, só quando algum observador entra na vista, e só clona
+  o escritor do mover quando a vista do próprio mover muda; saíram o clone duplicado do
+  personagem e o retorno antecipado de `alvos` vazio. `teleporte.rs` já segue a mesma ordem do
+  passo (trocar posição antes da resposta, difundir depois) e não tem clone ou alocação
+  desnecessária. `cargo test -p wyd-server --lib` passou com 315 testes.
+- **Falha na resposta ao próprio movente (2026-12-22, `V`):** em `selecao::tratar_action` e
+  `teleporte::tratar` o erro de escrita da resposta ao próprio movente era propagado por `?`
+  antes de `CentralDeCena::mover`, deixando a posição já trocada em `trocar_posicao` com
+  `visiveis` antigo. Agora o `Result` da resposta é guardado, `mover` executa sempre e o erro só
+  é propagado depois. Os testes de fio em `testes_visibilidade/falha.rs` fecham o escritor do
+  movente e usam observador TCP real, com o pedido decodificado por `leitura::ler_frame`: em
+  passo e teleporte, o handler devolve erro, o observador recebe `Action` e `RemoveMob`
+  `OUT_OF_VIEW`, e o `Drop` da guarda não envia `RemoveMob` `LOGOUT` ao observador que saiu da
+  vista. Os dois testes falharam com o retorno antecipado antigo (timeout de leitura do `Action`)
+  e passaram com a correção. `cargo fmt --all -- --check`, `cargo test -p wyd-server --lib` (319
+  testes), `cargo test -p wyd-server --test contrato` (21 testes) e `cargo clippy -p wyd-server
+  --all-targets -- -D warnings` passaram. Sem commit/push.
+- **Classificação única do delta de visibilidade (2026-12-22, `V`):**
+  `dominio::visibilidade::delta_de_visibilidade` passou a receber os dois estados de
+  visibilidade (`visivel_antes`, `visivel_depois`) e é a única tabela de decisão do delta;
+  `visibilidade::multicast::mover` calcula `mover.visiveis.contains(id)` e
+  `na_vista(destino, item.posicao)` e chama essa função, sem repetir o `match`. O comportamento
+  é o mesmo: `Nenhum` continua ignorado, `Acao` só difunde, `AcaoERemover` remove dos dois
+  lados e manda `RemoveMob`, e `CriarEAcao` cria dos dois lados e manda
+  `CreateMob`/`PKInfo`/`Action`. `cargo test -p wyd-server --lib visibilidade` passou com 20
+  testes, o contrato com 21; `cargo fmt --all -- --check` e `cargo clippy -p wyd-server
+  --all-targets -- -D warnings` passaram. Sem commit/push.
+- **Teste concorrente de entrega de visibilidade (2026-12-22, `V`):** a entrega passou a ocorrer
+  sob o lock do mapa em `CentralDeCena::registrar`, em `visibilidade::multicast::mover` e no
+  `Drop` de `GuardaDeCena`, para que um passo ou logout concorrente não escreva `Action` ou
+  `RemoveMob` no observador antes do `CreateMob` ainda pendente da seleção. O teste de fio em
+  `testes_visibilidade/concorrencia.rs` mantém o movido dando passos enquanto a seleção do
+  entrante acontece e o movido termina a conexão; o observador confere `CreateMob` antes de
+  todo `Action` e do `RemoveMob` (`LOGOUT`). O segundo teste de fio usa três sessões distintas
+  ao mesmo tempo: o observador seleciona, outra sessão dá passos e uma terceira encerra a
+  conexão após ver o observador em cena; o observador confere `CreateMob` do passo antes do
+  `Action` e `CreateMob` da saída antes do `RemoveMob` (`LOGOUT`). `cargo fmt --all --
+  --check`, `cargo test -p wyd-server --lib` (317 testes), `cargo clippy -p wyd-server
+  --all-targets -- -D warnings`, o contrato (21 testes) e `make doc-build` passaram. Sem
+  commit/push.
+- **Concorrência com dois movimentos e duas seleções (2026-12-22, `V`):** novos testes de fio em
+  `testes_visibilidade/concorrencia_movimentos.rs` e `concorrencia_selecoes.rs`, com helpers em
+  `concorrencia_comum.rs`. No de movimentos, dois moventes alternam entre posições visíveis só
+  para o observador C ou só para o D, sincronizados por barreira; dois leitores TCP conferem,
+  por observador e por movente, `CreateMob`, `Action` e `RemoveMob` em ordem (contagens exatas
+  4/6/3 para quem começa visível e 3/6/3 para quem entra depois em cada observador) e nenhum
+  quadro extra. No de seleções, dois observadores são posicionados no centro e dois entrantes
+  selecionam ao mesmo tempo sob barreira; cada observador recebe `CreateMob` dos dois
+  entrantes, depois `Action` de cada um quando eles se movem e `RemoveMob` `LOGOUT` de cada um
+  ao sair, na ordem; os entrantes conferem os `CreateMob` dos observadores e do par. `cargo fmt
+  --all -- --check`, `cargo test -p wyd-server --lib` (321 testes), `cargo test -p wyd-server
+  --test contrato` (21 testes) e `cargo clippy -p wyd-server --all-targets -- -D warnings`
+  passaram. Sem commit/push.
+- **Atualização de conteúdo (2026-12-22, `V`):** o recorte mínimo de mapas/rotas foi medido no
+  cliente 7662 e entrou em `crates/wyd-db/seeds/conteudo.sql` (1 mapa `Armia`, 2 rotas recíprocas
+  `0→0`, `content_source` 14, `content_version = 8`; `wyd-db/lacunas.md` §10.6); o restante do
+  catálogo, a colisão `G-10`/`LCORE-15` e a leitura das rotas de `content` pelo runtime continuam
+  fora desta fatia e exigem nova aprovação. Sem commit/push.
+- **Posição e visibilidade atômicas no passo e no teleporte (2026-12-22, `V`):**
+  `visibilidade::multicast::mover` passou a gravar `item.posicao = destino` sob o mesmo lock que
+  reconcilia `visiveis`, inclusive quando não há observador afetado; `selecao::tratar_action` e
+  `teleporte::tratar` deixaram de chamar `CentralDeCena::trocar_posicao` e chamam só
+  `CentralDeCena::mover`, que recebe a escrita da resposta como closure e a executa sob o mesmo
+  lock depois de atualizar posição e `visiveis`, antes de propagar o erro e sem pular a
+  reconciliação quando a escrita falha; a resposta ao movente usa o teto `PRAZO_DESPACHO`. O
+  `destino` deixou de ser parâmetro duplicado em `CentralDeCena::mover`/`multicast::mover` e é
+  derivado do alvo do `Action` autoritativo. Na primeira versão, o método
+  `trocar_posicao_sem_difusao` ficou restrito a `#[cfg(test)]` para o teste de logout com posição
+  trocada sem delta; ele foi removido depois (ver bullet de remoção do helper de troca de posição).
+  `cargo fmt --all -- --check`, `cargo test -p wyd-server --lib`
+  (321 testes), `cargo test -p wyd-server --test contrato` (21 testes), `cargo clippy -p
+  wyd-server --all-targets -- -D warnings` e `git diff --check` passaram. Sem commit/push.
+- **Observador sem leitura no despacho de visibilidade (2026-12-22, `V`):** novo teste de fio
+  em `testes_visibilidade/despacho_lento.rs` usa `atender_com_rede` com `CentralDeCena`,
+  contas e sessões compartilhadas; após a seleção, o socket do observador lento recebe um
+  preenchimento não bloqueante até `WouldBlock`. O movente `teste01` teleporta de
+  `(2116,2100)` para `(1044,1724)`, saindo da vista do observador saudável `teste02` e
+  entrando na do lento `teste05`; o saudável confere `Action` e `RemoveMob OUT_OF_VIEW`, e o
+  lento esgota o teto por destino (500 ms para dois alvos). Uma sessão concorrente mede o
+  bloqueio do lock global via `ajustar_posicao`; naquela entrega, o teste exigia bloqueio
+  observado >= `PRAZO_DESPACHO / 4` e tanto ele quanto a entrega <= `PRAZO_DESPACHO + 500 ms`
+  (substituído pela fila por sessão, ver o bullet de escrita fora do lock global). Passou em
+  3 execuções isoladas e na suíte. `cargo fmt --all -- --check`, `cargo test -p wyd-server
+  --lib` (322 testes), `cargo test -p wyd-server --test contrato` (21 testes), `cargo clippy
+  -p wyd-server --all-targets -- -D warnings` e `git diff --check` passaram. Sem commit/push.
+- **Escrita de visibilidade fora do lock global (2026-12-22, `V`):**
+  `visibilidade::multicast::mover` passou a classificar cada observador, reconciliar sob o lock a
+  posição e `visiveis` e enfileirar os quadros em `visibilidade::fila::FilaDeSaida`, uma fila FIFO
+  com thread própria por sessão; o lock global cobre só estado e enfileiramento, e a escrita no
+  socket e o `log` ocorrem fora dele (os avisos de `entrega` são emitidos depois de soltar o
+  mutex), com o mesmo teto `PRAZO_DESPACHO` por quadro e falha logada pela fila. A ordem FIFO preserva
+  `CreateMob` → `Action` → `RemoveMob` por observador, inclusive com seleções, passos, teleportes e
+  logouts concorrentes; o movente espera a própria resposta (portão antes dos seus quadros) e a
+  confirmação dos quadros próprios fora do lock, e `registrar` espera os quadros próprios fora do
+  lock. A resposta ao próprio movente e os deltas continuam fora do lock global; destinos lentos
+  ficam presos só na própria fila.
+  Em `testes_visibilidade/despacho_lento.rs`, o observador sem leitura não bloqueia mais
+  `ajustar_posicao` nem a entrega ao observador saudável: o teste exige bloqueio do lock global
+  <= `PRAZO_DESPACHO / 4` e entrega/saudável <= `PRAZO_DESPACHO / 2`. `cargo fmt --all --
+  --check`, `cargo test -p wyd-server --lib` (324 testes), `cargo test -p wyd-server --test
+  contrato` (21 testes), `cargo clippy -p wyd-server --all-targets -- -D warnings` e
+  `git diff --check` passaram. Sem commit/push.
+- **Falha de escrita e observador sem leitura em seleção/logout (2026-12-22, `V`):** em
+  `testes_visibilidade/falha.rs`, o helper `escritor_falho` (TCP encerrado) cobre a seleção em
+  `selecao_com_escritor_falho_entrega_ao_observador_saudavel` (o entrante 11 continua em cena e
+  `CreateMob`/`PKInfo` chegam ao observador saudável 12) e o logout em
+  `logout_com_escritor_falho_avisa_observador_saudavel` (`RemoveMob LOGOUT` da sessão 1 chega ao
+  observador saudável 3, com a sessão 2 de escritor falho também em cena); a falha na resposta ao
+  próprio mover em passo e teleporte permanece coberta por
+  `passo_reconcilia_cena_quando_resposta_ao_proprio_mover_falha` e
+  `teleporte_reconcilia_cena_quando_resposta_ao_proprio_mover_falha`. Em
+  `testes_visibilidade/despacho_lento.rs`,
+  `selecao_e_logout_com_observador_sem_leitura_entregam_ao_entrante` usa TCP real com o buffer do
+  observador lento preenchido e exige seleção e logout <= `PRAZO_DESPACHO / 2`, conferindo
+  `PKInfo` próprio, `CreateMob` e `PKInfo` do presente no entrante; o teste principal de
+  teleporte com observador sem leitura continua. `cargo fmt --all -- --check`, `cargo test -p
+  wyd-server --lib` (327 testes), `cargo test -p wyd-server --test contrato` (21 testes),
+  `cargo clippy -p wyd-server --all-targets -- -D warnings` e `git diff --check` passaram. Sem
+  commit/push.
+- **Barreira e drenagem nos testes concorrentes de visibilidade (2026-12-22, `V`):**
+  `testes_visibilidade/concorrencia.rs` removeu os laços de até 10.000 passos e passou a usar
+  duas barreiras: `inicio` dispara os clientes juntos e `entrega` só é liberada depois de o
+  movente receber `CreateMob`/`PKInfo` do observador e o observador receber `CreateMob`/`PKInfo`
+  do movente, provando que o `mover` só segue após a entrega de `registrar`. O primeiro teste
+  mantém o logout depois da resposta final do movente; no segundo, o passo envia dois `Action`
+  após a barreira e termina antes de a saída fechar a conexão, e o observador lê até o
+  `RemoveMob LOGOUT` da saída, drenando todos os `Action` provocados pelo passo antes do fim do
+  teste. O leitor/observador comum foi extraído para `concorrencia_comum.rs` (`Observador` com
+  `selecionar`, `ler_quadro` e `ler_ate_logout`). `cargo fmt --all -- --check`,
+  `cargo test -p wyd-server --lib` (327 testes), `cargo test -p wyd-server --test contrato` (21
+  testes), `cargo clippy -p wyd-server --all-targets -- -D warnings` e `git diff --check`
+  passaram. Sem commit/push.
+- **Passos simultâneos e passo concorrente com teleporte (2026-12-22, `V`):** novo teste de fio
+  em `testes_visibilidade/concorrencia_passos_teleporte.rs`, com máquina de estados de
+  visibilidade em `concorrencia_comum.rs` (`Estado` e `conferir_sequencia`), que rejeita
+  `CreateMob` duplicado, `Action` antes de `CreateMob` e `RemoveMob` antes de `Action`. No teste
+  de dois passos, os moventes `teste01` e `teste03` entram juntos na vista de `teste04` e saem
+  juntos em duas ondas sincronizadas por barreira; o observador recebe `CreateMob` -> `Action`
+  -> `Action` -> `RemoveMob` para cada um. No teste de passo com teleporte, `teste01` teleporta
+  de `(2116,2100)` para `(1044,1724)` enquanto `teste02` anda de `(2120,2100)` para
+  `(2100,2100)` sob barreira; o observador da origem em `(2118,2100)` recebe `Action` ->
+  `RemoveMob` dos dois, e o observador do destino em `(1044,1724)` recebe `CreateMob` ->
+  `Action` do teleporte, sem quadro extra. Passaram em 3 execuções isoladas e na suíte. `cargo
+  fmt --all -- --check`, `cargo test -p wyd-server --lib` (324 testes), `cargo test -p
+  wyd-server --test contrato` (21 testes), `cargo clippy -p wyd-server --all-targets -- -D
+  warnings` e `git diff --check` passaram. Sem commit/push.
+- **Fatia C alinhada e falha de `CreateMob`/despacho unificados (2026-12-22, `V`):** em
+  `visibilidade/entrega.rs`, `FalhasDeCreateMob` registra a falha de `CreateMob` uma vez por lote e
+  conta cada ocorrência; `tratar_criacao`/`enfileirar_criacao` atendem seleção, revelação de
+  presentes e atualização da vista do mover, e `despachar_movimento` centraliza o laço por delta
+  (`CreateMob`/`Action`/`RemoveMob`, contagem e envio à `FilaDeSaida`) usado por
+  `multicast::mover`, sem duplicar o tratamento de falha; a ordem e os quadros de fio
+  (`PKInfo` próprio/mover, sem `PKInfo` extra ao observador que entra na vista) permanecem iguais.
+  Os docs de módulo de `dominio/visibilidade.rs`, `cpsock/visibilidade.rs`, `visibilidade/entrega.rs`
+  e `visibilidade/multicast.rs` e a Fatia C de `lacunas.md` deixaram de dizer que `multicast::mover`
+  só entrega ou fala só do teleporte, e registram a posição/`visiveis` sob o lock, a resposta ao
+  movente fora do lock e a propagação de erro sem pular deltas. `cargo fmt --all -- --check`,
+  `cargo test -p wyd-server --lib` (327 testes), `cargo test -p wyd-server --test contrato` (21
+  testes), `cargo clippy -p wyd-server --all-targets -- -D warnings` e `git diff --check`
+  passaram. Sem commit/push.
+- **Helper de troca de posição removido dos testes (2026-12-22, `V`):** `CentralDeCena` não tem
+  mais `trocar_posicao_sem_difusao`; `multicast::mover` continua atualizando posição e `visiveis`
+  sob o mesmo lock no passo e no teleporte. O teste
+  `logout_apos_mover_remove_apenas_visiveis_atuais` usa `mover_sem_resposta`: A em `(100,100)` vê
+  B em `(84,100)` e não vê C em `(132,100)`; ao mover para `(116,100)`, B recebe `Action` e
+  `RemoveMob OUT_OF_VIEW`, C recebe `CreateMob` e `Action`, e no logout de A só C recebe `RemoveMob
+  LOGOUT`. `cargo fmt --all -- --check`, `cargo test -p wyd-server --lib` (327 testes),
+  `cargo test -p wyd-server --test contrato` (21 testes), `cargo clippy -p wyd-server
+  --all-targets -- -D warnings` e `git diff --check` passaram. Sem commit/push.
+- **Teste de kick determinístico (2026-12-22, `V`):**
+  `testes_controle::kick_encerra_so_a_sessao_alvo_e_libera_como_admin` deixou de assumir
+  ordem/IDs fixos de sessão (`[11,12,13]`, `sessoes[0]`) e passou a localizar a sessão alvo e os
+  IDs de `CreateMob` por `account_id` a partir do repositório de teste, comparando os `CreateMob`
+  ordenados por ID nos três clientes. O helper de teste `subir_com_controle` passou a entregar o
+  listener já vinculado a `servir_listener`, sem `drop`/rebind da porta efêmera. A falha
+  original não foi reproduzida antes da correção; depois dela, o teste isolado passou 50 vezes,
+  a suíte `testes_controle` 25 vezes e `cargo test -p wyd-server --lib` 5 vezes (327 testes em
+  cada). `cargo fmt --all -- --check`, `cargo clippy -p wyd-server --all-targets -- -D warnings`,
+  `cargo test -p wyd-server --test contrato` (21 testes) e `git diff --check` passaram. Sem
+  commit/push.
+
+## 41. Corrida por padrão: `Action.speed` fixo × derivado de `attack_run` (2026-12-21)
+
+- **Pergunta:** vale deixar o personagem correndo por padrão, e o servidor deve usar um
+  `Action.speed` fixo ou derivar a velocidade de `attack_run`?
+- **Estado:** avaliação medida (`V`) e proposta (`P`); **nenhum código, teste, seed ou migration foi
+  escrito** nesta rodada, e nada foi commitado/enviado. A decisão é do dono. A proposta de
+  medição de `Action.speed` 4/6 no cliente real está em §41.4 (não executada).
+
+### 41.1 O que existe hoje (`V`)
+
+- **Fluxo atual:** `tratar_action` (`crates/wyd-server/src/adaptador/entrada/cpsock/selecao.rs:72`)
+  converte `action.speed` do cliente em `velocidade` (`u32::try_from(...).unwrap_or(0)`) e a envia a
+  `SessoesDoCanal::mover_personagem_com_velocidade` → `PresencaDoCanal::mover_com_velocidade` →
+  `MotorDoCanal::mover_para_com_velocidade` (`porta/mundo.rs:41`, `aplicacao/sessao_persistida/mundo.rs:40`,
+  `bootstrap/composicao/mundo.rs:122`), que chama
+  `wyd_sim::movement::deslocamento(velocidade, 1, TERRENO_NEUTRO_BPS)`
+  (`crates/wyd-sim/src/dominio/movimento.rs:30`; terreno neutro 10.000 bps → passo = `velocidade`
+  por eixo). A resposta `Action` reusa `..action` (`selecao.rs:90-95`), então devolve o mesmo `speed`
+  que veio do cliente. Não há teto nem validação contra `attack_run`: um cliente que envie `speed`
+  maior anda mais no mesmo tick.
+- **Cliente 7662 medido:** cliques no chão enviaram `Action` `0x036c` com `speed=2` e `effect=0` e
+  moveram 2 unidades por clique; `R` (andar/correr) não gerou C2S nem mudou o `speed` em três
+  cliques (`registro-do-cliente.md` §7.3.7, sessões 285, 286 e 287, 2026-12-21). Na sessão 286, a
+  captura visual do sprite mostrou o mesmo ciclo de passada (~1,5 s) antes e depois de `R`, sem
+  animação de corrida distinta; na sessão 287, o controle positivo no chat mostrou `rr` com
+  `SendInput` de `R` (`0x52`), provando que a tecla chega à UI, e os três cliques mantiveram
+  `speed=2`/`effect=0`, com o mesmo ciclo de passada antes e depois de `R`. Não há captura de
+  `speed != 2`; `F-movimento` registra que
+  `correr` não aparece como ação separada na referência (`guias-de-captura.md` §11).
+- **Template e banco:** `AttackRun` é o byte de velocidade do `STRUCT_SCORE`; os 10 personagens seed
+  vivos (inclusive `Aprendiz` id 4) têm `base_attack_run = current_attack_run = 82` (`0x52`, nibble
+  baixo 2) em `game.character_scores`; 5 personagens de teste vivos têm 1 e 5 não têm linha de
+  score (medido em 2026-12-21). `crates/wyd-db/seeds/personagens.sql:45-70` fixa 82 para os 10
+  seeds; `personagens_kit_testes.rs:60` e `basemob/testes.rs:50` esperam 82.
+- **Referência (OpenWYD, commit `7404db3`):** `BASE_GetSpeed` faz `AttackRun & 0x0F` e clampa 1..6
+  (`Source/Code/Basedef.cpp:1250-1262`; em `3197-3204` soma `EF_RUNSPEED` e clampa 6).
+  `_MSG_Action.cpp:147-155` clampa o `Speed` do cliente para `CurrentScore.AttackRun & 0x0F`
+  quando maior (logo, 82 → teto 2) e registra `AddCrackError(5, 4)`; **não** força o valor quando o
+  cliente envia menos. `GetAction` usa `Speed=2` em teleporte/`Effect=1` (`GetFunc.cpp:1375-1381`) e
+  `Speed=6` só aparece em correção de salto/`Action3` (`_MSG_Action.cpp:162-170`) e em summon
+  (`Server.cpp:3015-3017`). O Go (`tmserver/internal/handler/movement.go:28`) declara o clamp contra
+  `AttackRun & 0x0F` como não reproduzido; `movement.go:171` compara `Speed` com
+  `attackRunOf(e)&0x0F` só para detectar auto-walk.
+- **Caminho do dado:** `PersonagemResumo.current_score.attack_run` já vem do banco no login
+  (`crates/wyd-db/src/adaptador/postgres/personagem/lista.rs:31,143`;
+  `crates/wyd-core/src/modelo/personagem.rs:50`) e é enviado em `CNFCharacterLogin`/`CreateMob`
+  (`resposta_selecao.rs:111`), mas não é guardado em `SessaoAberta`
+  (`aplicacao/sessao_persistida/erros.rs:12-26`) nem em `PresencaNoMundo::entrar`
+  (`porta/mundo.rs:16` recebe só a posição). `tratar_action` só recebe `aberta`/`sessoes`.
+
+### 41.2 Comparação das opções (`P`)
+
+| Critério | A — `Action.speed` fixo no servidor | B — derivar de `attack_run` |
+|---|---|---|
+| Fórmula | `velocidade = VELOCIDADE_FIXA` (ex.: 4 ou 6) | `velocidade = clamp(current_score.attack_run & 0x0F, 1, 6)` (fiel a `BASE_GetSpeed`) |
+| Efeito com os dados atuais | passo passa de 2 para o valor fixo | 82 → 2 (igual ao medido hoje); `attack_run=1` → 1; sem score (0) → 1 |
+| "Correr por padrão" | sim, se o valor fixo for >2; exige escolher um número sem fonte de corrida normal | não sozinho: com 82 o resultado é 2; para correr mais rápido é preciso mudar `attack_run` no template/seed (todos 82) ou combinar buff/`EF_RUNSPEED` futuro |
+| Fidelidade à referência | diverge do normal legado (2 no `GetAction`, teto 2 para 82); 6 só existe em correção/summon | segue `AttackRun & 0x0F` e o clamp 1..6 de `BASE_GetSpeed`; também cobre o teto de `_MSG_Action` |
+| Cliente 7662 | S2C `Action.speed` passa a valor nunca observado (>2); aceitação/animação é `H` e exige captura `F-movimento` | hoje com 82 o S2C continua `speed=2` igual ao medido; com `attack_run` diferente (ex.: 1 nos testes) o S2C acompanha (`H` para valores não medidos) |
+| Custo no código | baixo: constante em `selecao.rs` (passo e resposta) + testes; sem banco | médio: levar `attack_run` até o passo (guardar em `PresencaDoCanal`/`SessaoAberta` ou usar `PersonagemResumo` no `tratar_action`), função pura de clamp e testes de fio/presença; sem migration/seed |
+| Dados/seed | não depende de `character_scores`; ignora variação por personagem/buff | requer `attack_run` correto em todo personagem (os 5 sem score virariam 1); mexer no seed se quiser >2 |
+
+### 41.3 Recomendação e decisão pedida
+
+- **Recomendação (`P`):** opção B (derivar de `attack_run` com o clamp 1..6) para autoridade e
+  fidelidade à referência. Ela elimina a confiança no `Action.speed` do cliente e prepara
+  `EF_RUNSPEED`/buff, mas **com os dados atuais (82) não deixa o personagem mais rápido**: o passo
+  continua 2. "Correr por padrão" com passo maior exige decisão separada: (1) subir `attack_run`
+  no template/seed (muda o score enviado em `CNFCharacterLogin`/`CreateMob` e o valor esperado nos
+  testes de kit) ou (2) aprovar uma constante fixa explícita (por exemplo 4 ou 6) como desvio
+  dev-only/regra própria, com captura para confirmar que o 7662 aceita `Action.speed` diferente de 2.
+- **Decisão pedida ao dono:** (1) opção A ou B; (2) se B, manter o teto do `attack_run` (2 hoje) ou
+  autorizar mudar `attack_run` no seed/template; (3) se A, qual valor fixo e se ele entra só como
+  dev-only ou como regra; (4) se a resposta `Action.speed` deve ser o `speed` efetivo ou ecoar o do
+  cliente. Sem implementação nesta rodada; sem commit/push.
+
+### 41.4 Proposta de medição de `Action.speed` 4 ou 6 no cliente real (2026-12-21; não executada)
+
+- **Objetivo (`P`):** medir no cliente 7662 o que muda quando ele recebe `Action` com `speed=4`
+  e `speed=6` (passo, cadência e animação), comparando com o `speed=2` já medido nas sessões
+  285–287. Hoje o cliente só enviou `speed=2` e o servidor apenas usa e ecoa esse valor
+  (`selecao.rs:72,90-95`); não há como o cliente receber 4/6 sem mudar o valor que ele envia
+  ou sem código novo no servidor.
+- **Pista na referência do cliente (`V` referência, `H` no 7662):** na referência OpenWYD
+  (`Projects/TMProject`, commit `754ffe18457d2fb7c9531be0d18cb01741ef390a`, 2026-12-21),
+  `BASE_GetSpeed` faz `AttackRun & 0x0F` com clamp 1..7 (`Basedef.cpp:1102-1113`);
+  `TMHuman::SetSpeed` guarda `g_nMyHumanSpeed = BASE_GetSpeed(&m_stScore)`
+  (`TMHuman.cpp:14509-14514`); os `MSG_Action` C2S usam `g_nMyHumanSpeed`
+  (`TMHuman.cpp:11931-11933, 13035-13037`; `TMFieldScene.cpp:7372, 7408, 24048`); e
+  `m_stScore` recebe `pMobData->CurrentScore` (`TMFieldScene.cpp:1774`), que o servidor envia
+  em `CNFCharacterLogin`/`CreateMob` a partir de `current_score.attack_run`
+  (`resposta_selecao.rs:111,219,276`). O commit `7404db3` citado em §41.1 clampa 1..6; 4 e 6
+  são válidos nas duas referências. **Hipótese:** mudar o nibble baixo de `attack_run` no banco
+  de desenvolvimento faz o próprio cliente 7662 enviar `Action.speed` 4/6 e o servidor atual
+  já move e ecoa esse valor, sem código novo.
+- **Caminho recomendado — dado temporário no banco, sem código/seed/migration (`P`):**
+  1. **Valores:** manter o nibble alto em 5 (ele também alimenta `BASE_GetDoubleCritical`,
+     `Basedef.cpp:3064`) e usar `0x54` = 84 (speed 4) e `0x56` = 86 (speed 6), contra o controle
+     `0x52` = 82 (speed 2) das sessões 286/287. Atualizar temporariamente
+     `base_attack_run` e `current_attack_run` do Aprendiz (id 4) em `game.character_scores` no
+     banco de desenvolvimento (`wyd-db-1`, usuário `wyd`), em transação, conferindo com
+     `SELECT`; anotar o valor anterior (`V` medido hoje: 82/82, personagem em `2096/2096`,
+     `version=44`).
+  2. **Sessão nova por valor:** reusar o procedimento externo das sessões 286/287 (servidor
+     local canal 1, probe externo fora do repo, sem alterar código do repositório). Entrar com
+     `teste01`/Aprendiz e conferir no bruto S2C que `CNFCharacterLogin`/`CreateMob` levaram
+     `attack_run` 84 ou 86; marcar o início da captura (`speed4-antes`/`speed6-antes`). O
+     relogin é obrigatório porque o score é lido no login.
+  3. **Cliques e medição:** a partir de `(2096,2096)`, dar 3 cliques no chão em `(520,340)`
+     com intervalo suficiente para terminar cada animação (≥2,5 s), capturando ~64+ quadros de
+     120×130 px (origem 340,195) a cada ~30–60 ms por ~2,4 s e o bruto C2S/S2C. Critério de
+     aceite no bruto: C2S `Action` `0x036c` 52 B com `speed=4/6`, `effect=0`; log
+     `result=passo` com deslocamento igual ao `speed` por clique; S2C `Action` 52 B com o mesmo
+     `speed`.
+  4. **Comparação:** usar a mesma métrica da sessão 286/287 (diferença média absoluta por
+     canal entre quadros consecutivos, `>5`/`<1`, folhas de contato de 0–1500 ms) contra o
+     controle `speed=2`; registrar também o tempo total, cadência e a pose/ciclo observados.
+     `H` é aceita se o cliente enviar/receber 4/6 e o passo/posição e a animação mudarem de
+     forma observável e reproduzível; `GetRoute` da referência usa intervalo de reenvio de
+     500 ms para speed 4/5 e 100 ms para 6/7 (`TMHuman.cpp:12859-12864`), o que pode
+     aparecer na cadência.
+  5. **Restauração:** ao fim de cada valor (ou dos dois), voltar `base_attack_run` e
+     `current_attack_run` para 82 em transação + `SELECT`; restaurar a posição do Aprendiz para
+     `2096/2096` com o mesmo `UPDATE` + `version=version+1` de §39; parar a captura (`stop`,
+     `verify`, `restore`) e confirmar `cliente_restaurado=True`, `arquivos_originais=True`,
+     `client_changed=false`. Nada de seed, migration, servidor ou CI; bruto fora do repo; sem
+     commit/push.
+- **Se a hipótese falhar (`P`):** se o bruto continuar mostrando C2S `speed=2` apesar de
+  `attack_run=84/86` nos pacotes de login, este caminho sem código está refutado para o 7662.
+  Aí a alternativa exige nova aprovação e código: implementar a opção B de §41.2 (derivar de
+  `attack_run`, clamp 1..6, e responder com o `speed` efetivo) ou um override experimental
+  dev-only no servidor; nenhum dos dois entra nesta proposta.
+- **Limites:** só mede o `attack_run` temporário de um personagem no banco de
+  desenvolvimento; não cobre `attack_run` 1/5/7, `EF_RUNSPEED`/buff, outros personagens nem
+  produção. A referência OpenWYD não prova que o binário 7662 usa o mesmo caminho até a
+  medição. **Nenhum dado, código, seed, migration ou captura foi alterado nesta rodada; só a
+  proposta foi registrada.**
+
+## 42. Personagens iniciais sem skills na barra e revisão de visibilidade (2026-12-22)
+
+**Pergunta.** Por que o personagem inicial começa com skills na barra se não tem nenhuma skill? A
+resposta tem três causas somadas na seleção e no seed; todas foram corrigidas e medidas no cliente
+7662.
+
+### 42.1 Barra de skills e seed Aprendiz (`V`, 2026-12-22)
+
+- **`CNFCharacterLogin` duplicava os atalhos:** `resposta_selecao.rs` preenchia
+  `cnf.short_skill[..4]` com `personagem.short_skill`; o cliente monta a barra com
+  `CNFCharacterLogin.short_skill[4..16]` e `MOB.SkillBar[0..4]`. O resultado era cada atalho
+  desenhado duas vezes (o Aprendiz antigo aparecia com 8 ícones em vez de 4). Correção: o cabeçalho
+  fica só com `cnf.short_skill = [0xFF; 16]`; teste `cnf_nao_duplica_atalhos_no_cabecalho` em
+  `testes_resposta.rs`.
+- **Atalho ausente virava skill 0:** `wyd-db/.../personagem/lista.rs` usava `COALESCE(ss.slot_*, 0)`;
+  personagem sem linha em `character_short_skill` enviava `0` nas quatro vagas e o cliente desenha
+  qualquer byte <248 sem consultar a máscara de aprendizado. Correção: `COALESCE(..., 255)` nas
+  quatro vagas; teste PostgreSQL `listar_sem_linha_de_atalhos_usa_slot_vazio_255` em
+  `crates/wyd-db/tests/sistema/personagem_criacao.rs`.
+- **Seed Aprendiz incoerente (achado de review):** `personagens.sql` gravava
+  `learned_skill_mask=3` (dois bits, duas skills na janela `Confiança`), atalhos `[1,5,8,12]` na
+  barra e 19 linhas em `character_skill`, mas não tinha skills aprendidas suficientes para os quatro
+  atalhos. Com aprovação do dono, o Aprendiz passou a espelhar a criação CPSock:
+  `learned_skill_mask=0`, `character_short_skill` com `255` nos quatro slots e nenhuma linha em
+  `character_skill`/`character_learned_skill` (os demais personagens de teste mantêm suas skills).
+  `plano-seeds-dev.md` foi atualizado (164 linhas em `character_skill`, 36 em
+  `character_learned_skill`); o banco dev recebeu a mesma alteração na linha do Aprendiz (id 4), sem
+  migration. `classes.md` §1.1 e `skills.md` §6 registram o personagem novo sem skills e a barra
+  vazia.
+- **Teste de fio:** `cnf_nao_duplica_atalhos_no_cabecalho` e
+  `listar_sem_linha_de_atalhos_usa_slot_vazio_255` passaram; os testes de resposta
+  (`testes_resposta`) e a suíte `wyd-db/.../personagem_criacao` passaram.
+
+### 42.2 As cinco correções de visibilidade (`V`, 2026-12-22)
+
+1. **Checagem determinística de logout:** `CentralDeCena::aguardar_fila` (test-only) espera
+   `fila.confirmar().recv()`; `testes_visibilidade/falha.rs` e `logout.rs` não usam sleep para
+   provar ausência de `RemoveMob` `LOGOUT`.
+2. **`Abertura` antes de `entrega::emitir`:** em `visibilidade/multicast.rs`, a abertura do
+   `Portao` é criada imediatamente após `fila_mover.portao(...)` e antes do log/emissão, para a fila
+   não ficar presa se o log entrar em pânico.
+3. **`visiveis` só após entrega construída:** `multicast::mover` separa os deltas dos dois lados
+   (`item.visiveis` para o observador e `mover.visiveis` para o movente), só marca o observador
+   quando o `CreateMob` foi construído com sucesso (`contagem.criacoes == 1`) e só atualiza
+   `mover.visiveis` depois de enfileirar os quadros válidos. `testes_visibilidade/falha_brancos.rs`
+   cobre `CreateMob` inválido do observador e do movente.
+4. **Posição após falha de resposta:** os testes `falha_de_resposta_sem_delta_atualiza_posicao`,
+   `falha_de_resposta_so_acao_atualiza_posicao` e `falha_de_resposta_criar_e_acao_atualiza_posicao`
+   conferem com `ajustar_posicao` que o movente ficou em `(2137,2100)` ou `(1044,1724)` conforme o
+   ramo.
+5. **Logs de construção × entrega:** `aviso_de_falha` virou `result=visibilidade_construcao_falhou`;
+   os resumos usam `falhas_construcao=`; `FilaDeSaida::nova(sessao, escritor)` registra falha de
+   escrita assíncrona como `result=visibilidade_entrega_falhou sessao=... falhas_entrega=... erro=...`.
+   Os `falhas=0` falsos de `visibilidade_pk_proprio` e `visibilidade_saida` saíram; as citações
+   antigas deste documento foram atualizadas para o campo atual.
+
+**Correção de review aprovada pelo dono:** `registrar` só insere a sessão no `visiveis` dos
+presentes depois de construir o `CreateMob` do entrante com sucesso (e só inclui no `visiveis` do
+entrante os presentes cujo `CreateMob` foi construído); `GuardaDeCena` agora notifica as sessões cujo
+`visiveis` contém a sessão que sai, em vez de percorrer `saida.visiveis`. Os testes
+`registro_com_create_invalido_nao_marca_visibilidade_nem_avisa_logout` e
+`logout_nao_avisa_quem_nao_recebeu_create_do_que_sai` em `testes_visibilidade/logout.rs` cobrem
+registro e logout assimétricos.
+
+### 42.3 Testes, cliente e limites (`V`, 2026-12-22)
+
+- **Testes:** `cargo test -p wyd-server --lib visibilidade` passou com 35 testes;
+  `cargo test -p wyd-server --lib` passou com 335; `cargo test -p wyd-server --test contrato` passou
+  com 21; `cargo test -p wyd-db --lib` passou com 122; com
+  `WYD_DB_TEST_URL=postgres://wyd:troque-aqui-dev@127.0.0.1:5432/wyd`, o alvo `sistema` filtrado em
+  `personagem_criacao` passou com 2; `cargo test -p wyd-db --test contrato` passou com 17;
+  `cargo clippy -p wyd-server -p wyd-db --all-targets -- -D warnings` e `cargo fmt --all -- --check`
+  passaram. `pre-commit run --all-files` passou em todos os hooks; para o `rust-lint`/`rust-build` do
+  workspace, o dublê `PresencaFalsa` de `crates/wyd-bots/tests/jogo/suporte.rs` passou a implementar
+  `posicao`/`teleportar` (métodos já exigidos por `PresencaNoMundo`, sem supressão de lint).
+- **Cliente 7662 antes do seed:** na sessão `skill-20261222-215106` (evidência
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\skill-20261222-215106`), o Aprendiz ainda mostrou 4
+  ícones (não mais 8 duplicados) e a janela de skills mostrou 2 skills aprendidas (`Confiança`).
+- **Cliente 7662 depois do seed:** sessão `skill-20261222-220559`, evidência
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\skill-20261222-220559`; ficha `completa=True`,
+  `motivo=stop`, `verify=0`, `restore=0`, `cliente_restaurado=True`, `arquivos_originais=True`,
+  certificado do bruto `ffe0c10ffca625935d23b20bb8b2e6bff59a4fd0efb58b8e7f328ab045884029`.
+  `05-mundo.png` mostra a barra inferior sem nenhum ícone; `06-skill.png` mostra a janela
+  `Técnicas` com as grades vazias (o diálogo `Informação` do NPC na frente não contém skill). O
+  banco dev confirmou Aprendiz id 4 com `learned_skill_mask=0`, atalhos `255/255/255/255`, 0 linhas
+  em `character_skill` e 0 em `character_learned_skill`.
+- **Limites:** o probe do cliente é externo ao repositório (script temporário em
+  `%LOCALAPPDATA%\Temp\probe-skill3.ps1`), fora de `wyd-ops`; as sessões não são capturas aceitas e
+  seguem sem segunda leitura independente/golden. Não houve alteração de CI, gate, migrations,
+  `wyd-ops`, commit ou push.

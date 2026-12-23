@@ -7,7 +7,8 @@
 ## Papel
 
 Item vendido por um NPC, na posição do contêiner da loja, com três blocos de efeito e valor. Não guarda
-preço — preço é `game.item_price` — nem valida o item contra o catálogo, por decisão registrada abaixo.
+preço — preço é `game.item_price` (global por `item_index`; forma decidida, `0040` pendente) — nem valida
+o item contra o catálogo, por decisão registrada abaixo.
 
 ## Colunas
 
@@ -28,8 +29,8 @@ preço — preço é `game.item_price` — nem valida o item contra o catálogo,
 
 - **Saída, `CASCADE`:** `fk_npc_shop_item_npc`: `npc_id → content.npc_definition (id)`,
   `ON UPDATE RESTRICT`, `ON DELETE CASCADE` — apagar o NPC leva a loja junto.
-- **Entrada:** nenhuma. `game.item_price` também usa `npc_id`, mas não referencia esta tabela, e a
-  ligação entre as duas é por código, não por constraint.
+- **Entrada:** nenhuma. `game.item_price` não referencia esta tabela, e a ligação entre as duas é por
+  código, não por constraint (o `npc_id` do preço em `0011` sai na `0040`).
 
 ## Unicidade
 
@@ -58,7 +59,7 @@ reporta o que falta em vez de o lote falhar na carga.
 
 - **Escreve:** `wyd_migrator`, na carga e no seed (`0020`); nenhum `GRANT` de escrita em runtime.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` (default privilege de `content`, `0001_bootstrap.md` §7).
-- **Não lê:** `wyd_admin` (`0032` não concede `content`). Dono da permissão:
+- **Não lê:** `wyd_admin` (`0026` não concede `content`). Dono da permissão:
   `migrations/0016_content_world.md` §5.
 
 ## Migration

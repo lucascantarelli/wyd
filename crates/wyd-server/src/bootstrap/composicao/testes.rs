@@ -58,6 +58,31 @@ fn motor_do_canal_roda_o_tick_do_core_e_e_deterministico() {
     );
 }
 
+#[test]
+fn cena_do_canal_usa_o_mapa_real_e_limita_a_borda() {
+    use wyd_core::modelo::atributos::Entidade;
+    use wyd_core::modelo::posicao::Ponto;
+    let motor = motor();
+    let id = motor.spawn(Entidade {
+        posicao: Ponto::novo(2096, 2096),
+        ..Entidade::default()
+    });
+
+    let passo = motor
+        .mover_para_com_velocidade(id, Ponto::novo(2096, 2096), 1)
+        .expect("passo no centro do mapa");
+    assert_eq!(passo, Ponto::novo(2096, 2096));
+
+    let borda = motor
+        .mover_para_com_velocidade(id, Ponto::novo(5000, 5000), 4096)
+        .expect("passo até a borda");
+    assert_eq!(
+        borda,
+        Ponto::novo(4095, 4095),
+        "a cena real limita a 4095, não a 0"
+    );
+}
+
 #[tokio::test]
 async fn shutdown_drena_e_restart_sobe_de_novo() {
     let fila = Arc::new(FilaEntrega::nova(8).unwrap());

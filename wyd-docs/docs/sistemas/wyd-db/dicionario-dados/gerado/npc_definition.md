@@ -7,9 +7,9 @@
 ## Papel
 
 NPC no mapa: corpo (`template_name`), posição, origem, rota, grupo de gerador e seguidor. `id` é o
-**código do insumo** (NPCGener), não identidade gerada — `game.item_price.npc_id` é `INTEGER` e a FK
-futura precisa casar sem remapear. Não guarda atributo de combate (é `0025`, por template) nem o que a
-loja vende (é `npc_shop_item`).
+**código do insumo** (NPCGener), não identidade gerada — o `npc_id` de `game.item_price` em `0011`
+(removido pela `0040`) e o de `npc_shop_item` são `INTEGER`, e a FK futura precisa casar sem remapear.
+Não guarda atributo de combate (é `0025`, por template) nem o que a loja vende (é `npc_shop_item`).
 
 ## Colunas
 
@@ -36,8 +36,9 @@ loja vende (é `npc_shop_item`).
 
 ## Chave primária
 
-`pk_npc_definition (id)` — o código do insumo é a chave porque o preço por NPC de `0011` já é
-`INTEGER`; gerar identidade própria obrigaria a remapear essa referência depois.
+`pk_npc_definition (id)` — o código do insumo é a chave porque o `npc_id` de `0011` (removido pela
+`0040`) e o de `npc_shop_item` já são `INTEGER`; gerar identidade própria obrigaria a remapear essas
+referências depois.
 
 ## FKs de saída e de entrada
 
@@ -92,7 +93,7 @@ a forma, não o significado do bloco.
 
 - **Escreve:** `wyd_migrator`, na carga e no seed (`0020`); nenhum `GRANT` de escrita em runtime.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` (default privilege de `content`, `0001_bootstrap.md` §7).
-- **Não lê:** `wyd_admin` (`0032` não concede `content`). Dono da permissão:
+- **Não lê:** `wyd_admin` (`0026` não concede `content`). Dono da permissão:
   `migrations/0016_content_world.md` §5.
 
 ## Migration

@@ -48,8 +48,8 @@ As medições de módulo, teste e catálogo estão na §2 do
   guardas de IO/dependências e de 300 linhas; o gerador próprio `LPRT-16` foi entregue em 2026-12-17 com
   comando `wyd-protocol-gerar`, entrada `entrada/7662/` e teste de diff; não há fase `P6` definida no
   planejamento atual do protocolo.
-- **Goldens de captura**: 0 de 5 famílias aceitas; há capturas reais de 2026-12-20/21 (32 sessões com
-  bruto, 4 completas, 0 aceitas; `wyd-client/registro-do-cliente.md` §7.3); sem golden, o cenário de fio
+- **Goldens de captura**: 0 de 5 famílias aceitas; há capturas reais de 2026-12-20/21 (34 sessões com
+  bruto, 6 completas, 0 aceitas; `wyd-client/registro-do-cliente.md` §7.3); sem golden, o cenário de fio
   continua em `H`.
 - **Lacunas de prova**: `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro
   (`lacunas.md` §1: 20 fechadas, 0 bloqueadas); as capturas reais do `WYD.exe` foram executadas em

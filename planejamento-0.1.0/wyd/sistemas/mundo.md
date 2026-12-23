@@ -62,6 +62,27 @@ Este documento é o mapa operacional. As **52 regiões** abaixo vêm do insumo
 
 **CONFIRMADO** para as zonas e para o comando; **B/C** para os itens.
 
+**Posição atual, Gema Estelar e última cidade (2026-12-22, `V`):** são três conceitos distintos no
+código atual, sem mudança de comportamento:
+
+- **Posição atual** — `game.character.pos_x/pos_y` (`0029_game_character_save`), gravada no release da
+  sessão pelo checkpoint (`SaveCharacterPosition`, `CheckpointPostgres`) e usada na entrada; é a
+  coordenada exata persistida.
+- **Gema Estelar (`recall`)** — `game.character.recall_x/recall_y` (`0006` §6.1; `StructMob.SPX/SPY`),
+  ponto de retorno gravado pela Gema Estelar. Não é a última cidade; na criação ambos os pares nascem
+  de `BaseMob.SPX/SPY` (2096/2096), mas são campos separados
+  (`crates/wyd-server/src/adaptador/saida/postgres/sessao/personagem.rs`).
+- **Última cidade** — não tem coluna nem estado persistido no schema ou no runtime atuais; o
+  `ChangeCity` (`crates/wyd-server/src/adaptador/entrada/cpsock/cidade.rs`) só registra log e não
+  altera cena, `Merchant` ou posição, e o Pergaminho do Retorno ainda não tem handler. Se for
+  implementado, precisa de modelo e regra próprios, sem substituir `pos_x/pos_y` nem
+  `recall_x/recall_y`.
+
+Observação de implementação: `PersonagemResumo::posicao_inicial()` usa `pos_x/pos_y` quando o par
+não está zerado, senão `recall`, senão `(2096, 2096)`; `ponto_retorno()` usa `recall`, senão
+`posicao_inicial()` (`crates/wyd-core/src/modelo/personagem.rs`). Isso é fallback de entrada/wire,
+não faz de `recall` a última cidade.
+
 Regra de cerco: durante a guerra de Noatun, o teleporte das cidades leva ao **Town Zone**, e o
 portão entre Town e War Zone **não abre**. Ver `guerras.md`.
 

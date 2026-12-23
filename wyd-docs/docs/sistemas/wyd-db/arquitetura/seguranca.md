@@ -16,7 +16,7 @@ o resto dá errado). Papel mal escolhido anula as outras duas.
 | `wyd_migrator` | aplicar a série | DDL no schema, escrita no ledger | servir requisição de jogo ou portal |
 | `wyd_game` | servidor de jogo | escrever o estado vivo do jogo | ler dado de pessoa do portal, fazer DDL |
 | `wyd_portal` | BFF do portal | ler identidade/sessão e escrever em `ops` | escrever estado vivo; conceder item direto (só via `delivery_queue`) |
-| `wyd_admin` | serviço `wyd-admin` (staff) | escrever as sete tabelas do C4 em `game` e `INSERT` em `ops.audit_log` | escrever em `portal`/`content`, `DELETE`, DDL |
+| `wyd_admin` | serviço `wyd-admin` (staff) | escrever nas tabelas do C4 em `game` — inclusive `game.market_escrow` — e `INSERT` em `ops.audit_log` | escrever em `portal`/`content`, `DELETE` fora de `game.character_item`, DDL |
 | `wyd_read` | operação e BI | `SELECT` nas views | escrever qualquer coisa |
 
 Os papéis nascem **fora da série**, no provisionamento (`ADR-DB-0001`), porque criar papel exige
@@ -52,12 +52,12 @@ reabrir `M6` e criar segredo de hash no contrato de ambiente (`docs/planos/propo
 **Estado: decidida — A + S1 + C1 + D1.** O papel entrou em `ROLES`
 (`docs/planos/proposta-reorganizacao-em-camadas.md` §2) e no golden `db/roles.sql`; o `GRANT` é o `0026_admin_grants.sql`
 (`ddl-confirmado.md` §5.32, página `migrations/0026_admin_grants.md`). `M27` está fechada em
-`lacunas.md` §2.3 e `LAC-ADM-01` fechou com ela.
+`planejamento-0.1.0/wyd-db/lacunas.md` §2.3 e `LAC-ADM-01` fechou com ela.
 
-**O que o serviço `wyd-admin` precisa.** As sete rotas de ação do C4 (`wyd-admin/docs/arquitetura/contrato-c4.md`
-§4) escrevem em sete tabelas de `game` e em `ops.audit_log`; `POST /broadcasts` (§4.5) não grava tabela
-de jogo. O `USAGE` em `game` abre o schema, não a escrita: o privilégio vem de `INSERT`/`UPDATE` por
-tabela. Nenhuma rota pede `DELETE`.
+**O que o serviço `wyd-admin` precisa.** As rotas de ação do C4 (`wyd-admin/docs/arquitetura/contrato-c4.md`
+§4) escrevem nas tabelas de `game` listadas abaixo e em `ops.audit_log`; `POST /broadcasts` (§4.5) não grava
+tabela de jogo. O `USAGE` em `game` abre o schema, não a escrita: o privilégio vem de `INSERT`/`UPDATE` por
+tabela. A única rota que pede `DELETE` é a custódia (§4.9), em `game.character_item`.
 
 | Tabela | Rota do C4 | Privilégio mínimo | Por que |
 |---|---|---|---|
@@ -67,9 +67,10 @@ tabela. Nenhuma rota pede `DELETE`.
 | `game.server_channel` | §4.3 | `SELECT`, `UPDATE` | estado do canal 1–10 |
 | `game.session` | §4.4 | `SELECT`, `UPDATE` | `released_at`/`released_reason` só depois do ack |
 | `game.city` | §4.6 | `SELECT`, `UPDATE` | alíquota com `expected_tax_rate_bps` |
-| `game.item_price` | §4.7 | `SELECT`, `UPDATE` | preços com os dois `expected_*` |
-| `game.character_item` | §4.9–§4.13 | `SELECT`, `INSERT`, `DELETE` | custódia: a instância sai da mochila e volta na entrega/devolução |
-| `game.character` | §4.9–§4.13 | `SELECT` | conferir o titular do item antes de custodiá-lo |
+| `game.item_price` | §4.7 | `SELECT`, `INSERT`, `UPDATE` | preço global: `INSERT` na linha ausente e `UPDATE` com os dois `expected_*` |
+| `game.character_item` | §4.9–§4.12 | `SELECT`, `INSERT`, `DELETE` | custódia: a instância sai da mochila (única exceção de `DELETE`) e volta na entrega/devolução |
+| `game.character` | §4.9–§4.12 | `SELECT` | conferir o titular do item antes de custodiá-lo |
+| `game.market_escrow` | §4.9–§4.12 | `SELECT`, `INSERT`, `UPDATE` | custódia: a linha nasce `retido` e muda para `entregue`/`devolvido` (`GRANT` em `0028_portal_market.sql`) |
 | `ops.audit_log` | todas | `INSERT` + `SELECT (id)` | auditoria da ação e retorno do `audit_id` |
 
 ### Decisões registradas e alternativas (M27)
@@ -102,15 +103,15 @@ tabela. Nenhuma rota pede `DELETE`.
 
 | Opção | Forma | Consequência |
 |---|---|---|
-| **D1** | arquivo novo `0026_admin_grants.sql` | não reabriu `0001`; a série passou de 31 para 32 arquivos e as citações de contagem e checks foram atualizadas na mesma entrega. O `0032` foi **emendado** depois com os `GRANT` da custódia (`character_item`, `character`); a série fechou em **34 arquivos e 109 tabelas** naquela data e hoje tem **39 arquivos e 110 tabelas** (`0039_channel_handoff`) |
-| D2 (não escolhida) | dentro de `0001_bootstrap.sql` | manteria a série em 31 arquivos (hoje **38**, `crates/wyd-db/migrations/`) (à época, com `0030`/`0031`), mas reabriria o DDL de `0001`, que o registro trata como congelável |
+| **D1** | arquivo novo `0026_admin_grants.sql` | não reabriu `0001`; a série passou de 31 para 32 arquivos e as citações de contagem e checks foram atualizadas na mesma entrega. O `0026` foi **emendado** depois com os `GRANT` da custódia (`character_item`, `character`); a série fechou em **34 arquivos e 109 tabelas** naquela data e hoje tem **39 arquivos e 110 tabelas** (`0039_channel_handoff`) |
+| D2 (não escolhida) | dentro de `0001_bootstrap.sql` | manteria a série em 31 arquivos (hoje **39**, `crates/wyd-db/migrations/`) (à época, com `0030`/`0031`), mas reabriria o DDL de `0001`, que o registro trata como congelável |
 | D3 (recusada) | no `db/roles.sql` do provision | `docs/planos/proposta-reorganizacao-em-camadas.md` §1 exclui privilégio de schema da série dali; `roles.sql` cria papel e mexe em `public` |
 
 ### Decisão registrada
 
 **Decidido pelo dono: A + S1 + C1 + D1.** Um papel `wyd_admin` com `LOGIN`, `USAGE` em `game` e em `ops`, `SELECT` e
-`INSERT`/`UPDATE` nas sete tabelas do C4, sem `DELETE`, mais `INSERT` e `SELECT (id)` em
-`ops.audit_log`; o `GRANT` entrou no arquivo novo `0032`. Isso mantém a escrita de staff separada da do jogo e do portal, não
+`INSERT`/`UPDATE` nas tabelas do C4, sem `DELETE` fora de `game.character_item`, mais `INSERT` e `SELECT (id)` em
+`ops.audit_log`; o `GRANT` entrou no arquivo novo `0026`. Isso mantém a escrita de staff separada da do jogo e do portal, não
 reabre DDL aprovado e não cria tabela.
 
 **Emenda (`M31`):** a custódia de item do mercado (`ADM-10`, C4 §4.9–§4.13) escreve
@@ -119,18 +120,23 @@ O `DELETE` existe **só** na mochila, porque tirar o item do inventário é a op
 todas as outras tabelas. `game.market_escrow` é escrita por `wyd_admin` e lida (nunca escrita) por
 `wyd_game` (`ddl-confirmado.md` §5.34).
 
-**Estado atual:** `ROLES` e o golden `db/roles.sql` (`docs/planos/proposta-reorganizacao-em-camadas.md`) incluem `wyd_admin`, a DSN nova é `WYD_DB_URL_ADMIN` e o `0032` tem os `GRANT` do papel. O papel não altera tabela, coluna nem índice.
+**Emenda de preço global (`P`, decidida em 2026-12-22):** a `0040_item_price_global` troca
+`game.item_price` para PK `item_index` e concede `INSERT` a `wyd_admin` além do `SELECT`/`UPDATE` de
+`0026`, porque a rota §4.7 cria a primeira linha de override; `DELETE` continua negado. A série
+segue em 39 arquivos até a execução; o `up` está em `planejamento-0.1.0/wyd-db/lacunas.md` §9.1.1 e o plano em §9.1.2.
 
-A "API interna" nomeia o serviço `wyd-admin`. As quatro tabelas de `portal` de conteúdo são escritas pelo BFF do portal com `wyd_portal`; o `wyd-admin` não as escreve e, para `game` e `ops.audit_log`, usa o papel `wyd_admin` (`0032`), nunca `wyd_portal` para `game`. O DDL não mudou.
+**Estado atual:** `ROLES` e o golden `db/roles.sql` (`docs/planos/proposta-reorganizacao-em-camadas.md`) incluem `wyd_admin`, a DSN nova é `WYD_DB_URL_ADMIN` e o `0026` tem os `GRANT` do papel. O `INSERT` em `game.item_price` entra na `0040` (pendente). O papel não altera tabela, coluna nem índice.
+
+A "API interna" nomeia o serviço `wyd-admin`. As quatro tabelas de `portal` de conteúdo são escritas pelo BFF do portal com `wyd_portal`; o `wyd-admin` não as escreve e, para `game` e `ops.audit_log`, usa o papel `wyd_admin` (`0026`), nunca `wyd_portal` para `game`. O DDL não mudou.
 
 ### Tabela criada depois da troca não herda o `GRANT`
 
-**Pergunta:** o `0032` precisa de `ALTER DEFAULT PRIVILEGES` para que uma tabela criada depois dele
+**Pergunta:** o `0026` precisa de `ALTER DEFAULT PRIVILEGES` para que uma tabela criada depois dele
 herde os privilégios do `wyd_admin`? **Decisão: não** — nem precisa, nem deve.
 
-O privilégio do `wyd_admin` é **por rota do C4**, não por schema: `INSERT` aparece em duas das sete
-tabelas e `UPDATE` em seis (matriz acima), e `ops.audit_log` tem `INSERT` de tabela com `SELECT` de uma
-coluna só. `ALTER DEFAULT PRIVILEGES` é uniforme por schema e não conhece coluna, então qualquer
+O privilégio do `wyd_admin` é **por rota do C4**, não por schema: `INSERT` aparece em cinco das dez
+tabelas de `game` e `UPDATE` em sete (matriz acima), e `ops.audit_log` tem `INSERT` de tabela com
+`SELECT` de uma coluna só. `ALTER DEFAULT PRIVILEGES` é uniforme por schema e não conhece coluna, então qualquer
 default que cubra as rotas futuras concede a mais nas tabelas em que a rota não pede aquele verbo.
 
 | Opção | Forma | Consequência | Medição |
@@ -155,7 +161,7 @@ dando os quatro verbos a `wyd_game` em `game` e a `wyd_portal` em `portal`, e `S
 **Como verificar:** `has_table_privilege('wyd_admin', '<schema.tabela>', '<verbo>')` na tabela nova,
 tendo a matriz da seção "Decisão — papel `wyd_admin`" como lista fechada do que pode ser `true`.
 
-**Registrada:** `M29` em `lacunas.md` §2.3; o escopo do `0032` fica em
+**Registrada:** `M29` em `planejamento-0.1.0/wyd-db/lacunas.md` §2.3; o escopo do `0026` fica em
 `migrations/0026_admin_grants.md` §2 e a nota de DDL em `ddl-confirmado.md` §5.32.
 
 ## O que é hash e com que algoritmo

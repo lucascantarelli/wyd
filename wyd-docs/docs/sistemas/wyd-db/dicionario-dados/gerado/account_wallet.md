@@ -46,7 +46,7 @@ Nenhum além da PK.
 - **Escreve:** `wyd_game`.
 - **Lê:** `wyd_game`, `wyd_read`.
 - **Não lê:** `wyd_portal` (sem `USAGE` em `game`).
-- **Administra:** `wyd_admin` — `SELECT, UPDATE` concedidos por `0032`; sem `INSERT`/`DELETE`.
+- **Administra:** `wyd_admin` — `SELECT, UPDATE` concedidos por `0026`; sem `INSERT`/`DELETE`.
 
 ## Migration
 

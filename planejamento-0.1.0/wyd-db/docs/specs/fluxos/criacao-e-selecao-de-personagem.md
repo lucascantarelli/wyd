@@ -2,7 +2,7 @@
 > Público: Produto / gestão e arquitetura
 > Dono: equipe do `wyd-db`
 > Base: `migrations/0006_game_character.md` §3–§7; `migrations/0007_game_session.md` §6.2 e §7; `migrations/0009_game_inventory.md` §4; `guia-desenvolvedor/portas-e-contratos.md` §5; `lacunas.md` `A14`; `lacunas.md` §4.2
-> Revisado em: 2026-11-24; adaptador C4 implementado em 2026-12-16
+> Revisado em: 2026-11-24; adaptador C4 implementado em 2026-12-16; posição separada em 2026-12-22
 
 **Estado:** proposto (2026-11-24); implementação CPSock registrada em 2026-12-20; correções de fio/validação em 2026-12-21
 
@@ -10,7 +10,7 @@
 > `CreateCharacter` (0x020F) e `DeleteCharacter` (0x0211) com persistencia no banco.
 > `AdaptadorCore::criar_personagem` grava `game.character`, os quatro satelites 1:1, o inventario
 > inicial completo (`Equip[0..15]`/`Carry[0..63]`, com `EF_AMOUNT` convertido em `qty` e o kill
-> mark 547 no slot 79) e a posicao/recall do `BaseMob` (2096/2096) na mesma transacao;
+> mark 547 no slot 79) e a posição atual (`pos_x`/`pos_y`) e o ponto da Gema Estelar (`recall_x`/`recall_y`) do `BaseMob` (2096/2096), em campos separados, na mesma transação;
 > `AdaptadorCore::excluir_personagem` faz soft-delete (`deleted_at = now()`) e libera a sessao viva
 > com `released_reason = 'character_deleted'` na mesma transacao. As duas operacoes devolvem a
 > lista viva lida na mesma transacao antes do `COMMIT`; falha na leitura desfaz a escrita e
@@ -29,6 +29,13 @@
 > `[12]=75` (PK neutro; kill mark 547 em `Carry[63]`/slot 79). `SelChar`, `CNFCharacterLogin`
 > (base/current) e `CreateMob` enviam `level - 1` no fio, porque o cliente soma 1 na selecao e no
 > mundo; `game.character.level` continua 1-based. Prova e decisao em `wyd-server/lacunas.md` §38.
+
+> **Atualizacao 2026-12-22 (conceitos de posição):** a criação CPSock grava `pos_x`/`pos_y`
+> (posição atual) e `recall_x`/`recall_y` (ponto da Gema Estelar, `SPX`/`SPY`) a partir de
+> `BaseMob.SPX/SPY` (2096/2096), em campos separados (`V`,
+> `crates/wyd-server/src/adaptador/saida/postgres/sessao/personagem.rs`; `0029_game_character_save`;
+> `0006` §6.1). Os dois pares começam iguais, mas não são o mesmo conceito; **última cidade** não tem
+> coluna nem estado no runtime atual, e `ChangeCity` só registra log (`cidade.rs`).
 
 Este fluxo tem duas metades com níveis de fechamento diferentes. **Criação** tem DDL fechado e nenhuma
 operação de contrato: não existe `CreateCharacter` em C4 (o CPSock usa metodo proprio do `AdaptadorCore` desde 2026-12-20). **Seleção** tem a operação `SelectCharacter`
@@ -49,7 +56,7 @@ disparam a criação não estão decididos aqui.
 
 | Ator | Gatilho | Resultado | Limite da fonte |
 |---|---|---|---|
-| Conta de jogo (`game.account`) | criação de uma linha de personagem | linha em `game.character`; na criação CPSock/AdaptadorCore, satélites, inventário e posição/recall são gravados na mesma transação | o schema não cria satélites por gatilho; C4 não tem operação de criação |
+| Conta de jogo (`game.account`) | criação de uma linha de personagem | linha em `game.character`; na criação CPSock/AdaptadorCore, satélites, inventário, posição atual (`pos_x`/`pos_y`) e ponto da Gema Estelar (`recall_x`/`recall_y`) são gravados na mesma transação | o schema não cria satélites por gatilho; C4 não tem operação de criação |
 | Pessoa autenticada, via cliente 7662 | sessão de jogo aberta | `game.session` nasce com `character_id` nulo | o handshake é do fluxo de login, não desta página |
 | `wyd-core` | seleção do personagem | `SelectCharacter` grava `character_id` na sessão viva | a operação é C4; `AdaptadorCore` em `crates/wyd-db/src/adaptador/postgres/core_repository/` a executa desde 2026-12-16 |
 
@@ -91,8 +98,8 @@ chave estrangeira do pai. A fonte não decide se a criação grava esses quatro 
 em que transação. `character_item`, `vault_item` e `refine_pity` (`0009`) também não recebem linha por
 gatilho; o kit inicial (BaseMob, quantidades e kill mark) é decisão do CPSock/AdaptadorCore
 registrada em `criacao-e-selecao-de-personagem.md` a partir de `planejamento-0.1.0/wyd/classes.md` §1.2.
-A criação pelo CPSock desde 2026-12-20 grava os quatro satélites, o inventário e a posição/recall
-na mesma transação.
+A criação pelo CPSock desde 2026-12-20 grava os quatro satélites, o inventário, a posição atual
+(`pos_x`/`pos_y`) e o ponto da Gema Estelar (`recall_x`/`recall_y`) na mesma transação.
 
 ## 2. Criação — recusas do banco
 
@@ -179,7 +186,7 @@ inventário: C4 não tem `load_inventory`, e `0009` não define um contrato de c
 | operação, rota e tela de criação | C4 cobre sessão e seleção, não criação | produto + arquitetura, onda 3 |
 | satélites e inventário iniciais | o schema não os cria por gatilho; o CPSock/AdaptadorCore grava o `BaseMob` real (incluindo `qty` e kill mark) na criação desde 2026-12-20 | `lacunas.md` §30 |
 | política de nome e vaga | o DDL impõe faixa e unicidade; não há regra de menor vaga, reserva ou palavra proibida para personagem | produto |
-| mapa explícito | `pos_x`/`pos_y` e `recall_x`/`recall_y` são gravados de `BaseMob.SPX/SPY` (2096/2096), mas `game.character` não tem `map_id`; o mapa inicial continua implícito no canal (`0`) | schema de mapa futuro, declarado em `carregamento-e-save.md` |
+| mapa explícito | `pos_x`/`pos_y` (posição atual) e `recall_x`/`recall_y` (ponto da Gema Estelar, `SPX`/`SPY`) são gravados de `BaseMob.SPX/SPY` (2096/2096), mas `game.character` não tem `map_id` nem coluna de última cidade; o mapa inicial continua implícito no canal (`0`) | schema de mapa futuro, declarado em `carregamento-e-save.md` |
 | restauração de personagem apagado | `A14` decide soft-delete, não um fluxo de restauração | produto + arquitetura |
 
 ## Rastreabilidade

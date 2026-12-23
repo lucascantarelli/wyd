@@ -22,6 +22,7 @@ use super::controle::{iniciar_consumo, CentralDeControle};
 use super::rede::RedeCpsock;
 use super::resposta::REGISTRO_DA_RECUSA;
 use super::servidor::{atender_com_rede, log};
+use super::visibilidade::CentralDeCena;
 use super::Erro;
 
 const ESPERA_ACEITE_INICIAL: Duration = Duration::from_millis(50);
@@ -123,6 +124,7 @@ pub(super) fn atender_listener(
 ) -> Result<(), Erro> {
     let runtime = RuntimeTokio::novo()?;
     let mut listener = runtime.listener_de_std(listener)?;
+    let cena = Arc::new(CentralDeCena::nova());
     ao_pronto(listener.local_addr()?)?;
     let central = match (sessoes.as_ref(), controle) {
         (Some(sessoes), Some(fila)) => {
@@ -149,6 +151,7 @@ pub(super) fn atender_listener(
                 let contas = Arc::clone(&contas);
                 let sessoes = sessoes.clone();
                 let central = central.clone();
+                let cena = Arc::clone(&cena);
                 let rede_conexao = rede.clone();
                 let runtime_conexao = runtime_aceite.clone();
                 std::thread::spawn(move || {
@@ -166,6 +169,7 @@ pub(super) fn atender_listener(
                         contas.as_ref(),
                         sessoes.as_deref(),
                         central.as_deref(),
+                        Some(cena.as_ref()),
                     ) {
                         Ok(desfecho) => log("info", "login", &resumo(&desfecho)),
                         Err(erro) => {

@@ -126,11 +126,11 @@ scripts em `wyd-ops`, commit ou push.
 mantida sem alteração; a classificação de variante/hash da build 7662 saiu do adaptador para
 `dominio/build_wyd.rs`, e o caminho do executável do launcher entrou por composição em
 `ProcessoLocal::com_executavel` (`api`/`jogo`). O adaptador de processo não usa `sha256_hex` nem
-`std::env`. `adaptador/processo/` ficou dividido em `mod.rs` (235 linhas), `apoio.rs` (221) e
+`std::env`. `adaptador/processo/` ficou dividido em `mod.rs` (228 linhas), `apoio.rs` (216) e
 `testes.rs` (183), todos ≤300.
 
 **Contagens no estado atual (`V`, 2026-12-21):** 171 testes verdes no launcher (77 lib/`src/`, 11
-unidade, 52 contrato, 31 integração; 0 `#[ignore]`) e 66 da UI; 71 `.rs` em `src/` (5648 linhas;
+unidade, 52 contrato, 31 integração; 0 `#[ignore]`) e 66 da UI; 71 `.rs` em `src/` (5636 linhas;
 maior `dominio/canonizacao.rs`, 262), 23 `.rs` de teste (3760 linhas), `api/` com 7 arquivos e 771
 linhas. `cargo fmt -p wyd-launcher -- --check`, `git diff --check` e `cargo test -p wyd-launcher`
 verdes.

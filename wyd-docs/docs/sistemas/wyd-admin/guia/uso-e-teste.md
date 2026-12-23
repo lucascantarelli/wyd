@@ -32,11 +32,13 @@ curl -s http://127.0.0.1:7600/acoes    # 404 {"erro":"rota"}
 
 Sem `WYD_DB_URL_ADMIN` o processo recusa subir e nomeia a variável. Com o pool aberto no papel `wyd_admin`,
 `/health` não toca o banco e `/ready` faz um `SELECT` real, respondendo `200` ou `503 ADM_DB_UNAVAILABLE`.
-As rotas atendidas hoje são `GET /actions/{key}`, `POST /accounts/{id}/moderation`,
+As rotas de ação do processo são `GET /actions/{key}`, `POST /accounts/{id}/moderation`,
 `POST /accounts/{id}/wallet-adjustments`, `PUT /channels/{group_id}/{channel}`,
-`PUT /cities/{code}/tax`, `PUT /items/{item_index}/prices/{npc_id}`,
+`PUT /cities/{code}/tax`, `PUT /items/{item_index}/price`,
 `POST /sessions/{id}/kick`, `POST /broadcasts`, `POST /characters/{id}/escrow` e
-`POST /escrows/{id}/{deliver|return|cancel}`. O `--health` é a sonda do `HEALTHCHECK` do container e
+`POST /escrows/{id}/{deliver|return|cancel}`. A forma global do preço (rota
+`PUT /items/{item_index}/price` e `INSERT` na linha ausente) foi decidida em 2026-12-22 e sua
+execução depende da `0040` e do ajuste de código. O `--health` é a sonda do `HEALTHCHECK` do container e
 não depende de `curl` na imagem.
 
 Cada ação reconhecida emite uma linha JSON no `stdout` com `event`, `service`, `trace_id`, `action`,

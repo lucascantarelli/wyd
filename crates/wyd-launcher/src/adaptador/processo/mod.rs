@@ -47,8 +47,9 @@ use std::thread;
 
 use self::apoio::{
     abrir_lock, bytes_ajustados, bytes_originais, caminhos_de_apoio, finalizar_e_restaurar,
-    garantir_backup, gravar_atomico, precisa_ajuste_render_target, variante_wyd, VarianteWyd,
+    garantir_backup, gravar_atomico, precisa_ajuste_render_target,
 };
+use crate::dominio::build_wyd::{variante_wyd, VarianteWyd};
 use crate::porta::processo::Processo;
 
 /// Inicia um processo local com diretório de trabalho próprio.
@@ -72,6 +73,16 @@ fn retirar_filho(filho: &Mutex<Option<Child>>) -> Option<Child> {
         Ok(mut guarda) => guarda.take(),
         Err(envenenado) => envenenado.into_inner().take(),
     }
+}
+
+fn lancar_cliente(programa: &Path, argumentos: &[String], diretorio: &Path) -> io::Result<Child> {
+    Command::new(programa)
+        .args(argumentos)
+        .current_dir(diretorio)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
 }
 
 /// Restaura, na abertura do launcher, um `WYD.exe` deixado ajustado por queda do auxiliar.
@@ -128,14 +139,7 @@ where
         original
     };
 
-    let mut filho = match Command::new(programa)
-        .args(argumentos)
-        .current_dir(diretorio)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-    {
+    let mut filho = match lancar_cliente(programa, argumentos, diretorio) {
         Ok(filho) => filho,
         Err(erro) => {
             let _ = finalizar_e_restaurar(programa, &apoio, &original, arquivo_execucao);
@@ -173,11 +177,8 @@ fn iniciar_pelo_auxiliar(
     programa: &Path,
     argumentos: &[String],
     diretorio: &Path,
-    executavel: Option<&Path>,
+    executavel: &Path,
 ) -> io::Result<u32> {
-    let executavel = executavel.ok_or_else(|| {
-        io::Error::other("executável do launcher não informado para iniciar o auxiliar")
-    })?;
     let mut comando = Command::new(executavel);
     comando
         .arg("--executar-cliente-ajustado")
@@ -198,20 +199,12 @@ fn iniciar_pelo_auxiliar(
 impl Processo for ProcessoLocal {
     fn iniciar(&self, programa: &Path, argumentos: &[String], diretorio: &Path) -> io::Result<u32> {
         if precisa_ajuste_render_target(programa) {
-            return iniciar_pelo_auxiliar(
-                programa,
-                argumentos,
-                diretorio,
-                self.executavel.as_deref(),
-            );
+            let executavel = self.executavel.as_deref().ok_or_else(|| {
+                io::Error::other("executável do launcher não informado para iniciar o auxiliar")
+            })?;
+            return iniciar_pelo_auxiliar(programa, argumentos, diretorio, executavel);
         }
-        let filho = Command::new(programa)
-            .args(argumentos)
-            .current_dir(diretorio)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()?;
+        let filho = lancar_cliente(programa, argumentos, diretorio)?;
         let pid = filho.id();
         let filho = Arc::new(Mutex::new(Some(filho)));
         let para_recolher = Arc::clone(&filho);
