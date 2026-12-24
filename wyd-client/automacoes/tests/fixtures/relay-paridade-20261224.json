@@ -1,0 +1,31 @@
+{
+  "key_table_sha256": "e47996fe5e92de5d86d503d5415665f1f464bf344370c709be450607dd97cf8f",
+  "restart": {
+    "wire_hex": "0c0023ab83ed1eff3accf5fb",
+    "plain_hex": "0c0023ab89022a0040e20100"
+  },
+  "action": {
+    "wire_hex": "340035bd66e78bfd6ff174fc14f5e2fffdf1e4f90cffecfd00ede800c2f13000d2f130fbf4f194fc72e964fb00f0f0fd3df40703",
+    "plain_hex": "340035bd6c030700630000001a04aa0601000000060000000000000000000000000000000000000000000000000000001b04ab06",
+    "pos_x": 1050,
+    "pos_y": 1706,
+    "effect": 1,
+    "speed": 6,
+    "target_x": 1051,
+    "target_y": 1707
+  },
+  "kill": {
+    "client_id": 123,
+    "damage": 999999,
+    "key_word": 35,
+    "attack_wire_hex": "4400233997ee2474faeaf4fb18f194fd5af6f4fc18ecfcfdf4f118fdf2fd54fefaff240524f9c80524f95324f8f1c0fdfaf9f4fdfaf1f4fdfaf1f4fd6df1f4f9013627fd",
+    "remove_wire_hex": "100023455fec6ffffaeaf4fb19f194fd"
+  },
+  "log": {
+    "direcao_restart": "C2S type=0x0289 id=42 size=12 kw=0x23 tick=123456",
+    "direcao_action": "S2C type=0x036c id=7 size=52 kw=0x35 tick=99",
+    "inject_attack": "INJECT AttackOne-letal wire=4400233997ee2474faeaf4fb18f194fd5af6f4fc18ecfcfdf4f118fdf2fd54fefaff240524f9c80524f95324f8f1c0fdfaf9f4fdfaf1f4fdfaf1f4fd6df1f4f9013627fd type=0x039d id=30000 size=68 kw=0x23",
+    "inject_remove": "INJECT RemoveMob-1 wire=100023455fec6ffffaeaf4fb19f194fd type=0x0165 id=123 size=16 kw=0x23",
+    "s2c_action": "S2C_ACTION pos_x=1050 pos_y=1706 effect=1 speed=6 target_x=1051 target_y=1707"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "versao": 1,
+  "run_id": "recuperacao-interrupcao-20261223-204124",
+  "gerado_em_utc": "2026-12-23T20:41:24Z",
+  "artefatos": [
+    {
+      "caminho": "estado-restart-ativa-20261223.json",
+      "sha256": "65b27fe6fdd57f2213c3a90d0f9df756aca576bffbc853c2e67da2c5632e1f3f",
+      "tamanho": 550
+    },
+    {
+      "caminho": "ficha-restart-d4-152824-20261223.md",
+      "sha256": "e0d4dc7612dc2d5404f4e7b43e681e5f995da1af5c3a959d2772c0ed8b3d3044",
+      "tamanho": 1050
+    },
+    {
+      "caminho": "log-servidor-20261223.log",
+      "sha256": "d018cb727fa0a25b3ed61fd06426d8c01b335fa21d7aa5d845893db9ef242a75",
+      "tamanho": 596
+    }
+  ]
+}

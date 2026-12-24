@@ -40,7 +40,7 @@ impl SessoesDoCanal {
         self.mover_com_passo(sessao, |presenca| presenca.mover(sessao, destino))
     }
 
-    /// Aplica um passo com a velocidade declarada pelo cliente e avança a cena do canal.
+    /// Aplica um passo com a velocidade autoritativa do personagem e avança a cena do canal.
     ///
     /// # Errors
     ///

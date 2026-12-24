@@ -1,0 +1,5 @@
+{"event":"ready","listen":"127.0.0.1:8281","session_id":"recusa-conta-001025","capture":"D:\\WYD\\automacoes\\sessoes\\recusa-conta-001025\\capture.wydcap","control":"127.0.0.1:52345","version":"0.1.0","mode":"capture"}
+{"event":"marked","name":"capture_start","seq":1}
+{"event":"status","state":"closed"}
+{"event":"marked","name":"capture_stop","seq":2}
+{"event":"closed","complete":false,"reason":"stop"}

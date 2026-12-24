@@ -52,28 +52,31 @@ pub(crate) fn tratar_action(
             ),
         );
     }
-    let resultado =
-        match sessoes.mover_personagem_com_velocidade(aberta.session_id, destino, velocidade) {
-            Ok(posicao) => posicao,
-            Err(erro) => {
-                log(
-                    "warn",
-                    "login",
-                    &format!(
-                        "result=movimento_recusado sessao={} erro={erro}",
-                        aberta.session_id.get()
-                    ),
-                );
-                return Ok(());
-            }
-        };
+    let resultado = match sessoes.mover_personagem_com_velocidade(
+        aberta.session_id,
+        destino,
+        u32::from(velocidade),
+    ) {
+        Ok(posicao) => posicao,
+        Err(erro) => {
+            log(
+                "warn",
+                "login",
+                &format!(
+                    "result=movimento_recusado sessao={} erro={erro}",
+                    aberta.session_id.get()
+                ),
+            );
+            return Ok(());
+        }
+    };
     let (x, y) = (i16_coordenada(resultado.x), i16_coordenada(resultado.y));
     let resposta_passo = Action {
         pos_x: x,
         pos_y: y,
         target_x: x,
         target_y: y,
-        speed: i32::try_from(velocidade).unwrap_or(i32::from(velocidade::VELOCIDADE_MAXIMA as u8)),
+        speed: i32::from(velocidade),
         ..action
     };
     let responder = || {

@@ -5,18 +5,17 @@
 //! vem do personagem carregado no login/seleção.
 
 /// Menor passo permitido para um personagem em movimento.
-pub const VELOCIDADE_MINIMA: u32 = 1;
+const VELOCIDADE_MINIMA: u8 = 1;
 /// Maior passo permitido pela referência (`BASE_GetSpeed`).
-pub const VELOCIDADE_MAXIMA: u32 = 6;
+const VELOCIDADE_MAXIMA: u8 = 6;
 
 /// Velocidade autoritativa de um personagem a partir do byte `attack_run`.
 ///
 /// O nibble baixo é a velocidade de movimento normal; os valores fora de 1..=6 são
 /// limitados como em `BASE_GetSpeed`. Sem score (`attack_run = 0`) o passo é 1.
 #[must_use]
-pub fn velocidade_base(attack_run: u8) -> u32 {
-    let passo = u32::from(attack_run & 0x0F);
-    passo.clamp(VELOCIDADE_MINIMA, VELOCIDADE_MAXIMA)
+pub fn velocidade_base(attack_run: u8) -> u8 {
+    (attack_run & 0x0F).clamp(VELOCIDADE_MINIMA, VELOCIDADE_MAXIMA)
 }
 
 /// Compara o `speed` recebido do cliente com a velocidade autoritativa.
@@ -25,10 +24,9 @@ pub fn velocidade_base(attack_run: u8) -> u32 {
 /// personagem; `divergente` indica que o cliente pediu outro valor e a borda deve
 /// registrar o ajuste. O cliente pode enviar qualquer `i32`, inclusive negativo.
 #[must_use]
-pub fn velocidade_efetiva(solicitada: i32, attack_run: u8) -> (u32, bool) {
+pub fn velocidade_efetiva(solicitada: i32, attack_run: u8) -> (u8, bool) {
     let efetiva = velocidade_base(attack_run);
-    let esperada = i32::try_from(efetiva).unwrap_or(i32::MAX);
-    (efetiva, solicitada != esperada)
+    (efetiva, solicitada != i32::from(efetiva))
 }
 
 #[cfg(test)]

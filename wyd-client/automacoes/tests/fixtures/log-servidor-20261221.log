@@ -1,0 +1,8 @@
+2026-12-21T00:10:26Z INFO wyd_server event=pin result=refused account=teste01 reason=pin_incorreto
+2026-12-21T00:10:27Z INFO wyd_server event=pin result=ok account=teste01 mode=conferido change=0
+2026-12-21T00:10:28Z INFO wyd_server result=aceito account=teste01
+2026-12-21T00:10:29Z INFO wyd_server result=em_cena sessao=268 conta=1 personagem=4 slot=0 client_id=268
+2026-12-21T00:10:30Z INFO wyd_server result=passo sessao=268 pos_x=0 pos_y=0 client_tick=13845
+2026-12-21T13:00:47Z INFO wyd_server result=tolerado camada=selecao size=16
+2026-12-21T13:04:00Z INFO wyd_server result=recusado account=naoexiste reason=conta_inexistente
+2026-12-21T13:04:01Z INFO wyd_server result=recusado account=teste01 reason=senha_incorreta

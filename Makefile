@@ -155,45 +155,45 @@ next-test:
 
 # py-sync: python (skill: escrever-codigo-python) — instala o ambiente da automacao com o lock
 # Ambiente local: cd wyd-client/automacoes && uv sync --frozen
-# Ambiente de CI/Precommit: nao usar (F1; CI so muda com decisao propria)
+# Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
 py-sync:
 	@cd $(PY_DIR) && $(UV) sync --frozen
 
 # py-fmt: python (skill: escrever-codigo-python) — verifica a formatacao Ruff
 # Ambiente local: cd wyd-client/automacoes && uv run ruff format --check
-# Ambiente de CI/Precommit: nao usar (F1; CI so muda com decisao propria)
+# Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
 py-fmt:
 	@cd $(PY_DIR) && $(UV) run ruff format --check
 
 # py-lint: python (skill: escrever-codigo-python) — lint Ruff da automacao
 # Ambiente local: cd wyd-client/automacoes && uv run ruff check
-# Ambiente de CI/Precommit: nao usar (F1; CI so muda com decisao propria)
+# Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
 py-lint:
 	@cd $(PY_DIR) && $(UV) run ruff check
 
 # py-typecheck: python (skill: escrever-codigo-python) — mypy estrito da automacao
 # Ambiente local: cd wyd-client/automacoes && uv run mypy
-# Ambiente de CI/Precommit: nao usar (F1; CI so muda com decisao propria)
+# Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
 py-typecheck:
 	@cd $(PY_DIR) && $(UV) run mypy
 
 # py-test: python (skill: escrever-codigo-python) — testes unitarios e de contrato da automacao
 # Ambiente local: cd wyd-client/automacoes && uv run pytest tests/unidade tests/contrato
-# Ambiente de CI/Precommit: nao usar (F1; CI so muda com decisao propria)
+# Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
 py-test:
 	@cd $(PY_DIR) && $(UV) run pytest tests/unidade tests/contrato
 
 # py-test-windows: python (skill: escrever-codigo-python) — suite completa no Windows (inclui testes windows)
 # Ambiente local: cd wyd-client/automacoes && uv run pytest
-# Ambiente de CI/Precommit: nao usar (F1; CI so muda com decisao propria)
+# Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
 py-test-windows:
 	@cd $(PY_DIR) && $(UV) run pytest
 
-# py-cov: python (skill: escrever-codigo-python) — cobertura da automacao Python
+# py-cov: python (skill: escrever-codigo-python) — cobertura da automacao Python (piso 80% total e 90% dominio)
 # Ambiente local: cd wyd-client/automacoes && uv run coverage run -m pytest && uv run coverage report
-# Ambiente de CI/Precommit: nao usar (F1; CI so muda com decisao propria)
+# Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
 py-cov:
-	@cd $(PY_DIR) && $(UV) run coverage run -m pytest && $(UV) run coverage report
+	@cd $(PY_DIR) && $(UV) run coverage run -m pytest && $(UV) run coverage report && $(UV) run coverage report --include='*/dominio/*' --no-skip-covered --fail-under=90
 
 # db-seeds-check: banco (skill: provar-schema) — sobe PostgreSQL descartável, aplica migrations e os sete seeds duas vezes e roda as consultas de aceite da §7
 # Ambiente local: wyd-ops/scripts/ci/seeds-aceite.sh (usa initdb+psql do host; sem Docker)

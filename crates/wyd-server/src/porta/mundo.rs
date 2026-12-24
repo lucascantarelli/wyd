@@ -34,7 +34,7 @@ pub trait PresencaNoMundo: Send + Sync {
     /// aplicado.
     fn mover(&self, sessao: SessionId, destino: Ponto) -> Result<Ponto, String>;
 
-    /// Aplica um passo com a velocidade declarada pelo cliente e avança a cena.
+    /// Aplica um passo com a velocidade autoritativa do personagem e avança a cena.
     ///
     /// # Errors
     ///

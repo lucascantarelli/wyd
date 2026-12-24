@@ -1,9 +1,10 @@
 # Automacoes do cliente WYD 7662
 
-> Plano de migracao incremental desta automacao para Python (proposto em 2026-12-24, aguardando
-> aprovacao do dono): [`planejamento-0.1.0/wyd-client/docs/planos/migracao-automacao-python.md`](../../../planejamento-0.1.0/wyd-client/docs/planos/migracao-automacao-python.md).
-> Ate a aprovacao e as fases de sombra, os scripts `.ps1`/`executar.sh` continuam sendo a execucao
-> oficial.
+> Plano de migracao incremental desta automacao para Python (aprovado em 2026-12-24):
+> [`planejamento-0.1.0/wyd-client/docs/planos/migracao-automacao-python.md`](../../../planejamento-0.1.0/wyd-client/docs/planos/migracao-automacao-python.md).
+> Ate a F5 os scripts `.ps1`/`executar.sh` eram a execucao oficial. Na F6 (2026-12-24) o
+> `login/fluxo-login.ps1` passou a ser executado pelo Python por padrao via `executar.sh`; os
+> demais fluxos continuam em `.ps1` (com modo sombra). Rollback: `WYD_AUTOMACAO_EXECUTOR=ps1`.
 
 Automacao real do cliente WYD 7662 (Episode II) para abrir o launcher, entrar no
 jogo, selecionar servidor, fazer login, ler e digitar o PIN, validar mensagens do
@@ -28,7 +29,7 @@ trabalho do agente e evitar repetir comandos manuais.
 
 ```
 wyd-client/automacoes/client/
-  executar.sh              wrapper WSL -> PowerShell no Windows (faz staging dos .ps1)
+  executar.sh              wrapper WSL -> Windows: staging dos .ps1, executor ps1/python/sombra
   comum/wyd-comum.ps1      biblioteca compartilhada (cliente, OCR, captura, .env, recuperacao)
   comum/wyd-dois-clientes.ps1  helpers compartilhados de duas sessoes (Restart e visibilidade)
   comum/wyd-guarda.ps1     guarda que recupera a sessao se o PowerShell morrer
@@ -84,6 +85,42 @@ Tambem funciona dentro do WSL, na raiz do repositorio:
 ```bash
 bash wyd-client/automacoes/client/executar.sh login/testes-login.ps1
 ```
+
+### Executor Python, rollback e sombra (F6)
+
+- O wrapper le `WYD_AUTOMACAO_EXECUTOR` (`ps1`, `python` ou `sombra`). Sem a variavel,
+  `login/fluxo-login.ps1` usa `python` (corte da F6) e os demais scripts usam `ps1`.
+- `python`/`sombra` exigem `WYD_AUTOMACAO_PYTHON` com o caminho do `python.exe` do Windows que
+  tenha o pacote `wyd-automacao` instalado com o extra `windows` (por exemplo, uma venv em
+  `%TEMP%\wyd-f6-python\.venv\Scripts\python.exe`); o wrapper troca o diretorio para um caminho
+  Windows valido antes de chamar o Python.
+- No modo Python de `login/fluxo-login.ps1`, o wrapper traduz `-Ate`, `-SessionId`, `-Scenario`,
+  `-CaptureRoot`, `-EvidenciasDir` e `-SemSalvarEvidencias` para `login fluxo`; `-CaptureRoot` e
+  `-EvidenciasDir` aceitam caminho WSL e sao convertidos para Windows. Os nomes de parametro sao
+  aceitos sem diferenciar caixa (como no PowerShell) e `-Ate` e normalizado para minusculas.
+  `-Usuario`, `-Senha` e `-Pin` sao recusados nesse modo (as credenciais vem do ambiente ou do
+  `.env`, lidas em memoria).
+- Rollback: `WYD_AUTOMACAO_EXECUTOR=ps1` executa o `.ps1` legado como antes. No modo `ps1`/`sombra`
+  os argumentos vao direto ao PowerShell; use caminhos Windows (ou omita `-CaptureRoot`/
+  `-EvidenciasDir` para os padroes do legado), pois o PowerShell nao le `/mnt/...`.
+- Modo `sombra`: roda o `.ps1` escolhido e, em paralelo, `sombra observar` (observador passivo que
+  nao clica nem digita). O observador grava `eventos.jsonl`, PNGs da area do cliente quando a
+  cena/PIN muda, OCR periodico e `resumo.json` (hashes/processos finais) em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\sombra-<carimbo>\`; o wrapper cria o arquivo `parar` no
+  fim e imprime `SOMBRA <pasta>`.
+- Validacao real em 2026-12-24 (V): `restart` em modo `sombra` passou `10/10` (observador
+  `sombra-20261224-130129`, `ok=true`); `visibilidade` em modo `sombra` com cliente B (`admin1`),
+  relay/canal 2 e `teleporte-dev` passou `PRE-01`/`VIS-01`..`VIS-04`/`CAP-01`/`ENC-01` nas 4
+  execucoes, mas `VIS-05` falhou nas 4 (navegacao automatica fora da faixa
+  `2116..2119 x 2100..2103` ou dialogo aberto sem `result=teleporte`), entao `VIS-06`..`VIS-08`
+  nao rodaram; o operador continua necessario para posicionar/confirmar no portal. Relatorio
+  consolidado fora do repo em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f6-sombra-restart-visibilidade-20261224-130132\relatorio.md`.
+- O fluxo Python nao usa a guarda `comum/wyd-guarda.ps1`: `preparar_sessao` recusa WYD/
+  WYDLauncher/ECAP ativos e restaura/garante backup antes de iniciar; o encerramento fica em
+  `finally` (parada da captura, fechamento do cliente, restauracao, verify/restore e resumo).
+  A recuperacao de sessao sem ficha (`Invoke-WydRecuperacaoSessao`, que move a sessao para
+  `sessoes-incompletas`) nao foi portada e segue so no legado.
 
 ### Interrupcao, restauracao e recuperacao
 

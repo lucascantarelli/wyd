@@ -17,19 +17,37 @@ class StatusTeste(StrEnum):
     NAO_EXECUTADO = "NAO_EXECUTADO"
 
 
+def _nome_evidencia(caminho: str) -> str:
+    """Extrai o ultimo componente do caminho, como `Split-Path -Leaf`."""
+    partes = [parte for parte in caminho.replace("\\", "/").split("/") if parte]
+    return partes[-1] if partes else caminho
+
+
 @dataclass(frozen=True, slots=True)
 class ResultadoTeste:
-    """Um caso executado ou nao executado, com motivo curto e sem segredo."""
+    """Linha de resultado com os mesmos campos do relatorio legado."""
 
-    caso: str
+    id: str
+    nome: str
+    esperado: str
+    observado: str
     status: StatusTeste
-    detalhe: str = ""
+    evidencia: str = ""
 
     def __post_init__(self) -> None:
-        if not self.caso.strip():
-            raise ValueError("caso nao pode ser vazio")
-        if self.status is StatusTeste.NAO_EXECUTADO and not self.detalhe.strip():
-            raise ValueError("NAO_EXECUTADO exige detalhe")
+        if not self.id.strip():
+            raise ValueError("id nao pode ser vazio")
+        if not self.nome.strip():
+            raise ValueError("nome nao pode ser vazio")
+
+    @property
+    def evidencia_nome(self) -> str:
+        return _nome_evidencia(self.evidencia) if self.evidencia else ""
+
+    @classmethod
+    def falha(cls, id_teste: str, nome: str, detalhe: str) -> ResultadoTeste:
+        """Cria uma linha de falha por erro de execucao."""
+        return cls(id_teste, nome, "execucao sem erro", detalhe, StatusTeste.FALHOU)
 
 
 @dataclass(frozen=True, slots=True)

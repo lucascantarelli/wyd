@@ -1,0 +1,6 @@
+2026-12-23T20:02:08Z INFO concedeu event=pin result=ok account=teste01 mode=conferido change=0
+2026-12-23T20:02:08Z INFO concedeu result=aceito account=teste01
+2026-12-23T20:41:24Z INFO concedeu result=em_cena sessao=324 conta=1 personagem=4 slot=0 client_id=324
+2026-12-23T20:41:25Z INFO concedeu result=passo sessao=324 pos_x=1050 pos_y=1706 client_tick=2754242945
+2026-12-23T20:41:26Z INFO concedeu result=restart sessao=324 pos_x=1050 pos_y=1706 destino_x=1050 destino_y=1706
+2026-12-23T20:41:30Z INFO concedeu result=visibilidade sessao=324 acoes=2 remocoes=1 criacoes=1 falhas_construcao=0

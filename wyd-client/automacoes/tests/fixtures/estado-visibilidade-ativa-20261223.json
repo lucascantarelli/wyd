@@ -1,0 +1,13 @@
+{
+  "status": "ativa",
+  "inicio_utc": "2026-12-23T20:41:24Z",
+  "operador": "Automacao Dev",
+  "capture_root": "D:\\WYD\\automacoes\\sessoes",
+  "bin_dir": "D:\\WYD\\bin\\captura",
+  "evidencias": "D:\\WYD\\automacoes\\evidencias\\recuperacao-interrupcao-20261223-204124",
+  "sessao_a": "vis-auto-204124-a",
+  "cliente_dir_a": "D:\\wyd-client\\client-a",
+  "sessao_b": "vis-auto-204124-b",
+  "cliente_dir_b": "D:\\wyd-client\\client-b",
+  "log_canal": "/tmp/wyd-server-2.log"
+}

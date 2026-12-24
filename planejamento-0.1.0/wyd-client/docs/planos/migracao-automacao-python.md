@@ -6,13 +6,31 @@
 > Base: `automacao-analise.md` §2/§6; `testes-analise.md`; `wyd-client/automacoes/client/`; `escrever-codigo-python`; estrutura de pastas §2.4
 > Revisado em: 2026-12-24
 
-**Estado:** **aprovado e F1 executada (2026-12-24)** — o dono aprovou o plano, a arquitetura e as
-decisões PY-1..PY-12 e iniciou a F1; o pacote `wyd-client/automacoes/` (distribuição
-`wyd-automacao`) existe com esqueleto, CLI `diagnostico`, domínio inicial, logs/redaction, testes,
-`uv.lock`, `.python-version` 3.14.11 e alvos `py-*` no `Makefile`. `Action.speed` (PY-12) foi
-implementado no `wyd-server` na mesma rodada. As versões foram consultadas em 2026-12-24
-(PyPI/GitHub) e estão fixadas em `uv.lock`; a execução oficial continua nos scripts `client/` até
-as fases de sombra/corte (F2–F7).
+**Estado:** **aprovado; F1–F6 executadas, com gate real da F5 e da F6 no Windows/cliente 7662 (2026-12-24)** — o dono
+aprovou o plano, a arquitetura e as decisões PY-1..PY-12 e iniciou a F1; o pacote
+`wyd-client/automacoes/` (distribuição `wyd-automacao`) existe com esqueleto, CLI `diagnostico`,
+domínio inicial, logs/redaction, testes, `uv.lock`, `.python-version` 3.14.11 e alvos `py-*` no
+`Makefile`. A F2 extraiu para o domínio puro estado, ficha, parser de log/eventos JSONL e
+manifesto, com fixtures de 2026-12-21/23 e cobertura 100% no domínio. A F3 portou para o pacote a
+recuperação de `*-ativa.json` com restauração de hashes, a trava de execução, a parada/pidfile do
+relay e os comandos `captura status|recuperar` e `relay servir|status`, com relay testado por
+contrato contra vetores do legado; o gate real de `SIGINT`/`SIGTERM` no Windows/cliente 7662 foi
+executado em 2026-12-24 (Restart com `SIGINT`, Visibilidade com `SIGTERM`, relay real,
+`tasklist`/`taskkill` e `wsl.exe`), com restauração de hashes/sem processos e trava concorrente
+(ver §15). A F4 portou o catálogo de 56 IDs de `testes-login.ps1`, o runner sintético com
+relatório/códigos de saída/PIN-troca e o equivalente de `simular-demora-proxying` com dublês de
+UI/OCR/relógio, sem adaptadores Windows reais. A F5 implementou os adaptadores reais de
+UI/OCR/tela/processo/launcher atrás das portas e a navegação de teleporte; o gate real no
+Windows/cliente 7662 foi executado em 2026-12-24 (login até a seleção de personagens, validações e
+recusas, OCR/PIN/clique/foco/abertura, comparação com PowerShell no mesmo cenário) e corrigiu o
+extra `windows`, que não trazia os módulos WinRT de imagem/arquivo (ver §17). A F6 implementou a
+sombra e o corte do fluxo de login (`login fluxo` em Python, observador `sombra observar` e
+wrapper `client/executar.sh` com `WYD_AUTOMACAO_EXECUTOR` = `ps1`/`python`/`sombra`; o
+`login/fluxo-login.ps1` usa Python por padrão e `ps1` reativa o legado), com duas execuções
+consecutivas reais comparadas ao rollback PS1 e a suíte completa em modo sombra (ver §18).
+`Action.speed` (PY-12) foi implementado no `wyd-server` na mesma rodada. As versões foram
+consultadas em 2026-12-24 (PyPI/GitHub) e estão fixadas em `uv.lock`; o login já é executado pelo
+Python via wrapper e os demais fluxos seguem nos scripts `client/` até o corte final (F6/F7).
 
 ## 1. Contexto e objetivo
 
@@ -200,7 +218,7 @@ Versões atuais consultadas; a escolha final é decisão do dono e será fixada 
 | CLI | Typer 0.29.5; alternativa stdlib `argparse`/Click (base do Typer) | **Typer** com versão pinada (`~=0.29.5`): subcomandos, ajuda e testes com `typer.testing.CliRunner`; aceitar o custo de API 0.x |
 | Validação/config | Pydantic 2.14.4; `pydantic-settings` 2.16.4; alternativa `dataclasses` + validação manual | **Pydantic 2 + pydantic-settings** para estado/ficha/ambiente, com `SecretStr`; domínio puro pode usar `dataclass(frozen=True)` |
 | Logs | structlog 26.1.0; Rich 15.0.0; `logging` stdlib | **structlog** para JSONL estruturado + processador de redaction; **Rich** só na saída humana do terminal (nunca em arquivo de evidência) |
-| OCR Windows | `winrt-Windows.Media.Ocr` `4!10.0.28000.3231` + `winrt-runtime` 4.2.1; RapidOCR 3.10.1 + onnxruntime 1.32.0 | **WinRT via PyWinRT** primeiro: mantém o motor Windows.Media.Ocr já usado pelo PowerShell e evita ONNX; RapidOCR fica alternativa só se o OCR nativo não atender (e prende Python 3.14) |
+| OCR Windows | `winrt-Windows.Media.Ocr`, `winrt-Windows.Graphics.Imaging` e `winrt-Windows.Storage` `4!10.0.28000.3231` + `winrt-runtime` 4.2.1; RapidOCR 3.10.1 + onnxruntime 1.32.0 | **WinRT via PyWinRT** primeiro: mantém o motor Windows.Media.Ocr já usado pelo PowerShell e evita ONNX (o gate F5 mostrou que imagem/arquivo também precisam dos pacotes WinRT correspondentes); RapidOCR fica alternativa só se o OCR nativo não atender (e prende Python 3.14) |
 | UI Windows | pywin32 312; PyWinAuto 0.6.9 (estável) / 1.0.0b1 (beta); `ctypes` stdlib | **pywin32** como base (janela, foco, clique, teclado, processo); PyWinAuto só se houver ganho claro e aceitação do risco de beta; `ctypes` para chamadas pontuais |
 | Tela/imagem | mss 10.2.0; Pillow 13.0.0 | **mss + Pillow** para captura/recorte e leitura de layout do PIN; mantém coordenadas e dimensões validadas atuais |
 | Testes | pytest 9.2.0; pytest-asyncio 1.5.0; anyio 4.16.0; Hypothesis 6.177.3; coverage.py 7.18.0 | **pytest + anyio** (plugin pytest já suportado) + **Hypothesis** nos parsers/redaction/retry + **coverage.py** direto (`coverage run -m pytest`), sem plugin extra |
@@ -375,11 +393,309 @@ aceitas e estão registradas aqui. `PY-1..PY-11` orientam F1–F7; `PY-12` foi c
   Linux/WSL. O mesmo comando `py-test-windows` existe para o Windows.
 - Estrutura §2.4 e README da automação atualizados; legado `client/` continua oficial até F6.
 
-## 13. Como a proposta completa será verificada
+## 13. Verificação da F2 (executada em 2026-12-24)
+
+- `dominio/estado.py`: `EstadoExecucao` para `restart-ativa.json`/`visibilidade-ativa.json`
+  (campos e sessões A/B) e `EstadoCli` para `cli-state.json` (PID, peer, captura, hashes);
+  `interpretar_estado_execucao` e `interpretar_estado_cli` validam JSON estrito.
+- `dominio/ficha.py`: `ler_ficha` reproduz a precedência e os defaults de `Get-WydFicha` e
+  expõe os campos da ficha gerada por `wyd-captura`; `sha_bruto_valido` confere o hash.
+- `dominio/log.py`: `RegistroLog`, fatiamento/resumo (`Get-LinhasDesdeLog`, `Resumir-Linhas`),
+  falhas de visibilidade, predicados de PIN/recusa/`em_cena`/`tolerado` e parser tolerante de
+  `events.jsonl` (`ready`, `status/proxying`, `marked`, `closed`).
+- `dominio/manifesto.py`: `Manifesto`/`ArtefatoManifesto` com SHA-256, tamanho, caminhos relativos
+  normalizados, detecção de duplicados, conferência contra bytes e JSON determinístico.
+- `tests/fixtures/`: fichas de `recusa-conta-001025`, `captura-cena-2026-12-21-17` e
+  `restart-d4-152824`, logs do servidor de 2026-12-21/23, `events.jsonl`, estados ativos,
+  `cli-state.json` e manifesto de 2026-12-23; sem segredo, bruto ou caminho de usuário.
+- Verificação local (WSL, Python 3.14.11): `uv run ruff format --check`, `ruff check`, `mypy`
+  verdes; `pytest tests/unidade tests/contrato` verde; cobertura do domínio **100%** (piso 90%) e
+  total acima do piso de 80%; `make py-cov` passa a checar o piso do domínio. Legado `client/`
+  não foi alterado; CI não foi alterado.
+- **Não verificado:** adaptadores Windows (F5/F6) e execução no cliente real continuam fora desta
+  fase; os fixtures são recortes derivados dos registros de 2026-12-21/23, não brutos de captura.
+- **Revisão de olhos frescos (2026-12-24):** mensagem do `diagnostico` atualizada para a F2
+  concluída, comentários de fase removidos dos alvos `py-*` do `Makefile` e constante tautológica
+  retirada do teste de camadas; `ruff`, `mypy`, 76 testes e cobertura 100% do domínio verdes.
+- **Revisão de olhos frescos da F2 (2026-12-24):** parser de estado, manifesto e `events.jsonl`
+  aceita o BOM UTF-8 que `Set-Content -Encoding UTF8` do PowerShell 5.1 grava; `tem_recusa` aceita
+  `result=recusado` sem motivo, como em `fluxo-login.ps1`; o manifesto ordena artefatos na
+  validação para manter o JSON determinístico; testes cobrem a ficha com as seções extras geradas
+  por `wyd-captura` (marcas e segunda leitura), a linha crua do servidor e o BOM. O manifesto de
+  evidência é formato novo planejado (não há manifesto equivalente no legado). Verificação em WSL:
+  `make py-fmt py-lint py-typecheck py-test py-cov` verde, 80 testes, cobertura 100% no domínio e
+  99% no total; `client/` e `.github/` sem alteração.
+
+## 14. Como a proposta completa será verificada
 
 - `make doc-build` verde (link e âncora).
 - Nenhum arquivo executável novo dentro de `planejamento-0.1.0/` e nenhuma alteração de CI.
 - Aprovação registrada em 2026-12-24 (PY-1..PY-12); F1 executada e estrutura §2.4 e README da
   automação atualizados.
-- A partir de F2: cada fase atualiza esta tabela de verificação e mantém legado + Python em sombra
-  até o gate real no Windows.
+- A partir de F2: cada fase atualiza a seção de verificação correspondente e mantém legado +
+  Python em sombra até o gate real no Windows.
+
+## 15. Verificação da F3 (executada em 2026-12-24)
+
+- `dominio/relay.py`: parser da `KEY_TABLE`, codec de quadros (cifra/decifra), montagem de
+  `AttackOne` letal/`RemoveMob` 1, leitura de `Action` S2C e linhas de log do relay;
+  `dominio/originais.py`: hashes originais do cliente e `estado_originais`;
+  `dominio/recuperacao.py`: resultados tipados da recuperação.
+- `portas/` (`Arquivos`, `Processos`, `Relogio`, `Captura`, `ControleRelay`) e `aplicacao/`:
+  `restauracao.py` repõe `WYD.exe`/`serverlist.bin`/`sn.bin` com as fontes e retentativas do
+  legado; `recuperacao.py` executa `Invoke-WydRecuperacaoEstado` (para WYD/launcher, fecha ECAP
+  pela CLI/PID, restaura, para o relay e confere processos restantes); `relay.py` lê/escreve/remove
+  pidfile e para o relay por PID; `status.py` lê os `*-ativa.json` e o pidfile sem alterar nada.
+- `adaptadores/`: arquivos com escrita atômica e SHA-256, processos POSIX (`/proc`) e Windows
+  (`tasklist`/`taskkill`), relógio UTC, CLI `wyd-captura` via `subprocess` sem shell, trava de
+  execução (`flock`/`msvcrt`), servidor de relay asyncio com controle HTTP (`/status`, `/kill`,
+  log e encerramento limpo) e `relay_sistema.py`: pidfile/parada locais no POSIX e via `wsl.exe`
+  no Windows, como o legado (o relay roda no WSL e o cliente/processos no Windows).
+- CLI: `wyd-automacao relay servir|status` (portas e pidfile parametrizáveis; recusa segundo relay
+  vivo; remove pidfile no fim) e `wyd-automacao captura status|recuperar` (fluxos `restart`,
+  `visibilidade` ou `todos`; trava `execucao.lock`; saída `--json`; códigos 0/1/3).
+- Paridade: `tests/fixtures/relay-paridade-20261224.json` guarda vetores gerados do
+  `client/restart/relay_restart.py` (tabela de chaves, quadros Restart/Action/kill e linhas de
+  log); `tests/contrato/test_paridade_legado.py` confere os hashes com `client/comum/wyd-comum.ps1`
+  sem alterar o legado. `tests/contrato/test_relay_contrato.py` exercita o servidor em porta local
+  (proxy C2S/S2C, `/status`, `/kill`, logs, peer indisponível e parada); `tests/integracao/` cobre
+  `relay servir` em subprocesso com pidfile e `SIGTERM`, processos reais e trava entre processos.
+- Verificação local (WSL, Python 3.14.11): `make py-fmt py-lint py-typecheck py-test py-cov`
+  verde, 145 testes em `unidade+contrato`, 150 no total; cobertura do domínio **100%** (piso 90%) e
+  total **89%** (piso 80%). `client/` e `.github/` sem alteração; `git diff --check` verde.
+- **Revisão de olhos frescos da F3 (2026-12-24):** conferência com `wyd-comum.ps1` e
+  `relay_restart.py` fechou a paridade de pidfile/parada do relay no Windows: `captura status`,
+  `captura recuperar --fluxo restart`, `relay status` e o `Recuperador` usam `wsl.exe` no Windows
+  (via `ControleRelaySistema`), enquanto `relay servir` roda no WSL e recusa o Windows para não
+  gravar pidfile local invisível ao `wsl.exe`; no POSIX o controle continua local. Saíram excessos sem equivalente legado (`--capture-root`/`--bin-dir` e as sobrescritas de
+  `Recuperador.executar`), as classes duplicadas `SessaoStatus`/`RelayStatus`, o mapa duplicado de
+  arquivos de estado e `Arquivos.criar_diretorio`; `PidfileRelay` virou objeto de domínio. Os
+  scripts POSIX do adaptador WSL são exercitados no WSL contra processo real.
+- **Gate real no Windows/cliente 7662 (2026-12-24, executado):** Python 3.14.6 no Windows
+  (cópia temporária do pacote fora do repositório), `wyd-captura.exe`/`wyd-captura-endpoint.exe`
+  (ECAP), cliente 7662 real (`D:\wyd-client\client` e `C:\WYD\cliente-b`) e relay real no WSL.
+  - Relay: `relay servir` no WSL respondeu `/status`; `relay status` e `captura status` rodando no
+    Python do Windows consultaram o pidfile via `wsl.exe` (PID e `vivo=true`); `SIGINT` e
+    `SIGTERM` saíram com código 0 e removeram pidfile/portas; segunda instância recusou
+    (`relay ja ativo`, código 1) e `relay servir` no Windows recusou com `exige_wsl` (código 1).
+  - Restart/`SIGINT`: sessão real `gate-f3-restart-a2` (ECAP `127.0.0.1:8281`), `WYD`,
+    `WYDLauncher`, relay real e `restart-ativa.json` ativos; o sinal disparou a recuperação no
+    Python do Windows (`tasklist`/`taskkill`, `wyd-captura.exe stop`, `wsl.exe`): `ok=true`,
+    `processos_restantes=0`, `relay_parado=true`, estado removido, ficha/captura fechadas e os
+    três hashes originais restaurados.
+  - Concorrência/lock: durante essa recuperação, uma segunda execução de
+    `captura recuperar --fluxo restart` no Windows devolveu código 3
+    (`bloqueado=execucao_em_andamento`).
+  - Visibilidade/`SIGTERM`: duas sessões reais (`gate-f3-visib-a` em `127.0.0.1:8281` com
+    `D:\wyd-client\client` e `gate-f3-visib-b` em `127.0.0.2:8281` com `C:\WYD\cliente-b`) e
+    `visibilidade-ativa.json`; o sinal disparou a recuperação no Python do Windows: `ok=true`,
+    A/B com `arquivos_originais=true`, 0 processos, portas 8281 livres, estado removido e os seis
+    arquivos restaurados aos hashes originais.
+  - **Falha real corrigida no gate:** o relay Python leva ~514 ms para encerrar após `SIGTERM`,
+    acima da espera fixa de 0,3 s; na primeira tentativa a recuperação reportou
+    `relay_parado=false` e preservou o estado, embora o relay tenha saído com código 0 logo
+    depois. `SCRIPT_PARAR_RELAY` passou a sondar até 4 s (passos de 0,1 s) e `parar_relay` até 10
+    tentativas de 0,3 s; falha de parada preserva o pidfile nos dois caminhos. Testes novos em
+    `tests/unidade/test_relay_uso.py` e `tests/integracao/test_relay_processo.py` cobrem relay real
+    lento e processo que ignora `SIGTERM` (retorna `falhou` e mantém o pidfile). Evidência:
+    `C:\Users\Canta\AppData\Local\WYD\automacoes\evidencias\gate-f3-python-20261224-082618`
+    (logs, recuperações `17-...`/`23-...`/`31-...`, concorrência `25-...`, verificações 26/33; a
+    primeira tentativa falha ficou em `restart-logs`).
+  - Verificação final após a correção (WSL, Python 3.14.11):
+    `make py-fmt py-lint py-typecheck py-test py-cov doc-build` verde, 203 testes em
+    `unidade+contrato`, 210 no total; cobertura do domínio **99%** e total **92%**;
+    `client/` e `.github/` sem alteração.
+- **Não verificado no gate:** não foi executado o fluxo completo de login/Restart/visibilidade
+  contra servidor/canais reais; o gate cobriu a interrupção/recuperação sobre captura, ECAP,
+  cliente e relay reais. Adaptadores Windows de UI/OCR seguem para F5/F6. Na recuperação de
+  `*-ativa.json` legado, clientes/launcher ainda são encerrados por nome porque esse formato não
+  guarda PIDs; o ECAP sai por PID do `cli-state.json` e o relay pelo pidfile no WSL.
+
+## 16. Verificação da F4 (executada em 2026-12-24)
+
+- `dominio/resultado.py` + `dominio/relatorio.py`: `ResultadoTeste` com os campos do legado
+  (`Id`, `Nome`, `Esperado`, `Observado`, `Status`, `Evidencia`), resumo com códigos 0/1/3,
+  `relatorio.md` no formato de `Write-WydRelatorio` e `resultados.json` com as chaves PascalCase
+  de `ConvertTo-Json`. `dominio/casos_login.py` reúne os 56 IDs de `testes-login.ps1` (52 fixos e
+  PIN-09/10 + TEC de `--troca-pin`) nos conjuntos `ui` (19), `recusas` (8), `pin` (19/23) e
+  `criacao` (6); `tests/contrato/test_paridade_login.py` compara o catálogo com os IDs e com
+  nome/esperado das chamadas estáticas lidas do `.ps1` legado sem alterá-lo (incluindo o
+  `UI-TEC` próprio do bloco UI).
+- `dominio/login.py` + `aplicacao/login.py`: `pin_deslocado` (`Get-WydPinDeslocado`),
+  `enviar_credenciais` (espera 2 s por `status/proxying` com polling de 100 ms e repete só o
+  clique em `357,330`, marcando `login-clique-repetido`, sem reenviar credenciais) e `trocar_pin`
+  (Alterar nas três telas, `change=0`/sem frame/`change=1`, espera de seleção com 4 s na troca e
+  padrão 5 s como `Esperar-CharSelection`, TEC no fim e restauração obrigatória do PIN original em
+  `finally`, inclusive quando a troca falha).
+- `aplicacao/testes_login.py` + `portas/login.py` + `adaptadores/simulacao_login.py`: runner dos
+  conjuntos, relatório/JSON, códigos de saída e simulação equivalente de `simular-demora-proxying`,
+  com dublês de UI/OCR e relógio virtual; o relatório sintético usa título e diretório
+  `testes-login-sim-*` explícitos e nenhuma chamada a cliente, ECAP ou `wyd-captura` real.
+- CLI: `wyd-automacao login testar [--conjunto ...] [--troca-pin] [--json]` (suíte sintética) e
+  `wyd-automacao login simular-demora [--atraso-ms] [--atraso-controle-ms] [--json]`; os scripts
+  `client/login/*.ps1` continuam invocáveis e não foram alterados.
+- `adaptadores/casos_login_simulados.py` + `adaptadores/simulacao_login.py`: os casos sintéticos
+  executam cliques, digitação, PIN e leituras contra o estado do dublê (tela, campos, diálogos,
+  layout do PIN, log do servidor, banco de personagens e parada) e derivam status/observação das
+  condições medidas, sem observações fixas por ID; falhas de OCR/UI/log/estado viram `FALHA`,
+  `LIMITE` ou `NAO_EXECUTADO` conforme a condição, preservando catálogo, relatório, códigos de
+  saída e fluxo de PIN/troca. Os TEC honram `MotivoEsperado`/`VerificarCompleta` do legado
+  (`PIN-TEC` com `peer_eof`; `PIN-SEL-TEC` e `CRI-TEC` com `stop` + captura completa).
+- Revisão dos roteiros sintéticos: `LOG-06`/`LOG-10` conferem o campo digitado, `PIN-03`/`SEL-03`
+  conferem o fechamento do diálogo e `CRI-03` confere a volta à seleção de personagens; helpers de
+  diálogo/painel e validação de mensagem foram simplificados e o OCR duplicado `painel_auto` saiu.
+- Revisão de paridade da F4: o JSON de `simular-demora` voltou às 19 chaves do script legado
+  (inclui `Eventos` e não inclui `Status`), os índices de eventos contam o `ready` inicial e a
+  linha do cenário `controle` omite `clique=...` como no `.ps1`; removidos helper/coordenada/ramo
+  de OCR sem uso.
+- Verificação local (WSL, Python 3.14.11): `make py-fmt py-lint py-typecheck py-test py-cov
+  doc-build` verde, 203 testes em `unidade+contrato`, 210 no total; cobertura do domínio **99%**
+  (piso 90%) e total **92%** (piso 80%). `client/` e `.github/` sem alteração; `git diff --check`
+  verde.
+- **Não verificado (gate pendente):** adaptadores Windows de UI/OCR (`pywin32`/PyWinRT/mss/Pillow),
+  execução em sombra/corte com o cliente 7662 real (F5/F6) e a suíte real `testes-login.ps1`
+  reexecutada após o retry de `REC-01ERRO`.
+
+## 17. Verificação da F5 (implementada e gate real executado em 2026-12-24)
+
+- `dominio/coordenadas.py`, `ocr.py`, `pin_tela.py`, `tela.py`, `teleporte.py`: coordenadas da UI
+  (fonte única também para os casos sintéticos), normalização/similaridade/regiões de OCR,
+  leitura dos glifos do PIN e asteriscos, métricas de cena e posição/teleporte, sem bibliotecas
+  Windows ou I/O.
+- `portas/` (`Janela`, `Entrada`, `Ocr`, `Tela`, `Processos.iniciar`) e `adaptadores/windows/`:
+  `janela.py` (pywin32), `entrada.py` (pywin32/SendKeys com os tempos do clique), `ocr_winrt.py`
+  (Windows.Media.Ocr via PyWinRT assíncrono), `tela_mss.py` (mss + Pillow) e `processo.py`
+  (reutiliza `ProcessosSistema`, com início sem shell); as bibliotecas Windows são importadas sob
+  demanda e falham com mensagem explícita quando ausentes.
+- `aplicacao/ui.py`, `leitura_ocr.py`, `launcher.py`, `navegacao.py`, `tempo.py`: foco/clique/campos
+  e login, envio do PIN pelo mapa lido, OCR multi-escala com escolha por texto normalizado e
+  evidência, leitura do teclado do PIN/asteriscos/cena, retry do launcher (clique a cada 7 s em
+  25 s), espera de 35 s para sair da tela preta, seleção de servidor e navegação de teleporte com
+  os mesmos pontos grossos/finos do legado.
+- Testes em `tests/unidade/` e `tests/contrato/test_paridade_f5.py`: dublês de janela, entrada,
+  tela, OCR, processos e relógio cobrem os fluxos e falhas; o contrato confere glifos do PIN,
+  todas as 10 regiões de OCR, coordenadas/áreas de login/PIN, coordenadas do launcher/seleção e
+  pontos de navegação lidos do `.ps1` sem alterá-lo; o teste de dependências do extra `windows`
+  cobre os módulos WinRT exigidos pelo OCR.
+- **Gate real no Windows/cliente 7662 (2026-12-24, executado):** Python 3.14.6 no Windows
+  (cópia temporária do pacote), cliente `D:\wyd-client\client`, servidor local em
+  `127.0.0.1:18281` e sessão de captura real; evidência em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f5-20261224-1012`. O roteiro legado
+  `fluxo-login.ps1 -Ate pin` passou (`ok=true`, captura completa, `verify=0`, `restore=0`) e os
+  cenários pareados PowerShell x Python passaram nos três casos:
+  - **login válido**: launcher/WYD abertos (`800x600`, origem `3,26`), foco alterado de
+    launcher para cliente, Login vazio exibiu `ID muito curto.`, Senha com 13 caracteres mostrou
+    10 asteriscos, teclado PIN 2x5 lido por glifos (10 dígitos, 5+5, mapa nas 10 células), PIN
+    confirmado saiu do teclado até a seleção de personagens e o servidor registrou
+    `event=pin result=ok mode=conferido` e `event=login result=aceito`;
+  - **recusa de conta inexistente**: lista de servidores lida por OCR, credenciais inválidas
+    exibiram `Usuário ou senha incorretos.` e o servidor registrou `result=recusado
+    reason=conta_inexistente`;
+  - **recusa de senha incorreta**: mesma mensagem no cliente e no servidor
+    `result=recusado reason=senha_incorreta`;
+  - **paridade de OCR**: `OcrWinRt` e `Get-WydOcrLinhas` devolveram as mesmas linhas nos quatro
+    PNGs de região comparados; as leituras ruidosas do cliente (`ID rnGito corto,`, por exemplo)
+    continuam aceitas pela normalização/similaridade do legado, e não por igualdade literal;
+  - **limpeza**: todas as sessões terminaram com `restore=0`, cliente restaurado, arquivos
+    originais e 0 processos; os hashes de `WYD.exe`, `serverlist.bin` e `sn.bin` voltaram a
+    `04c9…`, `d835…` e `6ab7…`, iguais aos originais. A completude da captura (`verify=3`) não
+    foi critério deste gate de UI; marcas/fechamento da captura continuam no fluxo legado.
+- **Falha real corrigida no gate:** a primeira execução do OCR no Windows falhou com
+  `ModuleNotFoundError: winrt.windows.graphics`; o extra `windows` declarava só
+  `winrt-runtime` e `winrt-Windows.Media.Ocr`. Foram adicionados
+  `winrt-Windows.Graphics.Imaging` e `winrt-Windows.Storage` (com `Storage.Streams` transitivo)
+  em `pyproject.toml`/`uv.lock`; uma venv Windows limpa com `.[windows]` instalou os três,
+  reconheceu a imagem de teste e o `uv lock --check` passou. O teste de regressão confere esses
+  nomes no extra.
+- **Revisão de olhos frescos da F5 (2026-12-24):** a conferência com `wyd-comum.ps1` e
+  `wyd-dois-clientes.ps1` confirmou o centro dos glifos do PIN (`round` do Python equivale ao
+  `[int]` do PowerShell, que arredonda metade para par) e corrigiu a amostragem/quantização de
+  `metricas_cena`/`diferenca_cena` para o mesmo arredondamento do legado (antes `//` truncava
+  passos e cores); o prazo de 25 s do launcher passou a contar a partir do clique inicial e o
+  contrato passou a conferir as 10 regiões de OCR e as coordenadas/áreas de login/PIN contra o
+  legado. Saíram o helper `melhor_leitura` sem uso (a escolha da leitura fica só em
+  `leitura_ocr.py`), o override vazio `ProcessosWindows.iniciar`, o teste de região duplicado e
+  execuções antigas duplicadas da evidência do gate; o teste de regressão do extra `windows`
+  ficou como comparação de conjunto.
+- Verificação final (WSL, Python 3.14.11): `make py-fmt py-lint py-typecheck py-test py-cov
+  doc-build` verde, 254 testes em `unidade+contrato`, 261 no total; cobertura do domínio **99%**
+  (piso 90%) e total **90%** (piso 80%). `client/` e `.github/` sem alteração; `git diff --check`
+  verde.
+- **Pendente (F6, resolvido na §18):** sombra/corte com o cliente real nos fluxos completos,
+  incluindo marcas e captura completa; o legado `client/` continua sendo a execução oficial até o
+  corte.
+
+## 18. Verificação da F6 (implementada e gate real executado em 2026-12-24)
+
+- **Escopo entregue:** `login fluxo` (fluxo real em Python: sessão de captura, launcher,
+  UI/OCR, PIN, personagens, evidências e `resumo.json` com as chaves do legado), `sombra
+  observar` (observador passivo com `eventos.jsonl`, PNGs por mudança de cena/PIN, OCR periódico,
+  `resumo.json` de hashes/processos e parada por sentinela) e o corte no wrapper
+  `client/executar.sh` (`WYD_AUTOMACAO_EXECUTOR` = `ps1`/`python`/`sombra`; `login/fluxo-login.ps1`
+  usa Python por padrão; `ps1` reativa o legado; `-Usuario`/`-Senha`/`-Pin` são recusados no modo
+  Python). Os demais fluxos continuam em `.ps1` e aceitam o modo `sombra`; a remoção dos `.ps1`
+  substituídos fica para a F7.
+- **Gate real no Windows/cliente 7662 (2026-12-24, evidência em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f6-20261224-121544-revisao`):**
+  - **duas execuções consecutivas Python** (`login/fluxo-login.ps1 -Ate personagens`;
+    `f6-20261224-121544-1`/`-2`): `ok=true`, `etapa=personagens`, `login_aceito=true`,
+    `teclado_pin_lido=true`, `servidor_aceito=true`, `servidor_accountsecure=true`,
+    `captura_completa=true`, `motivo=stop`, `verify=0`, `restore=0`, `cliente_restaurado=true`,
+    `arquivos_originais=true`, `processos_limpos=true`; as duas com os mesmos critérios, os mesmos
+    8 PNGs + `resumo.json` e a ficha com `Completa=true`, `Motivo=stop`, `ClientChanged=false`,
+    `Registros=13`, `BytesC2S=164`, `BytesS2C=2020` (o `ShaBruto` varia por ser o hash do bruto da
+    sessão);
+  - **rollback** `WYD_AUTOMACAO_EXECUTOR=ps1` (`fluxo-login-20261224-121834`): os mesmos
+    critérios/evidências; `COMPARACAO_OK True` em `comparacao.json`, hashes finais
+    `04c9…`/`d835…`/`6ab7…` iguais aos originais e 0 processos;
+  - **suíte completa em modo sombra** (`testes-login.ps1 -Conjunto todos`;
+    `testes-login-20261224-122158`): `total=52 PASS=40 FALHA=7 LIMITE=4 BLOQUEADO=0
+    NAO_EXECUTADO=1`, `EXIT=1`; as 7 falhas (`SEL-01`, `CHAR-01`, `CHAR-03`, `MUNDO-01`,
+    `PIN-07B`, `CRI-04`, `CRI-05`) são de critério de OCR/UI/criação, **nenhuma de processo**
+    (todas as sessões `TEC` passaram com `processos_limpos=true`, `restore=0` e arquivos
+    originais); o observador (`sombra-20261224-122155`) terminou com `ok=true`, 166 ciclos, 155
+    eventos, 60 PNGs, hashes originais e 0 processos;
+  - **ressalva de caminho no modo `ps1`/`sombra`:** os argumentos vão direto ao PowerShell; no
+    rollback, `-CaptureRoot`/`-EvidenciasDir` devem ser caminhos Windows (ou omitidos para os
+    padrões do legado), pois o PowerShell não lê `/mnt/...`. A tentativa com caminhos WSL falhou
+    com `E_CLI: Acesso negado` antes de criar a sessão (`rollback-caminho-wsl-resumo.json`) e foi
+    refeita sem esses caminhos;
+  - **sombra real em `restart` e `visibilidade` (2026-12-24, `V`):** com cliente real, canal 2
+    (`teleporte-dev`), relay, cliente B (`admin1`) e banco temporario descartavel fora do repo
+    (`wyd-captura-f6-sombra`, removido ao fim): `restart/validar-restart.ps1` passou
+    `ok=True total=10 PASS=10 FALHA=0` (76,6 s; spawn `1050,1706`, `last_city=4`; observador
+    `sombra-20261224-130129` com `ok=true`, 23 ciclos, 18 PNGs, hashes originais e 0 processos);
+    `visibilidade/validar-dois-clientes.ps1` rodou 4 vezes (sessoes A/B 338/339, 340/341, 342/343,
+    344/345) e em todas passou `PRE-01`, `VIS-01`..`VIS-04`, `CAP-01` e `ENC-01` (na 4ª tambem
+    falhou `CAP-02` com `peer_eof`/`verify=3`, restauracao ok), mas **`VIS-05` falhou nas 4**
+    (`result=teleporte` ausente ou `teleporte_recusado motivo=rota_ausente` por A terminar em
+    `2120,2100`/`2120,2103`, fora da faixa `2116..2119 x 2100..2103`; na 1ª A ficou em `2119,2100`
+    com o dialogo aberto e ainda assim sem `result=teleporte`), entao `VIS-06`..`VIS-08` nao rodaram;
+    todos os observadores `sombra-*` terminaram `ok=true` com hashes originais e 0 processos. A
+    execucao automatica continua dependendo do operador no portal/`Confirmar` (limite ja declarado
+    em `visibilidade/README.md`). Evidencias fora do repo em
+    `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f6-sombra-restart-visibilidade-20261224-130132\`
+    (relatorio consolidado) e nas pastas `restart-last-city-20261224-*`,
+    `visibilidade-dois-clientes-20261224-*` e `sombra-20261224-13*`. Uma primeira tentativa de
+    `restart` (`restart-last-city-20261224-130029`) recusou no pre-voo por `restart-ativa.json`
+    pendente; a recuperacao automatica do wrapper limpou o estado.
+  - **não verificado nesta rodada:** uma rodada completa sem o observador para isolar as 7 falhas
+    de caso da suíte `testes-login`, e o fluxo completo de visibilidade (`VIS-05`..`VIS-08`) em modo
+    `sombra`.
+- **Verificação local (WSL, Python 3.14.11):** `make py-fmt py-lint py-typecheck py-test py-cov
+  doc-build` verde; 319 testes; cobertura total **90%** e domínio **99%**. `client/` teve apenas
+  `executar.sh` e `README.md` alterados; os `.ps1` do legado e `.github/` ficaram intactos (o teste
+  de contrato da F6 confere o wrapper e o legado).
+- **Revisão de código de 2026-12-24 (paridade e simplificação):** removidos os campos de
+  credencial sem uso em `DependenciasFluxoLogin` (o wrapper recusa `-Usuario`/`-Senha`/`-Pin` no
+  modo Python; as credenciais vêm do ambiente/`.env`), a leitura da mensagem de recusa passou a
+  ser única como no legado, o observador lê cena e PIN da mesma captura da área do cliente (uma
+  captura por ciclo) e o wrapper aceita os parâmetros do legado sem diferenciar caixa (`-Ate`
+  normalizado). `bash -n` ok; `make py-fmt py-lint py-typecheck py-test` verde (319 testes).
+  **Diferença conhecida:** o fluxo Python não porta a guarda `comum/wyd-guarda.ps1` nem
+  `Invoke-WydRecuperacaoSessao`/`Invoke-WydRecuperacaoPendente` (recuperação de sessão sem ficha
+  e mover a sessão para `sessoes-incompletas`); `preparar_sessao` restaura os originais e recusa
+  WYD/WYDLauncher/ECAP ativos, e o `finally` encerra a sessão normal.
+- **Rollback:** `WYD_AUTOMACAO_EXECUTOR=ps1` reativa o `.ps1` legado; para reverter o wrapper,
+  restaurar o `executar.sh` anterior; estados/evidências seguem compatíveis nos dois lados até o
+  corte final.

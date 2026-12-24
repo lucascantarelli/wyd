@@ -1,0 +1,15 @@
+{
+  "status": "ativa",
+  "inicio_utc": "2026-12-23T20:41:24Z",
+  "operador": "Automacao Dev",
+  "capture_root": "D:\\WYD\\automacoes\\sessoes",
+  "bin_dir": "D:\\WYD\\bin\\captura",
+  "evidencias": "D:\\WYD\\automacoes\\evidencias\\recuperacao-interrupcao-20261223-204124",
+  "sessao_a": "restart-auto-204124-a",
+  "cliente_dir_a": "D:\\wyd-client\\client-a",
+  "peer_relay": "127.0.0.1:18290",
+  "peer_real": "127.0.0.1:18282",
+  "ctl_url": "http://127.0.0.1:18291",
+  "log_canal": "/tmp/wyd-server-2.log",
+  "log_relay": "/tmp/relay-restart.log"
+}

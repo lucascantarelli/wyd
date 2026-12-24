@@ -158,9 +158,17 @@ donos para a mesma lacuna.
 de captura; a migração Python em
 [`docs/planos/migracao-automacao-python.md`](docs/planos/migracao-automacao-python.md) é da
 **automação/operação do cliente**, não altera a CLI de captura nem o `ECAP`. O dono aprovou o plano
-e as decisões PY-1..PY-12 em 2026-12-24; F1 foi executada em `wyd-client/automacoes/`
+e as decisões PY-1..PY-12 em 2026-12-24; F1–F5 foram executadas em `wyd-client/automacoes/`
 (`pyproject.toml`, `uv.lock`, `.python-version` 3.14.11, `src/wyd_automacao/`, `tests/`, README) e a
-execução oficial continua nos scripts `client/` até F6.
+F6 (2026-12-24) cortou o `login/fluxo-login.ps1` para o executor Python via `client/executar.sh`
+(`WYD_AUTOMACAO_EXECUTOR=ps1` reativa o legado); os demais fluxos seguem nos scripts `client/` até o
+corte final. Em 2026-12-24 o modo `sombra` rodou com o cliente real no canal 2 e banco temporario
+descartavel: `restart` passou 10/10 (V) e `visibilidade` (4 execucoes, B `admin1`, `teleporte-dev`)
+passou `VIS-01`..`VIS-04`, capturas e limpeza, mas `VIS-05` falhou nas 4 (A fora da faixa
+`2116..2119 x 2100..2103` ou dialogo aberto sem `result=teleporte`); `VIS-06`..`VIS-08` nao
+rodaram e o operador segue necessario no portal/`Confirmar`. Evidencias fora do repo em
+`%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f6-sombra-restart-visibilidade-20261224-130132\`;
+os `.ps1` legados e `.github/` ficaram intactos.
 - **Automação:** `automacao-analise.md` §9 registra a investigação do `REC-01ERRO` de 2026-12-21
   (launcher não abriu `WYD` em 25 s; retry de clique com refoco em `Open-WydJogo`, não reexecutado no
   cliente real nesta rodada) e §10 registra a correção de `.vscode` (task de PostgreSQL removida,

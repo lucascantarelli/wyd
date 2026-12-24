@@ -1,0 +1,5 @@
+{"event":"ready","listen":"127.0.0.1:8281","session_id":"pin-principal-001207","capture":"D:\\WYD\\automacoes\\sessoes\\pin-principal-001207\\capture.wydcap","control":"127.0.0.1:52346","version":"0.1.0","mode":"capture"}
+{"event":"marked","name":"credencial-enviada","seq":1}
+{"event":"status","state":"proxying"}
+{"event":"marked","name":"handshake_end","seq":2}
+{"event":"closed","complete":true,"reason":"stop"}

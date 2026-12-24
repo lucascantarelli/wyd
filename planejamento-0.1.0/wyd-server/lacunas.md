@@ -2454,7 +2454,12 @@ ajustada para speed 2, `login_com_dsn` com passo 2 e `sessao_processo_pg` com `a
 `cargo test -p wyd-server --lib` passou 356/356. **Pendente:** a medição §41.4 no cliente real
 (`H` sobre animação/aceite do 7662) e a execução dos testes `--features pg` (e2e/sistema) contra
 PostgreSQL descartável nesta rodada; a regra de menor speed do cliente não é aceita (o servidor
-usa sempre a autoridade do `attack_run`).
+usa sempre a autoridade do `attack_run`). Na revisão de olhos frescos de 2026-12-24,
+`velocidade_base`/`velocidade_efetiva` passaram a devolver `u8` (1..6), removendo a conversão
+inalcançável com fallback na resposta, e os comentários de `PresencaNoMundo` e
+`mover_personagem_com_velocidade` passaram a dizer velocidade autoritativa; `cargo fmt --all
+--check`, clippy `--all-targets --all-features -D warnings` e `cargo test -p wyd-server --lib`
+(356/356) verdes.
 
 ## 42. Personagens iniciais sem skills na barra e revisão de visibilidade (2026-12-22)
 
