@@ -1,6 +1,6 @@
 # `wyd-client` — lacunas e decisões pendentes (registro único)
 
-> **Estado: registro vivo (2026-12-21).** Único lugar onde uma lacuna do `wyd-client` tem dono,
+> **Estado: registro vivo (2026-12-24).** Único lugar onde uma lacuna do `wyd-client` tem dono,
 > impacto e estado. `LCLI-04` foi decidida pelo dono em 2026-11-23 e `LCLI-01` fechou com `LPRT-09`
 > (`Q-PRT-1`) na mesma data. Em 2026-11-23 o dono assumiu a segunda leitura (`LCLI-03`) e a
 > responsabilidade nominal por direitos (`LCLI-05`), com distribuição congelada. `LCLI-02` foi aprovada
@@ -151,6 +151,22 @@ distribuição.
 implementação e o e2e do fluxo CPSock; a captura real que o `wyd-client` fornece segue operacional
 pendente para golden. `LPRT-09` fechou por decisão de alvo. Duplicar o registro aqui criaria dois
 donos para a mesma lacuna.
+
+## 5. Notas da revisão de 2026-12-24 (sem lacuna nova)
+
+- **`LCLI-04` (D4) continua valendo:** a CLI Rust `wyd-captura` em `wyd-client/tools/` é a ferramenta
+de captura; a migração Python em
+[`docs/planos/migracao-automacao-python.md`](docs/planos/migracao-automacao-python.md) é da
+**automação/operação do cliente**, não altera a CLI de captura nem o `ECAP`. O dono aprovou o plano
+e as decisões PY-1..PY-12 em 2026-12-24; F1 foi executada em `wyd-client/automacoes/`
+(`pyproject.toml`, `uv.lock`, `.python-version` 3.14.11, `src/wyd_automacao/`, `tests/`, README) e a
+execução oficial continua nos scripts `client/` até F6.
+- **Automação:** `automacao-analise.md` §9 registra a investigação do `REC-01ERRO` de 2026-12-21
+  (launcher não abriu `WYD` em 25 s; retry de clique com refoco em `Open-WydJogo`, não reexecutado no
+  cliente real nesta rodada) e §10 registra a correção de `.vscode` (task de PostgreSQL removida,
+  comentário de `make py-cov` corrigido). A contagem de lacunas segue 7 fechadas e 0 bloqueadas.
+- **`Action.speed`** é lacuna do `wyd-server` (`lacunas.md` §41.5), não deste sistema; a opção B
+  foi aprovada e implementada lá em 2026-12-24.
 ---
 
 ## 4. Bloco de decisão das lacunas bloqueadas

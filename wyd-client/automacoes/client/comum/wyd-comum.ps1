@@ -683,7 +683,27 @@ function Open-WydJogo {
   Focus-WydJanela $Launcher
   Start-Sleep -Milliseconds 250
   Invoke-WydCliqueCliente -Processo $Launcher -X 447 -Y 309
-  $w = Wait-WydProcesso -Nome 'WYD' -TimeoutSec 25 -ComJanela
+  # O launcher pode ignorar o primeiro clique enquanto a janela termina de
+  # inicializar (visto em 2026-12-21 no caso recusa-conta). Repete o clique com
+  # foco na janela enquanto o processo WYD nao aparece, dentro do mesmo teto de 25s.
+  $w = $null
+  $fimWyd = (Get-Date).AddSeconds(25)
+  $proximoClique = (Get-Date).AddSeconds(7)
+  do {
+    $w = Get-Process -Name 'WYD' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+    if ($w) { break }
+    if ((Get-Date) -ge $proximoClique) {
+      $launcherAtivo = Get-Process -Name 'WYDLauncher' -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($launcherAtivo) {
+        Focus-WydJanela $launcherAtivo
+        Start-Sleep -Milliseconds 250
+        Invoke-WydCliqueCliente -Processo $launcherAtivo -X 447 -Y 309
+        $proximoClique = (Get-Date).AddSeconds(7)
+      }
+    }
+    Start-Sleep -Milliseconds 200
+  } while ((Get-Date) -lt $fimWyd)
+  if (-not $w) { throw 'processo nao apareceu: WYD' }
   # Espera a tela de selecao de servidor sair do preto de carregamento.
   $fim = (Get-Date).AddSeconds(35)
   $carregou = $false
@@ -1171,6 +1191,116 @@ function Invoke-WydRecuperacaoPendente {
     $estadoFinal = Restore-WydEstadoCliente -ClientDir $ClientDir -SessionDir '' -CaptureRoot $CaptureRoot
   }
   return [pscustomobject]@{ Recuperadas = @($recuperadas); Estado = $estadoFinal }
+}
+
+function Stop-WydProcessoPorNome {
+  param([Parameter(Mandatory = $true)][string]$Nome)
+  foreach ($p in @(Get-Process -Name $Nome -ErrorAction SilentlyContinue)) {
+    try { $p | Stop-Process -Force -ErrorAction SilentlyContinue } catch {}
+  }
+}
+
+function Get-WydEcapPidSessao {
+  param([string]$SessionDir)
+  if (-not $SessionDir) { return 0 }
+  $estado = Read-WydCliState -SessionDir $SessionDir
+  if ($estado -and $estado.pid) { return [int]$estado.pid }
+  return 0
+}
+
+function Invoke-WydRecuperacaoEstado {
+  # Le um estado JSON de execucao ativa (sessao_a/cliente_dir_a e opcional *_b),
+  # encerra clientes/ECAP/CLI, fecha as capturas, restaura os originais e para
+  # o relay dev-only quando pedido. Retorna os resultados para o chamador imprimir.
+  param(
+    [Parameter(Mandatory = $true)]$Estado,
+    [Parameter(Mandatory = $true)][object[]]$Sessoes,
+    [switch]$PararRelay
+  )
+  $captureRoot = [string]$Estado.capture_root
+  $binDir = [string]$Estado.bin_dir
+  if (-not $binDir) { $binDir = Get-WydBinDir }
+  if (-not $captureRoot) { $captureRoot = Get-WydCaptureRootPadrao }
+  $cli = Join-Path $binDir 'wyd-captura.exe'
+
+  foreach ($nomeProc in @('WYD', 'WYDLauncher')) { Stop-WydProcessoPorNome -Nome $nomeProc }
+  Start-Sleep -Milliseconds 500
+
+  $resultados = @()
+  $tudoOk = $true
+  foreach ($s in $Sessoes) {
+    $okSessao = $true
+    $sessionDir = ''
+    if ($s.Sessao) { $sessionDir = Join-Path $captureRoot $s.Sessao }
+    if ($s.Sessao -and (Test-Path -LiteralPath $sessionDir)) {
+      $pidEcap = Get-WydEcapPidSessao -SessionDir $sessionDir
+      $procEcap = if ($pidEcap -gt 0) { Get-Process -Id $pidEcap -ErrorAction SilentlyContinue } else { $null }
+      if ($procEcap -and $procEcap.ProcessName -eq 'wyd-capture-endpoint') {
+        if (Test-Path -LiteralPath $cli) {
+          $outLog = Join-Path (Get-WydLogsRoot) ($s.Sessao + '.recuperar.stop.out.log')
+          $errLog = Join-Path (Get-WydLogsRoot) ($s.Sessao + '.recuperar.stop.err.log')
+          $argTexto = @('stop', '--capture-root', ('"' + $captureRoot + '"'), '--session-id', ('"' + $s.Sessao + '"')) -join ' '
+          try {
+            $sp = Start-Process -FilePath $cli -ArgumentList $argTexto -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+            $fimSp = (Get-Date).AddSeconds(4)
+            while (-not $sp.HasExited -and (Get-Date) -lt $fimSp) { Start-Sleep -Milliseconds 150 }
+            if (-not $sp.HasExited) { try { $sp | Stop-Process -Force -ErrorAction SilentlyContinue } catch {} }
+          } catch {}
+        }
+        $procEcap = Get-Process -Id $pidEcap -ErrorAction SilentlyContinue
+        if ($procEcap -and $procEcap.ProcessName -eq 'wyd-capture-endpoint') {
+          try { Stop-Process -Id $pidEcap -Force -ErrorAction SilentlyContinue } catch {}
+        }
+      }
+      if (Test-Path -LiteralPath $cli) {
+        try { & $cli stop --capture-root $captureRoot --session-id $s.Sessao 2>&1 | Out-Null } catch {}
+      }
+      try {
+        $r = Restore-WydEstadoCliente -ClientDir $s.ClienteDir -SessionDir $sessionDir -CaptureRoot $captureRoot
+        if (-not $r.Ok) { $okSessao = $false }
+      } catch { $okSessao = $false }
+    } elseif ($s.ClienteDir) {
+      try {
+        $r = Restore-WydEstadoCliente -ClientDir $s.ClienteDir -SessionDir '' -CaptureRoot $captureRoot
+        if (-not $r.Ok) { $okSessao = $false }
+      } catch { $okSessao = $false }
+    }
+    $est = $null
+    if ($s.ClienteDir) {
+      try { $est = Get-WydEstadoCliente -ClientDir $s.ClienteDir } catch { $est = $null }
+    }
+    $arquivosOk = [bool]($est -and $est.Ok)
+    if (-not $arquivosOk) { $okSessao = $false; $tudoOk = $false }
+    $resultados += [pscustomobject]@{ Nome = $s.Nome; Sessao = $s.Sessao; Ok = $okSessao; Arquivos = $arquivosOk }
+  }
+
+  foreach ($nomeProc in @('wyd-capture-endpoint', 'WYD', 'WYDLauncher', 'wyd-captura')) {
+    Stop-WydProcessoPorNome -Nome $nomeProc
+  }
+  Start-Sleep -Milliseconds 300
+
+  $relayParado = $false
+  if ($PararRelay) {
+    try {
+      $cmdRelay = 'p=$(cat /tmp/relay-restart.pid 2>/dev/null); if [ -n $p ]; then kill $p 2>/dev/null || true; sleep 0.3; fi; rm -f /tmp/relay-restart.pid; if [ -n $p ] && ps -p $p -o args= 2>/dev/null | grep -q relay_restart.py; then echo falhou; else echo ok; fi'
+      $saidaRelay = & wsl.exe -e sh -c $cmdRelay 2>$null
+      $relayParado = [bool]($saidaRelay -match 'ok')
+    } catch { $relayParado = $false }
+    if (-not $relayParado) { $tudoOk = $false }
+  }
+
+  $restantes = 0
+  foreach ($nomeProc in @('WYD', 'WYDLauncher', 'wyd-capture-endpoint', 'wyd-captura')) {
+    $restantes += @(Get-Process -Name $nomeProc -ErrorAction SilentlyContinue).Count
+  }
+  if ($restantes -gt 0) { $tudoOk = $false }
+
+  return [pscustomobject]@{
+    Resultados         = $resultados
+    Ok                 = $tudoOk
+    ProcessosRestantes = $restantes
+    RelayParado        = $relayParado
+  }
 }
 
 # ---------------------------------------------------------------------------

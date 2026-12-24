@@ -185,13 +185,6 @@ function Test-DialogoRestart {
   } catch { return $false }
 }
 
-function Get-LinhaRestartServidor {
-  param([string]$Padrao, [int]$TimeoutSec = 10)
-  $r = Wait-LogPadrao -Caminho $script:LogCanal -Desde $script:CursorRestart -Padrao $Padrao -TimeoutSec $TimeoutSec
-  if ($r.Ok) { return [string](@($r.Achadas | Select-Object -Last 1)[0]) }
-  return ''
-}
-
 function Write-RelatorioRestart {
   param([bool]$Ok, [string]$Erro, [double]$DuracaoS)
   $linhas = @()

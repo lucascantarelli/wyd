@@ -20,6 +20,9 @@ Após rodadas de implementapções, fizemso avanços dentro dos projeto, precisa
 - mapear todas as lacunas de conhecimento, documentação e execução, e resolver o máximo de lacunas possiveis.
 - tudo deve ser executado nessa sessão, achados da revisão devem ser resolvidos, documentados testados, validados e documentados, não podemos deixar nada em aberto, tudo deve ser resolvido, documentado e validado.
 - Revise com olhos frescos os scripts de automação alterados (Restart, visibilidade, comum e executar.sh): remova logs de depuração, código e helpers não usados ou duplicados, simplifique a navegação do teleporte e mantenha o comportamento validado; não faça commit.
+- Analise as configurações do visual studio code, se existem problemas de configuração, extensões, plugins, snippets, templates, atalhos, teclas de atalho, comandos, macros, tarefas, depuração, linting, formatação, refatoração, testes e integração contínua.
+- executar pre-commit run --all-files e corrigir todos os problemas de linting, formatação, refatoração, testes e integração contínua, evitar uso de supressões de linting, formatação, refatoração, testes e integração contínua.
+- finalizar a revisão do com um question sobre os caminhos disponiveis de trabalho no projeto  e opções de seguir, incluir recomendação.
 ## Links de referência
     - [text](planejamento-0.1.0/wyd-db/docs/planos/*)
     - [text](planejamento-0.1.0/wyd-portal/docs/planos/*)

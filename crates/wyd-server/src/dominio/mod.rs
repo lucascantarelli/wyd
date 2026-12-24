@@ -18,4 +18,5 @@ pub mod pin;
 pub mod sessao;
 pub mod teleporte;
 pub mod troca_canal;
+pub mod velocidade;
 pub mod visibilidade;

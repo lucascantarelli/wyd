@@ -386,13 +386,7 @@ function Start-ParadaSessao {
       $stopOut = Join-Path $script:LogsDir ($Sessao.SessionId + '.stop1.out.log')
       $stopErr = Join-Path $script:LogsDir ($Sessao.SessionId + '.stop1.err.log')
       $argLista = @('stop', '--capture-root', $Sessao.CaptureRoot, '--session-id', $Sessao.SessionId)
-      Write-Host ("PARADA pedindo stop sessao=" + $Sessao.SessionId)
-      try {
-        $stopProc = Start-Process -FilePath $cli -ArgumentList $argLista -PassThru -WindowStyle Hidden -RedirectStandardOutput $stopOut -RedirectStandardError $stopErr
-      } catch {
-        Write-Host ("PARADA erro_start=" + [string]$_.Exception.Message)
-        throw
-      }
+      $stopProc = Start-Process -FilePath $cli -ArgumentList $argLista -PassThru -WindowStyle Hidden -RedirectStandardOutput $stopOut -RedirectStandardError $stopErr
       $fimStop = (Get-Date).AddSeconds(3)
       do {
         Start-Sleep -Milliseconds 150

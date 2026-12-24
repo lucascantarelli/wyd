@@ -98,18 +98,33 @@ iniciar_relay_se_preciso() {
 }
 
 recuperar() {
+  local recuperar_mnt="$destino_mnt/comum/wyd-recuperar.ps1"
+  local recuperar_win="$script_recuperar_win"
   if [[ "$script_rel" == "visibilidade/validar-dois-clientes.ps1" && -f "$destino_mnt/visibilidade/recuperar-visibilidade.ps1" ]]; then
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script_rec_vis_win" >/dev/null 2>&1 || true
-    return
+    recuperar_mnt="$destino_mnt/visibilidade/recuperar-visibilidade.ps1"
+    recuperar_win="$script_rec_vis_win"
+  elif [[ "$script_rel" == "restart/validar-restart.ps1" && -f "$destino_mnt/restart/recuperar-restart.ps1" ]]; then
+    recuperar_mnt="$destino_mnt/restart/recuperar-restart.ps1"
+    recuperar_win="$script_rec_restart_win"
   fi
-  if [[ "$script_rel" == "restart/validar-restart.ps1" && -f "$destino_mnt/restart/recuperar-restart.ps1" ]]; then
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script_rec_restart_win" >/dev/null 2>&1 || true
-    return
-  fi
-  if [[ -f "$destino_mnt/comum/wyd-recuperar.ps1" ]]; then
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script_recuperar_win" >/dev/null 2>&1 || true
+  if [[ -f "$recuperar_mnt" ]]; then
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$recuperar_win" >/dev/null 2>&1 || true
   fi
 }
+
+child=""
+interromper() {
+  local codigo="$1"
+  if [[ -n "$child" ]]; then
+    kill "$child" 2>/dev/null || true
+    wait "$child" 2>/dev/null || true
+  fi
+  recuperar
+  parar_relay
+  exit "$codigo"
+}
+trap 'interromper 130' INT
+trap 'interromper 143' TERM
 
 if ! iniciar_relay_se_preciso; then
   parar_relay
@@ -118,19 +133,12 @@ fi
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script_win" "$@" &
 child=$!
-trap 'kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; recuperar; parar_relay; exit 130' INT
-trap 'kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; recuperar; parar_relay; exit 143' TERM
 set +e
 wait "$child"
 status=$?
 set -e
-if [[ $status -ne 0 && "$script_rel" == "visibilidade/validar-dois-clientes.ps1" ]]; then
+if [[ $status -ne 0 && ("$script_rel" == "visibilidade/validar-dois-clientes.ps1" || "$script_rel" == "restart/validar-restart.ps1") ]]; then
   recuperar
-fi
-if [[ $status -ne 0 && "$script_rel" == "restart/validar-restart.ps1" ]]; then
-  if [[ -f "$destino_mnt/restart/recuperar-restart.ps1" ]]; then
-    recuperar
-  fi
 fi
 parar_relay
 exit "$status"

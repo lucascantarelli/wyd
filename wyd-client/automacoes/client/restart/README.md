@@ -85,9 +85,16 @@ Em `INT`/`TERM` ou saida anormal, o `executar.sh` chama
 bash wyd-client/automacoes/client/executar.sh restart/recuperar-restart.ps1
 ```
 
-A recuperacao encerra WYD/launcher/ECAP, fecha a captura, restaura
+A recuperacao e uma camada fina sobre `comum/wyd-comum.ps1::Invoke-WydRecuperacaoEstado`
+(compartilhada com a visibilidade): encerra WYD/launcher/ECAP, fecha a captura, restaura
 `WYD.exe`/`serverlist.bin`/`sn.bin`, para o relay iniciado pelo wrapper
-(`/tmp/relay-restart.pid`) e remove o estado quando fica tudo ok.
+(`/tmp/relay-restart.pid`) e remove o estado quando fica tudo ok. Se a parada do relay
+falhar, `ok=False` e o estado e preservado. Em 2026-12-23 o fluxo foi exercitado com
+`SIGINT` no meio da execucao real: `wrapper_rc=130`, recuperacao automatica limpou
+processos, estado, relay/pidfile e restaurou os tres hashes; a prova isolada com relay
+ativo devolveu `RECUPERACAO_RESTART ok=True processos_restantes=0 relay_parado=True`.
+Evidencia em `%LOCALAPPDATA%\WYD\automacoes\evidencias\recuperacao-interrupcao-20261223-204124`;
+analise completa em `automacao-analise.md` na raiz.
 
 ## Limites
 

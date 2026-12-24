@@ -126,7 +126,9 @@ fn conferir_selecao_persistida(
 fn passo_esperado(pos_x: i16, pos_y: i16, alvo_x: i16, alvo_y: i16) -> (i16, i16) {
     fn eixo(atual: i16, alvo: i16) -> i16 {
         let delta = i32::from(alvo) - i32::from(atual);
-        let magnitude = delta.abs().min(4);
+        // O seed tem attack_run 82 (nibble baixo 2); o speed 4 do frame de teste é
+        // limitado ao passo autoritativo 2 pelo servidor.
+        let magnitude = delta.abs().min(2);
         let novo = i32::from(atual) + magnitude * delta.signum();
         i16::try_from(novo.clamp(0, 4095)).unwrap_or(0)
     }
@@ -264,6 +266,10 @@ fn provar_canal(
         "{rotulo}: o passo anda dentro do mapa real 4096×4096"
     );
     assert_eq!((passo.target_x, passo.target_y), esperado, "{rotulo}");
+    assert_eq!(
+        passo.speed, 2,
+        "{rotulo}: speed 4 do cliente limitado ao attack_run 82 do seed"
+    );
 
     conferir_selecao_persistida(runtime, setup, account_id, session_id, cacadora_id, rotulo);
 

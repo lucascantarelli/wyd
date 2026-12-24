@@ -176,6 +176,18 @@ MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/autom
   falha ocorrer depois dele). `ENC-01` so aparece quando o estado da execucao
   foi gravado.
 
+## Recuperacao e revisao de 2026-12-23
+
+O script reutiliza `comum/wyd-dois-clientes.ps1` para os helpers das duas sessoes e o
+estado/recuperacao por `comum/wyd-comum.ps1::Invoke-WydRecuperacaoEstado` (o mesmo caminho
+do Restart). Em interrupcao real com `SIGTERM` no meio do login/PIN dos dois clientes, a
+recuperacao automatica do `executar.sh` encerrou clientes/ECAPs, fechou as capturas,
+restaurou os dois diretorios aos hashes originais, removeu `visibilidade-ativa.json` e o
+temporario; evidencia em
+`%LOCALAPPDATA%\WYD\automacoes\evidencias\recuperacao-interrupcao-20261223-204124`. A
+analise completa da automacao (incluindo PS1 x Python) esta em `automacao-analise.md` na
+raiz do repositorio.
+
 ## Limites
 
 - Depende do operador para posicionar os personagens nos portais, eventualmente

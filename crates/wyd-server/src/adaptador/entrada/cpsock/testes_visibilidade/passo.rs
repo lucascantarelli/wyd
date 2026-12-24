@@ -63,7 +63,7 @@ fn passo_valido_envia_action_ao_jogador_na_vista() {
     );
     assert_eq!((action_a.pos_x, action_a.pos_y), (2118, 2100));
     assert_eq!((action_a.target_x, action_a.target_y), (2118, 2100));
-    assert_eq!(action_a.speed, 4);
+    assert_eq!(action_a.speed, 2);
     assert_eq!(action_a.effect, 0);
     assert_eq!(action_a.route, ROTA);
 
@@ -75,7 +75,7 @@ fn passo_valido_envia_action_ao_jogador_na_vista() {
     assert_ne!(cabecalho_b.client_tick, 77);
     assert_eq!((action_b.pos_x, action_b.pos_y), (2118, 2100));
     assert_eq!((action_b.target_x, action_b.target_y), (2118, 2100));
-    assert_eq!(action_b.speed, 4);
+    assert_eq!(action_b.speed, 2);
     assert_eq!(action_b.effect, 0);
     assert_eq!(action_b.route, ROTA);
 

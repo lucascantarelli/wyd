@@ -1,5 +1,10 @@
 # Automacoes do cliente WYD 7662
 
+> Plano de migracao incremental desta automacao para Python (proposto em 2026-12-24, aguardando
+> aprovacao do dono): [`planejamento-0.1.0/wyd-client/docs/planos/migracao-automacao-python.md`](../../../planejamento-0.1.0/wyd-client/docs/planos/migracao-automacao-python.md).
+> Ate a aprovacao e as fases de sombra, os scripts `.ps1`/`executar.sh` continuam sendo a execucao
+> oficial.
+
 Automacao real do cliente WYD 7662 (Episode II) para abrir o launcher, entrar no
 jogo, selecionar servidor, fazer login, ler e digitar o PIN, validar mensagens do
 cliente e testar os botoes das telas. Os scripts foram escritos para acelerar o
@@ -24,12 +29,17 @@ trabalho do agente e evitar repetir comandos manuais.
 ```
 wyd-client/automacoes/client/
   executar.sh              wrapper WSL -> PowerShell no Windows (faz staging dos .ps1)
-  comum/wyd-comum.ps1      biblioteca compartilhada (cliente, OCR, captura, .env)
+  comum/wyd-comum.ps1      biblioteca compartilhada (cliente, OCR, captura, .env, recuperacao)
+  comum/wyd-dois-clientes.ps1  helpers compartilhados de duas sessoes (Restart e visibilidade)
   comum/wyd-guarda.ps1     guarda que recupera a sessao se o PowerShell morrer
-  comum/wyd-recuperar.ps1  recuperacao manual ou por sinal (timeout/Ctrl+C/kill)
+  comum/wyd-recuperar.ps1  recuperacao manual ou por sinal (single-client)
   login/fluxo-login.ps1    fluxo de login ponta a ponta (launcher -> personagens)
   login/testes-login.ps1   suite de testes reais (ui, recusas, pin, criacao)
   login/simular-demora-proxying.ps1  checagem focada do retry com demora simulada
+  restart/validar-restart.ps1  validacao real de Restart/last_city pelo relay
+  restart/relay_restart.py     relay dev-only do Restart (repassa ao canal real e injeta morte)
+  restart/recuperar-restart.ps1  recuperacao por estado da execucao de Restart
+  restart/README.md        roteiro, criterios e limites do Restart
   visibilidade/validar-dois-clientes.ps1   validacao assistida de visibilidade com dois clientes 7662
   visibilidade/recuperar-visibilidade.ps1  recuperacao das duas sessoes por estado fora do repo
   README.md                este arquivo
@@ -85,12 +95,19 @@ bash wyd-client/automacoes/client/executar.sh login/testes-login.ps1
   `finally`), a guarda encerra WYD/WYDLauncher/ECAP/peer, repoe os tres arquivos
   com conferencia de `SHA-256` e move a sessao sem `ficha.md` para
   `%LOCALAPPDATA%\WYD\automacoes\sessoes-incompletas\`.
-- O `executar.sh` trata `INT`/`TERM` chamando `comum/wyd-recuperar.ps1`. A mesma
-  recuperacao roda automaticamente no inicio da sessao seguinte, antes da guarda
-  de `--client-dir`, para que uma execucao interrompida nao bloqueie a proxima.
+- O `executar.sh` trata `INT`/`TERM` chamando a recuperacao especializada do
+  script: `restart/recuperar-restart.ps1` para `restart/validar-restart.ps1`,
+  `visibilidade/recuperar-visibilidade.ps1` para
+  `visibilidade/validar-dois-clientes.ps1` e `comum/wyd-recuperar.ps1` para os
+  demais. As duas primeiras sao camadas finas sobre
+  `comum/wyd-comum.ps1::Invoke-WydRecuperacaoEstado`, que concentra encerrar
+  processos, fechar capturas, restaurar originais e parar o relay. A mesma
+  recuperacao geral roda automaticamente no inicio da sessao seguinte, antes da
+  guarda de `--client-dir`, para que uma execucao interrompida nao bloqueie a
+  proxima.
 - `visibilidade/validar-dois-clientes.ps1` nao usa as guardas single-client:
-  gerencia duas sessoes/ECAPs/diretorios e grava o estado em
-  `%LOCALAPPDATA%\WYD\automacoes\logs\visibilidade-ativa.json`. Nesse script,
+  gerencia duas sessoes/ECAPs/diretorios (reutilizando `comum/wyd-dois-clientes.ps1`)
+  e grava o estado em `%LOCALAPPDATA%\WYD\automacoes\logs\visibilidade-ativa.json`.
   `executar.sh` chama `visibilidade/recuperar-visibilidade.ps1` em `INT`/`TERM` e
   em saida diferente de zero, e o proprio `finally` do script tambem para as
   duas sessoes, fecha clientes/ECAPs e restaura os dois diretorios com conferencia
@@ -101,6 +118,14 @@ bash wyd-client/automacoes/client/executar.sh login/testes-login.ps1
   (single-client) ou
   `MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh visibilidade/recuperar-visibilidade.ps1`
   (visibilidade).
+
+Validacao de interrupcao real em 2026-12-23 (Restart com `SIGINT` e visibilidade com
+`SIGTERM`, no meio de execucoes com estado ativo): os dois wrappers terminaram com
+`130`/`143`, a recuperacao automatica removeu processos, estado, relay/pidfile e
+devolveu os hashes originais dos clientes A e B; o container PostgreSQL descartavel e
+os temporarios foram removidos. Evidencia em
+`%LOCALAPPDATA%\WYD\automacoes\evidencias\recuperacao-interrupcao-20261223-204124`.
+A revisao completa desta rodada esta em `automacao-analise.md` na raiz.
 
 Validacao feita em 2026-12-20 com os scripts atuais: tres sessoes reais
 interrompidas com o cliente aberto (screenshot `02-selecao-servidor.png` gerado)

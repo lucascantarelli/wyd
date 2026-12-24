@@ -4,6 +4,7 @@ use wyd_core::modelo::posicao::Ponto;
 use wyd_protocol::payload::{Action, WirePayload};
 
 use crate::aplicacao::sessao_persistida::{SessaoAberta, SessoesDoCanal};
+use crate::dominio::velocidade;
 
 use super::super::conexao::Escritor;
 use super::super::leitura::Pedido;
@@ -38,7 +39,19 @@ pub(crate) fn tratar_action(
         }
     };
     let destino = Ponto::novo(i32::from(action.target_x), i32::from(action.target_y));
-    let velocidade = u32::try_from(action.speed).unwrap_or(0);
+    let attack_run = sessoes.attack_run_da_sessao(sessao);
+    let (velocidade, divergente) = velocidade::velocidade_efetiva(action.speed, attack_run);
+    if divergente {
+        log(
+            "warn",
+            "login",
+            &format!(
+                "result=movimento_speed_ajustado sessao={} recebido={} efetivo={velocidade} attack_run={attack_run}",
+                sessao.get(),
+                action.speed
+            ),
+        );
+    }
     let resultado =
         match sessoes.mover_personagem_com_velocidade(aberta.session_id, destino, velocidade) {
             Ok(posicao) => posicao,
@@ -60,6 +73,7 @@ pub(crate) fn tratar_action(
         pos_y: y,
         target_x: x,
         target_y: y,
+        speed: i32::try_from(velocidade).unwrap_or(i32::from(velocidade::VELOCIDADE_MAXIMA as u8)),
         ..action
     };
     let responder = || {

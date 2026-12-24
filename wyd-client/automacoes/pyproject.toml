@@ -1,0 +1,72 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wyd-automacao"
+version = "0.1.0"
+description = "Automacao operacional do cliente WYD 7662"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "typer==0.29.5",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "structlog==26.1.0",
+    "rich==15.0.0",
+    "anyio==4.16.0",
+]
+
+[project.optional-dependencies]
+windows = [
+    "pywin32==312; sys_platform == 'win32'",
+    "mss==10.2.0; sys_platform == 'win32'",
+    "pillow==13.0.0; sys_platform == 'win32'",
+    "winrt-runtime==4.2.1; sys_platform == 'win32'",
+    "winrt-Windows.Media.Ocr==4!10.0.28000.3231; sys_platform == 'win32'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "hypothesis==6.177.3",
+    "coverage==7.18.0",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
+]
+
+[project.scripts]
+wyd-automacao = "wyd_automacao.cli.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wyd_automacao"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["client"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+mypy_path = "src"
+packages = ["wyd_automacao"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["wyd_automacao"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

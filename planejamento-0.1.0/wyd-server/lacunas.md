@@ -2392,6 +2392,70 @@ cliente/CLI/CI/seed/migration; `G-09`/`LCORE-14`/`C5` seguem fora.
   medição. **Nenhum dado, código, seed, migration ou captura foi alterado nesta rodada; só a
   proposta foi registrada.**
 
+### 41.5 Análise solicitada em 2026-12-24: referências e melhor forma (`V` referência; `H` impacto)
+
+O dono pediu, em 2026-12-23, para analisar como as referências tratam a velocidade e se o código
+atual segue o padrão do jogo original. A leitura direta da árvore C++/Go disponível em
+`/tmp/w2pp_openwyd` (commit `7404db393a6983c204e471a240e387e6caaa9712`, 2026-12-18) confirma e
+complementa §41.1:
+
+- **`Source/Code/Basedef.cpp:1250-1262`** (`BASE_GetSpeed`): `Run = score->AttackRun; Run &= 15;
+  if (Run < 1) Run = 1; if (Run > 6) Run = 6;` — a velocidade normal do jogador é o nibble baixo,
+  limitada a 1..6.
+- **`Source/Code/Basedef.cpp:3197-3206`** (cálculo de status): soma `EF_RUNSPEED` ao nibble baixo e
+  limita a 6; `ProcessSecMinTimer.cpp:1945,1996,2437,2457,2478` e `CMob.cpp:902,966,1205` usam
+  `BASE_GetSpeed` nas transmissões de velocidade do servidor.
+- **`Source/Code/TMSrv/_MSG_Action.cpp:147-155`**: quando `m->Speed > (CurrentScore.AttackRun &
+  0xF)`, aplica `AddCrackError(conn, 5, 4)`, registra `etc,diffrent movement` e rebaixa `m->Speed`
+  para `AttackRun & 0xF`; não eleva quando o cliente envia valor menor. Depois disso o legado usa
+  `m->TargetX/TargetY` como destino e retransmite o pacote com `GridMulticast`; não existe, ali, a
+  fórmula de deslocamento por tick do nosso `wyd-sim`.
+- **`Source/Code/TMSrv/GetFunc.cpp:1365-1381`**: `GetAction` monta `_MSG_Action` com `Speed = 2` e
+  `Effect = 1` (teleporte/correção); **`_MSG_Action.cpp:164-171`** usa `_MSG_Action3` com `Speed = 6`
+  apenas na correção de salto para longe (`> VIEWGRID`), e `Server.cpp:3015-3017` usa `Speed = 6`
+  em summon. Não há `Speed = 4/6` para corrida normal do jogador no caminho lido.
+- **Go (`/tmp/w2pp_openwyd/tmserver/internal/handler/`)**: `item.go:2560-2586` (`attackRunOf`)
+  mantém nibble de ataque, e para jogador usa os degraus `baseAttackRun=82` (2), botas 4 e montaria
+  6, clamp 1..6; `movement.go:28-43` declara o clamp de `Speed` contra `AttackRun & 0xF` como não
+  reproduzido; `movement.go:171` usa `attackRunOf(e)&0x0F` apenas para detectar o auto-walk de
+  botas e envia correção `Speed=6` (`movement.go:189-190`). `character.go:568` e `item.go:2531`
+  publicam `AttackRun` no `CreateMob`/score.
+
+**Código atual (`V`):** `crates/wyd-server/src/adaptador/entrada/cpsock/selecao/movimento.rs:41`
+usa `action.speed` convertido diretamente (`u32::try_from(...).unwrap_or(0)`) como passo de
+`wyd_sim::movement::deslocamento`, sem consultar `attack_run`, teto, piso ou crack; a resposta reusa
+`..action` e ecoa o `speed` recebido. O `attack_run` já chega em
+`PersonagemResumo.current_score` (`crates/wyd-core/src/modelo/personagem.rs:50`) e é enviado ao
+cliente em `CNFCharacterLogin`/`CreateMob`, mas não é guardado em `SessaoAberta`/`PresencaNoMundo`.
+Assim, hoje um cliente modificado consegue aumentar o passo no mesmo tick; não é a melhor forma nem
+segue o teto do jogo original.
+
+**Recomendação (`P`):** implementar a **opção B** de §41.2, em duas camadas:
+
+1. Guardar o `attack_run` na sessão/presença e derivar a autoridade pelo mesmo cálculo de
+   `BASE_GetSpeed` (`clamp(attack_run & 0x0F, 1, 6)`); com os seeds atuais `82` → 2 (não muda o
+   passo medido do cliente 7662); sem score (0) → 1.
+2. No `tratar_action`, clamar o `speed` recebido ao teto autoritativo (registrando/logando a
+   divergência com o mesmo espírito de `AddCrackError(5,4)`), usar o speed efetivo no cálculo de
+   `deslocamento` e responder com o speed efetivo em vez de `..action`. Para o padrão do legado,
+   o cliente não pode elevar o valor; se o dono quiser fidelidade exata ao `_MSG_Action.cpp`, o
+   valor menor enviado pelo cliente pode ser aceito (`min`), mas a recomendação é usar a autoridade
+   do servidor no passo e na resposta, pois a fórmula por tick é nossa e não pode confiar no
+   cliente.
+
+**Implementação (`V` unidade, 2026-12-24):** aprovada pelo dono (PY-12) e aplicada no `wyd-server`:
+novo domínio puro `dominio/velocidade.rs` (`velocidade_base` = clamp do nibble baixo em 1..6;
+`velocidade_efetiva` devolve `(efetiva, divergente)`), `SessoesDoCanal` guarda o `attack_run` do
+resumo ao entrar no mundo e o expõe em `attack_run_da_sessao`, `selecao/movimento.rs` registra
+`resultado=movimento_speed_ajustado` quando o `speed` recebido diverge, usa a velocidade
+autoritativa no `deslocamento` e responde com o speed efetivo. Testes: `dominio::velocidade` (2),
+`testes_movimento` (3, incluindo speed 4→2 com 82 e speed 4→6 com `attack_run=6`), visibilidade
+ajustada para speed 2, `login_com_dsn` com passo 2 e `sessao_processo_pg` com `attack_run=4`;
+`cargo test -p wyd-server --lib` passou 356/356. **Pendente:** a medição §41.4 no cliente real
+(`H` sobre animação/aceite do 7662) e a execução dos testes `--features pg` (e2e/sistema) contra
+PostgreSQL descartável nesta rodada; a regra de menor speed do cliente não é aceita (o servidor
+usa sempre a autoridade do `attack_run`).
+
 ## 42. Personagens iniciais sem skills na barra e revisão de visibilidade (2026-12-22)
 
 **Pergunta.** Por que o personagem inicial começa com skills na barra se não tem nenhuma skill? A
@@ -2570,3 +2634,49 @@ fixas, com `CitySpawnX/Y` e `CityLimitX1/Y1/X2/Y2` em `g_pGuildZone`:
 - `ChangeCity` (`0x0291`) continua apenas log; o `parm` não é fonte de cidade.
 - O `Restart` (`0x0289`) agora tem payload, handler, teste e resposta `Action Effect=1`; a
   implementação não substitui `pos_x`/`pos_y` nem `recall_x`/`recall_y`.
+
+## 44. Revisão de 2026-12-23: e2e com PIN, recuperação sob interrupção e automação (2026-12-23)
+
+**Estado:** revisão executada em 2026-12-23; sem alteração de CI e sem commit/push nesta rodada.
+Achados registrados em [`automacao-analise.md`](../../../automacao-analise.md) e
+[`testes-analise.md`](../../../testes-analise.md).
+
+- **`login_com_dsn` com a conta semeada que tem PIN (`V`):** o e2e passou a ler o PIN de
+  `WYD_SERVER_LOGIN_PIN` somente quando `game.account.pin_hash IS NOT NULL` e envia
+  `AccountSecure` antes da seleção; sem o PIN, retorna sem rodar e não altera o banco. O
+  `frame_pin` ficou compartilhado em `tests/suporte/login_comum.rs` (também usado por
+  `pin_processo_pg.rs` e `pin_sem_log.rs`) e `ler_resposta` passou a ter timeout de leitura de
+  10 s. Execução: `cargo test -p wyd-server --features pg --test e2e login_com_dsn` contra
+  PostgreSQL 17 descartável e dois servidores reais, conta `teste01` com PIN semeado; resultado
+  `1 passed, 0 failed`, logs `event=pin result=ok account=teste01 mode=conferido change=0` nos
+  dois canais, banco depois com `pin_hash_configurado=true` e `sessões_restantes=0` (o hash não
+  foi zerado). Evidência: `C:\Users\Canta\AppData\Local\WYD\automacoes\evidencias\e2e-login-pin-20261223-200208`.
+- **Recuperação sob interrupção real (`V`):** o exercício (orquestrador temporário fora do repo,
+  removido ao fim) subiu PostgreSQL 17 descartável com 40 migrations e 7 seeds e o canal 2 em
+  `127.0.0.1:18282`/health `127.0.0.1:17102`, executando pelo `executar.sh`. O `Restart` foi
+  interrompido com `SIGINT` no meio da execução, com estado ativo e `WYD`/`WYDLauncher`/ECAP/CLI
+  vivos (`wrapper_rc=130`, `pronto=True`); a recuperação automática encerrou os processos,
+  restaurou os três arquivos originais do cliente A, removeu `restart-ativa.json`, parou o relay,
+  fechou a captura (`ficha` com `Completa=false`, `Motivo=stop`) e o ambiente temporário foi
+  removido. A visibilidade foi interrompida com `SIGTERM` no meio do login/PIN do cliente A, com
+  as duas sessões de captura ativas (`wrapper_rc=143`, `pronto=True`); os dois clientes A/B
+  voltaram aos hashes originais, sem processos, estado, relay ou pidfile, sessões fechadas e
+  container/temporários removidos. Evidência final:
+  `C:\Users\Canta\AppData\Local\WYD\automacoes\evidencias\recuperacao-interrupcao-20261223-204124`
+  (`restart-antes.txt`, `restart-verificacao.txt`, `visibilidade-antes.txt`,
+  `visibilidade-verificacao.txt`, logs/rc dos wrappers e `servidor-ao-fim.log`).
+- **Defeitos corrigidos pela revisão:** o `recuperar()` do `executar.sh` testava um caminho
+  Windows com `[[ -f ]]` dentro do WSL (sempre falso), então a recuperação automática não rodava;
+  passou a testar o caminho WSL e a chamar o PowerShell com o caminho Windows. Em
+  `Invoke-WydRecuperacaoEstado`, o comando de parada do relay usava dupla interpretação de `$` e
+  redirecionamento do PowerShell, e não parava o relay; foi corrigido para string literal e
+  `sh -c`, e a falha de parada agora marca `Ok=false` (preserva o estado). Prova isolada com relay
+  ativo: `RECUPERACAO_RESTART ok=True processos_restantes=0 relay_parado=True`, pidfile removido,
+  relay morto e estado removido; os três hashes de A permaneceram originais.
+- **Automação consolidada:** `visibilidade/validar-dois-clientes.ps1` passou a reutilizar
+  `comum/wyd-dois-clientes.ps1` (remoção de ~1.080 linhas duplicadas), os wrappers de recuperação
+  viraram camada fina sobre `comum/wyd-comum.ps1::Invoke-WydRecuperacaoEstado`, prints de
+  depuração e função morta saíram, e a navegação do teleporte ficou simplificada. A análise de
+  PS1 × Python e os achados residuais estão em `automacao-analise.md`; o raio-x de testes está em
+  `testes-analise.md`. O `executar.sh` e os `.ps1` seguem com sintaxe validada (`bash -n`, parser
+  PowerShell 5.1 `PS_CHECK erros=0`).

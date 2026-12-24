@@ -31,17 +31,19 @@ de ação, testes de lib, cenários PostgreSQL e cobertura de linha. O portal en
 F1–F4, `wyd-server` F1–F3, `wyd-sim` F1–F3 e `wyd-bots` F1–F3. O `wyd-protocol` tem `FrameBuffer`,
 enquadramento exato, checksum observável, `decode_checked` e classificação de erro, com testes verdes.
 O `wyd-client` tem a CLI `wyd-captura` em `wyd-client/tools/` (membro do workspace); o cliente e seus arquivos ficam fora do repositório. O que continua
-bloqueado é o **handshake real do fio**: `LPRT-03`/`LPRT-06` exigem captura e segunda leitura do
-cliente 7662. O workspace Cargo único está na raiz (`ADR-OPS-0001`); runner de migrations como serviço
-e ambiente de produção continuam fora.
+pendente para a prova de fio é a **aceitação do golden**: a captura A1 completa foi obtida em
+2026-12-21 (`a1-7662-2026-12-21-01`), mas a segunda leitura independente e a anonimização seguem
+pendentes (0 de 5 famílias aceitas); `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de
+escopo/registro (`planejamento-0.1.0/GAP_INVENTORY.md`). O workspace Cargo único está na raiz
+(`ADR-OPS-0001`); runner de migrations como serviço e ambiente de produção continuam fora.
 
 | Existe | Não existe ainda |
 |---|---|
 | `planejamento-0.1.0/` com o panorama e os 13 sistemas | produção, runner de migrations como serviço e release assinada do launcher |
 | site Zensical montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
-| workspace Cargo único na raiz (`ADR-OPS-0001`) com **10 pacotes** em `crates/` e um `Cargo.lock`: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`, `Config.bin` e abertura do `WYD.exe`), `wyd-launcher-ui` (janela Tauri com página estática, menu de configuração e botão Jogar), `wyd-admin`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência) e `wyd-protocol` com codec, 198 opcodes, 23 layouts tipados, 3 alvos e testes, mas nenhum handshake provado por captura | handshake de fio provado (`LPRT-03`/`LPRT-06`), EPROD e produção |
+| workspace Cargo único na raiz (`ADR-OPS-0001`) com **10 pacotes** em `crates/` e um `Cargo.lock`: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`, `Config.bin` e abertura do `WYD.exe`), `wyd-launcher-ui` (janela Tauri com página estática, menu de configuração e botão Jogar), `wyd-admin`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência) e `wyd-protocol` com codec, 198 opcodes, 28 layouts portados, 3 alvos e testes, mas 0 de 5 famílias golden aceitas | goldens de fio aceitos (captura A1 completa obtida; falta segunda leitura independente e anonimização), EPROD e produção |
 | `crates/wyd-admin` com 33 `.rs`, testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
-| série de **38** `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 pelo runner (ledger em 38); os dados iniciais ficam em `crates/wyd-db/seeds/` (7 arquivos, fora da série) | captura real do cliente 7662, segunda leitura e golden de fio |
+| série de **40** `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 pelo runner (ledger em 40, `SCHEMA_VERSION = 40`); os dados iniciais ficam em `crates/wyd-db/seeds/` (7 arquivos, fora da série) | segunda leitura independente, anonimização e goldens de fio |
 | `wyd-portal/` Next.js com as fatias F1–F11: 19 páginas (`/`, conta, notícias, rankings, WYDpedia, atlas, busca, download, personagem, mercado, admin) e 22 rotas de API; domínio em `src/dominio/`, casos de uso em `src/aplicacao/`, adaptadores em `src/adaptadores/`, sessão/argon2/TOTP em `src/auth/` e composição em `src/bootstrap/` | BFF do portal consumindo o `wyd-admin` real em produção (o E2E usa servidor HTTP falso) |
 | `wyd-protocol` com codec, opcodes e payloads gerados | handshake provado por captura (goldens de fio) |
 | `.github/workflows/ci.yml` roda num run por evento os checks de código, banco, documentação e segurança, a matriz PostgreSQL dos crates, a cobertura do admin, o job `portal` (npm ci, typecheck, build Next.js, migrations e E2E em PostgreSQL 17) e a imagem do site — jobs, matrizes e piso de cobertura têm dono em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
@@ -72,7 +74,7 @@ planejamento-0.1.0/      # fonte de verdade nível 1: 13 sistemas, um por pasta
 wyd-docs/ # site Zensical (config, páginas e projeto uv; build via make doc-build)
 wyd-portal/              # Next.js: app em src/app, módulos do plano, tests/ e public/
 wyd-ops/                 # 5 Dockerfiles e scripts/ (db-init, ca, monitoring, notificacao)
-crates/wyd-db/ # crate com comportamento: Cargo.toml, src/, tests/ e 38 .sql
+crates/wyd-db/ # crate com comportamento: Cargo.toml, src/, tests/ e 40 .sql
 crates/wyd-admin/        # API interna: 11 rotas de ação, banco, idempotência, log e testes PG
 crates/                  # 10 pacotes do workspace único; a janela Tauri é wyd-launcher-ui
 wyd-client/tools/        # CLI wyd-captura (ECAP, sessão e verificação); arquivos do cliente ficam fora do git
@@ -158,6 +160,7 @@ manualmente e não sobrescreva um `.env.local` existente sem backup.
 | Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND` | `crates/wyd-server/tests/e2e/login_do_binario.rs` | `127.0.0.1:8281` | Porta do login no E2E do binário único; não é lida por `login_com_dsn`. |
 | Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND_CANAL1` | `crates/wyd-server/tests/e2e/login_com_dsn.rs` | — | Endereço explícito do canal 1 no E2E com DSN; obrigatório, junto com o canal 2, para executar e não falar com o endereço de `login_do_binario` na suíte completa. |
 | Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND_CANAL2` | `crates/wyd-server/tests/e2e/login_com_dsn.rs` | — | Endereço explícito do canal 2 no E2E com DSN; obrigatório, junto com o canal 1, para executar os dois canais e não falar com servidor externo alheio ao banco. |
+| Testes PostgreSQL | `WYD_SERVER_LOGIN_PIN` | `crates/wyd-server/tests/e2e/login_com_dsn.rs` | — | PIN da conta semeada quando `game.account.pin_hash IS NOT NULL`; o e2e envia `AccountSecure` antes da seleção. Sem esse PIN, retorna sem rodar e não zera o hash; nunca é impresso. |
 | Testes PostgreSQL | `WYD_E2E_ANEXAR` | `crates/wyd-server/tests/e2e/login_do_binario.rs` | — | Anexa o E2E de login a um processo já aberto em vez de subir outro. |
 | Compose e imagens | `COMPOSE_PROJECT_NAME` | `docker-compose.yml` | `wyd` | Prefixo dos containers; o `db-test` vira `wyd-db-test-1`. |
 | Compose e imagens | `POSTGRES_USER` | `docker-compose.yml` | `wyd_admin` | Dono do PostgreSQL de desenvolvimento; entra no DSN do `gateway` e do `db-init`. |
@@ -228,12 +231,15 @@ vira ADR com "como verificar" e a lacuna é encerrada.
 O que resta não é criar estrutura: é **destravar prova externa e decisão de dono**. O estado atual e a
 ordem das dependências estão em [`planejamento-0.1.0/wyd-0.1.0.md` §4 e §7](planejamento-0.1.0/wyd-0.1.0.md#4-plano-de-fases).
 
-1. **Captura e segunda leitura do cliente 7662** — sem elas não fecham `LPRT-03`/`LPRT-06`, nem o
-   handshake do `wyd-net`, nem o recorte A1 do `wyd-server`; ECAP e peer A1 existem em
-   `crates/wyd-server`, e a captura aguarda o operador e a segunda leitura.
+1. **Aceitação do golden da captura A1** — a captura completa foi obtida em 2026-12-21, mas sem a
+   segunda leitura independente e a anonimização não fecham as 5 famílias golden nem o recorte A1
+   do `wyd-server`; `LPRT-03`/`LPRT-06` fecharam como decisão de escopo/registro e ECAP/peer A1
+   existem em `crates/wyd-server`.
 2. **Uso do cliente 7662** — autorizado pelo dono, sem pedido formal; a distribuição de conteúdo segue
    congelada e a captura A1 aguarda operador e segunda leitura (`LCLI-03`).
-3. **Série e corte do banco** — escrever o corte vertical e fechar `0030`–`0034` antes de trocar a série.
+3. **Série do banco** — a série vigente é 40 migrations (`0001`–`0040`, `SCHEMA_VERSION = 40`),
+   aplicada do zero em PG17; o próximo item em aberto da fila é o catálogo de mapas/colisão
+   (`C5`/`G-10`).
 4. **Operação** — staging, reconciliação de `main` com `develop` antes do release e rollback do Pages
    dependem de acesso e decisão de dono.
 5. **Documentação e CI** — a documentação do `wyd-protocol` está alinhada ao código; o CI executa os

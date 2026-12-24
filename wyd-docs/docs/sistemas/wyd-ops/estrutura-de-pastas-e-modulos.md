@@ -112,6 +112,7 @@ crates/<sistema>/
 | dados, migration e seed | `crates/wyd-db/migrations/*.sql` | SQL é artefato do `wyd-db`, nunca de `planejamento-0.1.0/`; seed segue a mesma série. Dono: `wyd-db`. |
 | site | `wyd-docs/` | `docs/`, `zensical.toml` e `redirects.tsv`; o build estrito é `make doc-build`. Dono: `wyd-docs`. |
 | cliente e ferramenta de captura | `planejamento-0.1.0/wyd-client/` e `wyd-client/tools/` | planejamento na pasta do sistema; CLI Rust `wyd-captura` versionada e membro do workspace; arquivos do cliente ficam fora do git. Dono: `wyd-client`. |
+| automação Python do cliente | `wyd-client/automacoes/` (`pyproject.toml`, `uv.lock`, `.python-version`, `src/wyd_automacao/`, `tests/`) | decisão de 2026-12-24 (PY-4, plano `migracao-automacao-python.md`); distribuição `wyd-automacao`; o legado `.ps1`/`executar.sh` continua em `client/` até o corte por fluxo; evidências fora do git. Dono: `wyd-client`. |
 
 **Exceções de raiz** são só as que a ferramenta descobre: `.github/`, `.vscode/`, `.agents/`,
 `docker-compose*.yml`, `.dockerignore`, `Makefile`, `rust-toolchain.toml` e os arquivos de

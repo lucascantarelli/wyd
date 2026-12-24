@@ -129,6 +129,7 @@ pub(super) fn personagem(slot: i16, nome: &str, id: u64) -> PersonagemResumo {
     p.current_score.max_mp = 10_050;
     p.current_score.hp = 31_100;
     p.current_score.mp = 10_050;
+    p.current_score.attack_run = 82;
     p.current_score.strength = 72;
     p.current_score.intelligence = 60;
     p.current_score.dexterity = 135;

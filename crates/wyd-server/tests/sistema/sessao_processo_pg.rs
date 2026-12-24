@@ -348,7 +348,7 @@ pub(super) async fn semear_estado_personagem(pool: &PgPool, character_id: i64) {
              base_chaos_rate, base_str, base_int, base_dex, base_con,
              current_ac, current_damage, current_attack_run, current_direction,
              current_chaos_rate, current_str, current_int, current_dex, current_con)
-         VALUES ($1, 10, 20, 1, 2, 3, 4, 5, 6, 7, 11, 21, 1, 2, 3, 4, 5, 6, 7)
+         VALUES ($1, 10, 20, 4, 2, 3, 4, 5, 6, 7, 11, 21, 4, 2, 3, 4, 5, 6, 7)
          ON CONFLICT (character_id) DO UPDATE
             SET base_ac = EXCLUDED.base_ac, base_damage = EXCLUDED.base_damage,
                 base_attack_run = EXCLUDED.base_attack_run,
@@ -698,6 +698,10 @@ fn processo_real_action_para_cidade_persiste_ultima_cidade_posicao_e_relogin() {
         "Action para dentro do limite da cidade 4"
     );
     assert_eq!((passo.target_x, passo.target_y), (1072, 1730));
+    assert_eq!(
+        passo.speed, 4,
+        "passo limitado ao attack_run 4 do personagem"
+    );
 
     drop(stream);
     processo.esperar_aceite(&cenario.login);

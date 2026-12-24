@@ -51,7 +51,7 @@
   "tasks": [
     {
       "label": "make: ajuda",
-      "detail": "make help — lista os 19 alvos do Makefile. `PYTHON=py` porque neste Windows o `python` do PATH é o atalho quebrado da Store",
+      "detail": "make help — lista os alvos do Makefile",
       "type": "shell",
       "command": "make help",
       "problemMatcher": []
@@ -72,7 +72,7 @@
     },
     {
       "label": "rust: check (workspace)",
-      "detail": "make rust-build — cargo check --workspace --all-targets",
+      "detail": "make rust-build — cargo check --all-targets (respeita o workspace sem arrastar a UI Tauri no Linux)",
       "type": "shell",
       "command": "make rust-build",
       "group": { "kind": "build", "isDefault": true },
@@ -151,14 +151,6 @@
       "command": "cargo check --manifest-path crates/wyd-launcher/Cargo.toml --all-targets",
       "problemMatcher": ["$rustc"],
       "presentation": { "reveal": "silent" }
-    },
-    {
-      "label": "rust: testes wyd-db PostgreSQL (sistema)",
-      "detail": "Prepara o banco sozinha (recria o container vazio, papéis `nologin` e série, como a matriz `schema` do job `pg` do ci.yml) e roda `sistema` contra `wyd-db-1` via wyd-ops/scripts/ci/db-schema-local.sh.",
-      "type": "shell",
-      "command": "bash wyd-ops/scripts/ci/db-schema-local.sh",
-      "group": "test",
-      "problemMatcher": ["$rustc"]
     },
     {
       "label": "next: fmt",

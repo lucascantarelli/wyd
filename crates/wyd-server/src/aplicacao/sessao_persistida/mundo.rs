@@ -165,11 +165,19 @@ impl SessoesDoCanal {
                 .entrar(sessao, conta, personagem, posicao_de_entrada(&resumo))
                 .map_err(ErroSessaoPersistida::Mundo)?;
             presenca.registrar_ultima_cidade(sessao, resumo.last_city);
+            self.attack_runs
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert(sessao, resumo.current_score.attack_run);
         }
         Ok(Some(resumo))
     }
 
     pub(super) fn sair_do_mundo(&self, sessao: SessionId) {
+        self.attack_runs
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&sessao);
         if let Some(presenca) = &self.presenca {
             presenca.sair(sessao);
         }

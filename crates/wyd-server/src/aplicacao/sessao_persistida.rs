@@ -4,7 +4,8 @@
 //! de personagem e a liberação no fim da conexão. O adaptador de banco fica atrás da porta
 //! [`RepositorioSessao`]; o domínio de login continua decidindo credencial e versão.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::PersonagemResumo;
@@ -46,6 +47,7 @@ pub struct SessoesDoCanal {
     pub(super) chave_troca: Option<Arc<str>>,
     pub(super) papel_sobrescrito: Option<PapelDoCanal>,
     pub(super) relogio: Option<Arc<dyn RelogioDeParede>>,
+    attack_runs: Arc<Mutex<HashMap<SessionId, u8>>>,
 }
 
 impl SessoesDoCanal {
@@ -63,6 +65,7 @@ impl SessoesDoCanal {
             chave_troca: None,
             papel_sobrescrito: None,
             relogio: None,
+            attack_runs: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 
@@ -86,6 +89,7 @@ impl SessoesDoCanal {
             chave_troca: None,
             papel_sobrescrito: None,
             relogio: None,
+            attack_runs: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 
@@ -271,6 +275,16 @@ impl SessoesDoCanal {
     #[cfg(test)]
     pub(crate) fn tem_mundo(&self) -> bool {
         self.presenca.is_some()
+    }
+
+    /// `attack_run` do personagem em cena nesta sessão; 0 quando ainda não selecionado.
+    pub(crate) fn attack_run_da_sessao(&self, sessao: SessionId) -> u8 {
+        self.attack_runs
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&sessao)
+            .copied()
+            .unwrap_or(0)
     }
 }
 
