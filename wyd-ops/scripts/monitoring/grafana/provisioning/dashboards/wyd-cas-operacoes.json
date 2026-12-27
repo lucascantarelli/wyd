@@ -1,0 +1,95 @@
+{
+  "uid": "wyd-cas-operacoes",
+  "title": "WYD — CAS de baú e comércio",
+  "description": "Taxas por operação dos contadores de conflito de versão (CAS), falha de ressincronização e retentativa publicados pelo wyd-server.",
+  "tags": ["wyd", "cas", "operacoes"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "editable": false,
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "VersionConflict por operação (5 min)",
+      "description": "Taxa por segundo de conflitos de versão (CAS) nas operações de baú e comércio.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 9, "w": 8, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m]))",
+          "legendFormat": "{{operacao}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Falhas de resync por operação (5 min)",
+      "description": "Taxa por segundo de falhas ao reler ou sincronizar a cena depois de conflito ou indisponibilidade.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 9, "w": 8, "x": 8, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m]))",
+          "legendFormat": "{{operacao}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Retentativas por operação (5 min)",
+      "description": "Taxa por segundo de retentativas de baú e comércio depois de conflito ou indisponibilidade.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (operacao) (rate(wyd_server_cas_retries_total[5m]))",
+          "legendFormat": "{{operacao}}"
+        }
+      ]
+    }
+  ]
+}

@@ -36,11 +36,12 @@ pub(crate) fn recarregar_apos_conflito(
     if !transitorio {
         return;
     }
+    let operacoes = cena.operacoes();
     if matches!(
         erro,
         ErroSessaoPersistida::Persistencia(StoreError::VersionConflict)
     ) {
-        cena.operacoes().registrar_conflito(operacao);
+        operacoes.registrar_conflito(operacao);
         log(
             "warn",
             "login",
@@ -52,11 +53,11 @@ pub(crate) fn recarregar_apos_conflito(
             ),
         );
     }
-    cena.operacoes().marcar_retentativa(sessao.get());
+    operacoes.marcar_retentativa(operacao, sessao.get());
     match sessoes.recarregar_personagem(conta, personagem) {
         Ok(Some(fresco)) => {
             if !cena.sincronizar_inventario(sessao, &fresco) {
-                cena.operacoes().registrar_falha_de_resync(operacao);
+                operacoes.registrar_falha_de_resync(operacao);
                 log(
                     "warn",
                     "login",
@@ -70,12 +71,12 @@ pub(crate) fn recarregar_apos_conflito(
             }
         }
         Ok(None) => {
-            cena.operacoes().registrar_falha_de_resync(operacao);
+            operacoes.registrar_falha_de_resync(operacao);
             log(
                 "warn",
                 "login",
                 &format!(
-                    "result=personagem_resync_ausente sessao={} personagem={} operacao={}",
+                    "result=personagem_resync_ausente sessao={} personagem={} operacao={} motivo=personagem_ausente",
                     sessao.get(),
                     personagem.get(),
                     operacao.nome()
@@ -83,12 +84,12 @@ pub(crate) fn recarregar_apos_conflito(
             );
         }
         Err(erro_recarga) => {
-            cena.operacoes().registrar_falha_de_resync(operacao);
+            operacoes.registrar_falha_de_resync(operacao);
             log(
                 "warn",
                 "login",
                 &format!(
-                    "result=personagem_resync_recusado sessao={} personagem={} operacao={} erro={erro_recarga}",
+                    "result=personagem_resync_recusado sessao={} personagem={} operacao={} motivo=persistencia erro={erro_recarga}",
                     sessao.get(),
                     personagem.get(),
                     operacao.nome()
@@ -98,10 +99,11 @@ pub(crate) fn recarregar_apos_conflito(
     }
 }
 
-/// Conta e registra a retentativa quando a sessão tem uma pendente de conflito/resync.
+/// Conta e registra a retentativa quando a sessão tem uma pendente para a operação.
 pub(crate) fn registrar_tentativa(
     cena: &CentralDeCena,
     sessao: SessionId,
+    personagem: CharacterId,
     operacao: OperacaoDeJogo,
 ) {
     if cena.operacoes().registrar_tentativa(operacao, sessao.get()) {
@@ -109,8 +111,9 @@ pub(crate) fn registrar_tentativa(
             "info",
             "login",
             &format!(
-                "result=operacao_retentativa sessao={} operacao={}",
+                "result=operacao_retentativa sessao={} personagem={} operacao={}",
                 sessao.get(),
+                personagem.get(),
                 operacao.nome()
             ),
         );

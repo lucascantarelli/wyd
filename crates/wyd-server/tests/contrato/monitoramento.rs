@@ -28,6 +28,9 @@ fn regras_usam_metricas_publicadas_e_alvos_do_compose() {
         "wyd_server_channels_published",
         "wyd_status_requests_total",
         "wyd_status_health_failures_total",
+        "wyd_server_cas_conflicts_total",
+        "wyd_server_cas_resync_failures_total",
+        "wyd_server_cas_retries_total",
     ] {
         assert!(metricas.contains(nome), "métrica não publicada: {nome}");
     }
@@ -40,6 +43,29 @@ fn regras_usam_metricas_publicadas_e_alvos_do_compose() {
     let alertas = ler("wyd-ops/scripts/monitoring/prometheus/alerts.yml");
     assert!(alertas.contains("up{job=\"wyd-server\"}"));
     assert!(alertas.contains("wyd_server_uptime_seconds"));
+    for regra in [
+        "alert: WydCasResyncFalhasSustentadas",
+        "expr: sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m])) > 0",
+        "alert: WydCasPicoDeConflitos",
+        "expr: sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m])) > 0.1",
+    ] {
+        assert!(alertas.contains(regra), "regra de alerta ausente: {regra}");
+    }
+
+    let painel =
+        ler("wyd-ops/scripts/monitoring/grafana/provisioning/dashboards/wyd-cas-operacoes.json");
+    assert!(painel.contains("\"uid\": \"prometheus\""));
+    assert!(painel.contains("\"legendFormat\": \"{{operacao}}\""));
+    for consulta in [
+        "sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m]))",
+        "sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m]))",
+        "sum by (operacao) (rate(wyd_server_cas_retries_total[5m]))",
+    ] {
+        assert!(
+            painel.contains(consulta),
+            "consulta ausente no painel: {consulta}"
+        );
+    }
 
     let compose = ler("docker-compose.yml");
     for porta in ["9898", "9899"] {

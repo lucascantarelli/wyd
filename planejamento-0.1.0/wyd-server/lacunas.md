@@ -3039,12 +3039,22 @@ preço-base/override e transação atômica; `merchant=2` abre o baú da conta c
    CAS (2026-12-27): `MetricasDeOperacoes` (`infra/metricas_operacoes.rs`), compartilhada entre
    `RedeCpsock` e `ServiceMetrics`, publica `wyd_server_cas_conflicts_total`,
    `wyd_server_cas_resync_failures_total` e `wyd_server_cas_retries_total{operacao=...}`; logs
-   `result=operacao_version_conflict`, `result=operacao_retentativa` e `operacao=` nos logs de resync.
+   `result=operacao_version_conflict` e `result=operacao_retentativa` com `sessao`, `personagem` e
+   `operacao`. A retentativa é marcada por sessão e operação; a próxima tentativa da mesma operação
+   conta, e logs de resync levam `motivo`, `personagem` e `operacao`. O painel Grafana provisionado
+   `wyd-cas-operacoes` (`wyd-ops/scripts/monitoring/grafana/provisioning/dashboards/wyd-cas-operacoes.json`)
+   mostra as taxas por `operacao` dos três contadores em janela de 5 min; o contrato `monitoramento`
+   confere as consultas contra as métricas publicadas. Alertas de CAS (2026-12-27): `alerts.yml` define
+   `WydCasResyncFalhasSustentadas`
+   (`sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m])) > 0`, `for: 15m`) e
+   `WydCasPicoDeConflitos`
+   (`sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m])) > 0.1`, `for: 5m`), com
+   `severity: warning`; o contrato `monitoramento` confere as expressões.
    Testes de propriedade (2026-12-27): `tests/sistema/bau_propriedade_pg.rs` gera 3 sementes × 30
    passos aleatórios de moeda do baú, movimento de item e compra/venda (`TrocaDePersonagem`), com
    expectativas obsoletas em parte dos passos; confere moeda total, itens sem perda/duplicata e
    `character.version` (incrementa uma vez por operação aceita e não muda em `VersionConflict`).
-   Verdes: `wyd-server` lib 447, contrato 21, `bau_propriedade_pg` 2/2 em PostgreSQL 17 descartável
+   Verdes: `wyd-server` lib 448, contrato 21, `bau_propriedade_pg` 2/2 em PostgreSQL 17 descartável
    (40 migrations). Queda depois de persistir (2026-12-27): `testes_visibilidade/falha_bau_comercio.rs`
    e filhos (`repo.rs`, `bau.rs`, `comercio.rs`) usam `escritor_falho()` para falhar a resposta depois da
    persistência e da cena; `RepoDeFalha` aplica CAS real em memória com `version`/operações. 4 testes

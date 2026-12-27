@@ -149,7 +149,7 @@ pub(super) fn tratar(
                 item_esperado: Some(item),
                 item_resultante: None,
             };
-            registrar_tentativa(cena, sessao, OperacaoDeJogo::Venda);
+            registrar_tentativa(cena, sessao, personagem.character_id, OperacaoDeJogo::Venda);
             if let Err(erro) = sessoes.persistir_comercio(
                 sessao,
                 aberta.account_id,

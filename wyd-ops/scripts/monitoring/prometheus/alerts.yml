@@ -20,3 +20,19 @@ groups:
           severity: warning
         annotations:
           summary: "uptime do wyd-server voltou negativo (relógio ou processo inconsistente)"
+
+      - alert: WydCasResyncFalhasSustentadas
+        expr: sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m])) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "falha de resync de CAS sustentada na operação {{ $labels.operacao }}"
+
+      - alert: WydCasPicoDeConflitos
+        expr: sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "pico de conflitos de versão (CAS) na operação {{ $labels.operacao }}"

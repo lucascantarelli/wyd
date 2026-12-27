@@ -125,7 +125,12 @@ fn atender(
                 moeda_bau_esperada: moeda_bau,
                 moeda_bau_resultante: moeda_bau_depois,
             };
-            registrar_tentativa(cena, sessao, OperacaoDeJogo::BauMoeda);
+            registrar_tentativa(
+                cena,
+                sessao,
+                personagem.character_id,
+                OperacaoDeJogo::BauMoeda,
+            );
             if let Err(erro) = sessoes.persistir_moeda_do_bau(
                 sessao,
                 aberta.account_id,

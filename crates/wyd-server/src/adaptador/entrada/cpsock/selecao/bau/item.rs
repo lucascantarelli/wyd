@@ -196,7 +196,12 @@ pub(super) fn tratar(
                 destino_esperado,
                 destino_resultante,
             };
-            registrar_tentativa(cena, sessao, OperacaoDeJogo::BauItem);
+            registrar_tentativa(
+                cena,
+                sessao,
+                personagem.character_id,
+                OperacaoDeJogo::BauItem,
+            );
             if let Err(erro) = sessoes.persistir_item_do_bau(
                 sessao,
                 aberta.account_id,

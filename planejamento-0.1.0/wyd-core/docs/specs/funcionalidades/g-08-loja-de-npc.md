@@ -233,18 +233,33 @@ existir (`H`).
   no `/metrics` `wyd_server_cas_conflicts_total`, `wyd_server_cas_resync_failures_total` e
   `wyd_server_cas_retries_total`, todos com o label `operacao` (`moeda`, `item`, `compra`, `venda`).
   `recarregar_apos_conflito` conta `VersionConflict`, loga `result=operacao_version_conflict` e, após
-  qualquer erro transitório, marca a sessão; a próxima tentativa que chega à persistência conta
-  `retries` e loga `result=operacao_retentativa`. Falha ao reler ou sincronizar a cena conta
-  `resync_failures` e mantém os logs `result=personagem_resync_ausente`/`result=personagem_resync_recusado`
-  com `operacao`. `ServiceMetrics` compartilha o mesmo registro com `RedeCpsock`; 3 testes unitários em
-  `metricas_operacoes.rs` e 1 asserção em `metricas.rs`; `wyd-server` lib 447 e contrato 21 verdes.
+  qualquer erro transitório, marca a sessão e a operação; a próxima tentativa da mesma operação que
+  chega à persistência conta `retries` e loga `result=operacao_retentativa` com `personagem`. Falha ao
+  reler ou sincronizar a cena conta `resync_failures` e mantém os logs
+  `result=personagem_resync_ausente`/`result=personagem_resync_recusado` com `motivo`, `personagem` e
+  `operacao`. `ServiceMetrics` compartilha o mesmo registro com `RedeCpsock`; 3 testes unitários em
+  `metricas_operacoes.rs` (retry por operação e limpeza por sessão) e 1 asserção em `metricas.rs`;
+  `wyd-server` lib 448 e contrato 21 verdes.
+- **Painel de CAS (2026-12-27):** o painel Grafana provisionado `wyd-cas-operacoes`
+  (`wyd-ops/scripts/monitoring/grafana/provisioning/dashboards/wyd-cas-operacoes.json`) mostra três
+  séries de taxa por `operacao` em janela de 5 min: `sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m]))`,
+  `sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m]))` e
+  `sum by (operacao) (rate(wyd_server_cas_retries_total[5m]))`. O contrato `monitoramento` confere que
+  as consultas usam métricas publicadas; `wyd-server` lib 448 e contrato 21 verdes.
+- **Alertas Prometheus de CAS (2026-12-27):** `wyd-ops/scripts/monitoring/prometheus/alerts.yml`
+  define `WydCasResyncFalhasSustentadas`
+  (`sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m])) > 0`, `for: 15m`) e
+  `WydCasPicoDeConflitos`
+  (`sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m])) > 0.1`, `for: 5m`), ambos com
+  `severity: warning` e o label `operacao` no agrupamento. O contrato `monitoramento` confere as duas
+  expressões no arquivo de regras; `wyd-server` lib 448 e contrato 21 verdes.
 - **Propriedades de baú e comércio (2026-12-27):** `tests/sistema/bau_propriedade_pg.rs` gera
   sequências pseudoaleatórias determinísticas (3 sementes × 30 passos; gerador local, sem dependência
   nova) de `MoedaDoBau`, `MovimentoDoBau` e `TrocaDePersonagem` (compra/venda) contra PostgreSQL 17
   real e confere, a cada passo, que moeda total, multiconjunto de itens e `character.version` não
   perdem nem duplicam valor. Na variante com expectativa obsoleta, `VersionConflict` não altera estado
   nem versão e a versão final é a inicial mais um por operação aceita. `bau_propriedade_pg` 2/2 em
-  PostgreSQL 17 descartável (40 migrations); `wyd-server` lib 447 e contrato 21 verdes.
+  PostgreSQL 17 descartável (40 migrations); `wyd-server` lib 448 e contrato 21 verdes.
 - **Queda depois de persistir, antes da resposta (2026-12-27):** `testes_visibilidade/falha_bau_comercio.rs`
   e os filhos `repo.rs`, `bau.rs` e `comercio.rs` injetam `escritor_falho()` nos handlers
   `selecao::bau::tratar` e `selecao::comercio::tratar` depois da persistência e da atualização da cena:

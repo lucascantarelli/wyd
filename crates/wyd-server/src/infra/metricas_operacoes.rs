@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 /// Operação de baú ou comércio observada pelos contadores.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum OperacaoDeJogo {
     /// Depósito ou saque de moeda no baú.
     BauMoeda,
@@ -52,7 +52,7 @@ pub struct MetricasDeOperacoes {
     conflitos: [AtomicU64; 4],
     falhas_resync: [AtomicU64; 4],
     retentativas: [AtomicU64; 4],
-    pendentes: Mutex<HashSet<u64>>,
+    pendentes: Mutex<HashSet<(u64, OperacaoDeJogo)>>,
 }
 
 impl MetricasDeOperacoes {
@@ -66,33 +66,34 @@ impl MetricasDeOperacoes {
         self.falhas_resync[operacao.indice()].fetch_add(1, Ordering::Relaxed);
     }
 
-    /// Marca a sessão para contar a próxima tentativa como retentativa.
-    pub fn marcar_retentativa(&self, sessao: u64) {
+    /// Marca a sessão e a operação para contar a próxima tentativa como retentativa.
+    pub fn marcar_retentativa(&self, operacao: OperacaoDeJogo, sessao: u64) {
         self.pendentes
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(sessao);
+            .insert((sessao, operacao));
     }
 
-    /// Conta a tentativa quando a sessão tem retentativa pendente; devolve se contou.
+    /// Conta a tentativa quando a sessão tem retentativa pendente para a operação;
+    /// devolve se contou.
     pub fn registrar_tentativa(&self, operacao: OperacaoDeJogo, sessao: u64) -> bool {
         let mut pendentes = self
             .pendentes
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if !pendentes.remove(&sessao) {
+        if !pendentes.remove(&(sessao, operacao)) {
             return false;
         }
         self.retentativas[operacao.indice()].fetch_add(1, Ordering::Relaxed);
         true
     }
 
-    /// Descarta a retentativa pendente de uma sessão que saiu de cena.
+    /// Descarta as retentativas pendentes de uma sessão que saiu de cena.
     pub fn esquecer_sessao(&self, sessao: u64) {
         self.pendentes
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(&sessao);
+            .retain(|(id, _)| *id != sessao);
     }
 
     /// Acumula os contadores no texto Prometheus.
@@ -100,19 +101,19 @@ impl MetricasDeOperacoes {
         publicar(
             saida,
             "wyd_server_cas_conflicts_total",
-            "Conflitos de versao (CAS) em operacoes de bau e comercio.",
+            "Conflitos de versão (CAS) em operações de baú e comércio.",
             &self.conflitos,
         );
         publicar(
             saida,
             "wyd_server_cas_resync_failures_total",
-            "Falhas de ressincronizacao da cena em operacoes de bau e comercio.",
+            "Falhas de ressincronização da cena em operações de baú e comércio.",
             &self.falhas_resync,
         );
         publicar(
             saida,
             "wyd_server_cas_retries_total",
-            "Retentativas de operacoes de bau e comercio apos conflito ou indisponibilidade.",
+            "Retentativas de operações de baú e comércio após conflito ou indisponibilidade.",
             &self.retentativas,
         );
     }
@@ -147,22 +148,29 @@ mod testes {
     }
 
     #[test]
-    fn retentativa_conta_uma_vez_por_sessao_marcada() {
+    fn retentativa_conta_uma_vez_por_operacao_marcada() {
         let metricas = MetricasDeOperacoes::default();
+        assert!(!metricas.registrar_tentativa(OperacaoDeJogo::Compra, 7));
+        metricas.marcar_retentativa(OperacaoDeJogo::Compra, 7);
+        metricas.marcar_retentativa(OperacaoDeJogo::Compra, 7);
         assert!(!metricas.registrar_tentativa(OperacaoDeJogo::Venda, 7));
-        metricas.marcar_retentativa(7);
-        assert!(metricas.registrar_tentativa(OperacaoDeJogo::Venda, 7));
-        assert!(!metricas.registrar_tentativa(OperacaoDeJogo::Venda, 7));
+        assert!(metricas.registrar_tentativa(OperacaoDeJogo::Compra, 7));
+        assert!(!metricas.registrar_tentativa(OperacaoDeJogo::Compra, 7));
         let mut texto = String::new();
         metricas.render(&mut texto);
-        assert!(texto.contains("wyd_server_cas_retries_total{operacao=\"venda\"} 1"));
+        assert!(texto.contains("wyd_server_cas_retries_total{operacao=\"compra\"} 1"));
+        assert!(texto.contains("wyd_server_cas_retries_total{operacao=\"venda\"} 0"));
     }
 
     #[test]
-    fn esquecer_sessao_descarta_a_retentativa_pendente() {
+    fn esquecer_sessao_descarta_retentativas_de_todas_as_operacoes() {
         let metricas = MetricasDeOperacoes::default();
-        metricas.marcar_retentativa(9);
+        metricas.marcar_retentativa(OperacaoDeJogo::BauItem, 9);
+        metricas.marcar_retentativa(OperacaoDeJogo::BauMoeda, 9);
+        metricas.marcar_retentativa(OperacaoDeJogo::Compra, 10);
         metricas.esquecer_sessao(9);
         assert!(!metricas.registrar_tentativa(OperacaoDeJogo::BauItem, 9));
+        assert!(!metricas.registrar_tentativa(OperacaoDeJogo::BauMoeda, 9));
+        assert!(metricas.registrar_tentativa(OperacaoDeJogo::Compra, 10));
     }
 }

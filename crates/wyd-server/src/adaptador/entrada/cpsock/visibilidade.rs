@@ -123,8 +123,8 @@ impl CentralDeCena {
         }
     }
 
-    pub(super) fn operacoes(&self) -> Arc<MetricasDeOperacoes> {
-        Arc::clone(&self.operacoes)
+    pub(super) fn operacoes(&self) -> &MetricasDeOperacoes {
+        &self.operacoes
     }
 
     pub(super) fn catalogo(&self) -> Arc<CatalogoDeLoja> {

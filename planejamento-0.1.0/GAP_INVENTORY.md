@@ -315,8 +315,15 @@ conexão em uma thread e processa um frame por vez em `selecao::manter`, sem tra
 448, contrato 21). Para acompanhar o CAS, `MetricasDeOperacoes` (`infra/metricas_operacoes.rs`) é
 compartilhada entre `RedeCpsock` e `ServiceMetrics` e publica `wyd_server_cas_conflicts_total`,
 `wyd_server_cas_resync_failures_total` e `wyd_server_cas_retries_total{operacao=...}`; logs
-`result=operacao_version_conflict`, `result=operacao_retentativa` e `operacao=` nos logs de resync
-(`wyd-server` lib 448, contrato 21). `tests/sistema/bau_propriedade_pg.rs` gera sequências aleatórias
+`result=operacao_version_conflict` e `result=operacao_retentativa` com `sessao`, `personagem` e
+`operacao`, retry pendente por sessão e operação, e logs de resync com `motivo`, `personagem` e
+`operacao` (`wyd-server` lib 448, contrato 21). O painel Grafana provisionado `wyd-cas-operacoes`
+(`wyd-ops/scripts/monitoring/grafana/provisioning/dashboards/wyd-cas-operacoes.json`) mostra as taxas
+por `operacao` dos três contadores em janela de 5 min; o contrato `monitoramento` valida as consultas.
+`wyd-ops/scripts/monitoring/prometheus/alerts.yml` alerta `WydCasResyncFalhasSustentadas`
+(`sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m])) > 0`, `for: 15m`) e
+`WydCasPicoDeConflitos` (`sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m])) > 0.1`,
+`for: 5m`), com `severity: warning` e `operacao` nas labels; o mesmo contrato confere as expressões. `tests/sistema/bau_propriedade_pg.rs` gera sequências aleatórias
 de moeda/item/compra/venda com expectativas obsoletas e prova conservação de moeda e itens, `version`
 igual à inicial mais operações aceitas e estado intacto em `VersionConflict` (`bau_propriedade_pg`
 2/2 em PostgreSQL 17 descartável). Sem migração nova, mudança de protocolo, commit ou push.
