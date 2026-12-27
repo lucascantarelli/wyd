@@ -1,0 +1,111 @@
+//! Decodificação do `STRUCT_MOB` (816 B) de template de NPC.
+
+use super::{ErroNpc, ScoreNpc};
+
+/// `sizeof(STRUCT_MOB)` do template de NPC.
+pub(super) const TAMANHO_TEMPLATE_NPC: usize = 816;
+const OFF_CLAN: usize = 16;
+const OFF_MOB_MERCHANT: usize = 17;
+const OFF_SCORE: usize = 92;
+const OFF_EQUIP: usize = 140;
+const OFF_CARRY: usize = 268;
+
+/// `STRUCT_ITEM` (8 B) do template de NPC.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ItemNpc {
+    /// `sIndex`.
+    pub index: i16,
+    /// Três pares `(efeito, valor)`.
+    pub effects: [[u8; 2]; 3],
+}
+
+/// Template `STRUCT_MOB` de NPC decodificado.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TemplateNpc {
+    /// `Clan@16`.
+    pub clan: u8,
+    /// `MobMerchant@17`.
+    pub mob_merchant: u8,
+    /// `CurrentScore@92`.
+    pub score: ScoreNpc,
+    /// `Equip[16]` com o `sIndex` cru de cada slot.
+    pub equip: [u16; 16],
+    /// Valor de `EF_GRADE0` (`100`) em `Equip[0]` (0 quando ausente).
+    pub grade: u8,
+    /// `Carry[64]` (mochila do template; a loja usa `content.npc_shop_item`).
+    pub carry: [ItemNpc; 64],
+}
+
+fn ler_i16(buf: &[u8], off: usize) -> i16 {
+    i16::from_le_bytes([buf[off], buf[off + 1]])
+}
+
+fn ler_i32(buf: &[u8], off: usize) -> i32 {
+    i32::from_le_bytes([buf[off], buf[off + 1], buf[off + 2], buf[off + 3]])
+}
+
+fn ler_item(buf: &[u8], off: usize) -> ItemNpc {
+    ItemNpc {
+        index: ler_i16(buf, off),
+        effects: [
+            [buf[off + 2], buf[off + 3]],
+            [buf[off + 4], buf[off + 5]],
+            [buf[off + 6], buf[off + 7]],
+        ],
+    }
+}
+
+fn ler_score(buf: &[u8], off: usize) -> ScoreNpc {
+    ScoreNpc {
+        level: ler_i32(buf, off),
+        ac: ler_i32(buf, off + 4),
+        damage: ler_i32(buf, off + 8),
+        merchant: buf[off + 12],
+        attack_run: buf[off + 13],
+        direction: buf[off + 14],
+        chaos_rate: buf[off + 15],
+        max_hp: ler_i32(buf, off + 16),
+        max_mp: ler_i32(buf, off + 20),
+        hp: ler_i32(buf, off + 24),
+        mp: ler_i32(buf, off + 28),
+        strength: ler_i16(buf, off + 32),
+        intelligence: ler_i16(buf, off + 34),
+        dexterity: ler_i16(buf, off + 36),
+        constitution: ler_i16(buf, off + 38),
+    }
+}
+
+impl TemplateNpc {
+    /// Decodifica um `STRUCT_MOB` de 816 B; tamanho diferente é [`ErroNpc::TemplateInvalido`].
+    pub(super) fn decodificar(nome: &str, buf: &[u8]) -> Result<Self, ErroNpc> {
+        if buf.len() != TAMANHO_TEMPLATE_NPC {
+            return Err(ErroNpc::TemplateInvalido(format!(
+                "{nome}: {} bytes (esperado {TAMANHO_TEMPLATE_NPC})",
+                buf.len()
+            )));
+        }
+        let mut equip = [0u16; 16];
+        for (indice, slot) in equip.iter_mut().enumerate() {
+            let off = OFF_EQUIP + indice * 8;
+            *slot = u16::from_le_bytes([buf[off], buf[off + 1]]);
+        }
+        let equip_0 = ler_item(buf, OFF_EQUIP);
+        let grade = equip_0
+            .effects
+            .iter()
+            .find(|par| par[0] == super::super::basemob::EF_GRADE0)
+            .map_or(0, |par| par[1]);
+        let mut carry = [ItemNpc::default(); 64];
+        for (indice, slot) in carry.iter_mut().enumerate() {
+            *slot = ler_item(buf, OFF_CARRY + indice * 8);
+        }
+        Ok(Self {
+            clan: buf[OFF_CLAN],
+            mob_merchant: buf[OFF_MOB_MERCHANT],
+            score: ler_score(buf, OFF_SCORE),
+            equip,
+            grade,
+            carry,
+        })
+    }
+}

@@ -1,0 +1,53 @@
+{
+  "duracao_no_resumo": true,
+  "erro_etapa_atual": true,
+  "erros_resumo": [
+    "servidor nao registrou result=aceito para o login",
+    "servidor nao registrou event=pin result=ok (PIN aceito)"
+  ],
+  "evidencia_recusa": true,
+  "evidencias": [
+    "01-launcher",
+    "02-selecao-servidor",
+    "03-grupo-wyd",
+    "04-login",
+    "05-erro-pin-nao-abriu",
+    "05-login-enviado",
+    "05-recusa",
+    "06-erro-pin-nao-saiu",
+    "06-pin-confirmado",
+    "07-selecao-personagem"
+  ],
+  "ficha_no_resumo": true,
+  "marcas": [
+    "credencial-enviada",
+    "handshake_end",
+    "resposta"
+  ],
+  "mensagens_erro": [
+    "cliente abriu com area inesperada:",
+    "login recusado pelo servidor; mensagem lida na tela:",
+    "tela do PIN nao apareceu (teclado lido:",
+    "tela do PIN continuou aberta depois de Confirmar"
+  ],
+  "pin_png": true,
+  "resumo_chaves": [
+    "ok",
+    "etapa",
+    "sessao",
+    "evidencias",
+    "teclado_pin_lido",
+    "login_aceito",
+    "servidor_aceito",
+    "servidor_accountsecure",
+    "personagens",
+    "captura_completa",
+    "captura_motivo",
+    "verify_exit",
+    "restore_exit",
+    "cliente_restaurado",
+    "arquivos_originais",
+    "processos_limpos",
+    "erro"
+  ]
+}

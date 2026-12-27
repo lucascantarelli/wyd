@@ -15,6 +15,7 @@ dependencies = [
     "structlog==26.1.0",
     "rich==15.0.0",
     "anyio==4.16.0",
+    "psycopg[binary]==3.3.11",
 ]
 
 [project.optional-dependencies]
@@ -31,7 +32,7 @@ windows = [
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
-    "hypothesis==6.177.3",
+    "hypothesis==6.178.0",
     "coverage==7.18.0",
     "ruff==0.17.8",
     "mypy==2.5.0",
@@ -43,10 +44,12 @@ wyd-automacao = "wyd_automacao.cli.app:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/wyd_automacao"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"../../crates/wyd-protocol/src/gerado/palavras.rs" = "wyd_automacao/adaptadores/gerado/palavras.rs"
+
 [tool.ruff]
 line-length = 100
 target-version = "py314"
-extend-exclude = ["client"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF", "S"]

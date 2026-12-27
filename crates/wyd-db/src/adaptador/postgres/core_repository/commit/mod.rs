@@ -1,7 +1,10 @@
 //! Execução da `UnitOfWork` em uma única transação PostgreSQL.
 
+mod bau;
+mod comercio;
 mod operacoes;
 mod posicao;
+mod quest;
 
 use super::erros::{confirmar_commit, map_erro_sql};
 use super::mapeamento::sessao_para_snapshot;

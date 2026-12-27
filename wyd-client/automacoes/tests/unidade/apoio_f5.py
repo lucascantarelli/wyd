@@ -175,5 +175,8 @@ class ProcessosFalsos:
     def encerrar(self, pid: int) -> None:
         _ = pid
 
+    def encerrar_sem_arvore(self, pid: int) -> None:
+        _ = pid
+
     def encerrar_por_nome(self, nome: str) -> None:
         _ = nome

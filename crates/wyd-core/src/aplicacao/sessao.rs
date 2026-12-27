@@ -148,9 +148,9 @@ pub fn salvar_posicao_personagem<R: CoreRepository + ?Sized>(
 
 /// Grava a posição eventual e a última cidade observada da sessão viva.
 ///
-/// `last_city` é `Some(0..=4)` quando um passo ou teleporte aceito deixou o personagem dentro de
-/// um `CityLimit`; `None` preserva a coluna atual. A posição e a cidade seguem as mesmas
-/// pré-condições de sessão viva e personagem selecionado da gravação de posição.
+/// `last_city` é `Some(0..=4)` aceito pela coluna (o servidor grava `Some(0..=3)`; Noatum `4`
+/// não é ponto de nascimento); `None` preserva a coluna atual. A posição e a cidade seguem as
+/// mesmas pré-condições de sessão viva e personagem selecionado da gravação de posição.
 ///
 /// # Errors
 ///
@@ -225,7 +225,7 @@ pub fn liberar_sessao<R: CoreRepository + ?Sized>(
     executar(repositorio, unidade, Releitura::Sessao(session_id))
 }
 
-enum Releitura {
+pub(super) enum Releitura {
     Nenhuma,
     Sessao(SessionId),
     SessaoEPersonagem {
@@ -235,7 +235,7 @@ enum Releitura {
     },
 }
 
-fn executar<R: CoreRepository + ?Sized>(
+pub(super) fn executar<R: CoreRepository + ?Sized>(
     repositorio: &mut R,
     unidade: UnitOfWork,
     releitura: Releitura,

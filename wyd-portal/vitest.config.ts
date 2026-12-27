@@ -1,8 +1,14 @@
+import { fileURLToPath } from "node:url";
+
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
 	plugins: [tsconfigPaths()],
+	// `src/app/*.jsx` fica fora do `include` do tsconfig, então o plugin sozinho não resolve `@/app/*`.
+	resolve: {
+		alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+	},
 	test: {
 		environment: "node",
 		globals: false,

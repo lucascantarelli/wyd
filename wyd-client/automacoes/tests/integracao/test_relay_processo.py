@@ -10,8 +10,10 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from wyd_automacao.adaptadores.arquivo import ArquivosSistema
 from wyd_automacao.adaptadores.processo import ProcessosSistema
-from wyd_automacao.adaptadores.relay_sistema import SCRIPT_CONSULTAR_RELAY, SCRIPT_PARAR_RELAY
+from wyd_automacao.adaptadores.relay_sistema import ControleRelaySistema
+from wyd_automacao.adaptadores.relogio import RelogioSistema
 from wyd_automacao.cli.app import app
 
 runner = CliRunner()
@@ -41,16 +43,11 @@ def _comando_relay(pidfile: Path, listen_port: int, peer_port: int, ctl_port: in
     ]
 
 
-def _rodar_script_sh(
-    script: str, pidfile: Path, *, timeout: float = 10.0
-) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(  # noqa: S603
-        ["/bin/sh", "-c", script, "sh", str(pidfile)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=timeout,
-        check=False,
+def _controle() -> ControleRelaySistema:
+    return ControleRelaySistema(
+        arquivos=ArquivosSistema(),
+        processos=ProcessosSistema(),
+        relogio=RelogioSistema(),
     )
 
 
@@ -133,8 +130,8 @@ def test_relay_servir_registra_pidfile_recusa_segunda_e_para_por_sigterm(
     assert not pidfile.exists()
 
 
-@pytest.mark.skipif(os.name == "nt", reason="scripts sh do WSL nao existem no Windows")
-def test_script_wsl_para_relay_python_real_aguardando_encerramento(tmp_path: Path) -> None:
+@pytest.mark.skipif(os.name == "nt", reason="sinais POSIX nao existem no Windows")
+def test_controle_local_para_relay_python_real_aguardando_encerramento(tmp_path: Path) -> None:
     listen_port = _porta_livre()
     peer_port = _porta_livre()
     ctl_port = _porta_livre()
@@ -149,19 +146,17 @@ def test_script_wsl_para_relay_python_real_aguardando_encerramento(tmp_path: Pat
         url = f"http://127.0.0.1:{ctl_port}/status"
         _esperar_status(url, processo)
         assert pidfile.read_text(encoding="utf-8").strip() == str(processo.pid)
-        parada = _rodar_script_sh(SCRIPT_PARAR_RELAY, pidfile)
-        assert parada.returncode == 0
-        assert parada.stdout.strip() == "ok"
+        assert _controle().parar(pidfile) is True
         assert not pidfile.exists()
-        assert processo.poll() == 0
+        assert processo.wait(timeout=5) == 0
     finally:
         if processo.poll() is None:
             processo.kill()
             processo.wait(timeout=5)
 
 
-@pytest.mark.skipif(os.name == "nt", reason="scripts sh do WSL nao existem no Windows")
-def test_script_wsl_para_relay_falha_mantem_pidfile(tmp_path: Path) -> None:
+@pytest.mark.skipif(os.name == "nt", reason="sinais POSIX nao existem no Windows")
+def test_controle_local_falha_mantem_pidfile(tmp_path: Path) -> None:
     pidfile = tmp_path / "relay.pid"
     codigo = (
         "import signal, time\n"
@@ -170,7 +165,7 @@ def test_script_wsl_para_relay_falha_mantem_pidfile(tmp_path: Path) -> None:
         "time.sleep(30)\n"
     )
     processo = subprocess.Popen(  # noqa: S603
-        [sys.executable, "-u", "-c", codigo, "relay_restart.py"],
+        [sys.executable, "-u", "-c", codigo, "wyd_automacao.relay"],
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
@@ -179,9 +174,7 @@ def test_script_wsl_para_relay_falha_mantem_pidfile(tmp_path: Path) -> None:
         assert processo.stdout is not None
         assert processo.stdout.readline().strip() == "pronto"
         pidfile.write_text(f"{processo.pid}\n", encoding="utf-8")
-        parada = _rodar_script_sh(SCRIPT_PARAR_RELAY, pidfile)
-        assert parada.returncode == 0
-        assert parada.stdout.strip() == "falhou"
+        assert _controle().parar(pidfile) is False
         assert pidfile.exists()
         assert processo.poll() is None
     finally:
@@ -192,11 +185,11 @@ def test_script_wsl_para_relay_falha_mantem_pidfile(tmp_path: Path) -> None:
             processo.stdout.close()
 
 
-@pytest.mark.skipif(os.name == "nt", reason="scripts sh do WSL nao existem no Windows")
-def test_scripts_wsl_do_relay_consultam_e_param_processo_real(tmp_path: Path) -> None:
+@pytest.mark.skipif(os.name == "nt", reason="sinais POSIX nao existem no Windows")
+def test_controle_local_consulta_e_para_processo_real(tmp_path: Path) -> None:
     pidfile = tmp_path / "relay.pid"
     processo = subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(30)", "relay_restart.py"],
+        [sys.executable, "-c", "import time; time.sleep(30)", "wyd_automacao.relay"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
@@ -204,21 +197,21 @@ def test_scripts_wsl_do_relay_consultam_e_param_processo_real(tmp_path: Path) ->
     try:
         limite = time.monotonic() + 5
         while time.monotonic() < limite:
-            if "relay_restart.py" in (processos.argumentos(processo.pid) or ""):
+            if "wyd_automacao.relay" in (processos.argumentos(processo.pid) or ""):
                 break
             assert processo.poll() is None
             time.sleep(0.02)
         else:
             raise AssertionError("processo falso sem argumentos esperados")
         pidfile.write_text(f"{processo.pid}\n", encoding="utf-8")
-        consulta = _rodar_script_sh(SCRIPT_CONSULTAR_RELAY, pidfile)
-        assert consulta.returncode == 0
-        assert consulta.stdout.strip() == f"1 {processo.pid} 1"
-        parada = _rodar_script_sh(SCRIPT_PARAR_RELAY, pidfile)
-        assert parada.returncode == 0
-        assert parada.stdout.strip() == "ok"
+        controle = _controle()
+        consulta = controle.consultar_pidfile(pidfile)
+        assert consulta.presente is True
+        assert consulta.pid == processo.pid
+        assert consulta.vivo is True
+        assert controle.parar(pidfile) is True
         assert not pidfile.exists()
-        assert processo.poll() is not None
+        assert processo.wait(timeout=5) is not None
     finally:
         if processo.poll() is None:
             processo.kill()

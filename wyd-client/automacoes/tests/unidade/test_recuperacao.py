@@ -209,7 +209,7 @@ def test_recupera_restart_com_ecap_e_relay(tmp_path: Path) -> None:
     pidfile = tmp_path / "relay.pid"
     pidfile.write_text("777\n", encoding="utf-8")
     processos.vivos.add(777)
-    processos.args[777] = "python3 relay_restart.py --listen-port 18290"
+    processos.args[777] = "python3 -m wyd_automacao relay servir --listen-port 18290"
     captura = CapturaFalsa()
     captura.ao_parar = lambda _sessao, timeout: processos.encerrar(555) if timeout == 4.0 else None
     recuperador = _recuperador(tmp_path, processos, captura)
@@ -308,7 +308,7 @@ def test_parada_do_relay_falha_e_preserva_estado(tmp_path: Path) -> None:
     pidfile.write_text("777\n", encoding="utf-8")
     processos = ProcessosFalsos()
     processos.vivos.add(777)
-    processos.args[777] = "python3 relay_restart.py"
+    processos.args[777] = "python3 -m wyd_automacao relay servir"
     processos.ignorar_encerrar.add(777)
     recuperador = _recuperador(tmp_path, processos, CapturaFalsa())
     estado = _estado(capture_root, bin_dir, ("A", "", str(client_dir)))

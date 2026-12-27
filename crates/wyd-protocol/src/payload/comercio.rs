@@ -36,12 +36,13 @@ pub type WireItem = [u8; 8];
 ///
 /// Layout do `Basedef.h` v7662 (`struct MSG_ShopList`): `_MSG` (12 B), `int ShopType`,
 /// `STRUCT_ITEM List[MAX_SHOPLIST]` e `int Tax`, somando **236 B**. O `SendShopList` do
-/// legado manda `HEADER.ID = ESCENE_FIELD` (30000), grava 0 em `ShopType` para loja de NPC
-/// e o imposto da cidade em `Tax` (0 neste servidor: não há zona de guilda). Cada `List[i]`
-/// é a posição `i` do catálogo, e `sIndex == 0` é posição vazia.
+/// legado manda `HEADER.ID = ESCENE_FIELD` (30000) e o imposto da cidade em `Tax` (0
+/// neste servidor: não há zona de guilda); `_MSG_REQShopList.cpp:51-55` envia
+/// `ShopType=1` para `merchant=1` e `3` para `merchant=19`. Cada `List[i]` é a posição `i`
+/// do catálogo, e `sIndex == 0` é posição vazia.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ShopList {
-    /// Tipo de loja; 0 é loja de NPC.
+    /// Tipo de loja: 1 para loja comum (`merchant=1`), 3 para especial (`merchant=19`).
     pub shop_type: i32,
     /// Posições do catálogo; `sIndex == 0` é posição vazia.
     pub items: [WireItem; MAX_SHOPLIST],

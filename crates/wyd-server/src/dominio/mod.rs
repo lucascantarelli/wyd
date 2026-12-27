@@ -5,16 +5,21 @@
 //! decisões tipadas.
 
 pub mod basemob;
+pub mod bau;
 pub mod canal;
 pub mod canal_regras;
 pub mod cidade;
+pub mod comercio_npc;
 pub mod controle;
 pub mod conversa;
+mod dialogo;
 pub mod encodacao;
 pub mod entrega;
 pub mod login;
+pub mod npc;
 pub mod personagem;
 pub mod pin;
+pub mod quest;
 pub mod sessao;
 pub mod teleporte;
 pub mod troca_canal;

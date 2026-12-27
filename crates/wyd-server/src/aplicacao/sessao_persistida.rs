@@ -24,10 +24,12 @@ use crate::porta::mundo::PresencaNoMundo;
 use crate::porta::relogio::RelogioDeParede;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
+mod comercio;
 mod conversa;
 mod erros;
 mod mundo;
 mod personagem;
+mod quest;
 mod troca;
 
 pub use erros::{ErroSessaoPersistida, SessaoAberta};

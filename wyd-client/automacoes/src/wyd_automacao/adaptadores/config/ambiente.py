@@ -48,10 +48,20 @@ def capture_root_padrao() -> Path:
     return automacoes_root() / "sessoes"
 
 
+def sessoes_incompletas_root(capture_root: Path) -> Path:
+    """Raiz `sessoes-incompletas` como no legado (padrao ou `<capture_root>-incompletas`)."""
+    padrao = automacoes_root() / "sessoes"
+    if str(capture_root).rstrip("\\/").casefold() == str(padrao).rstrip("\\/").casefold():
+        return automacoes_root() / "sessoes-incompletas"
+    return Path(str(capture_root).rstrip("\\/") + "-incompletas")
+
+
 def relay_pidfile_padrao() -> Path:
     override = os.environ.get("WYD_RELAY_PIDFILE")
     if override:
         return Path(override)
+    if os.name == "nt":
+        return logs_root() / "relay-restart.pid"
     return PIDFILE_RELAY_PADRAO
 
 

@@ -599,6 +599,110 @@ mesma forma normalizada com 6.111 definições e 6.099 geradores. Não é base p
 modelo nosso fica; a única divergência de desenho é `game.item_price` por NPC, que esta decisão
 manda convergir para preço global por item na próxima migração.
 
+**Revisão (2026-12-27).** Decisão do dono para a retomada (`GAP_INVENTORY.md` §Revisão de 2026-12-27):
+a fórmula de compra/venda adota a referência OpenWYD e fica marcada `H` até a captura 7662 — compra cobra o
+preço global (`content.item_catalog.base_price` ou override de `game.item_price`); venda = `price / 4`, depois
+`/ 2` se `> 10000` ou `2/3` se `> 5000`; item com `EF_VOLATILE` não é vendido a NPC; `game.item_price` segue
+com a PK composta até a migração `0041` planejada em §9.1, sem semear a tabela. O blob de 816 B dos NPCs
+(`content.npc_template` não guarda o binário) foi recuperado do histórico do Git e entregue como asset do
+servidor em `crates/wyd-server/assets/npc/` (`templates.bin` + `templates.tsv`, 1.983 templates conferidos
+por SHA-256 contra a seed); o schema não muda nesta rodada. Na entrega dos itens 3–4 da frente 1 (2026-12-27),
+`wyd-db::core_repository::npcs_do_mapa` passou a ler `content.npc_shop_item` dos NPCs habilitados do mapa
+(`lojas: Vec<ItemLojaBanco>`) para o `ShopList`; o schema não muda. Na entrega de `Buy`/`Sell`
+(2026-12-27), o `AdaptadorCore` lê o preço-base de `content.item_catalog.base_price` e o override global
+de `game.item_price` pela linha mais recente de cada `item_index` (`DISTINCT ON (item_index)` por
+`updated_at DESC, npc_id`; provisório até a `0041`), e grava a troca de moeda/item na UoW
+`Operacao::SaveCharacterTrade`/`salvar_comercio_personagem`: trava a sessão, o `game.character` e o slot
+de `game.character_item`, confere CAS de moeda e item esperado, incrementa `version`, insere ou apaga o
+item e desfaz tudo em erro (`VersionConflict` em divergência). O teste de sistema
+`comercio_grava_moeda_e_slot_com_cas_e_desfaz_em_falha` foi executado em 2026-12-27 em
+`crates/wyd-db/tests/sistema/core_repository.rs` contra PostgreSQL 17 descartável (40 migrations como
+`wyd_migrator`): 1/1 verde, sem divergência; o schema continua inalterado até a `0041`.
+Na entrega do baú da conta (`merchant=2`, 2026-12-27), `AdaptadorCore::bau_da_conta` lê
+`game.account_wallet.coin` (0 quando falta carteira) e `game.vault_item` (`slot 0..127`,
+`qty`/`refine`/`ancient`/`gem_effect`/`gem_value`/`flags`, em ordem de slot) numa única consulta SQL com
+`LEFT JOIN` (mesmo snapshot; carteira e itens ausentes são preservados); é exposto por
+`RepositorioSessao::carregar_bau`/`SessoesDoCanal::carregar_bau`. `AdaptadorCore::item_do_bau`/
+`bau::item_do_bau` lê só um slot de `game.vault_item` (sem moeda nem outros slots), exposto por
+`RepositorioSessao::carregar_item_do_bau` e usado por `TradingItem` nos slots `LugarDoItem::Bau` de
+origem/destino (até 2). O teste `crates/wyd-server/tests/sistema/npc_bau_pg.rs` (skip sem DSN) compara
+o adaptador real como `wyd_game` com as linhas semeadas, uma consulta direta, a leitura combinada, a
+leitura por slot presente/ausente e as bordas de carteira sem itens, itens sem carteira e baú vazio.
+`AdaptadorCore::moeda_do_bau`/`bau::moeda_do_bau` e `RepositorioSessao::carregar_moeda_do_bau` leem só
+`game.account_wallet.coin` (sem `game.vault_item`) para depósito/saque; `npc_bau_pg` cobre o valor e a
+carteira ausente. Na movimentação do baú (2026-12-27), `Operacao::SaveCargoCoin`/`SaveCargoItem`
+(produzidas por `wyd-core::aplicacao::bau`) são gravadas na mesma transação por `commit/bau.rs` e
+`personagem/bau.rs`: trava sessão, conta (`FOR NO KEY UPDATE`), personagem e carteira/slots, confere o CAS dos saldos em
+`game.character`/`game.account_wallet` (carteira ausente é criada no depósito) ou dos dois lados em
+`game.character_item`/`game.vault_item`, incrementa `version` do personagem em moeda e em item
+(`character_touch_version`) e desfaz tudo em divergência (`VersionConflict`, nenhum lado muda e `version`
+fica intacta). `RepositorioSessao::aplicar_moeda_do_bau`/`aplicar_item_do_bau`
+ligam o CPSock ao adaptador. O CAS de item inclui `flags` (`ItemResumo.flags`, lido de
+`game.character_item`/`game.vault_item`); os inserts de `character_item` e `vault_item` gravam o `flags`
+do item em vez de zero, então mover entre personagem e baú preserva o dado. `salvar_item` chama
+`character_touch_version` depois das escritas, então cada troca de item também incrementa
+`game.character.version`; `bau_movimento_pg.rs` cobre 0→1→2 e `version` intacta nos conflitos de origem,
+no destino do personagem, no baú com `flags` divergente e no destino do baú. O contrato de `wyd-core` e
+`porta/bau.rs` documenta o incremento de `version` e `ItemResumo.flags` no CAS/persistência, fora do fio.
+Testes de sistema `bau_movimento_pg.rs` (3) e `npc_bau_pg.rs` (1) passaram 4/4 contra PostgreSQL 17
+descartável com 40 migrations (`cargo test -p wyd-server --features pg --test sistema bau`), incluindo a
+leitura combinada (`carregar_bau`) e a leitura por slot (`carregar_item_do_bau`) do baú; o schema permanece
+inalterado. O terceiro teste de
+`bau_movimento_pg.rs` (`operacoes_do_bau_com_linha_ausente_esperam_o_lock_da_conta`) mantém
+`FOR NO KEY UPDATE` em outra transação com `lock_timeout`, prova `Unavailable { retryable: true }` sem
+criar carteira/slot nem alterar `character.version` para moeda e item e repete com sucesso após rollback. O teste de loopback
+`testes_visibilidade/loja_bordas.rs::buy_e_sell_com_merchant_2_recusam_com_painel_sem_persistir` cobre
+`Buy`/`Sell` com `merchant=2` (painéis de recusa sem persistir; `loja_bordas.rs` com 7 testes: 3 bordas de
+`ShopList`, 3 de abertura do baú e 1 de `Buy`/`Sell` com `merchant=2`). Contagens atuais: `wyd-server` lib
+435 + contrato 21, `wyd-protocol` lib 77 + contrato 34, `wyd-core` 21 lib + 50 unidade, `wyd-db` lib 122 +
+guarda 3; sistema PostgreSQL `bau_movimento_pg` (3) + `npc_bau_pg` (1) 4/4, `quest_pg` (2) 2/2 e
+`comercio_grava_moeda_e_slot_com_cas_e_desfaz_em_falha` 1/1.
+
+**Leitura consistente e por slot do baú (2026-12-27):** `bau_da_conta` passou a fazer uma única consulta
+SQL (`LEFT JOIN` entre `game.account_wallet` e `game.vault_item`), e `bau::item_do_bau` lê um slot por
+vez; `bau::itens_do_bau` foi removido e `npc_bau_pg` passou a exercitar `carregar_bau` e
+`carregar_item_do_bau`; loopback cobre uma leitura combinada na abertura e até 2 slots no `TradingItem`.
+
+**Revisão de `flags`/`ItemResumo` (2026-12-27):** leitura, inserts de `game.character_item`/
+`game.vault_item` e update de `game.character_item` centralizados em `personagem/item.rs`
+(`item_de_linha`, `inserir_item_personagem`, `inserir_item_bau`, `atualizar_item_personagem`), sempre
+com `flags`; removidos os mapeadores e SQL duplicados em `personagem/{bau,comercio,quest,lista}.rs` e
+`core_repository/{bau,commit/bau,commit/comercio,commit/quest}.rs`. O teste de domínio
+`movimento_troca_slots_entre_mochila_e_bau` confere `flags` 7/9 na origem e no destino. Verdes:
+`wyd-db` lib 122, `wyd-server` lib `bau` 18 e `quest` 14, contrato 21, guarda 3; PostgreSQL 17
+descartável (40 migrations) `bau` 4/4 e `quest_pg` 2/2. Sem migração nova, mudança de protocolo,
+commit ou push.
+
+**Revisão de `character_item_insert` (2026-12-27):** `character_item_insert` passou a usar
+`INSERT ... ON CONFLICT DO NOTHING` e devolve `bool`; a concessão de item tenta até 80 slots livres
+até gravar, sem sobrescrever slot ocupado nem perder seus metadados (`flags`, refino, Ancient e gema).
+O teste PostgreSQL concorrente
+`grant_de_item_nao_sobrescreve_slot_ocupado_e_usa_o_proximo_livre` segura o slot 0 em outra transação
+e prova que o grant espera, preserva os metadados do slot existente e grava o novo item no slot 1;
+filtro `grant` em PostgreSQL 17 descartável 6/6. Sem migração nova, mudança de protocolo, commit ou
+push.
+
+**Baú e comércio: repetição e concorrência (2026-12-27):** o CAS transacional de
+`SaveCharacterTrade`, `SaveCargoCoin` e `SaveCargoItem` foi exercitado com duas conexões reais
+simultâneas no mesmo saldo/slot: `compras_concorrentes_com_o_mesmo_saldo_so_uma_persiste`,
+`compras_em_slots_diferentes_concorrentes_com_o_mesmo_saldo_so_uma_persiste` e
+`compra_contra_venda_concorrentes_no_mesmo_saldo_so_uma_persiste`
+(`wyd-db/tests/sistema/core_repository.rs`), `depositos_concorrentes_com_o_mesmo_saldo_so_um_persiste`,
+`saque_contra_deposito_concorrentes_no_mesmo_saldo_so_um_persiste`,
+`movimentos_de_item_concorrentes_so_aplicam_uma_troca` e
+`movimentos_inversos_entre_mochila_e_bau_so_um_persiste`
+(`wyd-server/tests/sistema/bau_movimento_pg.rs`). Neste último, a troca mochila/baú e a troca inversa
+baú/mochila, ambas válidas no mesmo estado, disputam os mesmos slots; só uma persiste e cada item fica
+no slot oposto uma única vez. Em cada par, uma gravação vence, a outra recebe
+`StoreError::VersionConflict`, e moeda, item e `character.version` mostram um único efeito; no par
+compra contra venda (compra no slot 18, venda no slot 19, ambas válidas a partir do mesmo estado), no
+par de compras em slots diferentes (18 e 19) e no par saque contra depósito o estado final é exatamente
+o de uma das duas operações, sem mistura. No
+servidor, a cena é relida depois de `VersionConflict`/`Unavailable { retryable: true }`. **Decisão
+(2026-12-27):** manter o CAS como única proteção; sem request id no CPSock, `Deposit`/`Withdraw`
+repetidos e swap entre slots ocupados são indistinguíveis de comandos legítimos (análise e alternativas
+rejeitadas em `g-08-loja-de-npc.md` §6).
+
 ### 9.1 Plano — migração `0041` e ajuste da rota admin (2026-12-21)
 
 **Estado:** plano (`P`), sem SQL, código ou teste nesta rodada. A execução só começa com aceite
@@ -762,6 +866,18 @@ pela rota são perdidos no `down` (não há conversão para `npc_id`).
 (`G-08`/`LCORE-13`), FK ou CHECK para `content.item_catalog`, seed de `game.item_price` (recusado em
 §9.1.2) e uso da tabela pelo `wyd-server`; a criação da primeira linha pela rota admin agora está
 dentro do plano (§9.1.2).
+
+**Quest do Campo de Treinamento (2026-12-27).** A frente 5 usa o schema já existente de `0022`
+(`game.character_quest`, PK `(character_id, quest_code)`, FKs para `content.quest` e `game.character`,
+`step > 0`, `progress >= 0`, `completed_at`) sem migração nova: linha ausente = estágio 0; `step` é o
+número de etapas concluídas (`1`–`4`), `progress = 1` e `completed_at` só é preenchido na etapa 4. A
+leitura do `SessaoPostgres` valida essa forma: linha presente com `step` 1–4 exige `progress = 1` e
+`completed_at` só no passo 4 (linha ausente fica `step=0`, `progress=0`, `completed_at` nulo), senão
+devolve `InvariantViolation::Other`. O `AdaptadorCore` lê tier/etapa (`estado_da_quest`) e grava
+`SaveCharacterQuest` em transação com CAS de etapa e de cada slot de `game.character_item` (locks em
+ordem de slot, `flags` no CAS e no update, `version` do personagem incrementada); divergência é
+`VersionConflict` sem gravar. Testes reais `tests/sistema/quest_pg.rs` (2/2 em PostgreSQL 17
+descartável, incluindo leitura de linha existente, forma inválida e conflito de etapa).
 
 ## 10. Medição — cena real, catálogo de mapas e map_id (2026-12-21)
 
@@ -1067,7 +1183,12 @@ as opções de spawn estão em `planejamento-0.1.0/wyd-server/lacunas.md` §43. 
 
 | Ponto | Medido (`V`) | Decisão aprovada |
 |---|---|---|
-| `game.character.last_city` | `game.character` não tinha coluna `last_city`; `pos_x`/`pos_y` são a posição atual (`0029`), `recall_x`/`recall_y` são a Gema Estelar (`0006` §6.1); `ChangeCity` só registra log | **D1=A:** coluna `last_city SMALLINT NULL CHECK (last_city BETWEEN 0 AND 4)` em `game.character` (`0040`), lida/gravada pela porta C4 e exposta em `PersonagemResumo`; `NULL` preserva `pos_x`/`pos_y` até o primeiro passo/teleporte aceito em `CityLimit` (`D5=T1`) |
+| `game.character.last_city` | `game.character` não tinha coluna `last_city`; `pos_x`/`pos_y` são a posição atual (`0029`), `recall_x`/`recall_y` são a Gema Estelar (`0006` §6.1); `ChangeCity` só registra log | **D1=A:** coluna `last_city SMALLINT NULL CHECK (last_city BETWEEN 0 AND 4)` em `game.character` (`0040`), lida/gravada pela porta C4 e exposta em `PersonagemResumo`; `NULL` preserva `pos_x`/`pos_y` até o primeiro passo/teleporte aceito em `CityLimit` de cidade de nascimento (`0..=3`) (`D5=T1`) |
+
+**Revisão (2026-12-25):** o servidor passou a gravar `last_city` só em `0..=3` (cidades de
+nascimento) e a ignorar `4` (Noatum, castelo) como spawn/retorno; o `CHECK 0..4` da `0040`
+continua aceito para dados legados. Detalhes em `migrations/0040_character_last_city.md` e em
+`wyd-server/lacunas.md` §43.
 
 **Implementação (`V`):** `0040_character_last_city.sql` (`up`/`down`); `SCHEMA_VERSION=40`;
 `personagem/lista.rs` lê `last_city`; `SaveCharacterPosition` aceita `last_city` opcional e o

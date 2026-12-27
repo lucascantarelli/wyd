@@ -5,10 +5,8 @@ use std::io::{ErrorKind, Read};
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 
-use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
+use wyd_core::modelo::id::{AccountId, SessionId};
 use wyd_core::modelo::personagem::PersonagemResumo;
-use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
-use wyd_core::porta::core_repository::StoreError;
 use wyd_net::adaptador::tokio::RuntimeTokio;
 use wyd_net::observability::Metricas;
 
@@ -16,7 +14,6 @@ use super::super::conexao::{Conexao, Escritor};
 use super::super::rede::RedeCpsock;
 use super::super::testes::{par_tcp, subir_com};
 use super::super::testes_movimento::PresencaFalsa;
-use super::super::testes_selecao::personagem;
 use crate::adaptador::saida::arquivo::contas;
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::dominio::canal::Canal;
@@ -24,13 +21,23 @@ use crate::dominio::teleporte::PonteDeTeleporte;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
 mod clientes;
+mod comercio;
+mod recarga;
+mod sessao;
 
 use clientes::{ClienteDeTeste, CINCO, DOIS};
+pub(super) use comercio::{
+    servidor_com_dois_clientes_com_npcs, servidor_com_dois_clientes_com_npcs_e_bau,
+    servidor_com_dois_clientes_com_npcs_e_bau_e_personagem,
+    servidor_com_dois_clientes_com_npcs_e_comercio, ComercioDeTeste,
+};
 
 struct RepoClientes {
     clientes: &'static [ClienteDeTeste],
     divergir: bool,
     listagens: Mutex<HashMap<u64, usize>>,
+    comercio: Arc<ComercioDeTeste>,
+    inicial: Option<PersonagemResumo>,
 }
 
 impl RepoClientes {
@@ -51,106 +58,6 @@ impl RepoClientes {
     }
 }
 
-fn snapshot(conta: AccountId, sessao: SessionId) -> SessionSnapshot {
-    SessionSnapshot {
-        session_id: sessao,
-        account_id: conta,
-        character_id: None,
-        group_id: 1,
-        channel: 1,
-        client_version: 7662,
-        opened_at_ms: 1,
-        released_at_ms: None,
-        released_reason: None,
-    }
-}
-
-impl RepositorioSessao for RepoClientes {
-    fn conta_por_login(&self, login: &str) -> Result<Option<AccountId>, StoreError> {
-        Ok(self
-            .por_login(login)
-            .map(|cliente| AccountId::novo(cliente.conta)))
-    }
-
-    fn abrir_sessao(
-        &self,
-        conta: AccountId,
-        _grupo: i16,
-        _canal: i16,
-        _versao_cliente: i32,
-    ) -> Result<SessionSnapshot, StoreError> {
-        let cliente = self.por_conta(conta).ok_or(StoreError::NotFound)?;
-        Ok(snapshot(conta, SessionId::novo(cliente.sessao)))
-    }
-
-    fn selecionar_personagem(
-        &self,
-        sessao: SessionId,
-        conta: AccountId,
-        personagem: CharacterId,
-    ) -> Result<(), StoreError> {
-        match self.por_conta(conta) {
-            Some(cliente)
-                if cliente.sessao == sessao.get() && cliente.personagem == personagem.get() =>
-            {
-                Ok(())
-            }
-            _ => Err(StoreError::VersionConflict),
-        }
-    }
-
-    fn liberar_sessao(&self, _sessao: SessionId, _motivo: ReleaseReason) -> Result<(), StoreError> {
-        Ok(())
-    }
-
-    fn carregar_sessao(&self, sessao: SessionId) -> Result<Option<SessionSnapshot>, StoreError> {
-        Ok(self
-            .por_sessao(sessao)
-            .map(|cliente| snapshot(AccountId::novo(cliente.conta), sessao)))
-    }
-
-    fn carregar_personagem(
-        &self,
-        _personagem: CharacterId,
-        _conta: AccountId,
-    ) -> Result<Option<CharacterSnapshot>, StoreError> {
-        Ok(None)
-    }
-
-    fn listar_personagens(&self, conta: AccountId) -> Result<Vec<PersonagemResumo>, StoreError> {
-        let Some(cliente) = self.por_conta(conta) else {
-            return Ok(Vec::new());
-        };
-        let mut escolhido = personagem(3, cliente.nome, cliente.personagem);
-        escolhido.account_id = conta;
-        escolhido.pos_x = cliente.pos_x;
-        escolhido.pos_y = cliente.pos_y;
-        if self.divergir {
-            let mut listagens = self.listagens.lock().expect("listagens");
-            let contagem = listagens.entry(conta.get()).or_insert(0);
-            *contagem += 1;
-            if *contagem == 1 {
-                escolhido.name = format!("{}V", cliente.nome);
-                escolhido.level = 1;
-                escolhido.exp = 0;
-                escolhido.coin = 0;
-                escolhido.hp = 1;
-                escolhido.mp = 1;
-                escolhido.hp_max = 1;
-                escolhido.mp_max = 1;
-                escolhido.current_score.level = 1;
-                escolhido.current_score.hp = 1;
-                escolhido.current_score.max_hp = 1;
-                escolhido.equip[0].index = 0;
-                escolhido.equip[1].index = 0;
-                escolhido.pos_x = 100;
-                escolhido.pos_y = 100;
-            }
-        }
-        Ok(vec![escolhido])
-    }
-}
-
 fn contas_de(clientes: &[ClienteDeTeste]) -> Arc<contas::Contas> {
     let hash = contas::hash_de_senha("teste1234").expect("hash");
     let texto = clientes
@@ -161,15 +68,19 @@ fn contas_de(clientes: &[ClienteDeTeste]) -> Arc<contas::Contas> {
     Arc::new(contas::Contas::de_texto(&format!("{texto}\n")).expect("fonte"))
 }
 
-fn sessoes_de(
+fn sessoes_de_com(
     clientes: &'static [ClienteDeTeste],
     presenca: Arc<PresencaFalsa>,
     divergir: bool,
+    comercio: Arc<ComercioDeTeste>,
+    inicial: Option<PersonagemResumo>,
 ) -> SessoesDoCanal {
     let repo = Arc::new(RepoClientes {
         clientes,
         divergir,
         listagens: Mutex::new(HashMap::new()),
+        comercio,
+        inicial,
     });
     SessoesDoCanal::nova(
         repo as Arc<dyn RepositorioSessao>,
@@ -177,6 +88,20 @@ fn sessoes_de(
     )
     .com_mundo(presenca)
     .com_ponte_de_teleporte(PonteDeTeleporte::DevOnly)
+}
+
+fn sessoes_de(
+    clientes: &'static [ClienteDeTeste],
+    presenca: Arc<PresencaFalsa>,
+    divergir: bool,
+) -> SessoesDoCanal {
+    sessoes_de_com(
+        clientes,
+        presenca,
+        divergir,
+        Arc::new(ComercioDeTeste::default()),
+        None,
+    )
 }
 
 fn servidor_com_com_divergencia(

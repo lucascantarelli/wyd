@@ -19,7 +19,7 @@ fn presenca() -> (PresencaDoCanal, CheckpointPostgres) {
 }
 
 #[test]
-fn ultima_cidade_persistida_e_semeada_na_entrada_e_ignora_id_invalido() {
+fn ultima_cidade_persistida_ignora_noatum_e_id_invalido() {
     let (presenca, checkpoint) = presenca();
     let sessao = SessionId::novo(12);
     presenca
@@ -33,13 +33,21 @@ fn ultima_cidade_persistida_e_semeada_na_entrada_e_ignora_id_invalido() {
     assert_eq!(presenca.ultima_cidade(sessao), None);
 
     presenca.registrar_ultima_cidade(sessao, Some(4));
-    assert_eq!(presenca.ultima_cidade(sessao), Some(4));
-    assert_eq!(checkpoint.ultima_cidade(sessao), Some(4));
+    assert_eq!(
+        presenca.ultima_cidade(sessao),
+        None,
+        "Noatum não é cidade de nascimento"
+    );
+    assert_eq!(checkpoint.ultima_cidade(sessao), None);
+
+    presenca.registrar_ultima_cidade(sessao, Some(3));
+    assert_eq!(presenca.ultima_cidade(sessao), Some(3));
+    assert_eq!(checkpoint.ultima_cidade(sessao), Some(3));
 
     presenca.registrar_ultima_cidade(sessao, Some(5));
-    assert_eq!(presenca.ultima_cidade(sessao), Some(4));
+    assert_eq!(presenca.ultima_cidade(sessao), Some(3));
     presenca.registrar_ultima_cidade(sessao, None);
-    assert_eq!(presenca.ultima_cidade(sessao), Some(4));
+    assert_eq!(presenca.ultima_cidade(sessao), Some(3));
 
     presenca.sair(sessao);
     assert_eq!(checkpoint.ultima_cidade(sessao), None);

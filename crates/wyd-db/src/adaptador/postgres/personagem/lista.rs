@@ -50,7 +50,7 @@ SELECT c.id, c.account_id, c.slot, c.name, c.class, c.level, c.exp, c.coin, c.ma
 "#;
 
 const CONSULTA_ITENS: &str = r#"
-SELECT slot, item_index, qty, refine, ancient, gem_effect, gem_value
+SELECT slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags
   FROM game.character_item
  WHERE character_id = $1
  ORDER BY slot
@@ -88,20 +88,7 @@ pub(crate) async fn personagens_por_conta(
             .await?;
         for item in itens {
             let slot: i16 = item.try_get("slot")?;
-            let ancient: bool = item.try_get("ancient")?;
-            let item_index: i32 = item.try_get("item_index")?;
-            let qty: i32 = item.try_get("qty")?;
-            let refine: i16 = item.try_get("refine")?;
-            let gem_effect: i16 = item.try_get("gem_effect")?;
-            let gem_value: i16 = item.try_get("gem_value")?;
-            let resumo = ItemResumo {
-                index: i16_de_i32(item_index),
-                qty,
-                refine: u8_de_i16(refine),
-                ancient,
-                gem_effect: u8_de_i16(gem_effect),
-                gem_value: u8_de_i16(gem_value),
-            };
+            let resumo = super::item::item_de_linha(&item)?;
             if (0..16).contains(&slot) {
                 equip[usize::from(slot as u8)] = resumo;
             } else if (16..80).contains(&slot) {

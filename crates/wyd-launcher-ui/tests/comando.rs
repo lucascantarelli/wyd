@@ -5,7 +5,7 @@
 //! são chamados direto para provar que usam o estado, chamam o núcleo e recusam valor inválido
 //! sem gravar arquivo, sem depender de WebView nem de `tauri::State`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
@@ -24,6 +24,7 @@ use wyd_launcher::porta::processo::Processo;
 use wyd_launcher_ui::adaptador::caminho::{
     arg_valor, pasta_padrao, registrar_log, resolver_exe, resolver_pasta,
 };
+use wyd_launcher_ui::adaptador::tauri::{jogar_fechando, jogar_fechando_com};
 use wyd_launcher_ui::api_local;
 use wyd_launcher_ui::comandos::abrir_jogo::{jogar_da_tela, jogar_em, jogar_em_com};
 use wyd_launcher_ui::comandos::atualizar::atualizar_em_com;
@@ -1175,6 +1176,42 @@ fn comando_salvar_usa_pasta_do_estado() {
     let bytes = fs::read(dir.join("Config.bin")).expect("Config.bin");
     assert_eq!(bytes.len(), 30);
     assert_eq!(i16::from_le_bytes([bytes[2], bytes[3]]), 9);
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn comando_jogar_fecha_janela_no_sucesso() {
+    let dir = tmpdir("jogar-fecha-ok");
+    fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
+    let mut tela = EstadoDaTela::carregando(&dir, EXE_PADRAO);
+    estado_em(&mut tela).expect("estado");
+    let api = api_com_processo_falso(6161);
+    let fechou = Cell::new(false);
+
+    let resposta = jogar_fechando_com(&api, &tela, Some(&entrada_teste()), || {
+        fechou.set(true);
+    })
+    .expect("abrir");
+
+    assert!(fechou.get(), "a janela fecha depois que o cliente inicia");
+    assert!(resposta.contains("PID 6161"), "{resposta}");
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn comando_jogar_mantem_janela_aberta_no_erro() {
+    let dir = tmpdir("jogar-nao-fecha-erro");
+    let mut tela = EstadoDaTela::carregando(&dir, EXE_PADRAO);
+    estado_em(&mut tela).expect("estado");
+    let fechou = Cell::new(false);
+
+    let erro = jogar_fechando(&tela, Some(&entrada_teste()), || {
+        fechou.set(true);
+    })
+    .expect_err("sem exe");
+
+    assert!(!fechou.get(), "em erro a janela continua aberta");
+    assert!(erro.contains("cliente não encontrado"), "{erro}");
     fs::remove_dir_all(&dir).ok();
 }
 

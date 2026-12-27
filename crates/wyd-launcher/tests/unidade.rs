@@ -8,6 +8,9 @@
 //! - `tests/contrato.rs` — lê fixture, golden ou schema publicado;
 //! - `tests/integracao.rs` — compõe módulos, usa disco temporário, rede local ou processo.
 
+#[path = "unidade/api_publica.rs"]
+mod api_publica;
+
 #[path = "unidade/ciclo-assinatura.rs"]
 mod ciclo_assinatura;
 

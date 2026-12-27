@@ -4,9 +4,13 @@
 > Público: dono do produto, `wyd-server`, `wyd-db` e QA
 > Dono: equipe do `wyd-server`; aprovação do dono do produto
 > Base: [`lacunas.md`](../lacunas.md) §43; [`wyd-db/lacunas.md`](../../wyd-db/lacunas.md) §11; [`ameacas.md`](../../wyd/sistemas/ameacas.md) (`B6`); [`carregamento-e-save.md`](../../wyd-db/docs/specs/fluxos/carregamento-e-save.md); `crates/wyd-server/`; `crates/wyd-db/`
-> Revisado em: 2026-12-23
+> Revisado em: 2026-12-26
 
 **Estado:** aprovado e implementado (2026-12-23). Resposta do dono: `D1=A, D2=A, D3=A, D4=A, D5=T1`. A captura real do `Restart` no cliente 7662 confirmou o payload antes do handler; a repetição pós-handler com seed da `last_city` (§9) confirmou o mesmo frame C2S e a resposta `Action Effect=1`; a implementação e a prova estão nas §7–§9.
+
+**Revisão (2026-12-25):** o dono decidiu excluir Noatum (`4`) do spawn/retorno de personagem. A tabela mantém as 5 zonas (`CityLimit`) para detecção e teleporte, mas só Armia (`0`), Azran (`1`), Erion (`2`) e Nippleheim (`3`) têm spawn de nascimento (`spawn_de(4) = None`). O servidor grava `last_city` só em `0..=3`, e o `Restart` ignora Noatum como última cidade e como posição atual. O `CHECK 0..4` da `0040` fica aceito para dados legados, mas `last_city=4` é ignorado e cai na posição salva/Armia. As evidências de 2026-12-23 abaixo foram medidas antes desta revisão.
+
+**Revisão (2026-12-26):** o spawn base de Armia (`0`) foi confirmado no cliente real 7662 em `(2096, 2096)` (em frente à casinha), substituindo `(2086, 2093)` da referência OpenWYD (`H`). Em `(2096, 2096)` o Aprendiz aparece na praça e o primeiro passo saiu de `2096,2096` para `2096,2094`; em `(2086, 2093)` fica junto ao monumento luminoso e o clique não gerou passo. O `BaseMob` do cliente 7662 também usa `SPX/SPY=2096/2096`. Evidências reais (`V`): `C:\Users\Canta\AppData\Local\WYD\automacoes\evidencias\spawn-armia-2096-20261225-2052` (capturas `cliente-a/05-mundo.png`, `06-passo.png`) e `...\spawn-armia-20261225-2046`; os demais spawns e `CityLimit` seguem da referência (`H` para o cliente 7662).
 
 **Níveis:** `V` medido em arquivo/comando em 2026-12-23; `H` hipótese; `P` planejado.
 
@@ -26,11 +30,15 @@
 
 | ID | Cidade | `CityLimit` (inclusivo) | Spawn base |
 |---:|---|---|---|
-| 0 | Armia | `2052..2171 × 2052..2163` | `(2086, 2093)` |
+| 0 | Armia | `2052..2171 × 2052..2163` | `(2096, 2096)` (`V`, cliente 7662) |
 | 1 | Azran | `2432..2675 × 1672..1767` | `(2494, 1707)` |
 | 2 | Erion | `2448..2476 × 1966..2024` | `(2453, 2000)` |
 | 3 | Nippleheim | `3605..3690 × 3090..3260` | `(3652, 3122)` |
 | 4 | Noatum | `1036..1072 × 1700..1760` | `(1050, 1706)` |
+
+**Nota (revisão 2026-12-25):** Noatum (`4`) permanece na tabela apenas como zona de teleporte; seu ponto-base não é usado como spawn de nascimento nem como retorno.
+
+**Nota (revisão 2026-12-26):** Armia (`0`) usa o spawn real validado no cliente 7662, `(2096, 2096)`; os demais valores de spawn continuam da referência OpenWYD (`H` para o cliente 7662).
 
 **Premissa comum:** `pos_x`/`pos_y` continuam guardando a posição atual e `recall_x`/`recall_y` continua sendo a Gema Estelar. A decisão muda só o ponto de entrada em cena quando houver `last_city` válido.
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,8 +31,15 @@ class ProcessoJanela:
     handle: int
 
 
-def _procurar_janela(processos: Processos, janela: Janela, nome: str) -> ProcessoJanela | None:
+def _procurar_janela(
+    processos: Processos,
+    janela: Janela,
+    nome: str,
+    pids_anteriores: tuple[int, ...] = (),
+) -> ProcessoJanela | None:
     for pid in processos.pids_por_nome(nome):
+        if pid in pids_anteriores:
+            continue
         handle = janela.principal(pid)
         if handle:
             return ProcessoJanela(pid=pid, handle=handle)
@@ -57,6 +65,7 @@ def iniciar_launcher(
     timeout_s: float = 20.0,
     intervalo_s: float = 0.2,
     espera_janela_s: float = 1.6,
+    pids_anteriores: tuple[int, ...] = (),
 ) -> ProcessoJanela:
     """Inicia `WYDLauncher.exe` e espera a janela com prazo de 20 s."""
     executavel = client_dir / "WYDLauncher.exe"
@@ -66,7 +75,7 @@ def iniciar_launcher(
     cron = RelogioMedido(relogio)
     encontrado: ProcessoJanela | None = None
     while True:
-        encontrado = _procurar_janela(processos, janela, "WYDLauncher")
+        encontrado = _procurar_janela(processos, janela, "WYDLauncher", pids_anteriores)
         if encontrado is not None:
             break
         if cron.decorrido >= timeout_s:
@@ -91,6 +100,7 @@ def abrir_jogo(
     timeout_carregamento_s: float = 35.0,
     intervalo_carregamento_s: float = 0.3,
     tempo_aceso_s: float = 0.8,
+    pids_anteriores: tuple[int, ...] = (),
 ) -> ProcessoJanela:
     """Clica JOGAR e repete foco/clique a cada 7 s ate o `WYD` abrir."""
     cron = RelogioMedido(relogio)
@@ -101,19 +111,18 @@ def abrir_jogo(
     proximo_reclique = inicio_wyd + intervalo_reclique_s
     encontrado: ProcessoJanela | None = None
     while cron.decorrido - inicio_wyd < timeout_wyd_s:
-        encontrado = _procurar_janela(processos, janela, "WYD")
+        encontrado = _procurar_janela(processos, janela, "WYD", pids_anteriores)
         if encontrado is not None:
             break
-        if cron.decorrido >= proximo_reclique:
-            launcher_ativo = _procurar_janela(processos, janela, "WYDLauncher")
-            if launcher_ativo is not None:
-                focar(janela, cron, launcher_ativo.handle)
-                cron.dormir(0.25)
-                clicar_cliente(janela, entrada, launcher_ativo.handle, *C_LAUNCHER_JOGAR)
-                proximo_reclique = cron.decorrido + intervalo_reclique_s
+        if cron.decorrido >= proximo_reclique and janela.existe(launcher.handle):
+            focar(janela, cron, launcher.handle)
+            cron.dormir(0.25)
+            clicar_cliente(janela, entrada, launcher.handle, *C_LAUNCHER_JOGAR)
+            proximo_reclique = cron.decorrido + intervalo_reclique_s
         cron.dormir(intervalo_poll_s)
     if encontrado is None:
         raise RuntimeError("processo nao apareceu: WYD")
+    _fechar_launcher(processos=processos, janela=janela, relogio=cron, launcher=launcher)
 
     inicio_carga = cron.decorrido
     pronto_desde: float | None = None
@@ -135,6 +144,22 @@ def abrir_jogo(
     cron.dormir(0.6)
     focar(janela, cron, encontrado.handle)
     return encontrado
+
+
+def _fechar_launcher(
+    *,
+    processos: Processos,
+    janela: Janela,
+    relogio: Relogio,
+    launcher: ProcessoJanela,
+) -> None:
+    """Fecha a janela do launcher e encerra o processo se ele ainda estiver vivo."""
+    if janela.existe(launcher.handle):
+        with suppress(Exception):
+            janela.fechar(launcher.handle)
+    relogio.dormir(0.3)
+    if processos.vivo(launcher.pid):
+        processos.encerrar_sem_arvore(launcher.pid)
 
 
 def entrar_selecao_servidor(

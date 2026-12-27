@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
@@ -17,7 +17,6 @@ from wyd_automacao.dominio.sessao import SessaoCaptura
 HEALTH_URL_PADRAO = "http://127.0.0.1:17101/health"
 ESPERA_READY_S = 20.0
 INTERVALO_READY_S = 0.2
-_READY_OK = re.compile(r'"ok"\s*:\s*true')
 
 
 class _ProcessoIniciado(Protocol):
@@ -29,6 +28,8 @@ class _ProcessoIniciado(Protocol):
     def wait(self, timeout: float | None = None) -> int: ...
 
     def terminate(self) -> None: ...
+
+    def kill(self) -> None: ...
 
 
 def _sem_proxy(url: str, *, timeout: float) -> tuple[int, str]:
@@ -51,7 +52,13 @@ class CapturaCliSistema:
 
     def _health_ok(self) -> bool:
         codigo, corpo = _sem_proxy(self._health_url, timeout=3.0)
-        return codigo == 200 and bool(_READY_OK.search(corpo))
+        if codigo != 200:
+            return False
+        try:
+            dados = json.loads(corpo)
+        except ValueError:
+            return False
+        return isinstance(dados, dict) and (dados.get("ok") is True or dados.get("pronto") is True)
 
     def _executar(
         self,
@@ -80,11 +87,13 @@ class CapturaCliSistema:
         saida: TextIO,
         erro: TextIO,
         diretorio: Path,
+        env: Mapping[str, str],
     ) -> _ProcessoIniciado:
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         return subprocess.Popen(  # noqa: S603
             comando,
             cwd=str(diretorio),
+            env=env,
             stdin=subprocess.DEVNULL,
             stdout=saida,
             stderr=erro,
@@ -102,8 +111,15 @@ class CapturaCliSistema:
         bin_dir: Path,
         logs_dir: Path,
         operator: str = "Automacao Dev",
+        listen: str = "127.0.0.1:8281",
+        peer: str = "127.0.0.1:18281",
+        dois_canais: bool = False,
+        sem_cliente_secs: int = 600,
+        max_sessao_secs: int = 1800,
+        ocioso_secs: int = 300,
+        espera_ready_s: float = 20.0,
     ) -> SessaoCaptura:
-        """Sobe `wyd-captura start`, espera `ready` em 20 s e devolve a sessao."""
+        """Sobe `wyd-captura start`, espera `ready` e devolve a sessao."""
         cli = bin_dir / "wyd-captura.exe"
         ecap = bin_dir / "wyd-capture-endpoint.exe"
         if not cli.is_file():
@@ -116,9 +132,9 @@ class CapturaCliSistema:
         out_log = logs_dir / f"{session_id}.start.out.log"
         err_log = logs_dir / f"{session_id}.start.err.log"
         env = os.environ.copy()
-        env["WYD_CAPTURE_SEM_CLIENTE_SECS"] = "600"
-        env["WYD_CAPTURE_MAX_SESSAO_SECS"] = "1800"
-        env["WYD_CAPTURE_OCIOSO_SECS"] = "300"
+        env["WYD_CAPTURE_SEM_CLIENTE_SECS"] = str(sem_cliente_secs)
+        env["WYD_CAPTURE_MAX_SESSAO_SECS"] = str(max_sessao_secs)
+        env["WYD_CAPTURE_OCIOSO_SECS"] = str(ocioso_secs)
         comando = [
             str(cli),
             "start",
@@ -130,23 +146,29 @@ class CapturaCliSistema:
             str(client_dir),
             "--adapter",
             "serverlist-7662",
-            "--listen",
-            "127.0.0.1:8281",
-            "--peer",
-            "127.0.0.1:18281",
-            "--capture-root",
-            str(capture_root),
-            "--session-id",
-            session_id,
-            "--ecap",
-            str(ecap),
-            "--operator",
-            operator,
         ]
+        if dois_canais:
+            comando.append("--dois-canais")
+        comando.extend(
+            [
+                "--listen",
+                listen,
+                "--peer",
+                peer,
+                "--capture-root",
+                str(capture_root),
+                "--session-id",
+                session_id,
+                "--ecap",
+                str(ecap),
+                "--operator",
+                operator,
+            ]
+        )
         saida = out_log.open("w", encoding="utf-8", errors="replace")
         erro = err_log.open("w", encoding="utf-8", errors="replace")
         try:
-            processo = self._iniciar_processo(comando, saida, erro, client_dir)
+            processo = self._iniciar_processo(comando, saida, erro, client_dir, env)
         except OSError as exc:
             saida.close()
             erro.close()
@@ -155,7 +177,7 @@ class CapturaCliSistema:
         session_dir = capture_root / session_id
         events = session_dir / "events.jsonl"
         dados_ready: dict[str, Any] | None = None
-        limite = time.monotonic() + ESPERA_READY_S
+        limite = time.monotonic() + espera_ready_s
         while time.monotonic() < limite:
             time.sleep(INTERVALO_READY_S)
             dados_ready = self._ler_ready(events)
@@ -180,7 +202,7 @@ class CapturaCliSistema:
                 capture_root=str(capture_root),
             )
             self.finalizar_inicio(sessao)
-            raise RuntimeError(f"sessao nao ficou ready em 20s: {session_id}")
+            raise RuntimeError(f"sessao nao ficou ready em {espera_ready_s:.0f}s: {session_id}")
         return SessaoCaptura(
             session_id=session_id,
             session_dir=str(session_dir),
@@ -318,7 +340,11 @@ class CapturaCliSistema:
             try:
                 processo.wait(timeout=2.0)
             except subprocess.TimeoutExpired:
-                return
+                processo.kill()
+                try:
+                    processo.wait(timeout=2.0)
+                except subprocess.TimeoutExpired:
+                    return
         finally:
             saida.close()
             erro.close()

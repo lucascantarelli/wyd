@@ -6,7 +6,7 @@
 > Base: `automacao-analise.md` §2/§6; `testes-analise.md`; `wyd-client/automacoes/client/`; `escrever-codigo-python`; estrutura de pastas §2.4
 > Revisado em: 2026-12-24
 
-**Estado:** **aprovado; F1–F6 executadas, com gate real da F5 e da F6 no Windows/cliente 7662 (2026-12-24)** — o dono
+**Estado:** **aprovado; F1–F7 executadas em 2026-12-24** (F3/F5/F6 com gate real no Windows/cliente 7662; a F7 removeu `client/`, converteu os testes de contrato para fixtures congeladas e tem gate real parcial registrado na §19: banco/guarda ok, `login testar` real executado e `restart validar`/`visibilidade validar` corrigidos apos falha no health `/ready`, ainda sem rodada real completa) — o dono
 aprovou o plano, a arquitetura e as decisões PY-1..PY-12 e iniciou a F1; o pacote
 `wyd-client/automacoes/` (distribuição `wyd-automacao`) existe com esqueleto, CLI `diagnostico`,
 domínio inicial, logs/redaction, testes, `uv.lock`, `.python-version` 3.14.11 e alvos `py-*` no
@@ -30,7 +30,8 @@ wrapper `client/executar.sh` com `WYD_AUTOMACAO_EXECUTOR` = `ps1`/`python`/`somb
 consecutivas reais comparadas ao rollback PS1 e a suíte completa em modo sombra (ver §18).
 `Action.speed` (PY-12) foi implementado no `wyd-server` na mesma rodada. As versões foram
 consultadas em 2026-12-24 (PyPI/GitHub) e estão fixadas em `uv.lock`; o login já é executado pelo
-Python via wrapper e os demais fluxos seguem nos scripts `client/` até o corte final (F6/F7).
+Python via wrapper (removido na F7, junto com os `.ps1`); os fluxos `login testar`, `restart validar` e
+`visibilidade validar` foram portados com adaptadores reais na F7 e tem verificacao registrada na §19.
 
 ## 1. Contexto e objetivo
 
@@ -699,3 +700,240 @@ aceitas e estão registradas aqui. `PY-1..PY-11` orientam F1–F7; `PY-12` foi c
 - **Rollback:** `WYD_AUTOMACAO_EXECUTOR=ps1` reativa o `.ps1` legado; para reverter o wrapper,
   restaurar o `executar.sh` anterior; estados/evidências seguem compatíveis nos dois lados até o
   corte final.
+
+## 19. Verificação da F7 (gate real parcial e revisão em 2026-12-24)
+
+- **Escopo entregue:** `client/` removido (`.ps1`, `executar.sh`, `relay_restart.py` e READMEs do
+  legado), testes de contrato convertidos para fixtures congeladas, comandos `login testar` (suíte
+  real + `--simulado`), `restart validar`, `visibilidade validar`, `guarda vigiar`,
+  `captura recuperar --sessoes-pendentes`, adaptadores de banco (`WYD_DB_TEST_URL`), rede, guarda e
+  controle do relay, além da remoção da parada do relay por `wsl.exe` (pidfile/processo locais na
+  plataforma).
+- **Gate real no Windows/cliente 7662 (evidência em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f7-20261224-200218`):**
+  - banco via `WYD_DB_TEST_URL`: `dsn_presente=True`, `banco_adaptador=True`, `banco_select1=1`;
+  - `guarda vigiar`: exit 0 nos dois cenários, parada limpa e recuperação `ok=True`;
+  - `login testar` real: `total=52 PASS=40 FALHA=7 LIMITE=4 NAO_EXECUTADO=1`, `banco=true`, exit 1;
+    falhas `SEL-01`, `SEL-03`, `CHAR-04`, `PIN-08-ERRO`, `CRI-04`, `CRI-05`, `CRI-TEC` (critério
+    de UI/OCR/criação, sem falha de processo), limites `LOG-08`, `LOG-12`, `REC-01B`, `REC-03B` e
+    não executado `LOG-04`;
+  - `restart validar` e `visibilidade validar`: exit 1 com 2 PASS/1 FALHA; o pré-voo passou e
+    falhou em `wyd-server nao respondeu em http://127.0.0.1:17102/ready` porque o health `/ready`
+    devolve `{"pronto": true}` e o adaptador só aceitava `{"ok": true}`. A correção foi aplicada,
+    mas os dois fluxos ainda não tiveram nova rodada real completa;
+  - `relay servir` pelo wheel falhou por `palavras.rs` fora do checkout (`parents[5]`); o relay
+    rodou pelo fonte no WSL. A tabela agora é empacotada no wheel
+    (`wyd_automacao/adaptadores/gerado/palavras.rs`) e localizada no wheel, no repositório, no
+    diretório atual ou por `WYD_PALAVRAS_RS`; o wheel foi gerado e conferido com o arquivo presente;
+  - a versão do cliente em `D:\wyd-client\client` e os hashes originais foram restaurados; o canal
+    temporário 1 e o relay temporário foram parados. O launcher não foi reconstruído (toolchain
+    MinGW ausente) e continua o binário anterior.
+- **Revisão de olhos frescos e simplificações aplicadas:**
+  - `CapturaCliSistema`: health aceita `ok=true` ou `pronto=true` em JSON; `finalizar_inicio`
+    faz `kill` após o segundo timeout de `terminate`; validação de CLI/ECAP/captura prévia
+    compartilhada com `preparar_sessao` via `validar_entrada_sessao`;
+  - `GuardaSistema.parar`: falha ao gravar a sentinela não deixa mais o processo de guarda ativo;
+  - `BancoPostgres`: conexão com `statement_timeout` (5 s padrão) e captura restrita a
+    `psycopg.Error`;
+  - comandos reais (`login fluxo`, `login testar`, `restart validar`, `visibilidade validar`)
+    adquirem `execucao.lock` (código 3 quando ocupado) e a visibilidade inicia as guardas dentro
+    do `try/finally` que as encerra;
+  - `SuiteLoginReal._iniciar_ctx` limpa `_atual` se falhar depois da criação do contexto;
+  - `fluxo_visibilidade` perdeu o parâmetro `ocr` sem uso; `preparar_sessao_canal` perdeu
+    `processos`/`relogio` sem uso; `duracao_s`, `inicio_legivel` e `host_porta_loopback` ficaram
+    únicos em `aplicacao/validacao.py` para restart/visibilidade;
+  - README e plano atualizados para o gate F7, o relay local na plataforma e a tabela de chaves no
+    wheel.
+- **Verificação local (WSL, Python 3.14.11):** `make py-fmt py-lint py-typecheck py-test py-cov
+  doc-build` verde; 439 testes em `unidade+contrato`, 446 no total; cobertura total **83%** (piso
+  80%) e domínio **99%** (piso 90%); `git diff --check` verde; `.github/` sem alteração.
+- **Não verificado naquela rodada:** nova rodada real completa de `restart validar`/`visibilidade
+  validar` após a correção do health `/ready`, execução real do `relay servir` pelo wheel no
+  Windows e o `login testar` com as 7 falhas de critério resolvidas (resolvido na subseção de
+  2026-12-25).
+
+### Correção das 7 falhas de critério e nova rodada real (2026-12-25)
+
+- **Correções aplicadas (`V` em testes e na execução real):**
+  - `CapturaCliSistema._iniciar_processo` passou a receber e repassar `env` ao `Popen`; os overrides
+    `WYD_CAPTURE_SEM_CLIENTE_SECS`/`WYD_CAPTURE_MAX_SESSAO_SECS`/`WYD_CAPTURE_OCIOSO_SECS` agora
+    chegam ao ECAP e a sessão de criação fecha em `stop` (CRI-TEC `completa=True motivo=stop
+    verify=0`);
+  - `dominio/ocr.py` ganhou as regiões dedicadas `botoes_selecao`, `botoes_selecao_largo` e
+    `login`; `SuiteLoginReal` ganhou `_ler_botoes`, `_garantir_grupo_expandido` e `_garantir_login`
+    com retry/verificação para SEL-01, SEL-03, CHAR-04 e PIN-08;
+  - CRI-04: `C_CRIAR_PAINEL` corrigido de `(597, 405)` para `(588, 405)` (centro do botão Criar),
+    com sondagem de log/banco e retry do clique; CRI-05 passou em cascata;
+  - o teste de `CapturaCliSistema` confere as três variáveis de ambiente repassadas ao `Popen`.
+- **Gate real no Windows/cliente 7662 (2026-12-25, evidência em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f7-20261225-010700`, `V`):**
+  - `login testar --conjunto todos` real: `total=52 PASS=47 FALHA=0 LIMITE=4 BLOQUEADO=0
+    NAO_EXECUTADO=1`, `banco=true`, `ok=true`, exit 0; as 7 falhas alvo passaram (`SEL-01`,
+    `SEL-03`, `CHAR-04`, `PIN-08`, `CRI-04`, `CRI-05`, `CRI-TEC`), com `CRI-04 criado=True
+    AutoTeste_vivos_banco=1`, `CRI-05 ... soft_delete=18` e o log do servidor registrando
+    `result=personagem_criado` e `result=personagem_excluido`; os limites continuam `LOG-08`,
+    `LOG-12`, `REC-01B`, `REC-03B` e não executado `LOG-04`;
+  - pós-execução (`estado-final.txt`): 0 processos WYD/ECAP/captura no Windows, hashes de
+    `WYD.exe`/`serverlist.bin`/`sn.bin` dos clientes A e B iguais aos originais, canal 2 existente
+    preservado (`17102/18282`) e canal 1 temporário parado; temporários removidos.
+- **Verificação local (WSL, Python 3.14.11):** `make py-fmt py-lint py-typecheck py-test py-cov`
+  verde; 439 testes em `unidade+contrato`, 446 no total; cobertura total **83%** (piso 80%) e
+  domínio **99%** (piso 90%); `git diff --check` verde; `.github/` sem alteração.
+- **Não verificado nesta rodada:** nova rodada real completa de `restart validar`/`visibilidade
+  validar` após a correção do health `/ready` e execução real do `relay servir` pelo wheel no
+  Windows.
+
+### Fechamento real de `/ready`, restart, visibilidade, relay e recuperação (2026-12-25)
+
+- **Correções aplicadas (`V` em testes e na execução real):**
+  - `fluxo_canal.solicitar_parada_sessao` envia o stop inicial (5 s) antes de fechar o cliente e é
+    usado por `parar_sessao_cliente` e pelo logout de A na visibilidade (VIS-07), como no legado;
+    teste unitário `test_parar_sessao_cliente_pede_stop_inicial_antes_de_fechar`;
+  - `fluxo_visibilidade` removeu a checagem extra de nascimento em VIS-01 (que falhava antes do
+    primeiro `result=passo`, sem equivalente no legado) e ganhou `manter_b_vivo`: cliques pequenos
+    alternados em B a cada 35 s durante a navegação longa do portal e um toque de atividade em B
+    antes do logout de A, evitando o `TimeoutIdle` de 120 s do servidor em B antes de CAP-02;
+  - `navegacao._navegar_para_faixa` ganhou fallback de obstáculo com os pontos finos e grossos do
+    legado (`_PONTOS_FINOS`/`_PONTOS_GROSSEIROS`) quando o clique direto não reduz a distância,
+    preservando o clique calculado enquanto há progresso; em 2026-12-25 o fallback por ausência
+    de passo passou a exigir duas falhas consecutivas (`FALHAS_SEM_PASSO_PARA_FALLBACK = 2`, teste
+    `test_passo_lento_acima_de_dois_segundos_nao_troca_rota_deterministica`) e `launcher.abrir_jogo`
+    passou a fechar a janela/processo do launcher quando o `WYD` abre (teste
+    `test_abrir_jogo_fecha_launcher_e_encerra_processo_ao_abrir_wyd`); provado em testes unitários,
+    sem nova rodada real nesta alteração.
+- **Gate real no Windows/cliente 7662 (2026-12-25, evidência em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f7-restart-visib-20261225-015800\`, `V`):**
+  - wheel final `dist/wyd_automacao-0.1.0-py3-none-any.whl` SHA-256
+    `e4e93f215a58c8d3eae5d424277b9d000471c78ae9bad2c53f0ffe83cdd66de0`, instalado pelo `uv.exe`
+    do Windows em venv temporária; `relay servir` pelo wheel subiu e `relay status --json`
+    devolveu `ok=true`, `vivo=true`, `presente=true` (`pid=7328` no status final); uma segunda
+    execução de `relay servir` foi recusada com `relay ja ativo pid=7328`, exit 1;
+  - `restart validar` com o wheel final (sessão `gate-f7-restart2-20261225-015800-a`, client_id
+    387, evidências em `restart-final/`): exit 0, `ok=true`, `total=10 PASS=10 FALHA=0`,
+    `duracao_s=65.7`; PRE-01, RST-01..RST-07, CAP-01 e ENC-01 PASS, estado removido, 0 processos
+    WYD/ECAP/captura e hashes originais A/B; a rodada anterior da mesma correção (`restart/`,
+    sessão `gate-f7-restart-20261225-015800-a`, client_id 370) também passou 10/10 em 74,0 s;
+  - `visibilidade validar` com o wheel final (sessões A/B 384/385, evidências em
+    `visibilidade8/`): exit 0, `ok=true`, `total=12 PASS=12 FALHA=0`, `duracao_s=163.3`; PRE-01,
+    VIS-01..VIS-08, CAP-01, CAP-02 e ENC-01 PASS, com `motivo=stop`, `verify=0`, `restore=0`,
+    `client_changed=False`, `arquivos_originais=True` e `processos_restantes=0`; as tentativas
+    anteriores do gate (`visibilidade` e `visibilidade2`..`visibilidade7`) ficam preservadas como
+    histórico das falhas de VIS-01, navegação e `peer_eof` de B;
+  - `captura recuperar --fluxo restart --json` pelo wheel com relay local ativo (estado
+    `restart-ativa.json` real da sessão `gate-f7-recup-20261225-015800-a`, interrompida sem
+    parada limpa): exit 0, `ok=true`, `relay_parado=true`, `processos_restantes=0`,
+    `arquivos_originais=true`; estado e pidfile removidos, relay sem resposta em `18291`, 0
+    processos WYD/ECAP/captura e hashes originais A/B (`recuperar-restart.*`,
+    `pos-recuperacao.txt`); o relay foi reiniciado depois pelo wheel (`relay-status-final.txt`);
+  - estado final registrado em `pos-restart-final.txt`: relay ativo (`ok=true`, `vivo=true`,
+    `pid=7328`), 0 processos WYD/ECAP/captura, nenhum `*-ativa.json` e hashes originais de A e B;
+  - após a revisão de olhos frescos das correções de login, o wheel foi reconstruído com
+    `uv build --wheel` (SHA-256
+    `0bcac162d1235bd72d441c2710f2dd4620ba5a958d8aed72c4d3851ed533cecd`, 171181 bytes) e
+    reinstalado pelo `uv.exe` do Windows na mesma venv temporária
+    (`--force-reinstall --no-deps`; exit 0), com o relay parado e reiniciado depois com os mesmos
+    parâmetros; os 97 módulos `.py` instalados conferem com o wheel e o relay ficou ativo
+    (`ok=true`, `vivo=true`, `presente=true`, `pid=16300` no status, processo Windows `2024`),
+    evidência em `wheel-rebuild-pos-revisao.txt` (`V`); `login testar`, `restart validar`,
+    `visibilidade validar` e a recuperação foram repetidos com o wheel novo abaixo (`V`);
+  - `login testar --conjunto todos` real com o wheel novo (SHA-256
+    `0bcac162d1235bd72d441c2710f2dd4620ba5a958d8aed72c4d3851ed533cecd`, evidência em
+    `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f7-login-pos-revisao-20261225-122036\`,
+    `resumo.md` e `estado-final.txt`, `V`): exit 0, `ok=true`, `banco=true`, `total=52 PASS=47
+    FALHA=0 LIMITE=4 BLOQUEADO=0 NAO_EXECUTADO=1`; alvos reconfirmados `SEL-01`
+    (`OCR='Servidor WYD Canal WYD-I WYD-2' botoes='Conectar Fechar'`), `SEL-03`
+    (`Deseja sair do jogo?`, `WYD_ativo=True`), `CHAR-04` (`Informação Selecionar outro
+    servidor?` + tela de servidores), `PIN-08` (`Insira Senha(2) Informação Selecionar outro
+    servidor?` + tela de servidores), `CRI-04` (`criado=True tolerado36=False
+    AutoTeste_vivos_banco=1`), `CRI-05` (`excluido=True vivos_banco=0 soft_delete=18
+    tela_sem_AutoTeste=True`) e `CRI-TEC` (`completa=True motivo=stop verify=0 restore=0`); limites
+    `LOG-08`, `LOG-12`, `REC-01B`, `REC-03B` e não executado `LOG-04`; canal 1 temporário em WSL
+    (`17101/18281/17200/19898`, PID 1704916, log `server1-log.txt`) e banco temporário
+    `127.0.0.1:55432/wyd_captura` via override de `WYD_DB_TEST_URL`/`WYD_DB_URL_GAME` (o DSN do
+    `.env` aponta para o banco do projeto em 5432 e foi sobrescrito; `AutoTeste` vivos=0/soft=17
+    antes e vivos=0/soft=18 depois, id 205); pós-execução com 0 processos WYD/ECAP/captura,
+    hashes originais A/B, canal 2 preservado, nenhum `*-ativa.json` e relay ativo (`ok=true`,
+    `vivo=true`, `pid=16300`).
+  - `restart validar`, `visibilidade validar` e `captura recuperar --fluxo restart` reais com o
+    wheel novo (SHA-256
+    `0bcac162d1235bd72d441c2710f2dd4620ba5a958d8aed72c4d3851ed533cecd`, evidência em
+    `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f7-restart-visib-pos-revisao-20261225-125629\`,
+    `resumo.md`, `V`): canal 2 real no WSL reiniciado com os mesmos parâmetros
+    (`17102/18282/17201/19899`, PID 1718790, log `server2-log.txt`) porque não havia processo
+    ativo no início, relay local no Windows ativo (`pid=16300` no início) e banco temporário
+    `127.0.0.1:55432/wyd_captura` com reset/seed antes de cada fluxo;
+    - `visibilidade validar` (`visibilidade2/`, sessões A/B `gate-f7-visib10-20261225-130600-a/b`,
+      396/397): exit 0, `ok=true`, `total=12 PASS=12 FALHA=0`, `duracao_s=215.4`, PRE-01,
+      VIS-01..VIS-08, CAP-01/02 e ENC-01 PASS, estado removido, 0 processos e hashes originais
+      A/B; a primeira tentativa (`visibilidade/`, sessões 394/395) falhou `VIS-05`
+      (`navegacao automatica nao chegou ao portal ... pos=2116,2095`, `total=9 PASS=8 FALHA=1`)
+      com limpeza e hashes originais e fica preservada;
+    - `restart validar` (`restart/`, sessão `gate-f7-restart3-20261225-131100-a`, `client_id=398`):
+      exit 0, `ok=true`, `total=10 PASS=10 FALHA=0`, `duracao_s=64.2`, PRE-01, RST-01..RST-07,
+      CAP-01 e ENC-01 PASS (`result=restart` destino 1050,1706, `S2C_ACTION effect=1`),
+      `motivo=stop verify=0 restore=0`, estado removido e hashes originais A/B;
+    - `captura recuperar --fluxo restart --json` (`recuperar-restart.*`, estado
+      `restart-ativa.json` real da sessão `gate-f7-recup3-20261225-131500-a` interrompida após
+      `em_cena` 399, `recuperacao-restart-interrupcao.txt` e
+      `restart-ativa-antes-recuperacao.json`): exit 0, `ok=true`, `relay_parado=true`,
+      `processos_restantes=0`, `arquivos_originais=true`; estado e pidfile removidos, relay sem
+      resposta em `18291`, 0 processos WYD/ECAP/captura e hashes originais A/B
+      (`pos-recuperacao.txt`); relay reiniciado depois pelo wheel (`pid=9148` no wrapper,
+      `pid=6612` no status) e duplicado recusado com `relay ja ativo pid=6612`, exit 1;
+    - estado final (`pos-final.txt`): relay ativo (`ok=true`, `vivo=true`, `pid=6612`), 0
+      processos WYD/ECAP/captura, nenhum `*-ativa.json`, hashes originais A/B e canal 2 WSL
+      ativo; banco temporário com `game.session` count=1 residual e personagem 4 em
+      1050,1706/`last_city=4` (`pos-db-captura.txt`).
+- **Verificação local (WSL, Python 3.14.11):** `ruff format`, `ruff check` e `mypy` nos módulos
+  alterados e `pytest -q tests/unidade/test_navegacao.py
+  tests/unidade/test_fluxo_restart_visibilidade.py tests/unidade/test_validacao_fluxos.py
+  tests/unidade/test_fluxo_canal.py` verdes; wheel reconstruído com `uv build --wheel`. Não
+  executei `make py-*` completo nem `make doc-build` nesta rodada.
+
+### Gate real da criação inicial (quatro classes) e encerramento do launcher (2026-12-25)
+
+- **Caminho do gate (`V`):**
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f7-classes-iniciais-20261225-215803\`
+  (`resumo.md`, `tentativa4/`); wheel SHA-256
+  `113fc6685f4796ca08cf28c03ee5fa14237b827e8d1ac8bc8be5da6f45129c6f`.
+- **Criação inicial das quatro classes (`V`):** `login testar --conjunto criacao`
+  (tentativa 4) terminou exit 0, `ok=true`, `total=6 PASS=6 FALHA=0`; `CRI-04` passou
+  com `classes_ok=4/4` (TK, FM, BM e HT), `CRI-05` com `vivos_banco=0` e `CRI-TEC`
+  com `motivo=stop verify=0 restore=0` (`tentativa4/criacao.out.txt`,
+  `tentativa4/criacao.exit.txt`, `resumo.md`).
+- **Encerramento do launcher (`V`):** `_fechar_launcher` usava
+  `taskkill /PID <launcher> /T /F` e o `/T` matava o `WYD.exe` filho; foi adicionado
+  `Processos.encerrar_sem_arvore` (`taskkill /PID <pid> /F`, sem `/T`), usado por
+  `_fechar_launcher` (`portas/processo.py`, `adaptadores/processo.py`,
+  `aplicacao/launcher.py`; teste
+  `test_abrir_jogo_fecha_launcher_e_encerra_processo_ao_abrir_wyd`); sonda real:
+  3/4 aberturas antes, 6/6 e 4/4 depois; tentativa 4 da suíte 6/6 PASS (`resumo.md`).
+- **Estado final (`V`):** 0 processos WYD/ECAP remanescentes, hashes originais de A/B,
+  banco descartável removido, canal 2 e relay preservados; sem commit/push
+  (`tentativa4/cleanup.txt`, `tentativa4/processos-pos.txt`,
+  `tentativa4/db-final.txt`, `resumo.md`).
+- **Revisão de olhos frescos (2026-12-26):** `abrir_jogo` re-clica a janela do launcher
+  informada em vez de procurar outro `WYDLauncher`; `DadosIniciaisBanco.de_json` usa Pydantic
+  estrito (`StrictInt`, tuplas fixas) no lugar da validação manual; testes novos cobrem
+  `pids_anteriores`, launcher já fechado ou sem janela, `taskkill` sem `/T`, `SEM_DADOS`,
+  retry de criação esgotado, painel de classe ausente e os valores das quatro fichas.
+  Verificação local (`V`, WSL): 153 testes focados passaram, `ruff format`/`ruff check` e
+  `mypy` verdes, cobertura 100% de `criacao_inicial.py` e `launcher.py`; `cargo check -p
+  wyd-launcher-ui --lib` e `cargo test -p wyd-launcher-ui --test comando` (50/50) verdes.
+  Sem rodada real no Windows e sem reconstruir o wheel nesta revisão.
+- **Revalidação real após a revisão (2026-12-26, `V`):** wheel reconstruído com
+  `uv build --wheel` (SHA-256
+  `6f237b73884b8a7f24cbad23d86ab7461fd8f1a428b5378ed6e31598352e07e2`, 177625 bytes) e
+  reinstalado pelo `uv.exe` do Windows na venv `wyd-f7-venv3` (`--force-reinstall --no-deps`,
+  99 módulos iguais ao wheel); relay parado e religado com os mesmos parâmetros. Com banco
+  descartável `127.0.0.1:55432/wyd_classes_reval` (clonado de `wyd_captura` por
+  `pg_dump`/`psql`, sem tocar em 5432) e canal 1 temporário em WSL (`17101/17200/18281/19898`),
+  `login testar --conjunto criacao` terminou exit 0, `ok=true`, `banco=true`, `total=6 PASS=6
+  FALHA=0`; `CRI-04` passou com `classes_ok=4/4` (TK, FM, BM, HT) e `CRI-05` com
+  `vivos_banco=0 soft_delete=27`; as 9 sessões fecharam com `complete=true reason=stop`.
+  Fechamento do launcher em 9/9 aberturas do WYD: o launcher da interface fecha 1,5–3,4 s depois
+  do WYD iniciar e o auxiliar `--executar-cliente-ajustado` fica como pai do cliente. Evidência
+  em `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f7-classes-iniciais-20261226-115643\`
+  (`resumo.md`, `launcher-fechamento.txt`, `processos-durante.jsonl`); pós-execução com 0
+  processos WYD/ECAP, hashes originais, canal 1 parado, banco descartável removido, canal 2 e
+  relay preservados; sem commit/push.

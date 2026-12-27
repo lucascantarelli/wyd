@@ -9,12 +9,11 @@ use std::sync::Mutex;
 
 use wyd_core::modelo::atributos::Entidade;
 use wyd_core::modelo::id::{AccountId, CharacterId, EntityId, SessionId};
-use wyd_core::modelo::personagem::cidade_valida;
 use wyd_core::modelo::posicao::Ponto;
 
 use crate::adaptador::saida::postgres::CheckpointPostgres;
 use crate::bootstrap::composicao::MotorDoCanal;
-use crate::dominio::cidade::cidade_em;
+use crate::dominio::cidade::{cidade_de_nascimento_em, spawn_de};
 use crate::dominio::teleporte::Teleporte;
 use crate::porta::mundo::PresencaNoMundo;
 
@@ -45,9 +44,10 @@ impl PresencaDoCanal {
             .ok_or_else(|| format!("sessão {} sem entidade no mundo", sessao.get()))
     }
 
-    /// D5=T1: um passo/teleporte aceito dentro de um `CityLimit` atualiza a última cidade.
+    /// D5=T1: um passo/teleporte aceito dentro de uma cidade de nascimento atualiza a última
+    /// cidade. Noatum (`4`, castelo) não é ponto de retorno e não substitui a cidade de origem.
     fn marcar_cidade(&self, sessao: SessionId, posicao: Ponto) {
-        if let Some(cidade) = cidade_em(posicao) {
+        if let Some(cidade) = cidade_de_nascimento_em(posicao) {
             self.checkpoint.registrar_ultima_cidade(sessao, cidade);
         }
     }
@@ -125,7 +125,7 @@ impl PresencaNoMundo for PresencaDoCanal {
     }
 
     fn registrar_ultima_cidade(&self, sessao: SessionId, cidade: Option<i16>) {
-        if let Some(cidade) = cidade.filter(|&id| cidade_valida(id)) {
+        if let Some(cidade) = cidade.filter(|&id| spawn_de(id).is_some()) {
             self.checkpoint.registrar_ultima_cidade(sessao, cidade);
         }
     }

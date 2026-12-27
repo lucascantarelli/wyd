@@ -154,7 +154,18 @@ class ProcessosSistema:
             self._executar(["taskkill", "/PID", str(pid), "/T", "/F"])
             return
         try:
-            os.kill(pid, signal.SIGKILL)
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError, PermissionError, OSError:
+            return
+
+    def encerrar_sem_arvore(self, pid: int) -> None:
+        if pid <= 0:
+            return
+        if self._windows:
+            self._executar(["taskkill", "/PID", str(pid), "/F"])
+            return
+        try:
+            os.kill(pid, signal.SIGTERM)
         except ProcessLookupError, PermissionError, OSError:
             return
 

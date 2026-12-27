@@ -38,7 +38,9 @@
 > `G-09`/`LCORE-14` e `C5` não fecharam.
 >
 > **§41 (2026-12-21, `V`/`P`):** compara `Action.speed` fixo no servidor com a velocidade derivada de
-> `attack_run` para corrida por padrão; proposta pendente, nenhum código escrito.
+> `attack_run` para corrida por padrão. **Decidido e implementado em 2026-12-24: opção B** (`dominio/velocidade.rs`,
+> `SessoesDoCanal::attack_run_da_sessao`, log de divergência, resposta com speed efetivo; `cargo test -p wyd-server --lib`
+> 356/356). Restam a medição §41.4 no cliente real e a execução dos testes com `--features pg`.
 > **§43 (2026-12-23, `V`):** decisão do dono aprovada (`D1=A, D2=A, D3=A, D4=A, D5=T1`) e
 > implementada para spawn pela última cidade (`last_city`, cidades fixas, sem jitter, `Restart` e
 > gatilho em passo/teleporte aceito; migration `0040`, `SCHEMA_VERSION=40`, ledger 40); capturas reais do `Restart` nas sessões `restart-d4-140110` e `restart-d4-152824` (pós-handler), com `Action Effect=1` e 20/20 testes de sistema em PG17 descartável em 2026-12-23.
@@ -59,7 +61,7 @@ sistema aprova.
 | Captura | 1 | 0 | 1 |
 | **Total** | **5** | **0** | **5** |
 
-**Pendências posteriores (2026-12-23):** o spawn pela última cidade (`§43`, `wyd-db/lacunas.md` §11) foi aprovado e implementado com as capturas reais do `Restart` (`restart-d4-140110` e `restart-d4-152824`, pós-handler, resposta `Action Effect=1`); a proposta de corrida por `attack_run` (`§41`) segue bloqueada por decisão do dono; a captura A1/golden e a prova com dois clientes reais seguem pendentes de operador/ambiente. O estado de implementação e os 35 testes de visibilidade estão em `## 42`.
+**Pendências posteriores (2026-12-23):** o spawn pela última cidade (`§43`, `wyd-db/lacunas.md` §11) foi aprovado e implementado com as capturas reais do `Restart` (`restart-d4-140110` e `restart-d4-152824`, pós-handler, resposta `Action Effect=1`); a proposta de corrida por `attack_run` (`§41`) foi decidida e implementada em 2026-12-24 (opção B: `dominio/velocidade.rs`, `SessoesDoCanal::attack_run_da_sessao`, log de divergência, resposta com speed efetivo; `cargo test -p wyd-server --lib` 356/356), restando a medição §41.4 no cliente real e a execução dos testes com `--features pg`; a captura A1/golden e a prova com dois clientes reais seguem pendentes de operador/ambiente. O estado de implementação e os 35 testes de visibilidade estão em `## 42`.
 
 ## 2. Lacunas
 
@@ -2573,10 +2575,14 @@ salva? **Estado:** aprovado pelo dono (`D1=A, D2=A, D3=A, D4=A, D5=T1`) e implem
 | Decisão aprovada | Escolha | Alternativa recusada | Dono |
 |---|---|---|---|
 | Persistência de `last_city` (D1) | **A:** coluna `last_city SMALLINT NULL CHECK (last_city BETWEEN 0 AND 4)` em `game.character`, migration `0040_character_last_city.sql`, `SCHEMA_VERSION=40`, porta C4 e `PersonagemResumo` | derivar de `pos_x/pos_y` no login; perde a última cidade quando o personagem sai para campo/dungeon | `wyd-db` + produto |
-| Fonte dos dados das cidades (D2) | **A:** tabela pura em `dominio/cidade.rs` com as 5 cidades fixas (`0 Armia` a `4 Noatum`), limites e spawns | `content`/`game.city`, que não tem coordenadas nem a 5ª cidade | `wyd-server` + arquitetura |
+| Fonte dos dados das cidades (D2) | **A:** tabela pura em `dominio/cidade.rs` com as 5 zonas fixas (`0 Armia` a `3 Nippleheim` e `4 Noatum` como castelo/zona de teleporte), `CityLimit` de todas e spawn de nascimento só `0..=3` (revisão 2026-12-25) | `content`/`game.city`, que não tem coordenadas nem a 5ª cidade | `wyd-server` + arquitetura |
 | Jitter do spawn (D3) | **A:** ponto-base `CitySpawnX/Y` sem aleatoriedade nesta fatia | jitter imediato com RNG injetável | `wyd-server` + produto |
-| Escopo do `Restart` (D4) | **A:** reposicionar no spawn da última cidade e responder `Action Effect=1`; HP/score/`SendEtc` e clã/capital ficam fora | copiar o legado completo, que depende de morte/HP que o servidor atual não tem | `wyd-server` + produto |
+| Escopo do `Restart` (D4) | **A:** reposicionar no spawn da última cidade de nascimento (fallback posição → Armia) e responder `Action Effect=1`; HP/score/`SendEtc` e clã/capital ficam fora | copiar o legado completo, que depende de morte/HP que o servidor atual não tem | `wyd-server` + produto |
 | Gatilho de `last_city` (D5) | **T1:** passo (`Action`) ou teleporte aceito dentro de um `CityLimit` atualiza a última cidade; persiste no release via C4/checkpoint | `ChangeCity`/`T2` ou somente release/`T3` | `wyd-server` + produto |
+
+**Revisão (2026-12-25):** o dono excluiu Noatum (`4`) do spawn/retorno de personagem. As 5 zonas (`CityLimit`) e o `CHECK 0..4` da `0040` continuam para detecção/teleporte e dados legados; só `0..=3` nascem e recebem `Restart`, e o passo/teleporte dentro de Noatum não grava `last_city=4`. Regra e testes unitários ajustados (`V`); testes PostgreSQL foram atualizados para a regra (`P` de execução nesta rodada).
+
+**Revisão (2026-12-26):** o spawn base de Armia (`0`) foi confirmado no cliente real 7662 em `(2096, 2096)` (em frente à casinha), substituindo `(2086, 2093)` da referência OpenWYD (`H`). Em `(2096, 2096)` o Aprendiz aparece na praça e o primeiro passo saiu de `2096,2096` para `2096,2094`; em `(2086, 2093)` fica junto ao monumento luminoso e o clique não gerou passo. O `BaseMob` do cliente 7662 também usa `SPX/SPY=2096/2096`. Evidências reais (`V`): `C:\Users\Canta\AppData\Local\WYD\automacoes\evidencias\spawn-armia-2096-20261225-2052` (capturas `cliente-a/05-mundo.png`, `06-passo.png`) e `...\spawn-armia-20261225-2046`. Código e testes de Armia ajustados; os demais spawns e `CityLimit` seguem da referência (`H` para o cliente 7662).
 
 **Captura real de D4 (`V`, 2026-12-23):** sessão `restart-d4-140110`, ficha
 `completa=True motivo=stop verify=0 restore=0 cliente_restaurado=True arquivos_originais=True`,
@@ -2595,7 +2601,7 @@ SHA bruto `f41c733b60da165fce8374a1bba302d649f8c386fc13e306c3b2a1bb9235a277`; ev
 `C:\Users\Canta\AppData\Local\WYD\automacoes\evidencias\restart-d4-20261223-152824` e captura em
 `...\sessoes\restart-d4-152824\capture.wydcap` (fora do repositório). Banco temporário `wyd_captura`
 (clone do dev + `0040`) com `last_city=4` (Noatum) e posição salva anterior `2104,2080` (Armia):
-entrada em `1050,1706` (spawn de Noatum); C2S `Restart` de 12 B `type=0x0289 id=324 kw=0xe3
+entrada em `1050,1706` (spawn de Noatum pela regra anterior à revisão de 2026-12-25); C2S `Restart` de 12 B `type=0x0289 id=324 kw=0xe3
 tick=27917`; S2C `Action` de 52 B decodificado como `pos_x=1050 pos_y=1706 effect=1 speed=2
 target_x=1050 target_y=1706 route=0`, com log `result=restart`. O ambiente temporário foi removido
 e o dev `wyd` recebeu depois a `0040` pelo runner (ledger 40). Detalhes em
@@ -2605,8 +2611,9 @@ e o dev `wyd` recebeu depois a `0040` pelo runner (ledger 40). Detalhes em
 
 - `wyd-protocol`: payload `Restart` header-only de 12 B (`payload/restart.rs`), exportado em
   `payload/mod.rs`/`lib.rs` e `declared_len(Opcode::Restart) = Some(12)`.
-- `wyd-server`: `dominio/cidade.rs::cidade_de_retorno/spawn_de_retorno` (última cidade → cidade
-  da posição atual → Armia), `PresencaNoMundo::ultima_cidade`/`registrar_ultima_cidade`,
+- `wyd-server`: `dominio/cidade.rs::cidade_de_retorno/spawn_de_retorno` (última cidade de
+  nascimento → cidade de nascimento da posição atual → Armia),
+  `PresencaNoMundo::ultima_cidade`/`registrar_ultima_cidade`,
   `CheckpointPostgres::ultima_cidade`, semeação da `last_city` persistida em
   `SessoesDoCanal::entrar_no_mundo`, `SessoesDoCanal::reiniciar_personagem`, handler
   `cpsock/restart.rs` chamado em `selecao.rs`.
@@ -2621,8 +2628,9 @@ descartável de 2026-12-23 passou `wyd-server --features pg --test sistema` 20/2
 
 **Limites:** o `Restart` automático de 180 s não foi capturado nem implementado; o handler atende o
 frame do diálogo manual pós-morte. `ChangeCity` (`0x0291`) continua apenas log e não é fonte de
-cidade. Os valores de `CityLimit`/spawn das 5 cidades seguem a referência OpenWYD (`H` para o
-cliente 7662 fora o frame de `Restart`). A posição atual (`pos_x`/`pos_y`) e a Gema Estelar
+cidade. Armia (`0`) tem spawn `(2096, 2096)` validado no cliente 7662 em 2026-12-26 (`V`); os demais
+valores de `CityLimit`/spawn das 5 cidades seguem a referência OpenWYD (`H` para o cliente 7662
+fora o frame de `Restart`). A posição atual (`pos_x`/`pos_y`) e a Gema Estelar
 (`recall_x`/`recall_y`) continuam separadas de `last_city`.
 
 **Dados da referência (`V` referência; `H` cliente 7662):** a referência OpenWYD usa 5 cidades
@@ -2630,11 +2638,11 @@ fixas, com `CitySpawnX/Y` e `CityLimitX1/Y1/X2/Y2` em `g_pGuildZone`:
 
 | ID | Cidade | Limites `CityLimit` (inclusivos) | Spawn base |
 |---:|---|---|---|
-| 0 | Armia | `2052..2171 × 2052..2163` | `(2086, 2093)` |
+| 0 | Armia | `2052..2171 × 2052..2163` | `(2096, 2096)` (`V`, cliente 7662) |
 | 1 | Azran | `2432..2675 × 1672..1767` | `(2494, 1707)` |
 | 2 | Erion | `2448..2476 × 1966..2024` | `(2453, 2000)` |
 | 3 | Nippleheim | `3605..3690 × 3090..3260` | `(3652, 3122)` |
-| 4 | Noatum | `1036..1072 × 1700..1760` | `(1050, 1706)` |
+| 4 | Noatum | `1036..1072 × 1700..1760` | `(1050, 1706)` (referência; não usado como spawn/retorno desde 2026-12-25) |
 
 - `ChangeCity` (`0x0291`) continua apenas log; o `parm` não é fonte de cidade.
 - O `Restart` (`0x0289`) agora tem payload, handler, teste e resposta `Action Effect=1`; a
@@ -2685,3 +2693,396 @@ Achados registrados em [`automacao-analise.md`](../../../automacao-analise.md) e
   PS1 × Python e os achados residuais estão em `automacao-analise.md`; o raio-x de testes está em
   `testes-analise.md`. O `executar.sh` e os `.ps1` seguem com sintaxe validada (`bash -n`, parser
   PowerShell 5.1 `PS_CHECK erros=0`).
+
+## 45. Retomada das implementações: cidade viva (NPCs e lojas) e mapa do loop (2026-12-27)
+
+**Estado:** decisão do dono registrada em 2026-12-27 (`GAP_INVENTORY.md` §Revisão de 2026-12-27); frente 1
+(“cidade viva”) em andamento, com os itens 1–2 entregues em 2026-12-27 (leitura de `content.npc_definition`/`npc_template`
+no mapa 0, validação de SHA-256 pelo asset embutido e `CreateMob` de NPC em Armia) e os itens 3–4 entregues
+em 2026-12-27 (`REQShopList`/`ShopList` de `content.npc_shop_item`, diálogo mínimo e `Buy`/`Sell` com
+preço-base/override e transação atômica; `merchant=2` abre o baú da conta com `UpdateCargoCoin` +
+`SendItem`; movimentação do baú com `TradingItem`/`Deposit`/`Withdraw`/`CloseCargo`); testes verdes;
+`H` até a captura 7662. A frente 5 (diálogo/quest dos treinadores `merchant` 36/40/41 e do chefe
+`merchant` 100 do Campo de Treinamento) foi entregue em 2026-12-27; testes verdes; `H` até a captura
+7662. Sem commit/push e sem alteração de CI.
+
+### 45.1 Decisões do dono
+
+| Decisão | Escolha |
+|---|---|
+| Escopo do marco | loop jogável completo na `0.1.0` (`G-01`–`G-17` no loop) |
+| Primeira frente | cidade viva: NPCs + lojas |
+| Sem captura 7662 (`H`) | portar semântica/layout do OpenWYD (`/tmp/w2pp_openwyd`, commit `7404db3`) e do `Basedef.h`, marcar `H` e validar no cliente quando houver sessão |
+| "Todas as raças" | 4 classes + 12 linhagens + transformações (Arch/Celestial/Subcelestial/God2) |
+| Fonte de NPCs/lojas | `content` como fonte única, conferida contra o OpenWYD/7662; divergência entra por migração/seed |
+| Aceite da 1ª etapa | cliente 7662 completa o Campo de Treinamento do início ao fim |
+| Working tree | sem commit (a revisão anterior continua sem commit) |
+
+### 45.2 Frente 1 — cidade viva (NPCs e lojas)
+
+**Dados e assets (o bloqueio principal foi resolvido):**
+
+- Os blobs de 816 B (`STRUCT_MOB`) dos NPCs não estavam no repositório: `content.npc_template` guarda só
+  `file_name`/`source_size`/`sha256` (“nenhum consumidor da 0.1.0 lê o binário”). Foram recuperados de
+  `4a53d027:internal/migrations/seed_npc_template.up.sql` (objeto `764c01a5`, 1.991 linhas) e gravados em
+  `crates/wyd-server/assets/npc/templates.bin` + `templates.tsv` (`template_name`, `file_name`, `offset`,
+  `length`, `sha256`): 1.983 blobs, um por linha atual de `content.npc_template`, SHA-256 conferido em
+  1.983/1.983; os 8 aliases fora da tabela ficam de fora. Fica como asset do servidor (mesmo padrão de
+  `crates/wyd-server/assets/basemob/`, recuperado de `4a53d027` para as 4 classes) e o `sha256` é validado
+  contra `content.npc_template` ao carregar. O schema não muda nesta rodada.
+- `content.npc_definition`: 6.111 linhas (6.100 do insumo + 11 `custom` 6301–6311 do Campo de Treinamento),
+  6.099 com `generator_index`; 549 NPCs com loja (`merchant` 1: 81 NPCs/1.090 linhas; `merchant` 19: 8/192).
+  Os treinadores do Campo de Treinamento são `merchant` 36/40/41 (NPCs 6301–6303) e o chefe 6304 é `merchant`
+  100: não são loja, e o diálogo/quest deles entra na frente 5. Os demais códigos de `merchant` sem handler
+  ficam sem interação até a frente correspondente. O spawn filtra `enabled` e `map_id`; `generator_index`
+  fica no DTO/modelo para o gerador/respawn posterior (filtrar por ele excluiria as lojas da cidade e os 12 NPCs
+  `custom` do Campo de Treinamento, incluindo os treinadores 6301–6311).
+- `content.npc_shop_item`: 6.704 linhas; 1.282 em 89 NPCs com `merchant IN (1, 19)`; 15 linhas sem item no
+  catálogo e 325 apontam item com `base_price = 0` (preservar a posição dos slots; item fora do catálogo
+  não é comprável).
+- `content.map_definition` só tem `map_id = 0` (`Armia`, spawn `(2096, 2096)`); o Campo de Treinamento
+  (NPCs 6301–6311) e os treinadores estão nesse mapa — a frente 1 não depende do catálogo completo.
+
+**Caminhos de trabalho (ordem sugerida):**
+
+1. **Leitura de conteúdo no servidor:** porta/adaptador PostgreSQL para `content.npc_definition` + `content.npc_template`
+   (mapa 0, `enabled`, posição, `route_type`, `merchant`, `generator_index`, `display_name`), com `npc_template`
+   carregado de `assets/npc/` e `sha256` conferido contra o banco; erro tipado e fail-closed no boot (padrão
+   de `bootstrap/composicao` e `bootstrap/presenca`).
+2. **Spawn e cena:** criar NPC como entidade de cena com ID fora do espaço de jogador (`>= MAX_USER`, como
+   `world/npc.rs` do histórico), `CreateMob` para os presentes na vista e `RemoveMob`/`NoViewMob` ao sair;
+   NPC parado por padrão (rota/patrulha pode vir depois, sem bloquear loja). Campos do `CreateMob` de NPC
+   (nome, `Merchant`, score, `Carry`) conferidos contra o `GetCreateMob`/OpenWYD e o 7662 (`H` onde faltar
+   captura).
+
+   **Entrega dos itens 1–2 (2026-12-27):** `wyd-db::core_repository` lê `content.npc_definition` habilitado do
+   mapa 0 e todos os hashes de `content.npc_template`; `porta::npc::FonteDeNpcs` + `saida::postgres::NpcsPostgres`
+   ligam o banco ao caso de uso `aplicacao::conteudo_npc::carregar_mapa`. `dominio::npc` embute
+   `assets/npc/templates.{tsv,bin}` por `include_bytes!`, confere o cabeçalho/faixas/tamanho 816 e valida o
+   SHA-256 de todas as 1.983 linhas do banco contra o manifesto e o blob; template ausente, hash divergente,
+   blob inválido, posição fora de `0..=4095`, `merchant` fora de `0..=255`, nome fora do CP1252 ou falta de ID em
+   `MAX_USER..MAX_MOB` (1000..24999) são `ErroNpc` tipado (nome e `merchant` validados no preparo do domínio). O boot com DSN é fail-closed (`montar_completa`/`preparar_persistencia`); sem DSN o
+   servidor segue sem NPCs. Os NPCs ficam em `CentralDeCena` (não no `Mundo` do `wyd-core`): a seleção envia
+   `CreateMob` dos NPCs na vista após revelar os jogadores presentes, e passo/teleporte envia `RemoveMob`
+   (`OUT_OF_VIEW`) de quem saiu e `CreateMob` de quem entrou, na ordem de `id` (`mob_id` determinístico a partir
+   de 1000). `CreateMob` de NPC: `mob_name` CP1252 truncado/NUL sem PK, `merchant` de `npc_definition` (autoridade
+   de `content`; divergência em 7 linhas contra o `CurrentScore.Merchant` do template — 6301–6304, 6305, 6309,
+   6311 — fica `H`), demais campos do `CurrentScore@92`, `equip[16]` = `Equip[i].sIndex` cru, `chaos_rate` = 75
+   (CP neutro, como o `world/scene.rs` antigo; `H`), `create_type` = `CREATE_NORMAL` e `Ac` do template (o C++
+   `GetCreateMob` força `Ac=1`; OpenWYD e o Rust antigo mantêm o do template — `H`). `Carry[64]` é decodificada no
+   template para teste/futuro, mas a loja usará `content.npc_shop_item`. `NoViewMob` é C→S e fica para a loja.
+   Testes: domínio (manifesto 1.983, parse de Acessorios/FirstTrainer/Ferreiro, hash/template/posição/ID),
+   aplicação com `FonteDeNpcs` falsa, boot fail-closed com DSN inalcançável e CPSock em loopback (seleção, passo
+   e teleporte com NPCs na vista/fora dela); `cargo test -p wyd-server --lib` (370), `--test contrato` (21),
+   `cargo test -p wyd-db --lib` (122) e `--test guarda` (3) verdes.
+3. **Loja (`G-08`):** handler `_MSG_REQShopList` (0x027B) → `_MSG_ShopList` (0x017C) montado de
+   `content.npc_shop_item` (27 slots; `merchant=1` → `ShopType=1`; `merchant=19` → `ShopType=3`;
+   `merchant=2` → baú; `merchant=100` → quest). Os treinadores do Campo de Treinamento usam `merchant`
+   36/40/41 e o chefe usa 100: eles não abrem loja e o diálogo/quest deles entra na frente 5; os demais
+   códigos de `merchant` sem handler ficam sem interação até a frente correspondente. **Divergência a corrigir:** o
+   comentário de `wyd-protocol/src/payload/comercio.rs` diz que o legado grava `ShopType=0` para loja de
+   NPC, mas `_MSG_REQShopList.cpp:51-55` (referência, `V`) envia `1` para `Merchant==1` e `3` para `19`;
+   confirmar no 7662 e marcar `H` no que não tiver captura.
+   `_MSG_Buy` (0x0379) e `_MSG_Sell` (0x037A): só `merchant=1` e NPC na vista (Chebyshev `<= NoViewRange`;
+   fora da vista fecha a loja); compra valida saldo e slot livre, repõe slot ocupado com `SendItem` (resync),
+   debita e entrega na mesma transação, responde `Buy` (novo `Coin`) + `UpdateEtc` + `SendItem` nessa ordem;
+   venda valida `myType` (equip 1..15, carry, cargo; `Equip[0]` nunca vendido), recusa `EF_VOLATILE`,
+   credita e limpa o slot (`Sell` + `UpdateEtc` + `SendItem` vazio), reenvia equipamento se vender peça
+   vestida. Preço: `content.item_catalog.base_price` ou override global de `game.item_price` (tabela vazia;
+   PK composta até a migração `0041` planejada em `wyd-db/lacunas.md` §9.1); venda `price/4`, `/2` se
+   `>10000`, `2/3` se `>5000` (`H` até captura 7662). Persistência de moeda/item no mesmo commit da UoW
+   (C4), com teste de concorrência.
+4. **Diálogo:** `MSG_Dialog*`/`MessagePanel`/`_MSG_Quest` conforme OpenWYD (`_MSG_Quest.cpp` e
+   `newbiequest.go`). Para NPCs de loja, o diálogo mínimo entra na frente 1; o diálogo/quest dos
+   treinadores (`merchant` 36/40/41) e do chefe (`merchant` 100) do Campo de Treinamento entra na
+   frente 5.    **gap:** o texto de diálogo não está em `content` nem no repositório — extrair a fonte do
+   OpenWYD/7662 e registrar `H` até a captura.
+
+   **Entrega dos itens 3–4 (2026-12-27):** `wyd-db::core_repository::npcs_do_mapa` também lê
+   `content.npc_shop_item` dos NPCs habilitados do mapa (`ItemLojaBanco`); `dominio::npc::loja` valida
+   `slot` 0..26, `item_index` em `1..=32767`, `quantity` 1..=255, efeitos em `u8` e slot duplicado
+   (`ErroNpc::LojaInvalida`) e monta o item de 8 B (`sIndex` i16 + 3 pares; `quantity > 1` vira
+   `EF_AMOUNT` 61 no primeiro par livre, `H` até captura 7662); `slot` é o índice posicional de
+   `MSG_ShopList` (sem remapear para `Carry[0..8]/[27..35]/[54..62]`, `H`). O CPSock trata
+   `_MSG_REQShopList` (`0x027B`) em `selecao::loja`: exige personagem em cena, decodifica
+   `ReqShopList` (16 B), exige alvo em `MAX_USER..MAX_MOB` e usa o `merchant` de `npc_definition`:
+   `merchant=0` (ou alvo em faixa sem NPC, como o `pMob` zerado do C++) recebe `MessagePanel`
+   "Este NPC não é um mercante."; `merchant=1` abre `ShopList` `ShopType=1`; `merchant=19` abre
+   `ShopType=3`; os demais códigos (treinadores 36/40/41, chefe 100 etc.) ficam sem resposta até a
+   frente 5. Para `merchant` 1/19 na vista (Chebyshev ≤16; fora da vista ou sem posição não responde),
+   o servidor envia `MessageChat` com `HEADER.ID` do NPC (forma de `SendSay`) com a fala mínima do asset
+   versionado `assets/npc/loja_dialogo.tsv` (CP1252, ≤128 B) e depois `ShopList` (`HEADER.ID = 30000`,
+   `Tax = 0`; `H` — o C++ só envia `ShopList`, sem fala). O comentário de `comercio.rs` foi corrigido
+   para `ShopType` 1/3. `Buy`/`Sell` e `merchant=2` (baú) continuam pendentes do item 3. Testes:
+   domínio (ordenação por slot, `ShopList` por merchant, `EF_AMOUNT`, recusas de faixa/duplicado, asset
+   de diálogo), aplicação (loja no `NpcPronto`) e CPSock em loopback (loja comum/especial, painel de
+   não mercante mesmo fora da vista, alvo fora da faixa/fora da vista/merchant sem loja ignorados,
+   pedido antes da seleção); `cargo test -p wyd-server --lib` (378) verde. Bordas de `ShopList` em
+   `testes_visibilidade/loja_bordas.rs` (3 testes em loopback): loja sem itens envia os 27 slots
+   zerados; `quantity > 1` com os três pares de efeito ocupados preserva os efeitos e não acrescenta
+   `EF_AMOUNT`; `item_index=256` serializa `sIndex` em dois bytes (`00 01`).
+
+   **Entrega de `Buy`/`Sell` (2026-12-27):** o CPSock trata `_MSG_Buy` (`0x0379`) e `_MSG_Sell` (`0x037A`)
+   em `selecao::{comercio,compra,venda}`. `Buy`: `target_inven_pos` é o slot posicional `0..26` da loja e
+   `my_inven_pos` é o carry `0..63` (`H`); preço de compra = override `buy_price` ou
+   `content.item_catalog.base_price`; saldo insuficiente responde painel "Não possui gold suficiente.";
+   slot ocupado reenvia o item (`SendItem`) sem debitar; item fora do catálogo/slot vazio é silêncio;
+   alvo fora de `MAX_USER..MAX_MOB` e bounds inválidos são silêncio; `merchant != 1` responde painel
+   "Pode comprar itens apenas do mercador."; fora da vista envia `CloseShop`. Respostas: eco `Buy` com
+   novo `Coin` (`ID 30000`), `UpdateEtc` (48 B, `ID` do cliente) e `SendItem` do carry (`ID` do cliente).
+   `Sell`: `my_type` 0/equip `1..15`, 1/carry `0..59`, 2 (cargo) e demais são silêncio (`cargo` fica `H`);
+   itens 3193/3194/747, vazio, fora do catálogo e alvo inválido são silêncio; volátil (`EF_VOLATILE`,
+   detectado pelo slug `ef_volatile` em `effect_names`) responde painel "Poções não podem ser vendidas.";
+   `merchant != 1` responde painel "Possível vender somente para comerciantes."; fora da vista envia
+   `CloseShop`; crédito satura em `2_000_000_000`; preço de venda = override `sell_price` ou fórmula
+   `price/4` (`/2` se `>10000`, `2/3` se `>5000`, `H`). Respostas: eco `Sell` com o payload original
+   (`ID 30000`), `SendItem` do slot limpo (`inv_type` 0/1, `ID` do cliente) e `UpdateEtc`; `UpdateEquip`
+   para equipar peça `< 8` e a exceção Huntress ficam `H`.
+
+   **Transação e `UpdateEtc`:** `UpdateEtc` é o payload novo de 48 B (`payload/estado_etc.rs`; `H` o layout
+   até a captura 7662) com `Hold@12=0`, `Exp@16`, `Learn@24`, bônus, `Magic@38` e `Coin@40`. A gravação
+   usa `Operacao::SaveCharacterTrade`/`CharacterTradeSave` no `wyd-core`
+   (`aplicacao::comercio::salvar_comercio_personagem`) e, no `wyd-db`, a UoW do `AdaptadorCore` trava a
+   sessão, o `game.character` e o slot de `game.character_item`, aplica CAS de moeda e item, incrementa
+   `version`, insere/apaga o item e faz rollback em qualquer erro (`VersionConflict` para divergência).
+   A falha de persistência não muda `CentralDeCena`; commit incerto encerra a conexão como `Persistencia`.
+   Os preços globais leem `game.item_price` por `item_index` (linha mais recente por `updated_at DESC,
+   npc_id`; provisório até a migração `0041`). Testes: domínio (18 de loja, incluindo preço/override,
+   `Buy`/`Sell` e recusas), core (`salvar_comercio_valida_troca_e_grava_uow`), CPSock em loopback (compra,
+   venda, saldo, slot ocupado, voláteis, fora da vista e merchant 19) e teste PostgreSQL de UoW adicionado
+   em `wyd-db/tests/sistema/core_repository.rs` (compilado; não executado neste ambiente sem PostgreSQL).
+   `cargo test -p wyd-server --lib` (398), `--test contrato` (21), `wyd-protocol --lib` (75), `wyd-db --lib`
+   (122) e `--test guarda` (3) verdes.
+
+   **Entrega do baú (`merchant=2`, 2026-12-27):** `dominio::npc::loja::atender(2, _)` devolve
+   `AcaoDeLoja::AbrirBau`; o CPSock (`selecao::loja`) exige personagem em cena, NPC em
+   `MAX_USER..MAX_MOB` e na vista (fora da vista/sem posição é silêncio, como `merchant` 1/19) e lê o
+   baú da conta por `RepositorioSessao::carregar_bau`/`SessoesDoCanal::carregar_bau` →
+   `AdaptadorCore::bau_da_conta`, que lê `game.account_wallet.coin` (0 quando falta carteira) e
+   `game.vault_item` (`slot 0..127`, `qty`, `refine`, `ancient`, `gem_effect`, `gem_value`, `flags`, em
+   ordem de slot) numa única consulta SQL com `LEFT JOIN` (mesmo snapshot, sem duas leituras).
+   Respostas na ordem do OpenWYD `openCargo`: `UpdateCargoCoin` (`0x0339`, 57 B, `Coin@12`,
+   `HEADER.ID` = cliente/conexão, resto do corpo zerado) e `SendItem` (`inv_type=2`,
+   `ITEM_PLACE_CARGO`, `HEADER.ID` = cliente) para cada slot ocupado; o item do baú não aplica o
+   rosto de classe do slot 0 de equipamento. Baú vazio envia só `UpdateCargoCoin`; falha de
+   persistência registra `result=bau_recusado motivo=persistencia` sem resposta; sucesso registra
+   `result=bau_aberto`. `buy`/`sell` com `merchant=2` continuam recusados pelo caminho de `merchant != 1`.
+   Layout/offsets/`HEADER.ID`/`inv_type` e ordem das respostas ficam `H` até a captura 7662; o C++
+   `_MSG_REQShopList.cpp` não trata `merchant=2` (segue OpenWYD `tmserver/internal/handler/shop.go:25` e
+   `cargo.go`). Movimentação do baú entregue no mesmo dia (abaixo); `CNFAccountLogin` com `cargo/coin`
+   continua com `G-07`. O payload `UpdateCargoCoin` entrou no `wyd-protocol` (`payload/bau.rs`, 38 layouts
+   portados; `Deposit`/`Withdraw` completam 40). Testes: domínio (`merchant=2` → `AbrirBau`),
+   CPSock em loopback em `testes_visibilidade/loja_bordas.rs` (3 testes de abertura do baú: moeda e slots 0/37 em
+   ordem com `inv_type=2`, baú vazio, fora da vista e falha de leitura silenciosos) e sistema PostgreSQL em
+   `tests/sistema/npc_bau_pg.rs` (adaptador real como `wyd_game` contra `game.account_wallet` e
+   `game.vault_item`, consulta direta e baú vazio/carteira ausente).
+
+   **Entrega da movimentação do baú (2026-12-27):** `payload/bau.rs` ganhou `Deposit` (`0x0388`) e
+   `Withdraw` (`0x0387`), 16 B no fio (`MSG_STANDARDPARM`/`StandardParm`, `coin i32@12`, C→S; `H` até captura
+   7662), e `dominio::bau` concentra as regras de moeda e de item: moeda em `0..=2_000_000_000`, `coin=0`
+   silencioso, depósito inválido (`<0`, `>2e9` ou `> moeda do personagem`) e saque inválido (`> moeda do
+   baú`) respondem painel com texto Go/`H` do asset (9 chaves novas em `assets/npc/loja_dialogo.tsv`),
+   overflow no destino pega `LimiteDeDoisBilhoes`. `TradingItem` (`0x0376`): `place` 0 equip (0..15), 1
+   carry (0..59), 2 cargo (0..127); troca (swap) entre slots, mesmo slot/vazio/fora da faixa silenciam,
+   sem fusão de pilhas, requisitos de equipamento `H`; cargo exige `class==3 && learned_skill_mask &
+   0x2000` ou NPC `merchant=2` na vista; recusa envia `CloseCargo` (`0x019C`, `MSG_STANDARD` 12 B,
+   `HEADER.ID=30000`, wire cru sem alterar o enum/TSV congelado, `H`). Respostas de moeda: eco
+   `Deposit`/`Withdraw` (`ID 30000`), `UpdateCargoCoin` (`ID` do cliente) e `UpdateEtc` (`ID` do cliente),
+   nessa ordem; de item: eco `TradingItem` (`ID` do cliente), `SendItem` da origem e `SendItem` do destino.
+   Persistência atômica com CAS via `Operacao::SaveCargoCoin`/`SaveCargoItem` (`aplicacao::bau`), SQL
+   transacional no `wyd-db` (`commit/bau.rs`/`personagem/bau.rs`), porta
+   `RepositorioSessao::aplicar_moeda_do_bau`/`aplicar_item_do_bau` e `SessaoPostgres`; depósito cria
+   `game.account_wallet` ausente, divergência é `VersionConflict` sem gravar e falha de persistência
+   silencia preservando cena. `SaveCargoCoin` e `SaveCargoItem` incrementam `character.version` via
+   `character_touch_version` (moeda e troca de item; conflito não grava nem incrementa); o teste de item
+   cobre versão 0→1→2 e conflito em 2. `ItemResumo` ganhou `flags: i32` (metadado de persistência, fora do fio):
+   `game.character_item.flags` e `game.vault_item.flags` são lidos em `personagem/lista.rs`,
+   `character_item_lock`, `vault_item_lock`, `item_do_bau` e `bau_da_conta`, entram no CAS e são gravados
+   nos inserts de `character_item`/`vault_item` (antes o insert fixava zero), preservando o valor em
+   qualquer troca. O contrato de `wyd-core` (`modelo/bau.rs`, `aplicacao/bau.rs`) e `porta/bau.rs` declara
+   o incremento de `game.character.version` e `ItemResumo.flags` no CAS/persistência, fora do fio.
+   Depósito/saque validam direção, quantia e saldo do personagem (`validar_moeda`) antes de consultar o
+   baú e usam `RepositorioSessao::carregar_moeda_do_bau` (SELECT só em `game.account_wallet`, sem
+   `game.vault_item`); `TradingItem` valida lugares/slots distintos (`validar_movimento`) e a recusa de
+   acesso ao cargo antes de `carregar_item_do_bau(conta, slot)` (SELECT só em `game.vault_item` para o
+   slot de origem e/ou destino com `LugarDoItem::Bau`, sem moeda nem outros slots), então pedido
+   inválido ou troca equip/mochila não lê o baú. A abertura do baú `carregar_bau` chama
+   `AdaptadorCore::bau_da_conta` uma vez (moeda e todos os itens no mesmo snapshot); `bau_da_conta` não
+   reutiliza mais `moeda_do_bau` nem existe `itens_do_bau`. O loopback guarda `leituras_bau_completas`,
+   `leituras_do_bau` (`(itens por slot, moeda)`) e `slots_do_bau_lidos`: abertura faz uma leitura
+   combinada, depósito/saque leem só moeda, `TradingItem` lê só os slots do baú envolvidos e pedido
+   inválido não lê nada. Testes: domínio (`dominio/bau/testes.rs`, 5), CPSock em loopback em
+   `testes_visibilidade/{bau_suporte,bau,bau_item}.rs` (4 de moeda + 7 de item/CloseCargo/HT/falhas/
+   equip-mochila/bau-bau) e sistema PostgreSQL em `tests/sistema/bau_movimento_pg.rs`
+   (3: moeda com depósito/saque/CAS do personagem e do baú/carteira ausente/rollback; item com troca
+   mochila-baú, baú-mochila e conflitos de CAS na origem, no destino do personagem com origem válida,
+   no baú com `flags` divergente e no destino do baú, sempre sem alterar itens nem `version`; todos os
+   campos do item movido — `qty`, `refine`, `ancient`, `gem_effect`, `gem_value` e `flags` 7/9 — são
+   conferidos na ida, no retorno e em cada conflito; linha ausente de carteira/slot espera o lock da
+   conta (`FOR NO KEY UPDATE`) e conclui após rollback).
+   Suíte verde: `wyd-server` lib 435 + contrato 21, `wyd-protocol` lib 77 + contrato 34, `wyd-core` unidade
+   50, `wyd-db` lib 122 + guarda 3; PostgreSQL 17 descartável (40 migrations como `wyd_migrator`) para o
+   filtro `bau`: 4/4 (`npc_bau_pg` + 3 de `bau_movimento_pg`), com `npc_bau_pg` cobrindo `carregar_bau`
+   combinado (carteira sem itens, itens sem carteira e vazio) e `carregar_item_do_bau` presente/ausente.
+
+   **Entrega da frente 5 — quest do Campo de Treinamento (2026-12-27):** `dominio::quest` (fachada,
+   decisão e asset `assets/npc/quest_dialogo.tsv`, 16 chaves CP1252 ≤ 128 B) roteia `merchant` 36/40/41
+   para as etapas 1–3 e `merchant` 100 com `grade=16` (`EF_GRADE0` em `Equip[0]` decodificado no template)
+   para a etapa 4, com fallback `template_name == "TrainerChief"` (`H`: o chefe custom 6304 da seed não
+   tem grade); os demais `merchant=100` silenciam. Regras: personagem `mortal`, `level < 35` (`FREEEXP`),
+   estágio anterior concluído, chave em `Carry[0..59]` (`451`/`452`/`453`/`524`), `confirm` ignorado;
+   etapas 1–3 preservam a chave e a 4 consome o emblema `524` e sorteia `682` qty 20 (`EF_AMOUNT=61`),
+   `481` ou `652`; etapa 1 entrega a caixa no primeiro slot livre (mochila cheia: painel `noSpaceToTrade`
+   e item perdido), etapa 2 deixa o bônus de equipamento `H`, etapa 3 grava refino `+3` em `Equip[1..7]`
+   quando há arma em `Equip[6]` (bônus `SetItemBonus` `H`). Novo `Opcode::Quest` no CPSock
+   (`selecao/quest.rs` + `apoio.rs`): exige personagem em cena, alvo em `MAX_USER..MAX_MOB` e na vista;
+   resposta `MessageChat` com `ID = mob_id`, `MessagePanel` com `ID = 0` (recompensa e `noSpaceToTrade`)
+   e `SendItem` dos slots alterados; `SendScore`/`SendAffect`/`UpdateCarry` ficam sem envio (`H`).
+   Persistência atômica `SaveCharacterQuest` (`wyd-core` `aplicacao::quest`/`modelo::quest`; `wyd-db`
+   `commit/quest.rs`/`personagem/quest.rs`, `AdaptadorCore::estado_da_quest`) em `game.character_quest`
+   (sem linha = estágio 0; `step` = etapas concluídas, `progress = 1`, `completed_at` só na etapa 4;
+   `SessaoPostgres::estado_da_quest` exige essa forma na leitura e devolve `InvariantViolation::Other`
+   quando `progress`/`completed_at` divergem do `step`) e
+   `game.character_item` (CAS por slot inclui `flags`; atualização grava o `flags` do item, versão do personagem incrementada),
+   porta `RepositorioSessao::estado_da_quest`/`aplicar_quest` e `SessaoPostgres`; conflito de etapa ou item
+   desfaz tudo. Testes: domínio 9, CPSock em loopback em
+   `testes_visibilidade/comercio_suporte/quest.rs` (5: etapa 1 com `confirm` ignorado, ciclo 1–4, recusas
+   por não mortal/nível/estágio/chave, falha de persistência, fora da vista e chefe sem grade) e sistema
+   PostgreSQL em `tests/sistema/quest_pg.rs` (2: etapas 1–4 com itens, refino, consumo do emblema e
+   conflito atômico; linha existente, forma inválida e conflito de etapa). Suíte verde: `wyd-server` lib
+   435 + contrato 21, `wyd-core` 21 lib + 50 unidade, `wyd-db` lib 122 + guarda 3; PostgreSQL 17
+   descartável (40 migrations como `wyd_migrator` e os sete seeds) para `quest_pg`: 2/2. Layout/ordem/textos/bônus de equipamento e `SendCarry`/score/affect
+   permanecem `H` até a captura 7662.
+
+   **Revisão da frente 5 (2026-12-27):** a etapa 4 conclui sempre com `sem_espaco = false`, porque o
+   emblema consumido libera o próprio slot e a recompensa sempre cabe (o teste de domínio cobre mochila
+   cheia com o emblema no primeiro slot). `sem_espaco` saiu de `quest_dialogo.tsv` (16 chaves) para
+   `loja_dialogo.tsv` (10 chaves) como `Aviso::SemEspaco`; `quest::texto_sem_espaco` foi removido e o
+   handler usa `npc::texto_de_aviso`. O carregador TSV/CP1252/128 B/`OnceLock` foi centralizado em
+   `dominio/dialogo.rs` e reutilizado por `quest/dialogo.rs` e `npc/dialogo.rs`, mantendo o comportamento.
+   Testes verdes: `wyd-server` lib `quest` 14 e `npc` 22, suíte lib 435 + contrato 21; `quest_pg` 2/2
+   mantido. Sem migração nova e sem commit/push.
+
+   **Teste de `Buy`/`Sell` com `merchant=2` (2026-12-27):**
+   `testes_visibilidade/loja_bordas.rs::buy_e_sell_com_merchant_2_recusam_com_painel_sem_persistir`
+   cobre `Buy` e `Sell` apontando para NPC `merchant=2`: compra responde painel "Pode comprar itens
+   apenas do mercador." e venda responde painel "Possível vender somente para comerciantes.", sem
+   chamar a persistência (`comercio.registros()` vazio) e sem quadros extras; `loja_bordas.rs` passa a
+   7 testes (3 bordas de `ShopList`, 3 de abertura do baú e 1 de `Buy`/`Sell` com `merchant=2`). Suíte
+   verde atual: `wyd-server` lib 434 + contrato 21, `wyd-protocol` lib 77 + contrato 34, `wyd-core` 20
+   lib + 50 unidade, `wyd-db` lib 122 + guarda 3.
+
+   **Corrida de linha ausente no baú (2026-12-27):** `commit/bau.rs::travar_sessao_e_personagem` passou
+   a travar a conta com `SELECT id FROM game.account WHERE id = $1 FOR NO KEY UPDATE` antes do lock do
+   personagem, serializando Depósito/Saque/TradingItem pela conta sem bloquear o `FOR KEY SHARE` das
+   FKs de `game.account_wallet` e `game.vault_item`; conflito ou erro mantém o rollback da transação.
+   O novo teste PostgreSQL
+   `bau_movimento_pg::operacoes_do_bau_com_linha_ausente_esperam_o_lock_da_conta` mantém a conta
+   bloqueada em transação separada com `lock_timeout=200ms`, prova `StoreError::Unavailable { retryable:
+   true }` sem criar carteira/slot nem alterar itens ou `character.version` para moeda e item, libera e
+   repete com sucesso. Filtro `bau` em PostgreSQL 17 descartável (40 migrations como `wyd_migrator`):
+   4/4 (`npc_bau_pg` + 3 de `bau_movimento_pg`), sem divergência; sem migração nova.
+
+   **Leitura consistente e por slot do baú (2026-12-27):** `AdaptadorCore::bau_da_conta` passou a
+   ler `game.account_wallet.coin` e `game.vault_item` numa única consulta SQL com `LEFT JOIN` (mesmo
+   snapshot; carteira ausente vira `0`, itens continuam visíveis sem carteira e baú vazio funciona), e
+   `SessoesDoCanal::carregar_bau` chama `RepositorioSessao::carregar_bau` diretamente. Foi removido o
+   método separado `carregar_itens_do_bau`/`itens_do_bau`; `TradingItem` lê só os slots
+   `LugarDoItem::Bau` de origem/destino por `carregar_item_do_bau` → `AdaptadorCore::item_do_bau`
+   (consulta por slot, sem moeda nem outros slots). Protocolo (`TradingItem`, `UpdateCargoCoin`,
+   `SendItem`, `CloseCargo`) inalterado. Testes: loopback `bau_item` (7, incluindo bau↔bau com leitura
+   `[7, 9]`), `loja_bordas` (abertura com uma leitura combinada e zero leituras separadas) e PostgreSQL
+   `npc_bau_pg` (leitura combinada, por slot presente/ausente, carteira sem itens, itens sem carteira e
+   vazio); `cargo test -p wyd-server --lib` 435 + contrato 21, `wyd-db` lib 122 + guarda 3, filtro `bau`
+   em PostgreSQL 17 descartável (40 migrations) 4/4. Sem migração nova e sem commit/push.
+
+   **Revisão de `flags` e `ItemResumo` (2026-12-27):** o mapeamento de linha, os inserts de
+   `game.character_item`/`game.vault_item` e o update de `game.character_item` foram centralizados em
+   `personagem/item.rs` (`item_de_linha`, `inserir_item_personagem`, `inserir_item_bau`,
+   `atualizar_item_personagem`), todos gravando/lendo `flags`; os mapeadores e inserts/update duplicados
+   em `personagem/{bau,comercio,quest,lista}.rs` e `core_repository/{bau,commit/bau,commit/comercio,commit/quest}.rs`
+   foram removidos. O teste de domínio `movimento_troca_slots_entre_mochila_e_bau` passou a conferir
+   `flags` 7/9 na origem e no destino. Verdes: `wyd-db` lib 122, `wyd-server` lib `bau` 18 e `quest` 14,
+   contrato 21, guarda 3; PostgreSQL 17 descartável (40 migrations) `bau` 4/4 e `quest_pg` 2/2. Sem
+   migração nova, mudança de protocolo, commit ou push.
+
+   **Baú e comércio: repetição e concorrência (2026-12-27):** para não deixar a cena obsoleta depois de
+   `StoreError::VersionConflict` ou `StoreError::Unavailable { retryable: true }`, o CPSock chama
+   `selecao/resync.rs::recarregar_apos_conflito` em `bau/item.rs`, `bau/moeda.rs`, `comercio/compra.rs` e
+   `comercio/venda.rs`; ele relê o personagem por `SessoesDoCanal::recarregar_personagem`
+   (`listar_personagens`), e `CentralDeCena::sincronizar_inventario` troca `coin`, `equip` e `carry` em
+   cena só depois de leitura bem-sucedida; falha de recarga gera log `warn` e o erro original continua
+   silencioso/`CommitUncertain`. Testes de loopback: `Buy` repetido no mesmo slot reenvia o item sem
+   novo débito, `Sell` repetido e `TradingItem` para slot vazio silenciam sem segundo efeito, e conflito
+   ressincronizado permite a tentativa seguinte com o estado relido (moeda, item, compra e venda);
+   `testes_visibilidade/bau_replay.rs` cobre o item. **Decisão (2026-12-27, `V`):** manter o CAS como
+   única proteção, sem deduplicação no CPSock. `Deposit`/`Withdraw` levam só `coin: i32` (16 B) e
+   `TradingItem` só os dois slots e `warp_id` (20 B); `Header.id`/`key_word` são conexão/ofuscação, não
+   sequência. O TCP não duplica bytes: pacote repetido foi reenviado pelo cliente, sem ACK das respostas.
+   Ignorar o último comando quebraria repetição legítima (depósitos iguais seguidos, ou swap de ida e
+   volta entre slots ocupados); janela de tempo é arbitrária. Segurança exige request id do cliente, que
+   mudaria o protocolo; o CAS garante só consistência (um vencedor, conflito sem efeito, cena
+   ressincronizada), não execução única. Análise detalhada em `g-08-loja-de-npc.md` §6. Concorrência PostgreSQL: duas compras
+   no mesmo slot, duas compras em slots diferentes, compra contra venda, dois depósitos, saque contra
+   depósito, dois movimentos iguais e a troca
+   mochila/baú contra o movimento inverso nos mesmos slots deixam um vencedor e um `VersionConflict`,
+   sem saldo negativo, efeito duplicado ou `version` extra; nos pares de sentidos opostos o estado final
+   é exatamente o de uma das duas operações e cada item fica uma única vez no slot correto. Cada conexão
+   CPSock processa um frame por vez na própria thread de `selecao::manter`; não há trava extra por
+   `SessionId` (a revisão de 2026-12-27 removeu `ComandosDaSessao` por ser redundante). Leitura,
+   validação, persistência e cena do mesmo jogador ficam em ordem; sessões diferentes seguem em paralelo.
+   Verdes: `wyd-server` lib 448, contrato 21, `wyd-db` lib 122 +
+   unidade 34; PostgreSQL 17 descartável
+   (40 migrations como `wyd_migrator`) `bau_movimento_pg` 7/7 e filtro `concorrentes` do alvo `sistema`
+   do `wyd-db` 4/4 (`compras_concorrentes`, `compras_em_slots_diferentes_concorrentes`,
+   `compra_contra_venda` e `save_duas_versoes_concorrentes_nao_se_sobrescrevem`). Contadores e logs de
+   CAS (2026-12-27): `MetricasDeOperacoes` (`infra/metricas_operacoes.rs`), compartilhada entre
+   `RedeCpsock` e `ServiceMetrics`, publica `wyd_server_cas_conflicts_total`,
+   `wyd_server_cas_resync_failures_total` e `wyd_server_cas_retries_total{operacao=...}`; logs
+   `result=operacao_version_conflict`, `result=operacao_retentativa` e `operacao=` nos logs de resync.
+   Testes de propriedade (2026-12-27): `tests/sistema/bau_propriedade_pg.rs` gera 3 sementes × 30
+   passos aleatórios de moeda do baú, movimento de item e compra/venda (`TrocaDePersonagem`), com
+   expectativas obsoletas em parte dos passos; confere moeda total, itens sem perda/duplicata e
+   `character.version` (incrementa uma vez por operação aceita e não muda em `VersionConflict`).
+   Verdes: `wyd-server` lib 447, contrato 21, `bau_propriedade_pg` 2/2 em PostgreSQL 17 descartável
+   (40 migrations). Queda depois de persistir (2026-12-27): `testes_visibilidade/falha_bau_comercio.rs`
+   e filhos (`repo.rs`, `bau.rs`, `comercio.rs`) usam `escritor_falho()` para falhar a resposta depois da
+   persistência e da cena; `RepoDeFalha` aplica CAS real em memória com `version`/operações. 4 testes
+   cobrem depósito, `TradingItem`, `Buy` e `Sell`: a ordem seguinte com escritor saudável recupera o
+   estado persistido, e depósito/`Buy` reconectam por novo login/sessão em loopback (novo `client_id`)
+   lendo a moeda persistida e continuando sem duplicar efeito; moeda total e itens ficam consistentes.
+   Verdes: `wyd-server` lib 448, contrato 21; protocolo e migrações inalterados. Sem commit/push.
+5. **Testes:** unidade para preço/merchant/seleção de slots e montagem de `ShopList`/`CreateMob` de NPC;
+   integração CPSock em loopback para `REQShopList`, `Buy`, `Sell`, saldo insuficiente, slot ocupado, fora
+   da vista, `merchant` 19 recusando compra/venda; sistema `--features pg` para leitura de `content` e
+   persistência transacional de compra/venda; e2e no cliente 7662 como aceite da etapa (Campo de
+   Treinamento). Sem `sleep` e com dado factory.
+6. **Documentação e `H`:** atualizar `g-08-loja-de-npc.md`, `wyd-db/lacunas.md` §9, `planejamento-do-projeto.md`
+   e este §45 a cada entrega; `H` de layout/regra do 7662 nomeado no `lacunas.md` do dono.
+
+**Fora da frente 1:** combate/IA/morte de mob (frente 2), inventário/equipamento/skills (frente 3),
+classes/linhagens/transformações (frente 4), diálogo/quest dos treinadores (`merchant` 36/40/41) e do chefe
+(`merchant` 100) e conclusão da quest (frente 5), mapas além de Armia e colisão (`LCORE-15`).
+
+### 45.3 Frentes seguintes (mapa de referência)
+
+| Frente | Referência primária (OpenWYD) | Observação |
+|---|---|---|
+| 2 — combate e progressão | `handler/combat.go`, `mobkilled.go`, `death_exp.go`, `exp_bonus.go`, `level/mobexp.go`, `protocol/createmob.go`; C++ `_MSG_Attack.cpp`, `MobKilled.cpp` | usar as fórmulas já reexportadas de `wyd-sim` no `wyd-core`; `Attack`/`AttackOne`/`AttackTwo` já têm payload; `MobKilled`/EXP/level/ouro/drops e `G-03` juntos |
+| 3 — personagem completo | `handler/item.go`, `carry.go`, `skill.go`, `affect_score.go`, `affect_tick.go`; C++ de `UseItem`/equip | inventário/equipar/atributos derivados, velocidade de ataque, skills/maestria/atalhos, `ApplyBonus`, `level_item` idempotente |
+| 4 — classes, linhagens e transformações | `arch_progression.go`, `celestial_test.go`, `classe.go`; docs de skills | 4 classes + 12 linhagens + Arch/Celestial/Subcelestial/God2; validar todas as classes |
+| 5 — quest Campo de Treinamento | `handler/newbiequest.go` e `_MSG_Quest.cpp:1895-2100`; `content.quest`/`quest_step`/`quest_reward` | 4 treinadores (`6301`–`6304`; `merchant` 36/40/41 e chefe 100), 3 chaves (`451`–`453`), emblema (`524`), recompensas (`481`, `652`, `682`); diálogo/quest/persistência entregues em 2026-12-27; aceite no cliente 7662 pendente (`H`) |
+
+**Verificação desta rodada:** asset conferido por SHA-256 (1.983/1.983); `git diff --check` e `make doc-build`
+verdes; itens 1–2, itens 3–4 (loja `REQShopList`/`ShopList`, diálogo mínimo, `Buy`/`Sell` com preço e transação
+atômica e `merchant=2`/baú com `UpdateCargoCoin` + `SendItem`) entregues com os testes acima; sem commit/push e
+sem alteração de CI. O módulo `tests/sistema/npc_loja_pg.rs` (`--features pg`, 2 testes) foi executado em
+2026-12-27 contra PostgreSQL 17.12 descartável (40 migrations como `wyd_migrator` e os sete seeds): 2/2
+verdes — leitura real de `content.npc_shop_item` como `wyd_game` (6.704 linhas, igual à consulta direta) e
+boot fail-closed com banco inexistente —, sem divergência; antes disso o módulo só tinha compilação/caminho
+de skip sem DSN. Na mesma data, o filtro `bau` de `tests/sistema` rodou contra PostgreSQL 17 descartável (40 migrations como
+`wyd_migrator`): `npc_bau_pg` (1) e `bau_movimento_pg` (3) passaram 4/4, sem divergência. O teste
+PostgreSQL da UoW de comércio (`wyd-db/tests/sistema/core_repository.rs`) passou 1/1 no mesmo
+PostgreSQL 17 descartável. A frente 5 foi entregue em 2026-12-27 (acima); o próximo passo são as
+frentes 2–4 (combate, personagem completo e classes/linhagens) até o aceite do cliente 7662; `H` até a
+captura 7662.

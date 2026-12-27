@@ -21,6 +21,9 @@ pub struct ItemResumo {
     pub gem_effect: u8,
     /// Valor da gema.
     pub gem_value: u8,
+    /// Flags persistidas no slot (`game.character_item.flags`/`game.vault_item.flags`);
+    /// metadado de persistência, não vai no fio.
+    pub flags: i32,
 }
 
 impl ItemResumo {
@@ -32,7 +35,27 @@ impl ItemResumo {
         ancient: false,
         gem_effect: 0,
         gem_value: 0,
+        flags: 0,
     };
+}
+
+/// Item ocupado no baú da conta (`game.vault_item`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ItemBau {
+    /// Slot do baú (`0`–`127`).
+    pub slot: u8,
+    /// Item persistido no slot.
+    pub item: ItemResumo,
+}
+
+/// Conteúdo do baú da conta montado na abertura do `merchant=2` (moeda e itens
+/// lidos separadamente).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BauDeConta {
+    /// Moeda do baú (`game.account_wallet.coin`).
+    pub coin: i64,
+    /// Itens ocupados, ordenados por slot.
+    pub itens: Vec<ItemBau>,
 }
 
 /// `STRUCT_SCORE` já resolvido para o personagem.
@@ -113,7 +136,8 @@ pub struct PersonagemResumo {
     pub pos_x: i16,
     /// Posição atual em Y.
     pub pos_y: i16,
-    /// Última cidade onde o servidor viu o personagem (`0`–`4`); `None` mantém o ponto salvo.
+    /// Última cidade de nascimento onde o servidor viu o personagem (`0`–`3`); `4` legado de
+    /// Noatum é ignorado como spawn; `None` mantém o ponto salvo.
     pub last_city: Option<i16>,
     /// HP atual.
     pub hp: i32,
@@ -145,10 +169,10 @@ pub struct PersonagemResumo {
 
 /// Menor ID de cidade válido (`0`, Armia).
 pub const CIDADE_MIN: i16 = 0;
-/// Maior ID de cidade válido (`4`, Noatum).
+/// Maior ID aceito na coluna `last_city` (`4`, Noatum legado; não é ponto de nascimento).
 pub const CIDADE_MAX: i16 = 4;
 
-/// Indica se `id` está na faixa de cidades válidas (`0..=4`).
+/// Indica se `id` está na faixa aceita pela coluna (`0..=4`).
 #[must_use]
 pub fn cidade_valida(id: i16) -> bool {
     (CIDADE_MIN..=CIDADE_MAX).contains(&id)

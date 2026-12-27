@@ -1,10 +1,12 @@
 # WYD 0.1.0 — panorama e plano de execução
 
-> **Marco atual:** `0.1.0` (stage 0). **Alvo:** `1.0.0` (loop jogável).
+> **Marco atual:** `0.1.0` (stage 0). **Alvo:** `1.0.0` (jogo completo).
 >
-> **Escopo do marco (2026-12-06):** produção, VPS, contrato, backup e deploy de produção ficam
-> **fora** da `0.1.0`; o `ADR-OPS-0002` vale a partir da `1.1.0`. O que a `0.1.0` entrega é o loop
-> jogável e a operação local/homologação, não um ambiente publicado.
+> **Escopo do marco (2026-12-06; revisão de 2026-12-27):** produção, VPS, contrato, backup e deploy de
+> produção ficam **fora** da `0.1.0`; o `ADR-OPS-0002` vale a partir da `1.1.0`. O que a `0.1.0` entrega é o
+> loop jogável completo (NPCs, lojas, combate, progressão, itens, skills, classes/linhagens e a quest
+> Campo de Treinamento, em frentes ordenadas — [`GAP_INVENTORY.md`](GAP_INVENTORY.md) §Revisão de
+> 2026-12-27) e a operação local/homologação, não um ambiente publicado.
 
 > **Estado: plano de trabalho, não decisão aprovada.** Este documento é o painel único do projeto
 > inteiro: o que existe, o que está medido, em que ordem o planejamento avança e qual é a verificação de
@@ -816,7 +818,7 @@ E2E de `portal` e `client` é Playwright, o resto é Rust. Carga só entra depoi
 |---|---|---|---|
 | **A — fio e dado** | `protocol` `0.1.0` (quadro + DTO), `db` `SCHEMA_VERSION` 40 | nenhum | round-trip verde; migrations aplicam do zero e revertem (medido 2026-12-23: 40/40 aplicadas, 110 tabelas, 7 seeds, ledger 40 e reaplicação sem duplicar) |
 | **B — cálculo** | `sim` com as fórmulas da `0.1.0` e vetores | lista decidida (`LSIM-01`); versão da fórmula decidida (`LSIM-02` = A); formato/local dos vetores decidido (`LSIM-03` = A); **medido 2026-12-17:** dano, acerto, drop, economia e deslocamento implementados com fixture golden (8+7+9+7+8 = 39 vetores) e `cargo test -p wyd-sim` = 70 testes verdes; `LSIM-08` segue provisória e `LSIM-09` fechada com a expressão A | determinismo provado por vetor para as cinco fórmulas |
-| **C — loop jogável** | `net` + `core` + `server` mínimo, um canal | login/seleção/entrada em cena e movimento implementados (`LPRT-03`/`LPRT-06` fechadas como escopo/registro; `LPRT-09` decidido); captura A1/golden pendentes | login e movimento em dois canais; `503` do controle testado |
+| **C — loop jogável** | `net` + `core` + `server`, um canal; desde 2026-12-27 inclui as frentes 1–5 do `GAP_INVENTORY.md` §Revisão de 2026-12-27 (cidade viva/NPCs+lojas, combate/progressão, personagem completo, classes/linhagens/transformações e quest Campo de Treinamento) | login/seleção/entrada em cena e movimento implementados (`LPRT-03`/`LPRT-06` fechadas como escopo/registro; `LPRT-09` decidido); captura A1/golden pendentes | login e movimento em dois canais; `503` do controle testado; aceite final: cliente 7662 completa o Campo de Treinamento |
 | **D — web** | `admin` e `portal` contra o banco migrado | onda A | 15 `RF-ADM` e 33 `RF-POR` cobertos; Playwright verde |
 | **E — cliente e distribuição** | `client` (captura aceita), `launcher` (manifesto), `bots` (carga) | onda C | captura com ficha aceita; patch aplicado; cenário de carga medido |
 | **F — operação** | `ops`: imagem, deploy, observabilidade | ondas C e D | `compose up` do servidor; dashboard com métrica real |

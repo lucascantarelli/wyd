@@ -95,7 +95,9 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
 - **Entrada:** pasta do jogo resolvida (`--dir`, `WYD_LAUNCHER_DIR` ou a pasta do executável).
 - **Saída:** janela Tauri com estado do cliente, menu de configuração e botão Jogar.
 - **Aceitação:** o botão só abre o cliente quando o executável existe e o manifesto não diverge;
-  salvar configuração mostra o resultado; a página abre estática sem bundler.
+  em sucesso, a janela do launcher fecha e o cliente e o processo auxiliar continuam rodando
+  (`RF-LCH-008`); em erro, a janela permanece aberta e mostra a mensagem legível; salvar
+  configuração mostra o resultado; a página abre estática sem bundler.
 - **Contrato:** RF-LCH-008 e RF-LCH-009; nada de regra nova na janela.
 - **Código:** `crates/wyd-launcher-ui` importando só `wyd_launcher::api` (`L5`, 2026-12-15) e `crates/wyd-launcher/src/api/` como fronteira fina; build no job `launcher /` (`V`, 2026-12-04; atualizado em 2026-12-15).
 

@@ -8,14 +8,17 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use wyd_core::aplicacao::comercio::salvar_comercio_personagem;
 use wyd_core::aplicacao::sessao::{
     abrir_sessao, abrir_sessao_com_troca, liberar_sessao, salvar_posicao_e_cidade,
     salvar_posicao_personagem, selecionar_personagem,
 };
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
+use wyd_core::modelo::personagem::ItemResumo;
 use wyd_core::modelo::posicao::Ponto;
 use wyd_core::modelo::sessao::{
-    CharacterSnapshot, CommitReceipt, Operacao, ReleaseReason, SessionSnapshot, UnitOfWork,
+    CharacterSnapshot, CharacterTradeSave, CommitReceipt, Operacao, ReleaseReason, SessionSnapshot,
+    UnitOfWork,
 };
 use wyd_core::porta::core_repository::{CoreRepository, InvariantViolation, StoreError};
 
@@ -248,6 +251,62 @@ impl RepositorioFalso {
                     ));
                 }
                 self.estado.posicoes.insert(*character_id, *posicao);
+                Ok(Self::recibo(&sessao))
+            }
+            Operacao::SaveCharacterTrade {
+                session_id,
+                account_id,
+                character_id,
+                trade: _,
+            } => {
+                let sessao = self
+                    .estado
+                    .sessoes
+                    .get(session_id)
+                    .cloned()
+                    .ok_or(StoreError::NotFound)?;
+                if sessao.account_id != *account_id {
+                    return Err(StoreError::InvariantViolation(
+                        InvariantViolation::SessionAccountMismatch,
+                    ));
+                }
+                if !sessao.esta_viva() || sessao.character_id != Some(*character_id) {
+                    return Err(StoreError::VersionConflict);
+                }
+                Ok(Self::recibo(&sessao))
+            }
+            Operacao::SaveCargoCoin {
+                session_id,
+                account_id,
+                character_id,
+                save: _,
+            }
+            | Operacao::SaveCargoItem {
+                session_id,
+                account_id,
+                character_id,
+                mov: _,
+            }
+            | Operacao::SaveCharacterQuest {
+                session_id,
+                account_id,
+                character_id,
+                save: _,
+            } => {
+                let sessao = self
+                    .estado
+                    .sessoes
+                    .get(session_id)
+                    .cloned()
+                    .ok_or(StoreError::NotFound)?;
+                if sessao.account_id != *account_id {
+                    return Err(StoreError::InvariantViolation(
+                        InvariantViolation::SessionAccountMismatch,
+                    ));
+                }
+                if !sessao.esta_viva() || sessao.character_id != Some(*character_id) {
+                    return Err(StoreError::VersionConflict);
+                }
                 Ok(Self::recibo(&sessao))
             }
         }
@@ -821,4 +880,120 @@ fn commit_incerto_na_abertura_com_handoff_nao_reenvia_unidade() {
     assert_eq!(repo.commits().len(), 1);
     assert!(!repo.estado.handoffs.contains_key(&digest));
     assert!(repo.estado.sessoes.is_empty());
+}
+
+#[test]
+fn salvar_comercio_valida_troca_e_grava_uow() {
+    let mut repo = RepositorioFalso::novo();
+    let mut selecionada = sessao_viva(5, 50);
+    selecionada.character_id = Some(CharacterId::novo(6));
+    repo.semear_sessao(selecionada);
+    repo.semear_personagem(personagem(6, 50));
+    let item = ItemResumo {
+        index: 591,
+        qty: 2,
+        refine: 4,
+        ancient: false,
+        gem_effect: 0,
+        gem_value: 0,
+        flags: 0,
+    };
+    let compra = CharacterTradeSave {
+        coin_expected: 500_000,
+        coin_after: 375_000,
+        slot: 19,
+        expected_item: None,
+        after_item: Some(item),
+    };
+    let recibo = salvar_comercio_personagem(
+        &mut repo,
+        SessionId::novo(5),
+        AccountId::novo(50),
+        CharacterId::novo(6),
+        compra.clone(),
+    )
+    .expect("compra válida");
+    assert_eq!(recibo.session_id, SessionId::novo(5));
+    assert_eq!(
+        repo.commits()[0],
+        vec![Operacao::SaveCharacterTrade {
+            session_id: SessionId::novo(5),
+            account_id: AccountId::novo(50),
+            character_id: CharacterId::novo(6),
+            trade: compra.clone(),
+        }]
+    );
+    let invalidas = [
+        CharacterTradeSave {
+            coin_expected: -1,
+            ..compra.clone()
+        },
+        CharacterTradeSave {
+            coin_after: -1,
+            ..compra.clone()
+        },
+        CharacterTradeSave {
+            slot: 80,
+            ..compra.clone()
+        },
+        CharacterTradeSave {
+            expected_item: None,
+            after_item: None,
+            ..compra.clone()
+        },
+        CharacterTradeSave {
+            expected_item: Some(item),
+            after_item: Some(item),
+            ..compra.clone()
+        },
+        CharacterTradeSave {
+            after_item: Some(ItemResumo { refine: 16, ..item }),
+            ..compra.clone()
+        },
+        CharacterTradeSave {
+            after_item: Some(ItemResumo {
+                gem_effect: 1,
+                gem_value: 0,
+                ..item
+            }),
+            ..compra.clone()
+        },
+        CharacterTradeSave {
+            after_item: Some(ItemResumo {
+                gem_effect: 1,
+                gem_value: 5,
+                refine: 0,
+                ..item
+            }),
+            ..compra.clone()
+        },
+    ];
+    for trade in invalidas {
+        let erro = salvar_comercio_personagem(
+            &mut repo,
+            SessionId::novo(5),
+            AccountId::novo(50),
+            CharacterId::novo(6),
+            trade,
+        )
+        .expect_err("troca malformada");
+        assert_eq!(
+            erro,
+            StoreError::InvariantViolation(InvariantViolation::Other)
+        );
+    }
+    assert_eq!(repo.commits().len(), 1, "recusas não chamam commit");
+    let mut sem_personagem = sessao_viva(7, 70);
+    sem_personagem.character_id = None;
+    repo.semear_sessao(sem_personagem);
+    let erro = salvar_comercio_personagem(
+        &mut repo,
+        SessionId::novo(7),
+        AccountId::novo(70),
+        CharacterId::novo(6),
+        compra,
+    )
+    .expect_err("sessão sem personagem");
+    assert_eq!(erro, StoreError::VersionConflict);
+    assert_eq!(repo.commits().len(), 1);
 }

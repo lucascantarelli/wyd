@@ -1,0 +1,18 @@
+# H: textos provisórios até a captura 7662; referência newbieSteps (_MSG_Quest.cpp:1895-2100)
+# Chave e texto separados por tab; texto em CP1252, até 128 bytes.
+etapa1_ja	Deus te abençoe.
+etapa1_sem_chave	Se não possuir a chave Gremlin Isca, não poderei lhe dar nada.
+etapa1_completa	Começou. Pegue isto e siga em frente.
+etapa1_recompensa	Recebeu Caixa de Poção de Cura (20) como recompensa.
+etapa2_ja	Você é um cara de sorte.
+etapa2_sem_chave	Se não possuir a chave para o portal 2, não poderei ajudá-lo.
+etapa2_completa	Sua arma parece ruim. Posso resolver isto.
+etapa2_recompensa	Como recompensa, a opção da arma foi alterada.
+etapa3_ja	Preparações estão concluídas exceto por uma coisa.
+etapa3_sem_chave	Tome a chave que pertence ao Orc Atirador.
+etapa3_completa	Aqui, isto lhe dará força.
+etapa3_recompensa	Armas e Armaduras foram refinadas.
+etapa4_ja	Há um Castelo Orc ao norte de Armia.
+etapa4_sem_chave	Traga-me a Capa do Orc ou não haverá recompensa.
+etapa4_completa	Você não é mais um iniciante. Precisará disto.
+etapa4_recompensa	Ganhou um prêmio por finalizar a quest.

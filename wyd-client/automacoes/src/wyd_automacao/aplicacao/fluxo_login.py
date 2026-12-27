@@ -35,6 +35,7 @@ from wyd_automacao.portas.arquivo import Arquivos
 from wyd_automacao.portas.captura import Captura
 from wyd_automacao.portas.credenciais import CredenciaisAmbiente
 from wyd_automacao.portas.entrada import Entrada
+from wyd_automacao.portas.guarda import Guarda
 from wyd_automacao.portas.janela import Janela
 from wyd_automacao.portas.log_servidor import LogServidor
 from wyd_automacao.portas.ocr import Ocr
@@ -66,6 +67,7 @@ class DependenciasFluxoLogin:
     operador: str = "Automacao Dev"
     salvar_evidencias: bool = True
     hashes_originais: Mapping[str, str] = HASHES_ORIGINAIS
+    guarda: Guarda | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,6 +228,13 @@ def executar_fluxo_login(
             operator=deps.operador,
             hashes_originais=deps.hashes_originais,
         )
+        if deps.guarda is not None:
+            deps.guarda.iniciar(
+                session_id=deps.sessao_id,
+                capture_root=deps.capture_root,
+                client_dir=deps.client_dir,
+                bin_dir=deps.bin_dir,
+            )
         etapa_atual = "launcher"
         launcher = iniciar_launcher(
             processos=processos,
@@ -400,6 +409,9 @@ def executar_fluxo_login(
             except Exception as exc:
                 if not resumo["erro"]:
                     resumo["erro"] = str(exc)
+        if deps.guarda is not None:
+            with suppress(Exception):
+                deps.guarda.parar(deps.sessao_id)
         resumo["duracao_s"] = _duracao_s(inicio_utc, relogio.agora_utc())
         with suppress(Exception):
             arquivos.escrever_atomico(

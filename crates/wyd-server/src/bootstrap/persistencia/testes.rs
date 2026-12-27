@@ -44,3 +44,19 @@ fn bootstrap_usa_checkpoint_real_sobre_o_mesmo_sessao_postgres() {
         outro => panic!("esperado Checkpoint real, veio {outro:?}"),
     }
 }
+
+#[test]
+fn bootstrap_com_dsn_falha_fechado_quando_conteudo_de_npc_nao_responde() {
+    let canal = Canal::novo(1, 1).expect("canal");
+    let erro = match montar_completa(
+        &canal,
+        Some("postgres://127.0.0.1:1/wyd"),
+        PonteDeTeleporte::Desligada,
+    ) {
+        Ok(_) => panic!("conteúdo de NPCs deve derrubar o boot"),
+        Err(erro) => erro,
+    };
+    assert!(erro.contains("conteúdo de NPCs"), "erro: {erro}");
+    let sem_dsn = montar_completa(&canal, None, PonteDeTeleporte::Desligada).expect("sem DSN");
+    assert!(sem_dsn.npcs.is_empty());
+}

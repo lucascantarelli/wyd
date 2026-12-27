@@ -9,21 +9,16 @@ use std::time::Duration;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use tokio::runtime::Runtime;
-use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
-use wyd_core::modelo::personagem::PersonagemResumo;
-use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
-use wyd_core::porta::core_repository::{CoreRepository, InvariantViolation, StoreError};
 use wyd_db::adaptador::postgres::core_repository::AdaptadorCore;
 use wyd_db::pool::Pool;
 
 mod ambiente;
+mod bau;
 mod personagem;
+mod porta;
+mod quest;
+mod troca;
 pub use ambiente::url_do_ambiente;
-
-use crate::dominio::canal_regras::{ConfiguracaoDoCanal, EstadoDoCanal, PapelDoCanal};
-use crate::dominio::conversa::AtributosDeChat;
-use crate::dominio::personagem::NovoPersonagem;
-use crate::porta::repositorio_sessao::RepositorioSessao;
 
 /// Adaptador PostgreSQL de sessão/personagem do canal.
 pub struct SessaoPostgres {
@@ -125,151 +120,6 @@ async fn banco_responde(pool: &PgPool) -> bool {
     )
     .await
     .is_ok_and(|resultado| resultado.is_ok())
-}
-
-impl RepositorioSessao for SessaoPostgres {
-    fn conta_por_login(&self, login: &str) -> Result<Option<AccountId>, StoreError> {
-        self.em_contexto(|| self.core().conta_por_login(login))
-    }
-
-    fn abrir_sessao(
-        &self,
-        conta: AccountId,
-        grupo: i16,
-        canal: i16,
-        versao_cliente: i32,
-    ) -> Result<SessionSnapshot, StoreError> {
-        self.em_contexto(|| {
-            let mut repositorio = self.core();
-            wyd_core::aplicacao::sessao::abrir_sessao(
-                &mut repositorio,
-                conta,
-                grupo,
-                canal,
-                versao_cliente,
-            )
-            .map(|recibo| recibo.estado_final)
-        })
-    }
-
-    fn selecionar_personagem(
-        &self,
-        sessao: SessionId,
-        conta: AccountId,
-        personagem: CharacterId,
-    ) -> Result<(), StoreError> {
-        self.em_contexto(|| {
-            let mut repositorio = self.core();
-            wyd_core::aplicacao::sessao::selecionar_personagem(
-                &mut repositorio,
-                sessao,
-                conta,
-                personagem,
-            )
-            .map(|_| ())
-        })
-    }
-
-    fn liberar_sessao(&self, sessao: SessionId, motivo: ReleaseReason) -> Result<(), StoreError> {
-        self.em_contexto(|| {
-            let mut repositorio = self.core();
-            wyd_core::aplicacao::sessao::liberar_sessao(&mut repositorio, sessao, motivo)
-                .map(|_| ())
-        })
-    }
-
-    fn carregar_sessao(&self, sessao: SessionId) -> Result<Option<SessionSnapshot>, StoreError> {
-        self.em_contexto(|| self.core().load_session(sessao))
-    }
-
-    fn carregar_personagem(
-        &self,
-        personagem: CharacterId,
-        conta: AccountId,
-    ) -> Result<Option<CharacterSnapshot>, StoreError> {
-        self.em_contexto(|| self.core().load_character(personagem, conta))
-    }
-
-    fn listar_personagens(&self, conta: AccountId) -> Result<Vec<PersonagemResumo>, StoreError> {
-        self.em_contexto(|| self.core().listar_personagens(conta))
-    }
-
-    fn criar_personagem(
-        &self,
-        conta: AccountId,
-        novo: NovoPersonagem,
-    ) -> Result<Vec<PersonagemResumo>, StoreError> {
-        let banco = personagem::banco_de(&novo);
-        self.em_contexto(|| self.core().criar_personagem(conta, &banco))
-    }
-
-    fn excluir_personagem(
-        &self,
-        conta: AccountId,
-        slot: i16,
-        nome: &str,
-    ) -> Result<Vec<PersonagemResumo>, StoreError> {
-        self.em_contexto(|| self.core().excluir_personagem(conta, slot, nome))
-    }
-
-    fn abrir_sessao_com_troca(
-        &self,
-        conta: AccountId,
-        grupo: i16,
-        canal: i16,
-        versao_cliente: i32,
-        digest: [u8; 32],
-        expira_em: i64,
-    ) -> Result<SessionSnapshot, StoreError> {
-        self.em_contexto(|| {
-            let mut repositorio = self.core();
-            wyd_core::aplicacao::sessao::abrir_sessao_com_troca(
-                &mut repositorio,
-                conta,
-                grupo,
-                canal,
-                versao_cliente,
-                digest,
-                expira_em,
-            )
-            .map(|recibo| recibo.estado_final)
-        })
-    }
-
-    fn atributos_de_chat(
-        &self,
-        personagem: CharacterId,
-        conta: AccountId,
-    ) -> Result<AtributosDeChat, StoreError> {
-        let lidos = self.em_contexto(|| self.core().atributos_de_chat(personagem, conta))?;
-        let padrao = AtributosDeChat::padrao();
-        Ok(lidos.map_or(padrao, |banco| AtributosDeChat {
-            party: None,
-            guilda: banco.guilda.and_then(|id| u64::try_from(id).ok()),
-            staff: banco.staff,
-        }))
-    }
-
-    fn estado_do_canal(&self, grupo: i16, canal: i16) -> Result<Option<EstadoDoCanal>, StoreError> {
-        self.em_contexto(|| {
-            let Some(linha) = self.core().canal_do_grupo(grupo, canal)? else {
-                return Ok(None);
-            };
-            let papel = PapelDoCanal::de_texto(&linha.role)
-                .ok_or(StoreError::InvariantViolation(InvariantViolation::Other))?;
-            let sessoes_vivas = u32::try_from(linha.sessoes_vivas)
-                .map_err(|_| StoreError::InvariantViolation(InvariantViolation::Other))?;
-            Ok(Some(EstadoDoCanal {
-                configuracao: ConfiguracaoDoCanal {
-                    enabled: linha.enabled,
-                    max_players: linha.max_players,
-                    maintenance: linha.maintenance,
-                    papel,
-                },
-                sessoes_vivas,
-            }))
-        })
-    }
 }
 
 #[cfg(test)]

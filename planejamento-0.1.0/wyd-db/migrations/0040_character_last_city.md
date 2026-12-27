@@ -2,11 +2,16 @@
 > Público: desenvolvimento do servidor e do banco
 > Dono: equipe do `wyd-db`
 > Base: `crates/wyd-db/migrations/0040_character_last_city.sql` (lido em 2026-12-23)
-> Revisado em: 2026-12-23
+> Revisado em: 2026-12-25
 
 **Estado:** aceito (2026-12-23), decisão do dono `D1=A` do pacote
 [`decisoes-spawn-ultima-cidade.md`](../../wyd-server/docs/decisoes-spawn-ultima-cidade.md).
 Página gerada do `.sql` real, com o mesmo nome do arquivo.
+
+**Revisão (2026-12-25):** a coluna e o `CHECK 0..4` continuam iguais; o servidor passa a gravar
+só `0..=3` (cidades de nascimento) e ignora `4` (Noatum, castelo) como spawn/retorno. Dados
+legados com `last_city=4` continuam aceitos pelo banco, mas não são usados como ponto de
+nascimento.
 
 ## 1. Identificação
 
@@ -34,7 +39,7 @@ ALTER TABLE game.character
 
 | Coluna | Tipo | Papel |
 |---|---|---|
-| `last_city` | `SMALLINT NULL` | última cidade observada pelo servidor (0 Armia, 1 Azran, 2 Erion, 3 Nippleheim, 4 Noatum); usada para escolher o spawn da entrada e do `Restart` |
+| `last_city` | `SMALLINT NULL` | última cidade de nascimento observada pelo servidor (0 Armia, 1 Azran, 2 Erion, 3 Nippleheim; 4 Noatum legado, ignorado como spawn/retorno); usada para escolher o spawn da entrada e do `Restart` |
 
 Restrição:
 
@@ -68,7 +73,8 @@ do `Restart` e, em 2026-12-23, no banco dev `wyd` pelo runner real (`wyd-db migr
 `game.character` ficou com `last_city SMALLINT NULL`, `ck_character_last_city` e os 38 personagens com
 `last_city NULL`.
 
-Em 2026-12-23, os testes PostgreSQL rodaram nos alvos abaixo:
+Em 2026-12-23, os testes PostgreSQL rodaram nos alvos abaixo (resultados da regra anterior; em
+2026-12-25 a regra passou a ignorar Noatum como spawn/retorno e os testes foram ajustados):
 
 | Alvo | Ambiente | Comando | Resultado |
 |---|---|---|---|

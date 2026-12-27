@@ -20,13 +20,18 @@ mod conexao;
 mod controle;
 mod conversa;
 mod despacho;
+mod item_wire;
 mod leitura;
 mod listener;
 mod personagem;
 mod pin;
 mod rede;
 mod resposta;
+mod resposta_bau;
+mod resposta_comercio;
 mod resposta_criacao;
+mod resposta_loja;
+mod resposta_npc;
 mod resposta_selecao;
 mod restart;
 mod selecao;
@@ -47,13 +52,19 @@ mod testes_despacho;
 #[cfg(test)]
 mod testes_movimento;
 #[cfg(test)]
+mod testes_movimento_acoes;
+#[cfg(test)]
 mod testes_personagem;
+#[cfg(test)]
+mod testes_personagem_criacao;
 #[cfg(test)]
 mod testes_pin;
 #[cfg(test)]
 mod testes_pin_encerramento;
 #[cfg(test)]
 mod testes_rede;
+#[cfg(test)]
+mod testes_rede_erro;
 #[cfg(test)]
 mod testes_resposta;
 #[cfg(test)]

@@ -52,6 +52,8 @@ pub fn subir() -> Result<(), ExitCode> {
         motor,
         sessoes,
         banco,
+        npcs,
+        catalogo,
     } = match persistencia::preparar_persistencia(&canal, &flags) {
         Ok(par) => par,
         Err(erro) => {
@@ -67,10 +69,14 @@ pub fn subir() -> Result<(), ExitCode> {
             &flags,
             &login,
             Arc::clone(&prontidao),
-            sessoes,
-            banco,
-            Some(fila),
+            servicos::PersistenciaDoLogin {
+                sessoes,
+                banco,
+                controle: Some(fila),
+            },
             Arc::clone(&metricas),
+            npcs,
+            catalogo,
         )?,
         Err(erro) => {
             eprintln!("{erro}");

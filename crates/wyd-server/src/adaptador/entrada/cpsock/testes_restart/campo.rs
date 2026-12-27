@@ -35,7 +35,7 @@ fn login_semeia_ultima_cidade_persistida_e_restart_de_campo_volta_para_ela() {
     let mut escolhido = personagem(3, "Caçadora", 33);
     escolhido.pos_x = 2100;
     escolhido.pos_y = 2040;
-    escolhido.last_city = Some(4);
+    escolhido.last_city = Some(3);
     let (bind, liberacao) = servidor_com_presenca(vec![escolhido], presenca.clone());
     let (mut stream, _) = abrir_login(&bind);
     stream
@@ -54,7 +54,7 @@ fn login_semeia_ultima_cidade_persistida_e_restart_de_campo_volta_para_ela() {
             .expect("última cidade")
             .get(&11)
             .copied(),
-        Some(4),
+        Some(3),
         "last_city persistida semeada na entrada, sem passo prévio"
     );
     assert_eq!(
@@ -64,12 +64,12 @@ fn login_semeia_ultima_cidade_persistida_e_restart_de_campo_volta_para_ela() {
             .expect("posições")
             .get(&11)
             .copied(),
-        Some(Ponto::novo(1050, 1706)),
-        "entrada já usa o spawn da última cidade"
+        Some(Ponto::novo(3652, 3122)),
+        "entrada já usa o spawn da última cidade de nascimento"
     );
 
     stream
-        .write_all(&frame_action(1050, 1706, 2100, 2040, 77))
+        .write_all(&frame_action(3652, 3122, 3700, 3122, 77))
         .expect("Action para o campo");
     assert_eq!(ler_resposta(&mut stream).0, Opcode::Action.wire());
     stream
@@ -78,12 +78,12 @@ fn login_semeia_ultima_cidade_persistida_e_restart_de_campo_volta_para_ela() {
     let (opcode, pacote) = ler_resposta(&mut stream);
     assert_eq!(opcode, Opcode::Action.wire());
     let resposta = Action::decode_checked(&pacote).expect("Action de restart");
-    assert_eq!((resposta.pos_x, resposta.pos_y), (2100, 2040));
-    assert_eq!((resposta.target_x, resposta.target_y), (1050, 1706));
+    assert_eq!((resposta.pos_x, resposta.pos_y), (3700, 3122));
+    assert_eq!((resposta.target_x, resposta.target_y), (3652, 3122));
     assert_eq!(resposta.effect, 1);
     assert_eq!(
         presenca.teleportes.lock().expect("teleportes").as_slice(),
-        &[(11, Ponto::novo(1050, 1706))]
+        &[(11, Ponto::novo(3652, 3122))]
     );
 
     drop(stream);

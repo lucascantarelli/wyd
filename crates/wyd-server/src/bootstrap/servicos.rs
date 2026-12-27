@@ -15,6 +15,7 @@ use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::dominio::canal::{
     FeatureFlags, FEATURE_DELIVERY, FEATURE_GAME, FEATURE_LOGIN, FEATURE_METRICS,
 };
+use crate::dominio::npc::NpcPronto;
 use crate::infra::metricas::ServiceMetrics;
 use crate::porta::controle::FilaControle;
 
@@ -62,17 +63,28 @@ fn drenar(config: DeliveryConfig) {
         }
     });
 }
+pub(super) struct PersistenciaDoLogin {
+    pub(super) sessoes: Option<Arc<SessoesDoCanal>>,
+    pub(super) banco: Option<Arc<SessaoPostgres>>,
+    pub(super) controle: Option<Arc<dyn FilaControle>>,
+}
+
 /// Sobe o login CPSock quando a flag está ligada, o arquivo de contas abre e a persistência
 /// opcional (DSN `WYD_DB_URL_GAME`) conecta.
 pub(super) fn subir_login(
     flags: &FeatureFlags,
     login: &Login,
     prontidao: Arc<Prontidao>,
-    sessoes: Option<Arc<SessoesDoCanal>>,
-    banco: Option<Arc<SessaoPostgres>>,
-    controle: Option<Arc<dyn FilaControle>>,
+    persistencia: PersistenciaDoLogin,
     metricas: Arc<ServiceMetrics>,
+    npcs: Arc<Vec<NpcPronto>>,
+    catalogo: Arc<crate::dominio::comercio_npc::CatalogoDeLoja>,
 ) -> Result<Option<SocketAddr>, ExitCode> {
+    let PersistenciaDoLogin {
+        sessoes,
+        banco,
+        controle,
+    } = persistencia;
     if !flags.is_enabled(FEATURE_LOGIN) {
         eprintln!("event=info motivo=feature_desligada flag=login");
         return Ok(None);
@@ -97,7 +109,10 @@ pub(super) fn subir_login(
                 );
                 ExitCode::FAILURE
             })?;
-            let rede = match cpsock::RedeCpsock::medido(metricas.rede()) {
+            let rede = match cpsock::RedeCpsock::medido_com_operacoes(
+                metricas.rede(),
+                metricas.operacoes(),
+            ) {
                 Ok(rede) => rede,
                 Err(erro) => {
                     eprintln!("event=fatal motivo=rede-login erro={erro}");
@@ -107,9 +122,9 @@ pub(super) fn subir_login(
             let bind = login.bind.clone();
             prontidao.marcar();
             std::thread::spawn(move || {
-                if let Err(erro) =
-                    cpsock::servir_listener_com_rede(listener, fonte, sessoes, controle, rede)
-                {
+                if let Err(erro) = cpsock::servir_listener_com_rede(
+                    listener, fonte, sessoes, controle, rede, npcs, catalogo,
+                ) {
                     eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
                 }
             });

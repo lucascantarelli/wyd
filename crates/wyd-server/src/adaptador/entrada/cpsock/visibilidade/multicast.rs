@@ -6,6 +6,7 @@
 //! portão dos quadros próprios e espera a confirmação deles.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use wyd_core::modelo::id::SessionId;
 use wyd_core::modelo::posicao::Ponto;
@@ -15,6 +16,7 @@ use super::super::selecao::client_id;
 use super::super::servidor::log;
 use super::entrega;
 use super::fila;
+use super::npcs;
 use super::{mob_normal, CentralDeCena};
 use crate::dominio::visibilidade::{delta_de_visibilidade, na_vista, DeltaDeVisibilidade};
 
@@ -46,11 +48,13 @@ where
     F: FnOnce() -> Result<(), super::super::Erro>,
 {
     let destino = Ponto::novo(i32::from(action.target_x), i32::from(action.target_y));
+    let npcs_do_mapa = Arc::clone(&central.npcs);
     let mut mapa = central.trancar();
     let Some(mover) = mapa.get(&sessao) else {
         drop(mapa);
         return escrever_resposta();
     };
+    let origem = mover.posicao;
     let mut afetados = Vec::new();
     let mut remover_mover = Vec::new();
     let mut atualizacoes_mover = Vec::new();
@@ -75,11 +79,13 @@ where
             DeltaDeVisibilidade::Nenhum | DeltaDeVisibilidade::Acao => {}
         }
     }
+    let delta_npcs = npcs::delta(&npcs_do_mapa, origem, destino);
+    let tem_npcs = !delta_npcs.removidos.is_empty() || !delta_npcs.criados.is_empty();
     let criar_mob = afetados
         .iter()
         .any(|(_, delta)| *delta == DeltaDeVisibilidade::CriarEAcao)
         .then(|| mob_normal(&mover.personagem, sessao, destino));
-    let tem_mover = !remover_mover.is_empty() || !criar_mover.is_empty();
+    let tem_mover = !remover_mover.is_empty() || !criar_mover.is_empty() || tem_npcs;
     if let Some(mover) = mapa.get_mut(&sessao) {
         mover.posicao = destino;
     }
@@ -130,6 +136,9 @@ where
             remover_mover,
             criar_mover,
         ));
+        if tem_npcs {
+            avisos.extend(npcs::despachar_no_mover(sessao, fila_mover, &delta_npcs));
+        }
         Some(fila_mover.confirmar())
     } else {
         None

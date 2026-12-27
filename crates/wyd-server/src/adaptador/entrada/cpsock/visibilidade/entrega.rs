@@ -18,7 +18,7 @@ pub(super) struct Aviso {
 }
 
 impl Aviso {
-    fn info(campos: String) -> Self {
+    pub(super) fn info(campos: String) -> Self {
         Self {
             nivel: "info",
             campos,
@@ -52,7 +52,7 @@ impl FalhasDeCreateMob {
         }
     }
 
-    fn registrar(&mut self, erro: &super::super::Erro) {
+    pub(super) fn registrar(&mut self, erro: &super::super::Erro) {
         if self.avisos.is_empty() {
             self.avisos.push(aviso_de_falha(erro));
         }

@@ -5,7 +5,9 @@
 //! `game.account`/`ops.audit_log`, e `sessao_processo`, o processo real do `wyd-server` com cliente
 //! CPSock via TCP contra PostgreSQL real. A feature `pg` mora no
 //! assunto (`#![cfg(feature = "pg")]`), não em `required-features`: sem ela o alvo compila vazio
-//! em vez de desaparecer.
+//! em vez de desaparecer. O módulo `npc_loja` cobre a leitura real de `content.npc_shop_item` e o
+//! boot fail-closed quando esse conteúdo não carrega; `npc_bau` cobre a leitura real do baú da conta
+//! (`merchant=2`) em `game.account_wallet`/`game.vault_item`.
 //!
 //! O Cargo descobre este arquivo, então o `Cargo.toml` não tem `[[test]]`. O módulo de apoio
 //! `login_comum` é o mesmo cliente CPSock usado pelo alvo `e2e`.
@@ -30,3 +32,18 @@ mod sessao_processo_pg;
 
 #[path = "sistema/troca_canal_pg.rs"]
 mod troca_canal_pg;
+
+#[path = "sistema/npc_loja_pg.rs"]
+mod npc_loja_pg;
+
+#[path = "sistema/npc_bau_pg.rs"]
+mod npc_bau_pg;
+
+#[path = "sistema/bau_movimento_pg.rs"]
+mod bau_movimento_pg;
+
+#[path = "sistema/bau_propriedade_pg.rs"]
+mod bau_propriedade_pg;
+
+#[path = "sistema/quest_pg.rs"]
+mod quest_pg;

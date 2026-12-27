@@ -102,6 +102,7 @@ class CapturaFalsa:
         bin_dir: Path,
         logs_dir: Path,
         operator: str = "Automacao Dev",
+        **extras: object,
     ) -> SessaoCaptura:
         self.iniciados.append(
             {
@@ -112,6 +113,7 @@ class CapturaFalsa:
                 "bin_dir": bin_dir,
                 "logs_dir": logs_dir,
                 "operator": operator,
+                **extras,
             }
         )
         session_dir = capture_root / session_id
@@ -186,10 +188,23 @@ class OcrFalso:
 
 
 class ProcessosComEncerrar(ProcessosFalsos):
-    def encerrar(self, pid: int) -> None:
+    def __init__(self) -> None:
+        super().__init__()
+        self.encerrados_com_arvore: list[int] = []
+        self.encerrados_sem_arvore: list[int] = []
+
+    def _remover(self, pid: int) -> None:
         for nome in list(self.por_nome):
             if pid in self.por_nome[nome]:
                 self.por_nome[nome].remove(pid)
+
+    def encerrar(self, pid: int) -> None:
+        self.encerrados_com_arvore.append(pid)
+        self._remover(pid)
+
+    def encerrar_sem_arvore(self, pid: int) -> None:
+        self.encerrados_sem_arvore.append(pid)
+        self._remover(pid)
 
     def encerrar_por_nome(self, nome: str) -> None:
         self.por_nome.pop(nome, None)

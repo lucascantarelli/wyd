@@ -442,7 +442,7 @@ têm o arquivo dono na coluna própria da tabela.
 
 | Item | Arquivo dono | Decisão | Consequência |
 |---|---|---|---|
-| `G-03` destino | `wyd-core/docs/specs/catalogo-funcional.md` §4.1 | **B** — vai para `0.4.0` com o combate | a `C5` não cresce; `LCORE-08` mantém a fase na `0.4.0` |
+| `G-03` destino | `wyd-core/docs/specs/catalogo-funcional.md` §4.1 | **B** — vai para `0.4.0` com o combate — **superada em 2026-12-27**: `G-03` volta ao loop da `0.1.0` com o combate | a `C5` não cresce; `LCORE-08` mantém a fase na `0.4.0`; em 2026-12-27 o dono aprovou o loop jogável completo na `0.1.0` (`GAP_INVENTORY.md` §Revisão de 2026-12-27) |
 | captura do cliente | `wyd-protocol/lacunas.md` §7 | **A** — operar `ECAP` e peer com o 7662, mais segunda leitura | execução decidida na §9.1: o dono opera `ECAP` e o peer A1 e registra data, operador e janela (`wyd-client` + `wyd-protocol`) |
 | medição do limite do net | `wyd-net/lacunas.md` §6 | **A** — `wyd-bots` em loopback contra o server no Compose | execução decidida na §9.1: janela do dono com server no Compose e bots em loopback (`wyd-bots` + `wyd-ops`); `LNET-01` fecha com a medição |
 | marcação das doze caixas | este checklist, §1 | **A** — ler e marcar sistema por sistema | o dono lê um plano e marca as 12 caixas; a fase `0` de cada sistema libera sozinha |

@@ -6,6 +6,9 @@ use sqlx::postgres::PgPoolOptions;
 
 use super::*;
 use crate::porta::repositorio_sessao::RepositorioSessao;
+use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
+use wyd_core::modelo::sessao::ReleaseReason;
+use wyd_core::porta::core_repository::StoreError;
 
 fn sem_servidor() -> SessaoPostgres {
     let runtime = tokio::runtime::Builder::new_multi_thread()

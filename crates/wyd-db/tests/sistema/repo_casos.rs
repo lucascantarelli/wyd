@@ -412,6 +412,80 @@ fn grant_aplica_uma_vez_por_chave() {
 }
 
 #[test]
+fn grant_de_item_nao_sobrescreve_slot_ocupado_e_usa_o_proximo_livre() {
+    executar(async {
+        let pool = comum_pool().await;
+        let c = novo_personagem(&pool).await;
+        let mut tx = pool
+            .begin()
+            .await
+            .expect("abrir transação do item existente");
+        sqlx::query(
+            "INSERT INTO game.character_item
+                 (character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags)
+             VALUES ($1, 0, 5150, 1, 4, true, 1, 10, 7)",
+        )
+        .bind(c.character_id)
+        .execute(&mut *tx)
+        .await
+        .expect("reservar slot 0 com metadados");
+
+        let pedido = grants::PedidoConcessao::item(uuid_key(), c.character_id, 6161, 2);
+        let tarefa = tokio::spawn({
+            let pool = pool.clone();
+            async move { grants_sql::aplicar(&pool, &pedido).await }
+        });
+
+        let mut bloqueado = false;
+        for _ in 0..5_000 {
+            let esperando: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM pg_locks
+                  WHERE NOT granted AND pid <> pg_backend_pid()",
+            )
+            .fetch_one(&mut *tx)
+            .await
+            .expect("consultar espera do insert");
+            if esperando > 0 {
+                bloqueado = true;
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+        assert!(
+            bloqueado,
+            "o grant deveria esperar o slot ocupado em concorrência"
+        );
+        tx.commit().await.expect("liberar o slot 0 existente");
+
+        let recibo = tarefa
+            .await
+            .expect("juntar tarefa do grant")
+            .expect("grant deve usar o próximo slot livre");
+        assert!(!recibo.replayed);
+
+        type LinhaDeItem = (i16, i32, i32, i16, bool, i16, i16, i32);
+        let linhas: Vec<LinhaDeItem> = sqlx::query_as(
+            "SELECT slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags
+               FROM game.character_item
+              WHERE character_id = $1
+              ORDER BY slot",
+        )
+        .bind(c.character_id)
+        .fetch_all(&pool)
+        .await
+        .expect("ler os dois itens");
+        assert_eq!(
+            linhas,
+            vec![
+                (0, 5150, 1, 4, true, 1, 10, 7),
+                (1, 6161, 2, 0, false, 0, 0, 0),
+            ],
+            "o slot existente preserva todos os metadados e o novo ocupa o próximo livre"
+        );
+    });
+}
+
+#[test]
 fn grant_invalido_nao_grava_nada() {
     executar(async {
         let pool = comum_pool().await;

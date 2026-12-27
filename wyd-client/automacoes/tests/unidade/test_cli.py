@@ -13,7 +13,7 @@ def test_diagnostico_humano() -> None:
     resultado = runner.invoke(app, ["diagnostico"])
     assert resultado.exit_code == 0
     assert __version__ in resultado.output
-    assert "Fase F6 implementada" in resultado.output
+    assert "Automacao completa em Python" in resultado.output
 
 
 def test_diagnostico_json() -> None:

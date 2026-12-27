@@ -164,7 +164,7 @@ fn reiniciar_personagem_usa_ultima_cidade_e_atualiza_conversa() {
         .ultima_cidade
         .lock()
         .expect("última cidade")
-        .push((sessao, 4));
+        .push((sessao, 3));
     let servico = servico(repo, Arc::new(RelatorioFalso::default()))
         .com_mundo(presenca.clone())
         .com_conversa(conversa.clone());
@@ -177,22 +177,22 @@ fn reiniciar_personagem_usa_ultima_cidade_e_atualiza_conversa() {
         teleporte,
         Teleporte {
             origem: Ponto::novo(2100, 2040),
-            destino: Ponto::novo(1050, 1706),
+            destino: Ponto::novo(3652, 3122),
         }
     );
     assert_eq!(
         presenca.teleportes.lock().expect("teleportes").as_slice(),
-        &[(sessao, Ponto::novo(1050, 1706))]
+        &[(sessao, Ponto::novo(3652, 3122))]
     );
     assert_eq!(
         conversa.posicoes.lock().expect("conversa").as_slice(),
-        &[(sessao, Ponto::novo(1050, 1706))],
+        &[(sessao, Ponto::novo(3652, 3122))],
         "posição da conversa acompanha o restart"
     );
 }
 
 #[test]
-fn reiniciar_personagem_sem_ultima_cidade_usa_a_cidade_atual_ou_armia() {
+fn reiniciar_personagem_em_noatum_sem_ultima_cidade_usa_armia() {
     let sessao = SessionId::novo(7);
     let presenca = Arc::new(PresencaFalsa::default());
     presenca
@@ -210,8 +210,8 @@ fn reiniciar_personagem_sem_ultima_cidade_usa_a_cidade_atual_ou_armia() {
     .com_mundo(presenca.clone());
     let teleporte = servico
         .reiniciar_personagem(sessao)
-        .expect("restart pela cidade atual");
-    assert_eq!(teleporte.destino, Ponto::novo(1050, 1706));
+        .expect("restart sem cidade de nascimento");
+    assert_eq!(teleporte.destino, Ponto::novo(2096, 2096));
 }
 
 #[test]

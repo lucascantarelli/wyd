@@ -33,10 +33,6 @@ app = typer.Typer(
 )
 
 
-def _rodando_no_windows() -> bool:
-    return os.name == "nt"
-
-
 @app.command("servir")
 def servir(
     listen_host: Annotated[str, typer.Option("--listen-host")] = "127.0.0.1",
@@ -46,14 +42,7 @@ def servir(
     ctl_port: Annotated[int, typer.Option("--ctl-port")] = 18291,
     pidfile: Annotated[Path | None, typer.Option("--pidfile", help="Pidfile do relay")] = None,
 ) -> None:
-    """Sobe o relay em primeiro plano ate SIGINT/SIGTERM."""
-    if _rodando_no_windows():
-        typer.echo(
-            "relay erro=exige_wsl: rode 'relay servir' no WSL;"
-            " no Windows o pidfile nao e visivel para wsl.exe",
-            err=True,
-        )
-        raise typer.Exit(code=1)
+    """Sobe o relay em primeiro plano ate SIGINT/SIGTERM (pidfile local no Windows)."""
     efetivo_pidfile = pidfile or ambiente.relay_pidfile_padrao()
     arquivos = ArquivosSistema()
     processos = ProcessosSistema()

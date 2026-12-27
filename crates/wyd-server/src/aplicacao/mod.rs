@@ -5,6 +5,7 @@
 
 pub mod autenticar_conta;
 pub mod consumir_controle;
+pub mod conteudo_npc;
 pub mod drenar_entrega;
 pub mod executar_controle;
 pub mod publicar_status;

@@ -1,0 +1,12 @@
+# H: texto provisorio ate a captura 7662; referencia _NN_He_Is_Not_Merchant (Language.h:135)
+# Chave e texto separados por tab; texto em CP1252, ate 128 bytes.
+nao_mercante	Este NPC não é um mercante.
+saudacao	Bem-vindo à minha loja!
+apenas_mercador_vende	Pode comprar itens apenas do mercador.
+sem_dinheiro	Não possui gold suficiente.
+apenas_mercador_compra	Possível vender somente para comerciantes.
+pocao_nao_vendavel	Poções não podem ser vendidas.
+deposito_invalido	Esta quantia não pode ser armazenada.
+saque_invalido	Esta quantia não pode ser retirada.
+limite_dois_bilhoes	Não é possível armazenar mais que 2 bilhões de Gold.
+sem_espaco	Não há espaço no inventário para realizar transações.

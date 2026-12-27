@@ -57,6 +57,16 @@ def pixel_portal_claro(imagem: FontePixels, x: int, y: int, *, limiar: float = 1
     return luminancia(imagem.pixel(x, y)) > limiar
 
 
+def contar_pixels_claros(imagem: FontePixels, *, limiar: float = 180.0) -> int:
+    """Conta pixels com luminancia acima do limiar (deteccao do dialogo de Restart)."""
+    return sum(
+        1
+        for y in range(imagem.altura)
+        for x in range(imagem.largura)
+        if luminancia(imagem.pixel(x, y)) > limiar
+    )
+
+
 def metricas_cena(imagem: FontePixels) -> MetricasCena:
     """Reproduz `Get-WydCenaCliente` (amostragem 50x40)."""
     largura = imagem.largura

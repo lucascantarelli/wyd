@@ -7,8 +7,11 @@
 ## Papel
 
 Identidade do corpo do NPC por `template_name`, com a prova do arquivo de origem: nome do arquivo,
-tamanho declarado, hash e codificação do nome. Não guarda o `STRUCT_MOB` binário de 816 B — nenhum
-consumidor da 0.1.0 lê o blob, e `sha256` mais `source_size` preservam a prova do insumo.
+tamanho declarado, hash e codificação do nome. Não guarda o `STRUCT_MOB` binário de 816 B: `sha256` mais
+`source_size` preservam a prova do insumo. Desde 2026-12-27 o binário dos 1.983 templates vive como
+asset do servidor em `crates/wyd-server/assets/npc/templates.bin` + `templates.tsv` (`template_name`,
+`file_name`, `offset`, `length`, `sha256`), conferido contra esta tabela; a frente de cidade viva valida
+o `sha256` ao carregar.
 
 ## Colunas
 

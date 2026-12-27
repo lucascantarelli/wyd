@@ -9,11 +9,11 @@ from wyd_automacao.cli.app import app
 runner = CliRunner()
 
 
-def test_login_testar_json_gera_relatorio_e_resultados(
+def test_login_simular_suite_json_gera_relatorio_e_resultados(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("WYD_EVIDENCIAS_ROOT", str(tmp_path))
-    resultado = runner.invoke(app, ["login", "testar", "--conjunto", "ui", "--json"])
+    resultado = runner.invoke(app, ["login", "simular-suite", "--conjunto", "ui", "--json"])
     assert resultado.exit_code == 0
     dados = json.loads(resultado.output.strip().splitlines()[-1])
     assert dados["ok"] is True
@@ -31,9 +31,26 @@ def test_login_testar_json_gera_relatorio_e_resultados(
     assert evidencias.name.startswith("testes-login-sim-")
 
 
+def test_login_testar_simulado_usa_dubles(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WYD_EVIDENCIAS_ROOT", str(tmp_path))
+    resultado = runner.invoke(app, ["login", "testar", "--simulado", "--conjunto", "ui", "--json"])
+    assert resultado.exit_code == 0
+    dados = json.loads(resultado.output.strip().splitlines()[-1])
+    assert dados["ok"] is True
+    assert dados["sintetico"] is True
+    assert dados["total"] == 19
+
+
+def test_login_testar_real_exige_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("os.name", "posix")
+    resultado = runner.invoke(app, ["login", "testar", "--conjunto", "ui"])
+    assert resultado.exit_code == 1
+    assert "exige Windows" in resultado.output
+
+
 def test_login_testar_humano_e_troca_pin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("WYD_EVIDENCIAS_ROOT", str(tmp_path))
-    resultado = runner.invoke(app, ["login", "testar", "--conjunto", "pin", "--troca-pin"])
+    resultado = runner.invoke(app, ["login", "simular-suite", "--conjunto", "pin", "--troca-pin"])
     assert resultado.exit_code == 0
     assert "[PASS] PIN-09" in resultado.output
     assert "[PASS] PIN-10" in resultado.output
@@ -49,7 +66,12 @@ def test_login_testar_recusa_opcoes_invalidas(
 ) -> None:
     monkeypatch.setenv("WYD_EVIDENCIAS_ROOT", str(tmp_path))
     assert runner.invoke(app, ["login", "testar", "--conjunto", "outro"]).exit_code == 2
-    assert runner.invoke(app, ["login", "testar", "--conjunto", "ui", "--troca-pin"]).exit_code == 2
+    assert (
+        runner.invoke(
+            app, ["login", "testar", "--simulado", "--conjunto", "ui", "--troca-pin"]
+        ).exit_code
+        == 2
+    )
 
 
 def test_login_simular_demora_humano_json_e_falha(
@@ -82,6 +104,7 @@ def test_login_ajuda_lista_comandos() -> None:
     ajuda = runner.invoke(app, ["login", "--help"])
     assert ajuda.exit_code == 0
     assert "testar" in ajuda.output
+    assert "simular-suite" in ajuda.output
     assert "simular-demora" in ajuda.output
     assert "fluxo" in ajuda.output
 

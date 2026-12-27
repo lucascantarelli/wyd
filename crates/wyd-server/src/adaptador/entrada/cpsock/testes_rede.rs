@@ -43,7 +43,15 @@ fn subir(perfil: PerfilDeRede) -> (String, Arc<Metricas>) {
     let endereco = listener.local_addr().expect("endereço").to_string();
     let contas = contas_de_teste();
     std::thread::spawn(move || {
-        let _ = servir_listener_com_rede(listener, contas, None, None, rede);
+        let _ = servir_listener_com_rede(
+            listener,
+            contas,
+            None,
+            None,
+            rede,
+            Arc::new(Vec::new()),
+            Arc::new(crate::dominio::comercio_npc::CatalogoDeLoja::default()),
+        );
     });
     (endereco, metricas)
 }
@@ -282,19 +290,5 @@ async fn erro_persistente_de_aceite_espera_com_recuo_e_recupera() {
     assert_eq!(
         campos_aceite_recuperado(7),
         "result=accept_recuperado falhas=7"
-    );
-}
-
-#[test]
-fn erro_de_recusa_expoe_motivo_tipado() {
-    let erro = super::Erro::Rede(wyd_net::error::Erro::Recusa {
-        motivo: MotivoDeRecusa::TooManyPerIp,
-        maximo: 10,
-    });
-    assert_eq!(erro.motivo_recusa(), Some(MotivoDeRecusa::TooManyPerIp));
-    assert!(erro.to_string().contains("TooManyPerIp"));
-    assert_eq!(
-        super::Erro::Io(std::io::Error::other("x")).motivo_recusa(),
-        None
     );
 }

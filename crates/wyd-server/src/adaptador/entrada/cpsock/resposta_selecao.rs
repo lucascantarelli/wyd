@@ -4,22 +4,19 @@
 //! `CNFCharacterLogin` e `CreateMob` usam o personagem escolhido, ambos com o
 //! mesmo `client_id` determinístico da sessão.
 
-use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo, ScoreResumo};
+use wyd_core::modelo::personagem::{PersonagemResumo, ScoreResumo};
 use wyd_core::modelo::posicao::Ponto;
 use wyd_protocol::payload::{
-    CNFAccountLogin, CNFCharacterLogin, CreateMob, SelChar, StructItem, StructMob, StructScore,
-    WirePayload,
+    CNFAccountLogin, CNFCharacterLogin, CreateMob, SelChar, StructMob, StructScore, WirePayload,
 };
 use wyd_protocol::wire::header::HEADER_SIZE;
 
+use super::item_wire::item_para_wire;
 use super::Erro;
-use crate::dominio::basemob::{self, EF_AMOUNT, KILL_MARK_EFFECTS, KILL_MARK_ITEM, PK_NEUTRAL};
+use crate::dominio::basemob::{self, PK_NEUTRAL};
 use crate::dominio::cidade::posicao_de_entrada;
 use crate::dominio::encodacao::{preencher_nome, preencher_nome_truncado, ErroCp1252};
 use crate::dominio::personagem::{NOME_CAMPO_BYTES, NOME_MAX_BYTES};
-
-/// `EF_SANC` do `ItemEffect.h`: efeito que carrega o refino no `STRUCT_ITEM`.
-const EF_SANC: u8 = 43;
 
 fn falha_cp1252(erro: ErroCp1252) -> Erro {
     Erro::Frame(format!("CP1252: {erro}"))
@@ -53,53 +50,6 @@ fn u8_de_i16(valor: i16) -> u8 {
 
 fn u16_de_i16(valor: i16) -> u16 {
     u16::try_from(valor).unwrap_or(0)
-}
-
-fn efeito_livre(effect: &mut [[u8; 2]; 3], par: [u8; 2]) {
-    if let Some(slot) = effect
-        .iter_mut()
-        .find(|slot| **slot == [0, 0] || slot[0] == EF_SANC)
-    {
-        *slot = par;
-    }
-}
-
-fn item_para_wire(item: ItemResumo, slot: usize, classe: i16) -> StructItem {
-    if item.index == KILL_MARK_ITEM {
-        return StructItem {
-            index: item.index,
-            effect: KILL_MARK_EFFECTS,
-        };
-    }
-    if slot == 0 {
-        if let Some(classe) = basemob::classe_do_codigo(classe) {
-            let rosto = basemob::BaseMob::rosto_da_classe(classe);
-            if item.index == rosto.index {
-                return StructItem {
-                    index: item.index,
-                    effect: rosto.effects,
-                };
-            }
-        }
-    }
-    let mut effect = [[0u8; 2]; 3];
-    if item.qty > 1 {
-        effect[0] = [EF_AMOUNT, u8::try_from(item.qty).unwrap_or(u8::MAX)];
-    }
-    if item.refine > 0 {
-        efeito_livre(&mut effect, [EF_SANC, item.refine]);
-    }
-    if item.gem_effect > 0 {
-        if effect[1][0] == 0 {
-            effect[1] = [item.gem_effect, item.gem_value];
-        } else {
-            efeito_livre(&mut effect, [item.gem_effect, item.gem_value]);
-        }
-    }
-    StructItem {
-        index: item.index,
-        effect,
-    }
 }
 
 fn score_para_wire(score: &ScoreResumo, classe: i16) -> StructScore {

@@ -12,6 +12,10 @@ use wyd_core::modelo::personagem::ScoreResumo;
 pub const TAMANHO_BASE_MOB: usize = 816;
 /// `EF_AMOUNT` (`ItemEffect.h`): quantidade da pilha em `stEffect[0]`.
 pub const EF_AMOUNT: u8 = 61;
+/// `EF_SANC` (`ItemEffect.h`): refino do item em `stEffect`.
+pub const EF_SANC: u8 = 43;
+/// `EF_GRADE0` (`ItemEffect.h`): grau do chefe no `Equip[0]`.
+pub const EF_GRADE0: u8 = 100;
 /// Item do kill mark (`ProcessDBMessage.cpp`).
 pub const KILL_MARK_ITEM: i16 = 547;
 /// Slot persistido do kill mark (`16 + Carry[63]`).

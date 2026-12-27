@@ -16,6 +16,8 @@ use wyd_net::observability::Metricas as MetricasNet;
 use wyd_net::porta::metricas::Metricas as PortaMetricas;
 use wyd_net::porta::relogio::Relogio;
 
+use crate::infra::metricas_operacoes::MetricasDeOperacoes;
+
 /// Estado de rede compartilhado pelo listener CPSock e suas conexões.
 #[derive(Debug, Clone)]
 pub(crate) struct RedeCpsock {
@@ -23,6 +25,7 @@ pub(crate) struct RedeCpsock {
     controle: Arc<ControleDeConexoes>,
     metricas: Arc<dyn PortaMetricas>,
     relogio: Arc<dyn Relogio>,
+    operacoes: Arc<MetricasDeOperacoes>,
 }
 
 impl RedeCpsock {
@@ -31,10 +34,26 @@ impl RedeCpsock {
         Self::com_perfil(PerfilDeRede::medido(), metricas)
     }
 
+    /// Perfil padrão com os contadores de operação compartilhados com `/metrics`.
+    pub(crate) fn medido_com_operacoes(
+        metricas: Arc<MetricasNet>,
+        operacoes: Arc<MetricasDeOperacoes>,
+    ) -> Result<Self, ErroNet> {
+        Self::com_perfil_e_operacoes(PerfilDeRede::medido(), metricas, operacoes)
+    }
+
     /// Perfil injetado (configuração do chamador ou teste).
     pub(crate) fn com_perfil(
         perfil: PerfilDeRede,
         metricas: Arc<MetricasNet>,
+    ) -> Result<Self, ErroNet> {
+        Self::com_perfil_e_operacoes(perfil, metricas, Arc::new(MetricasDeOperacoes::default()))
+    }
+
+    fn com_perfil_e_operacoes(
+        perfil: PerfilDeRede,
+        metricas: Arc<MetricasNet>,
+        operacoes: Arc<MetricasDeOperacoes>,
     ) -> Result<Self, ErroNet> {
         let metricas: Arc<dyn PortaMetricas> = metricas;
         let controle = ControleDeConexoes::novo(&perfil, Arc::clone(&metricas))?;
@@ -44,7 +63,13 @@ impl RedeCpsock {
             controle,
             metricas,
             relogio,
+            operacoes,
         })
+    }
+
+    /// Contadores de conflito, resync e retentativa por operação.
+    pub(crate) fn operacoes(&self) -> Arc<MetricasDeOperacoes> {
+        Arc::clone(&self.operacoes)
     }
 
     /// Admite uma conexão do IP ou devolve a recusa tipada.

@@ -57,14 +57,19 @@ fn ultima_cidade_por_sessao_e_limpa_no_release() {
     let uma = SessionId::novo(1);
     let outra = SessionId::novo(2);
     porta.registrar_ultima_cidade(uma, 0);
-    porta.registrar_ultima_cidade(outra, 4);
+    porta.registrar_ultima_cidade(outra, 3);
     porta.registrar_ultima_cidade(uma, 5);
-    assert_eq!(porta.ultima_cidade(uma), Some(0));
-    assert_eq!(porta.ultima_cidade(outra), Some(4));
+    porta.registrar_ultima_cidade(uma, 4);
+    assert_eq!(
+        porta.ultima_cidade(uma),
+        Some(0),
+        "Noatum (4) e ID inválido não substituem a última cidade"
+    );
+    assert_eq!(porta.ultima_cidade(outra), Some(3));
 
     porta.limpar_sessao(uma);
     assert_eq!(porta.ultima_cidade(uma), None);
-    assert_eq!(porta.ultima_cidade(outra), Some(4));
+    assert_eq!(porta.ultima_cidade(outra), Some(3));
 }
 
 #[test]

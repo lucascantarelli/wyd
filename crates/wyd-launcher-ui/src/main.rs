@@ -13,8 +13,9 @@
 //!   com rollback pela API fina (fonte e aplicação no núcleo), relatando progresso tipado
 //!   à página;
 //! - `jogar` — recusa se o manifesto local divergir; fora isso grava o formulário no
-//!   `Config.bin` (o cliente lê a configuração no boot) e abre o `WYD.exe` com a pasta do
-//!   jogo como diretório de trabalho, devolvendo erro legível quando o caminho não serve;
+//!   `Config.bin` (o cliente lê a configuração no boot), abre o `WYD.exe` com a pasta do
+//!   jogo como diretório de trabalho e fecha a janela do launcher (o cliente e o auxiliar
+//!   continuam rodando), devolvendo erro legível quando o caminho não serve;
 //! - `escolher_pasta` — troca a pasta do jogo e recarrega o estado.
 //!
 //! Ao abrir a janela, fora do `--check` e do modo auxiliar, o launcher tenta restaurar um

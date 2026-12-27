@@ -1,6 +1,5 @@
 import hashlib
 import json
-import re
 from pathlib import Path
 
 from wyd_automacao.adaptadores.relay import carregar_tabela_chaves
@@ -17,19 +16,18 @@ from wyd_automacao.dominio.relay import (
 )
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
-LEGADO = Path(__file__).resolve().parents[2] / "client" / "comum" / "wyd-comum.ps1"
+LEGADO = json.loads((FIXTURES / "legado-paridade-hashes.json").read_text(encoding="utf-8"))
 
 
 def test_hashes_originais_conferem_com_o_legado() -> None:
-    texto = LEGADO.read_text(encoding="utf-8")
+    hashes = LEGADO["hashes"]
     for nome, constante in (
         ("WYD.exe", "WydHashClienteOriginal"),
         ("serverlist.bin", "WydHashServerlistOriginal"),
         ("sn.bin", "WydHashSnOriginal"),
     ):
-        achado = re.search(rf"{constante}\s*=\s*'([0-9a-f]{{64}})'", texto)
-        assert achado is not None, f"constante ausente no legado: {constante}"
-        assert achado.group(1) == HASHES_ORIGINAIS[nome]
+        assert constante in hashes or nome in hashes
+        assert hashes[nome] == HASHES_ORIGINAIS[nome]
 
 
 def test_relay_dominio_reproduz_vetores_do_legado() -> None:

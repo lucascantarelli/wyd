@@ -30,12 +30,16 @@ def ler_pid(arquivos: Arquivos, pidfile: Path) -> int | None:
     return pid if pid > 0 else None
 
 
-def _parece_relay(argumentos: str | None) -> bool:
+_NOMES_RELAY_WINDOWS = frozenset({"python", "pythonw", "wyd-automacao", "wyd_automacao", "relay"})
+
+
+def _parece_relay(argumentos: str | None, nome: str | None = None) -> bool:
+    """Confirma o relay pela linha de comando (POSIX) ou pelo nome do processo (Windows)."""
     if argumentos is None:
-        return True
+        if nome is None:
+            return True
+        return nome.lower().removesuffix(".exe") in _NOMES_RELAY_WINDOWS
     minusculo = argumentos.lower()
-    if "relay_restart.py" in minusculo:
-        return True
     return "relay" in minusculo and ("wyd_automacao" in minusculo or "wyd-automacao" in minusculo)
 
 
@@ -49,7 +53,9 @@ def consultar_pidfile(
     presente = arquivos.eh_arquivo(pidfile)
     pid = ler_pid(arquivos, pidfile) if presente else None
     vivo = bool(
-        pid is not None and processos.vivo(pid) and _parece_relay(processos.argumentos(pid))
+        pid is not None
+        and processos.vivo(pid)
+        and _parece_relay(processos.argumentos(pid), processos.nome(pid))
     )
     return PidfileRelay(str(pidfile), presente, pid, vivo)
 
@@ -64,7 +70,11 @@ def verificar_pidfile(
     if not arquivos.eh_arquivo(pidfile):
         return None
     pid = ler_pid(arquivos, pidfile)
-    if pid is not None and processos.vivo(pid) and _parece_relay(processos.argumentos(pid)):
+    if (
+        pid is not None
+        and processos.vivo(pid)
+        and _parece_relay(processos.argumentos(pid), processos.nome(pid))
+    ):
         return pid
     arquivos.remover(pidfile)
     return None
@@ -99,7 +109,7 @@ def parar_relay(
     if not processos.vivo(pid):
         arquivos.remover(pidfile)
         return True
-    if not _parece_relay(processos.argumentos(pid)):
+    if not _parece_relay(processos.argumentos(pid), processos.nome(pid)):
         arquivos.remover(pidfile)
         return True
     processos.encerrar(pid)

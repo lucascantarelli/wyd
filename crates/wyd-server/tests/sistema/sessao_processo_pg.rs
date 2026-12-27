@@ -630,7 +630,7 @@ fn processo_real_recupera_sessao_checkpoint_e_posicao_no_relogin() {
 }
 
 #[test]
-fn processo_real_action_para_cidade_persiste_ultima_cidade_posicao_e_relogin() {
+fn processo_real_action_para_noatum_nao_persiste_noatum_como_ultima_cidade() {
     let Some(base) = url_setup() else {
         eprintln!("WYD_SERVER_TEST_URL ausente: sessao_processo_pg não executado");
         return;
@@ -721,8 +721,8 @@ fn processo_real_action_para_cidade_persiste_ultima_cidade_posicao_e_relogin() {
     });
     assert_eq!(
         apos_release,
-        (Some(1072), Some(1730), Some(4), 5),
-        "release persiste a posição do Action e a última cidade 4"
+        (Some(1072), Some(1730), None, 5),
+        "release persiste a posição do Action sem gravar Noatum como última cidade"
     );
 
     let (aceito2, mut stream2) = trocar_e_manter(&processo.login, &cenario.login, SENHA);
@@ -732,10 +732,10 @@ fn processo_real_action_para_cidade_persiste_ultima_cidade_posicao_e_relogin() {
     let (cnf2, create2) = selecionar_personagem(&mut stream2, 0);
     assert_eq!(
         (cnf2.pos_x, cnf2.pos_y),
-        (1050, 1706),
-        "relogin usa o spawn da última cidade persistida (4)"
+        (1072, 1730),
+        "relogin sem cidade de nascimento usa a posição salva, não o spawn de Noatum"
     );
-    assert_eq!((create2.pos_x, create2.pos_y), (1050, 1706));
+    assert_eq!((create2.pos_x, create2.pos_y), (1072, 1730));
     conferir_sessao(
         &runtime,
         &setup,
@@ -762,8 +762,8 @@ fn processo_real_action_para_cidade_persiste_ultima_cidade_posicao_e_relogin() {
     });
     assert_eq!(
         apos_relogin,
-        (Some(1050), Some(1706), Some(4), 6),
-        "release do relogin mantém a última cidade persistida"
+        (Some(1072), Some(1730), None, 6),
+        "release do relogin mantém a posição salva e last_city nulo"
     );
     drop(processo);
     runtime.block_on(limpar(&setup, &cenario));
@@ -782,7 +782,7 @@ fn processo_real_recupera_ultima_cidade_persistida_no_relogin() {
         sqlx::query(
             "UPDATE game.character
                 SET pos_x = 2104, pos_y = 2080, recall_x = 11, recall_y = 22,
-                    last_city = 4, version = 4
+                    last_city = 3, version = 4
               WHERE id = $1",
         )
         .bind(cenario.character_id)
@@ -802,10 +802,10 @@ fn processo_real_recupera_ultima_cidade_persistida_no_relogin() {
     let (cnf_cena, create) = selecionar_personagem(&mut stream, 0);
     assert_eq!(
         (cnf_cena.pos_x, cnf_cena.pos_y),
-        (1050, 1706),
-        "CNFCharacterLogin usa o spawn da última cidade persistida"
+        (3652, 3122),
+        "CNFCharacterLogin usa o spawn da última cidade de nascimento (Nippleheim)"
     );
-    assert_eq!((create.pos_x, create.pos_y), (1050, 1706));
+    assert_eq!((create.pos_x, create.pos_y), (3652, 3122));
     let id_sel = conferir_sessao(
         &runtime,
         &setup,
@@ -833,7 +833,7 @@ fn processo_real_recupera_ultima_cidade_persistida_no_relogin() {
     });
     assert_eq!(
         apos_release,
-        (Some(1050), Some(1706), Some(4), 5),
+        (Some(3652), Some(3122), Some(3), 5),
         "release preserva a última cidade e grava a posição do spawn"
     );
 
@@ -844,10 +844,10 @@ fn processo_real_recupera_ultima_cidade_persistida_no_relogin() {
     let (cnf2, create2) = selecionar_personagem(&mut stream2, 0);
     assert_eq!(
         (cnf2.pos_x, cnf2.pos_y),
-        (1050, 1706),
+        (3652, 3122),
         "relogin reaplica o spawn da última cidade persistida"
     );
-    assert_eq!((create2.pos_x, create2.pos_y), (1050, 1706));
+    assert_eq!((create2.pos_x, create2.pos_y), (3652, 3122));
     conferir_sessao(
         &runtime,
         &setup,
@@ -874,7 +874,7 @@ fn processo_real_recupera_ultima_cidade_persistida_no_relogin() {
     });
     assert_eq!(
         apos_relogin,
-        (Some(1050), Some(1706), Some(4), 6),
+        (Some(3652), Some(3122), Some(3), 6),
         "relogin mantém a última cidade e evolui a versão no release"
     );
     drop(processo);

@@ -113,7 +113,7 @@ def test_parar_relay_encerra_e_remove_pidfile(tmp_path: Path) -> None:
     arquivos = ArquivosSistema()
     processos = ProcessosFalsos()
     processos.vivos.add(99)
-    processos.args[99] = "python3 relay_restart.py --listen-port 18290"
+    processos.args[99] = "python3 -m wyd_automacao relay servir --listen-port 18290"
     relogio = RelogioFalso()
     pidfile = tmp_path / "relay.pid"
     pidfile.write_text("99\n", encoding="utf-8")

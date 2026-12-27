@@ -1,33 +1,30 @@
-"""Acesso ao WSL para ler `.env` e logs do servidor sem expor segredos."""
+"""Caminhos do WSL para o CLI no Windows (sem executar comandos no WSL)."""
 
 from __future__ import annotations
 
 import os
-import shutil
-import subprocess
+import re
+from pathlib import Path
 
 REPO_WSL_PADRAO = "/home/lucas/repositorios/wyd"
+DISTRO_WSL_PADRAO = "archlinux"
+_CAMINHO_WSL_VALIDO = re.compile(r"^/[A-Za-z0-9._/-]+$")
 
 
-def executar_wsl_sh(comando: str, *, timeout: float = 10.0) -> str:
-    """Executa `sh -lc` no WSL (a partir do Windows) e devolve o stdout."""
-    if os.name != "nt":
-        return ""
-    executavel = shutil.which("wsl.exe")
-    if executavel is None:
-        return ""
-    try:
-        resultado = subprocess.run(  # noqa: S603
-            [executavel, "-e", "sh", "-lc", comando],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            check=False,
-        )
-    except subprocess.TimeoutExpired, OSError:
-        return ""
-    if resultado.returncode != 0:
-        return ""
-    return resultado.stdout
+def caminho_wsl_valido(caminho: str) -> bool:
+    """Aceita caminho absoluto do WSL sem `..` e so com caracteres seguros."""
+    if not _CAMINHO_WSL_VALIDO.fullmatch(caminho):
+        return False
+    return ".." not in caminho.split("/")
+
+
+def distro_wsl() -> str:
+    """Distro usada para montar caminhos UNC; `WYD_WSL_DISTRO` sobrescreve."""
+    return os.environ.get("WYD_WSL_DISTRO") or DISTRO_WSL_PADRAO
+
+
+def caminho_unc_wsl(caminho: str) -> Path:
+    """Converte `/home/...` para `\\\\wsl.localhost\\<distro>\\home\\...`."""
+    if not caminho_wsl_valido(caminho):
+        raise ValueError("caminho WSL invalido")
+    return Path("\\\\wsl.localhost\\" + distro_wsl() + "\\" + caminho.replace("/", "\\"))

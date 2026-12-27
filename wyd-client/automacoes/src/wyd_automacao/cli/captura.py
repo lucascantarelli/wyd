@@ -17,6 +17,7 @@ from wyd_automacao.adaptadores.relay_sistema import ControleRelaySistema
 from wyd_automacao.adaptadores.relogio import RelogioSistema
 from wyd_automacao.adaptadores.trava import TravaArquivo, TravaOcupadaError
 from wyd_automacao.aplicacao.recuperacao import Recuperador
+from wyd_automacao.aplicacao.recuperacao_sessao import RecuperadorSessao
 from wyd_automacao.aplicacao.status import ARQUIVOS_DE_ESTADO, consultar_status_captura
 from wyd_automacao.dominio.estado import interpretar_estado_execucao
 
@@ -95,6 +96,21 @@ def recuperar(
     pidfile: Annotated[
         Path | None, typer.Option("--pidfile", help="Pidfile do relay de Restart")
     ] = None,
+    sessoes_pendentes: Annotated[
+        bool,
+        typer.Option(
+            "--sessoes-pendentes",
+            help="Recupera sessoes sem ficha em sessoes-incompletas (sem *-ativa.json)",
+        ),
+    ] = False,
+    capture_root: Annotated[
+        Path | None,
+        typer.Option("--capture-root", help="Raiz das sessoes (com --sessoes-pendentes)"),
+    ] = None,
+    client_dir: Annotated[
+        Path | None,
+        typer.Option("--client-dir", help="Diretorio do cliente (com --sessoes-pendentes)"),
+    ] = None,
     json_saida: Annotated[bool, typer.Option("--json", help="Saida legivel por maquina")] = False,
 ) -> None:
     """Recupera `*-ativa.json`, restaura originais e para o relay do Restart."""
@@ -103,6 +119,8 @@ def recuperar(
         raise typer.BadParameter("fluxo deve ser restart, visibilidade ou todos")
     if estado_arquivo is not None and fluxo_normalizado == "todos":
         raise typer.BadParameter("--estado-arquivo exige --fluxo restart ou visibilidade")
+    if sessoes_pendentes and (fluxo_normalizado != "todos" or estado_arquivo is not None):
+        raise typer.BadParameter("--sessoes-pendentes nao combina com --fluxo ou --estado-arquivo")
     fluxos = ("restart", "visibilidade") if fluxo_normalizado == "todos" else (fluxo_normalizado,)
     efetivo_logs = logs_dir or ambiente.logs_root()
     efetivo_pidfile = pidfile or ambiente.relay_pidfile_padrao()
@@ -141,6 +159,62 @@ def recuperar(
             relay=ControleRelaySistema(arquivos=arquivos, processos=processos, relogio=relogio),
         )
         bin_dir_padrao = ambiente.bin_dir_padrao()
+        if sessoes_pendentes:
+            efetivo_capture = capture_root or ambiente.capture_root_padrao()
+            efetivo_client = client_dir or ambiente.client_dir_padrao()
+            pendente = RecuperadorSessao(
+                arquivos=arquivos,
+                processos=processos,
+                relogio=relogio,
+                captura=CapturaCliSistema(),
+                originais_dir=ambiente.originais_root(),
+            ).recuperar_pendentes(
+                capture_root=efetivo_capture,
+                client_dir=efetivo_client,
+                bin_dir=bin_dir_padrao,
+                logs_dir=efetivo_logs,
+                incompletas_root=ambiente.sessoes_incompletas_root(efetivo_capture),
+            )
+            dados_pendentes = {
+                "ok": pendente.ok,
+                "recuperadas": [
+                    {
+                        "sessao": item.session_id,
+                        "motivo": item.motivo,
+                        "ok": item.ok,
+                        "wyd_original": item.wyd_original,
+                        "serverlist_original": item.serverlist_original,
+                        "sn_original": item.sn_original,
+                        "processos_limpos": item.processos_limpos,
+                        "sessao_final": item.sessao_final,
+                    }
+                    for item in pendente.recuperadas
+                ],
+                "estado": {
+                    "ok": pendente.estado.ok,
+                    "wyd_original": pendente.estado.wyd_original,
+                    "serverlist_original": pendente.estado.serverlist_original,
+                    "sn_original": pendente.estado.sn_original,
+                },
+            }
+            if json_saida:
+                typer.echo(json.dumps(dados_pendentes, ensure_ascii=True, sort_keys=True))
+            else:
+                for item in pendente.recuperadas:
+                    typer.echo(
+                        f"RECUPERACAO_PENDENTE sessao={item.session_id} ok={item.ok}"
+                        f" processos_limpos={item.processos_limpos}"
+                        f" sessao_final={item.sessao_final}"
+                    )
+                typer.echo(
+                    f"RECUPERACAO_PENDENTE sessoes={len(pendente.recuperadas)}"
+                    f" ok={pendente.ok} wyd={pendente.estado.wyd_original}"
+                    f" serverlist={pendente.estado.serverlist_original}"
+                    f" sn={pendente.estado.sn_original}"
+                )
+            if not pendente.ok:
+                raise typer.Exit(code=1)
+            return
         for nome_fluxo in fluxos:
             rotulo = _ROTULOS[nome_fluxo]
             arquivo_estado = (
@@ -205,10 +279,11 @@ def recuperar(
             )
             if json_saida:
                 continue
-            for item in resultado.resultados:
+            for sessao_fluxo in resultado.resultados:
                 typer.echo(
-                    f"{rotulo} cliente={item.nome} sessao={item.sessao} ok={item.ok}"
-                    f" arquivos_originais={item.arquivos_originais}"
+                    f"{rotulo} cliente={sessao_fluxo.nome} sessao={sessao_fluxo.sessao}"
+                    f" ok={sessao_fluxo.ok}"
+                    f" arquivos_originais={sessao_fluxo.arquivos_originais}"
                 )
             if nome_fluxo == "restart":
                 typer.echo(

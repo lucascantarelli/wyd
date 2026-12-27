@@ -219,8 +219,8 @@ fn movimento_feliz_recusa_e_isolamento_contra_servidor_real() {
     assert_eq!((movimentos[1].1.x, movimentos[1].1.y), (3, 4));
     assert_eq!(
         *presenca.velocidades.lock().expect("velocidades"),
-        vec![4, 4],
-        "o passo do bot declara speed=4 e precisa chegar como velocidade ao mundo"
+        vec![1, 1],
+        "o servidor deriva a velocidade do attack_run (0 -> 1) e registra a velocidade efetiva no mundo"
     );
     assert_eq!(presenca.saidas.lock().expect("saídas").len(), 3);
 }
@@ -270,5 +270,5 @@ fn cli_login_e_movimento_passam_contra_servidor_real() {
     servidor.join().expect("servidor");
     assert_eq!(presenca.entradas.lock().expect("entradas").len(), 1);
     assert_eq!(presenca.movimentos.lock().expect("movimentos").len(), 1);
-    assert_eq!(*presenca.velocidades.lock().expect("velocidades"), vec![4]);
+    assert_eq!(*presenca.velocidades.lock().expect("velocidades"), vec![1]);
 }

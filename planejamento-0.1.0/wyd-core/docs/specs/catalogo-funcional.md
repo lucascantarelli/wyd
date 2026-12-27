@@ -67,28 +67,33 @@ escritos da raiz do repositório justamente para caírem nessa medição.
 
 ### 4.1 Destino de `G-01`–`G-17` na `0.1.0`
 
-O dono do escopo é `wyd-core`, e a fase que o declara é a `C5` do plano de camadas. “Fora do loop”
-significa que o G não entra na `C5` e fica no roadmap da família (`0.3.0`–`0.6.0`), como a `C5` diz.
+O dono do escopo é `wyd-core`, e a fase que o declara é a `C5` do plano de camadas.
+
+**Revisão de 2026-12-27 (decisão do dono):** `G-01`–`G-17` entram no **loop jogável completo da `0.1.0`**,
+em frentes ordenadas (`GAP_INVENTORY.md` §Revisão de 2026-12-27; `wyd-server/lacunas.md` §45). A decisão de
+2026-12-14 que os deixava fora do loop fica como histórico. O mapa de famílias do fio (`0.3.0`–`0.6.0`)
+continua valendo como referência de captura/golden, não como bloqueio de implementação: onde a captura 7662
+não existir, a regra/layout é portado do OpenWYD e marcado `H`.
 
 | Grupo | Nome | Destino declarado |
 |---|---|---|
-| `G-01` | guilda | fora do loop: `0.6.0` (`escopo-da-0-1-0-nos-oito-planos.md` §3.1) |
-| `G-02` | guerra e castelo | fora do loop: `0.6.0` (mesma seção) |
-| `G-03` | PK, chaos e morte | fora do loop: `0.4.0` (decisão do dono em 2026-12-14) |
-| `G-04` | party | fora do loop: sem família no mapa (mesma seção) |
-| `G-05` | chat | fora do core: fio e sessão em `wyd-net`/`wyd-server` (`catalogo` §1) |
-| `G-06` | trade | fora do loop: `0.5.0` (mesma seção) |
-| `G-07` | baú e armazém | fora do loop: `0.5.0` (mesma seção) |
-| `G-08` | loja de NPC | fora do loop: `0.5.0` (mesma seção) |
-| `G-09` | teleporte e portais | fora do loop: sem família no mapa (mesma seção) |
-| `G-10` | colisão e pathfinding | fora do loop: sem família no mapa (mesma seção) |
-| `G-11` | clima e ciclo | fora do loop: sem família no mapa (mesma seção) |
-| `G-12` | affects | fora do loop: sem família no mapa (mesma seção) |
-| `G-13` | montaria | fora do loop: sem família no mapa (mesma seção) |
-| `G-14` | fadas e familiares | fora do loop: sem família no mapa (mesma seção) |
-| `G-15` | eventos sazonais | fora do loop: `0.6.0` (mesma seção) |
-| `G-16` | forja e crafting | fora do loop: sem família no mapa (mesma seção) |
-| `G-17` | gema e refino | fora do loop: sem família no mapa (mesma seção) |
+| `G-01` | guilda | no loop da `0.1.0` (frente pós-quest; payload `H` até captura) |
+| `G-02` | guerra e castelo | no loop da `0.1.0` (frente pós-quest; payload `H` até captura) |
+| `G-03` | PK, chaos e morte | no loop da `0.1.0` com o combate (frente 2) |
+| `G-04` | party | no loop da `0.1.0` (frente pós-quest) |
+| `G-05` | chat | fora do core: fio e sessão em `wyd-net`/`wyd-server` (`catalogo` §1); implementado no servidor em 2026-12-17 |
+| `G-06` | trade | no loop da `0.1.0` (frente pós-quest) |
+| `G-07` | baú e armazém | no loop da `0.1.0` (frente pós-quest) |
+| `G-08` | loja de NPC | no loop da `0.1.0` — **frente 1 (cidade viva)** |
+| `G-09` | teleporte e portais | no loop da `0.1.0` |
+| `G-10` | colisão e pathfinding | no loop da `0.1.0`; depende do catálogo de mapas/colisão (`LCORE-15`) |
+| `G-11` | clima e ciclo | no loop da `0.1.0` |
+| `G-12` | affects | no loop da `0.1.0` (frente 2/3 com combate/skills) |
+| `G-13` | montaria | no loop da `0.1.0` (frente 4) |
+| `G-14` | fadas e familiares | no loop da `0.1.0` (frente pós-quest) |
+| `G-15` | eventos sazonais | no loop da `0.1.0` (frente pós-quest) |
+| `G-16` | forja e crafting | no loop da `0.1.0` (frente pós-quest) |
+| `G-17` | gema e refino | no loop da `0.1.0` (frente pós-quest) |
 
 O dono de cada página está no cabeçalho `> Dono:` dela, em
 `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/`; `G-05` tem dono `wyd-core` (roteamento) e
@@ -102,3 +107,6 @@ ficaram fora.
 
 **Consequência registrada:** a `C5` não cresce, a `C1`–`C5` convivem com personagem sem penalidade
 de morte, e o save pode precisar de retrabalho na `0.4.0`. `LCORE-08` fica com a fase `0.4.0` pelo mapa de `G-03`, sem fase na `0.1.0`.
+
+**Superada em 2026-12-27:** `G-03` volta ao loop da `0.1.0` com o combate (frente 2 do mapa em
+`GAP_INVENTORY.md` §Revisão de 2026-12-27); o registro de 2026-12-14 fica como histórico.

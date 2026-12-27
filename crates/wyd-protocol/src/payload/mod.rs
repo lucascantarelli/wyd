@@ -24,11 +24,13 @@ pub use crate::quadro::validacao::{
 };
 
 pub mod autenticacao;
+pub mod bau;
 pub mod cena;
 pub mod combate;
 pub mod comercio;
 pub mod criacao;
 pub mod entrada_em_cena;
+pub mod estado_etc;
 pub mod estado_personagem;
 pub mod interface;
 pub mod inventario;
@@ -41,11 +43,13 @@ pub mod teleporte;
 pub mod troca_de_canal;
 
 pub use autenticacao::{AccountLogin, AccountSecure};
+pub use bau::{Deposit, UpdateCargoCoin, Withdraw};
 pub use cena::{CreateMob, PKInfo, RemoveMob};
 pub use combate::{Attack, AttackFull, AttackOne, AttackTwo, TargetDamage};
 pub use comercio::{Buy, ReqShopList, Sell, ShopList};
 pub use criacao::{CNFDeleteCharacter, CNFNewCharacter, DeleteCharacterFail, NewCharacterFail};
 pub use entrada_em_cena::CNFCharacterLogin;
+pub use estado_etc::UpdateEtc;
 pub use estado_personagem::StructMob;
 pub use interface::{MessageChat, MessagePanel, UpdateWeather};
 pub use inventario::{ApplyBonus, SendItem, TradingItem, UseItem};
@@ -114,6 +118,10 @@ pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
         Opcode::MessageWhisper => Some(MessageWhisper::WIRE_LEN),
         Opcode::DBCNFServerChange => Some(DBCNFServerChange::WIRE_LEN),
         Opcode::UpdateWeather => Some(UpdateWeather::WIRE_LEN),
+        Opcode::UpdateEtc => Some(UpdateEtc::WIRE_LEN),
+        Opcode::UpdateCargoCoin => Some(UpdateCargoCoin::WIRE_LEN),
+        Opcode::Deposit => Some(Deposit::WIRE_LEN),
+        Opcode::Withdraw => Some(Withdraw::WIRE_LEN),
         Opcode::Attack => Some(AttackFull::WIRE_LEN),
         Opcode::AttackOne => Some(AttackOne::WIRE_LEN),
         Opcode::AttackTwo => Some(AttackTwo::WIRE_LEN),
@@ -193,6 +201,7 @@ mod tests {
         assert_eq!(declared_len(Opcode::ReqTeleport), Some(16));
         assert_eq!(declared_len(Opcode::ChangeCity), Some(16));
         assert_eq!(declared_len(Opcode::Restart), Some(12));
+        assert_eq!(declared_len(Opcode::UpdateCargoCoin), Some(57));
         assert_eq!(declared_len(Opcode::War), None);
     }
 

@@ -3,6 +3,8 @@
 //!
 //! O loop também consome frames desconhecidos sem inventar resposta (mesmo
 //! contrato tolerante do passo 0) e encerra no fechamento/timeout do socket.
+//! Cada conexão processa um frame por vez na própria thread; não há trava extra
+//! por sessão.
 
 use wyd_core::modelo::id::SessionId;
 use wyd_core::modelo::personagem::PersonagemResumo;
@@ -10,6 +12,7 @@ use wyd_protocol::payload::CharacterLogin;
 use wyd_protocol::wire::opcode::Opcode;
 
 use crate::aplicacao::sessao_persistida::{SessaoAberta, SessoesDoCanal};
+use crate::dominio::cidade::posicao_de_entrada;
 use crate::porta::contas::FonteContas;
 
 use super::conexao::{Conexao, Escritor};
@@ -20,8 +23,14 @@ use super::troca;
 use super::visibilidade::CentralDeCena;
 use super::Erro;
 
+pub(super) mod bau;
+pub(super) mod comercio;
+mod loja;
 mod movimento;
+mod quest;
+mod resync;
 pub(super) use movimento::tratar_action;
+pub(super) use resync::{recarregar_apos_conflito, registrar_tentativa};
 
 pub(super) fn client_id(session_id: SessionId) -> u16 {
     let valor = (session_id.get() & 0x7fff) as u16;
@@ -92,6 +101,21 @@ fn selecionar(
     }
     if opcode == Some(Opcode::Restart) {
         return super::restart::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
+    }
+    if opcode == Some(Opcode::REQShopList) {
+        return loja::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
+    }
+    if opcode == Some(Opcode::Quest) {
+        return quest::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
+    }
+    if matches!(opcode, Some(Opcode::Buy | Opcode::Sell)) {
+        return comercio::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
+    }
+    if matches!(
+        opcode,
+        Some(Opcode::TradingItem | Opcode::Deposit | Opcode::Withdraw)
+    ) {
+        return bau::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
     }
     if opcode == Some(Opcode::ChangeCity) {
         super::cidade::tratar(aberta, &pedido);
@@ -184,15 +208,18 @@ fn selecionar(
         cena.registrar(aberta.session_id, escritor.clone(), personagem.clone());
     }
     *slot_em_cena = Some(slot);
+    let posicao = posicao_de_entrada(&personagem);
     log(
         "info",
         "login",
         &format!(
-            "result=em_cena sessao={} conta={} personagem={} slot={} client_id={client_id}",
+            "result=em_cena sessao={} conta={} personagem={} slot={} client_id={client_id} pos_x={} pos_y={}",
             aberta.session_id.get(),
             aberta.account_id.get(),
             personagem.character_id.get(),
-            slot
+            slot,
+            posicao.x,
+            posicao.y
         ),
     );
     Ok(())

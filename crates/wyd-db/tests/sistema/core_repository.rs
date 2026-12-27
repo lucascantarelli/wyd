@@ -9,13 +9,17 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use sqlx::{PgPool, Row};
+use wyd_core::aplicacao::comercio::salvar_comercio_personagem;
 use wyd_core::aplicacao::sessao::{
     abrir_sessao, abrir_sessao_com_troca, liberar_sessao, salvar_posicao_e_cidade,
     salvar_posicao_personagem, selecionar_personagem,
 };
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
+use wyd_core::modelo::personagem::ItemResumo;
 use wyd_core::modelo::posicao::Ponto;
-use wyd_core::modelo::sessao::{Operacao, ReleaseReason, UnitOfWork};
+use wyd_core::modelo::sessao::{
+    CharacterTradeSave, CommitReceipt, Operacao, ReleaseReason, UnitOfWork,
+};
 use wyd_core::porta::core_repository::{CoreRepository, InvariantViolation, StoreError};
 use wyd_db::adaptador::postgres::core_repository::AdaptadorCore;
 use wyd_db::pool::Pool;
@@ -1143,5 +1147,374 @@ fn abertura_recusa_canal_desabilitado_em_manutencao_e_lotado() {
                 "canal {canal}"
             );
         }
+    });
+}
+
+async fn preparar_sessao_de_comercio(pool: &PgPool) -> (Cenario, SessionId) {
+    garantir_canal(pool).await;
+    let c = novo_personagem(pool).await;
+    sqlx::query("UPDATE game.character SET coin = 500000 WHERE id = $1")
+        .bind(c.character_id)
+        .execute(pool)
+        .await
+        .expect("saldo inicial");
+    let mut repo = AdaptadorCore::de(Pool::de(pool.clone()));
+    let aberta = abrir_sessao(&mut repo, c.conta(), 1, 1, 7662).expect("abrir");
+    selecionar_personagem(&mut repo, aberta.session_id, c.conta(), c.personagem())
+        .expect("selecionar");
+    (c, aberta.session_id)
+}
+
+fn disputar_comercio(
+    pool: &PgPool,
+    sessao: SessionId,
+    cenario: &Cenario,
+    trades: [CharacterTradeSave; 2],
+) -> Vec<Result<CommitReceipt, StoreError>> {
+    let barreira = std::sync::Arc::new(std::sync::Barrier::new(2));
+    let mut tarefas = Vec::new();
+    for trade in trades {
+        let pool = pool.clone();
+        let barreira = std::sync::Arc::clone(&barreira);
+        let conta = cenario.conta();
+        let personagem = cenario.personagem();
+        tarefas.push(std::thread::spawn(move || {
+            let mut repo = AdaptadorCore::de(Pool::de(pool));
+            barreira.wait();
+            salvar_comercio_personagem(&mut repo, sessao, conta, personagem, trade)
+        }));
+    }
+    tarefas
+        .into_iter()
+        .map(|tarefa| tarefa.join().expect("thread do comércio"))
+        .collect()
+}
+
+fn assert_um_vencedor<T: std::fmt::Debug>(resultados: &[Result<T, StoreError>], contexto: &str) {
+    assert_eq!(
+        resultados
+            .iter()
+            .filter(|resultado| resultado.is_ok())
+            .count(),
+        1,
+        "apenas uma operação com o mesmo saldo vence ({contexto}): {resultados:?}"
+    );
+    for resultado in resultados {
+        if let Err(erro) = resultado {
+            assert_eq!(erro, &StoreError::VersionConflict, "{contexto}");
+        }
+    }
+}
+
+#[test]
+fn compras_concorrentes_com_o_mesmo_saldo_so_uma_persiste() {
+    executar(async {
+        let pool = comum_pool().await;
+        let (c, sessao) = preparar_sessao_de_comercio(&pool).await;
+        let item = ItemResumo {
+            index: 591,
+            qty: 2,
+            ..ItemResumo::VAZIO
+        };
+        let compra = CharacterTradeSave {
+            coin_expected: 500_000,
+            coin_after: 375_000,
+            slot: 19,
+            expected_item: None,
+            after_item: Some(item),
+        };
+        let resultados = disputar_comercio(&pool, sessao, &c, [compra.clone(), compra]);
+        assert_um_vencedor(&resultados, "compra");
+        let (coin, versao): (i64, i64) =
+            sqlx::query_as("SELECT coin, version FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("personagem");
+        assert_eq!(
+            (coin, versao),
+            (375_000, 1),
+            "o conflito não debita duas vezes nem avança a versão"
+        );
+        let itens: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM game.character_item WHERE character_id = $1 AND slot = 19",
+        )
+        .bind(c.character_id)
+        .fetch_one(&pool)
+        .await
+        .expect("item comprado");
+        assert_eq!(itens, 1, "o item não é duplicado");
+    });
+}
+
+#[test]
+fn compras_em_slots_diferentes_concorrentes_com_o_mesmo_saldo_so_uma_persiste() {
+    executar(async {
+        let pool = comum_pool().await;
+        let (c, sessao) = preparar_sessao_de_comercio(&pool).await;
+        let primeiro = ItemResumo {
+            index: 591,
+            qty: 2,
+            ..ItemResumo::VAZIO
+        };
+        let segundo = ItemResumo {
+            index: 1553,
+            qty: 1,
+            ..ItemResumo::VAZIO
+        };
+        let compra_18 = CharacterTradeSave {
+            coin_expected: 500_000,
+            coin_after: 375_000,
+            slot: 18,
+            expected_item: None,
+            after_item: Some(primeiro),
+        };
+        let compra_19 = CharacterTradeSave {
+            coin_expected: 500_000,
+            coin_after: 400_000,
+            slot: 19,
+            expected_item: None,
+            after_item: Some(segundo),
+        };
+        let resultados = disputar_comercio(&pool, sessao, &c, [compra_18, compra_19]);
+        assert_um_vencedor(&resultados, "compras em slots diferentes");
+        let (coin, versao): (i64, i64) =
+            sqlx::query_as("SELECT coin, version FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("personagem");
+        let itens: Vec<(i16, i32)> = sqlx::query_as(
+            "SELECT slot, item_index FROM game.character_item
+              WHERE character_id = $1 AND slot IN (18, 19) ORDER BY slot",
+        )
+        .bind(c.character_id)
+        .fetch_all(&pool)
+        .await
+        .expect("itens comprados");
+        assert_eq!(versao, 1, "apenas uma compra incrementa a versão");
+        let estado_valido =
+            (coin == 375_000 && itens == [(18, 591)]) || (coin == 400_000 && itens == [(19, 1553)]);
+        assert!(
+            estado_valido,
+            "o estado final é exatamente o da compra do slot 18 (item 591, slot 19 vazio) ou o da compra do slot 19 (item 1553, slot 18 vazio): ({coin}, {itens:?})"
+        );
+    });
+}
+
+#[test]
+fn compra_contra_venda_concorrentes_no_mesmo_saldo_so_uma_persiste() {
+    executar(async {
+        let pool = comum_pool().await;
+        let (c, sessao) = preparar_sessao_de_comercio(&pool).await;
+        let item = ItemResumo {
+            index: 591,
+            qty: 2,
+            ..ItemResumo::VAZIO
+        };
+        sqlx::query(
+            "INSERT INTO game.character_item
+                    (character_id, slot, item_index, qty)
+             VALUES ($1, 19, 591, 2)",
+        )
+        .bind(c.character_id)
+        .execute(&pool)
+        .await
+        .expect("item para venda");
+        let compra = CharacterTradeSave {
+            coin_expected: 500_000,
+            coin_after: 375_000,
+            slot: 18,
+            expected_item: None,
+            after_item: Some(item),
+        };
+        let venda = CharacterTradeSave {
+            coin_expected: 500_000,
+            coin_after: 625_000,
+            slot: 19,
+            expected_item: Some(item),
+            after_item: None,
+        };
+        let resultados = disputar_comercio(&pool, sessao, &c, [compra, venda]);
+        assert_um_vencedor(&resultados, "compra contra venda");
+        let (coin, versao): (i64, i64) =
+            sqlx::query_as("SELECT coin, version FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("personagem");
+        let itens: Vec<i16> = sqlx::query_scalar(
+            "SELECT slot FROM game.character_item
+              WHERE character_id = $1 AND slot IN (18, 19) ORDER BY slot",
+        )
+        .bind(c.character_id)
+        .fetch_all(&pool)
+        .await
+        .expect("itens do comércio");
+        assert_eq!(versao, 1, "apenas uma operação incrementa a versão");
+        let estado_valido =
+            (coin == 375_000 && itens == [18, 19]) || (coin == 625_000 && itens.is_empty());
+        assert!(
+            estado_valido,
+            "o estado final é exatamente o da compra (item no slot 18, venda intacta) ou o da venda (slots 18 e 19 vazios): ({coin}, {itens:?})"
+        );
+    });
+}
+
+#[test]
+fn comercio_grava_moeda_e_slot_com_cas_e_desfaz_em_falha() {
+    executar(async {
+        let pool = comum_pool().await;
+        garantir_canal(&pool).await;
+        let c = novo_personagem(&pool).await;
+        sqlx::query("UPDATE game.character SET coin = 500000 WHERE id = $1")
+            .bind(c.character_id)
+            .execute(&pool)
+            .await
+            .expect("saldo inicial");
+        let mut repo = AdaptadorCore::de(Pool::de(pool.clone()));
+        let aberta = abrir_sessao(&mut repo, c.conta(), 1, 1, 7662).expect("abrir");
+        selecionar_personagem(&mut repo, aberta.session_id, c.conta(), c.personagem())
+            .expect("selecionar");
+        let item = ItemResumo {
+            index: 591,
+            qty: 2,
+            refine: 4,
+            ancient: false,
+            gem_effect: 0,
+            gem_value: 0,
+            flags: 0,
+        };
+        let compra = CharacterTradeSave {
+            coin_expected: 500_000,
+            coin_after: 375_000,
+            slot: 19,
+            expected_item: None,
+            after_item: Some(item),
+        };
+        salvar_comercio_personagem(
+            &mut repo,
+            aberta.session_id,
+            c.conta(),
+            c.personagem(),
+            compra,
+        )
+        .expect("compra atômica");
+        let (coin, versao): (i64, i64) =
+            sqlx::query_as("SELECT coin, version FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("personagem");
+        assert_eq!((coin, versao), (375_000, 1));
+        let linha: (i32, i32, i16, bool, i16, i16) = sqlx::query_as(
+            "SELECT item_index, qty, refine, ancient, gem_effect, gem_value
+               FROM game.character_item WHERE character_id = $1 AND slot = 19",
+        )
+        .bind(c.character_id)
+        .fetch_one(&pool)
+        .await
+        .expect("item comprado");
+        assert_eq!(linha, (591, 2, 4, false, 0, 0));
+
+        let stale = CharacterTradeSave {
+            coin_expected: 500_000,
+            coin_after: 1,
+            slot: 20,
+            expected_item: None,
+            after_item: Some(item),
+        };
+        let erro = salvar_comercio_personagem(
+            &mut repo,
+            aberta.session_id,
+            c.conta(),
+            c.personagem(),
+            stale,
+        )
+        .expect_err("saldo esperado vencido");
+        assert_eq!(erro, StoreError::VersionConflict);
+        let ocupado = CharacterTradeSave {
+            coin_expected: 375_000,
+            coin_after: 0,
+            slot: 19,
+            expected_item: None,
+            after_item: Some(item),
+        };
+        let erro = salvar_comercio_personagem(
+            &mut repo,
+            aberta.session_id,
+            c.conta(),
+            c.personagem(),
+            ocupado,
+        )
+        .expect_err("slot ocupado diverge do esperado vazio");
+        assert_eq!(erro, StoreError::VersionConflict);
+        let venda = CharacterTradeSave {
+            coin_expected: 375_000,
+            coin_after: 390_625,
+            slot: 19,
+            expected_item: Some(item),
+            after_item: None,
+        };
+        salvar_comercio_personagem(
+            &mut repo,
+            aberta.session_id,
+            c.conta(),
+            c.personagem(),
+            venda,
+        )
+        .expect("venda atômica");
+        let (coin, versao): (i64, i64) =
+            sqlx::query_as("SELECT coin, version FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("personagem após venda");
+        assert_eq!((coin, versao), (390_625, 2));
+        let itens: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM game.character_item WHERE character_id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("contagem de itens");
+        assert_eq!(itens, 0);
+
+        let invalida = UnitOfWork::nova(Operacao::SaveCharacterTrade {
+            session_id: aberta.session_id,
+            account_id: c.conta(),
+            character_id: c.personagem(),
+            trade: CharacterTradeSave {
+                coin_expected: 390_625,
+                coin_after: 100,
+                slot: 20,
+                expected_item: None,
+                after_item: Some(ItemResumo { qty: 0, ..item }),
+            },
+        });
+        let erro = repo
+            .commit(invalida)
+            .expect_err("item inválido desfaz tudo");
+        assert_eq!(
+            erro,
+            StoreError::InvariantViolation(InvariantViolation::Other)
+        );
+        let (coin, versao): (i64, i64) =
+            sqlx::query_as("SELECT coin, version FROM game.character WHERE id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("personagem após rollback");
+        assert_eq!(
+            (coin, versao),
+            (390_625, 2),
+            "rollback preserva saldo e versão"
+        );
+        let itens: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM game.character_item WHERE character_id = $1")
+                .bind(c.character_id)
+                .fetch_one(&pool)
+                .await
+                .expect("contagem após rollback");
+        assert_eq!(itens, 0);
     });
 }

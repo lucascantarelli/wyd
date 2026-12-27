@@ -1,0 +1,222 @@
+{
+  "casos": {
+    "CHAR-01": [
+      "Clicar no personagem abre painel com Conectar e Voltar",
+      "painel Personagem/Classe com botoes Conectar e Voltar"
+    ],
+    "CHAR-02": [
+      "Botao Voltar do painel de personagem fecha o painel",
+      "painel some (sem Conectar)"
+    ],
+    "CHAR-03": [
+      "Botao Conectar envia CharacterLogin e servidor registra em_cena",
+      "result=em_cena slot=0"
+    ],
+    "CHAR-04": [
+      "Botao Voltar na selecao de personagem exibe dialogo e Confirmar retorna a selecao de servidor",
+      "dialogo + tela de servidores com Conectar"
+    ],
+    "CRI-01": [
+      "Criar (linha 1) e selecao de classe abrem o painel Novo Personagem",
+      "painel com classe Huntress, campo Nome e botao Criar"
+    ],
+    "CRI-02": [
+      "Botao Cancelar do painel de classe fecha o painel Novo Personagem",
+      "painel fecha"
+    ],
+    "CRI-03": [
+      "Botao Voltar da tela de criacao retorna a selecao de personagem",
+      "selecao reabre e permite entrar em Criar novamente"
+    ],
+    "CRI-04": [
+      "Botao Criar envia CreateCharacter (0x020F) e persiste o personagem",
+      "servidor cria personagem no banco e cliente atualiza a lista"
+    ],
+    "CRI-05": [
+      "Botao Apagar envia DeleteCharacter (0x0211), valida senha e remove o personagem",
+      "cliente apaga AutoTeste, servidor responde e banco marca deleted_at; lista atualiza"
+    ],
+    "LOG-02A": [
+      "Botao Voltar (Login) exibe dialogo de confirmacao",
+      "Selecionar outro servidor?"
+    ],
+    "LOG-02B": [
+      "Voltar + Confirmar retorna a selecao de servidor",
+      "botoes Conectar e Fechar visiveis"
+    ],
+    "LOG-03": [
+      "Botao Novo ID exibe dialogo de cadastro",
+      "Novo cadastro somente via website. / Gostaria de se cadastrar?"
+    ],
+    "LOG-04": [
+      "Botao Confirmar do Novo ID",
+      "abre o site de cadastro no navegador padrao"
+    ],
+    "LOG-05": [
+      "Login vazio exibe ID muito curto.",
+      "ID muito curto."
+    ],
+    "LOG-06": [
+      "ID curto (3) exibe ID muito curto.",
+      "ID muito curto."
+    ],
+    "LOG-07": [
+      "Campo ID limita a 12 caracteres (17 digitados)",
+      "campo ID mostra abcdefghijkl (12)"
+    ],
+    "LOG-08": [
+      "Validacao ID muito longo",
+      "ID muito longo."
+    ],
+    "LOG-09": [
+      "ID valido com senha vazia exibe Senha muito curta.",
+      "Senha muito curta."
+    ],
+    "LOG-10": [
+      "Senha curta (3) exibe Senha muito curta.",
+      "Senha muito curta."
+    ],
+    "LOG-11": [
+      "Campo Senha limita a 10 caracteres (13 digitados)",
+      "10 asteriscos visiveis"
+    ],
+    "LOG-12": [
+      "Validacao Senha muito longa",
+      "Senha muito longa."
+    ],
+    "LOG-13": [
+      "Tecla Enter envia o formulario de Login",
+      "ID muito curto."
+    ],
+    "LOG-14": [
+      "Botao Cancelar do dialogo Voltar mantem na tela de Login",
+      "dialogo Selecionar outro servidor? + permanencia no Login"
+    ],
+    "MUNDO-01": [
+      "Entrada visual no mundo (carregar mapa)",
+      "cena do mundo renderizada apos em_cena, sem Fail to Load TileMap"
+    ],
+    "PIN-01": [
+      "Tela de PIN abre com teclado 2x5 de digitos unicos",
+      "10 glifos lidos (5+5)"
+    ],
+    "PIN-02": [
+      "Confirmar com PIN vazio permanece na tela de PIN",
+      "teclado continua visivel (10 digitos)"
+    ],
+    "PIN-03": [
+      "Voltar no PIN exibe dialogo e Cancelar retorna ao PIN",
+      "dialogo Selecionar outro servidor? + teclado 10 digitos"
+    ],
+    "PIN-04": [
+      "Validacao de PIN incorreto pelo servidor",
+      "servidor registra pin_incorreto, recusa com AccountSecureFail e cliente permanece na tela de PIN"
+    ],
+    "PIN-05": [
+      "Handler de AccountSecure (0x0FDE) no CPSock",
+      "PIN correto aceito com AccountSecure e selecao liberada sem tolerar 0x0FDE"
+    ],
+    "PIN-06": [
+      "Botao Alterar do PIN",
+      "servidor valida o PIN atual e cliente abre a tela de nova senha"
+    ],
+    "PIN-07": [
+      "Botao Cancelar do PIN",
+      "Cancelar nao envia 0x0FDE e nao libera o painel sem PIN"
+    ],
+    "PIN-07B": [
+      "Cancelar do PIN + clique no personagem reabre o PIN; confirmar abre o painel",
+      "PIN fecha no Cancelar, reabre no clique do personagem e painel Personagem com Conectar abre apos confirmar o PIN"
+    ],
+    "PIN-08": [
+      "Voltar no PIN + Confirmar retorna a selecao de servidor",
+      "dialogo Selecionar outro servidor? + tela de servidores"
+    ],
+    "PIN-09": [
+      "Troca real de PIN em tres telas (Alterar)",
+      "Alterar com PIN atual (change=0), Alterar na nova senha (sem frame), Alterar na repeticao (change=1) e selecao aberta"
+    ],
+    "PIN-10": [
+      "Restauracao do PIN original pelo fluxo real",
+      "Alterar nas tres telas grava o PIN original (mode=alterado change=1) e abre a selecao"
+    ],
+    "SEL-01": [
+      "Grupo WYD exibe canais e botoes da selecao de servidor",
+      "Canal, WYD-1, WYD-2, Conectar e Fechar visiveis"
+    ],
+    "SEL-02": [
+      "Canal 2 + Conectar abre Login e botao Login valida campos vazios",
+      "ID muito curto."
+    ],
+    "SEL-03": [
+      "Botao Fechar exibe Deseja sair do jogo? e Cancelar mantem o jogo",
+      "dialogo Deseja sair do jogo? + WYD ativo"
+    ],
+    "SEL-04": [
+      "Confirmar em Fechar encerra o cliente",
+      "WYD.exe encerrado"
+    ],
+    "UI-TEC": [
+      "Encerramento e restauracao (UI)",
+      "arquivos/WYD.exe originais, processos limpos"
+    ]
+  },
+  "ids": [
+    "CHAR-01",
+    "CHAR-02",
+    "CHAR-03",
+    "CHAR-04",
+    "CRI-01",
+    "CRI-02",
+    "CRI-03",
+    "CRI-04",
+    "CRI-05",
+    "CRI-TEC",
+    "LOG-02A",
+    "LOG-02B",
+    "LOG-03",
+    "LOG-04",
+    "LOG-05",
+    "LOG-06",
+    "LOG-07",
+    "LOG-08",
+    "LOG-09",
+    "LOG-10",
+    "LOG-11",
+    "LOG-12",
+    "LOG-13",
+    "LOG-14",
+    "MUNDO-01",
+    "PIN-01",
+    "PIN-02",
+    "PIN-03",
+    "PIN-04",
+    "PIN-05",
+    "PIN-06",
+    "PIN-07",
+    "PIN-07B",
+    "PIN-08",
+    "PIN-09",
+    "PIN-10",
+    "PIN-ALT-TEC",
+    "PIN-CANC-TEC",
+    "PIN-REST-TEC",
+    "PIN-SEL-TEC",
+    "PIN-TEC",
+    "PIN-TROCA-TEC",
+    "PIN-VOLT-TEC",
+    "REC-01A",
+    "REC-01B",
+    "REC-01S",
+    "REC-01TEC",
+    "REC-03A",
+    "REC-03B",
+    "REC-03S",
+    "REC-03TEC",
+    "SEL-01",
+    "SEL-02",
+    "SEL-03",
+    "SEL-04",
+    "UI-TEC"
+  ]
+}

@@ -87,10 +87,11 @@ impl SessoesDoCanal {
         Ok(teleporte)
     }
 
-    /// Reposiciona o personagem no spawn da última cidade (D4=A) e devolve origem e destino.
+    /// Reposiciona o personagem no spawn da última cidade de nascimento (D4=A) e devolve origem e
+    /// destino.
     ///
-    /// Usa a última cidade observada por D5=T1; sem ela, a cidade da posição atual; sem
-    /// nenhuma, o spawn de Armia. Não altera HP, score nem inventário.
+    /// Usa a última cidade de nascimento observada por D5=T1; sem ela, a cidade de nascimento da
+    /// posição atual; sem nenhuma, o spawn de Armia. Não altera HP, score nem inventário.
     ///
     /// # Errors
     ///

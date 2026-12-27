@@ -7,10 +7,14 @@ use std::sync::Arc;
 
 use crate::adaptador::entrada::cpsock;
 use crate::adaptador::saida::postgres::checkpoint::CheckpointPostgres;
+use crate::adaptador::saida::postgres::npc::NpcsPostgres;
 use crate::adaptador::saida::postgres::sessao::{url_do_ambiente, SessaoPostgres};
+use crate::aplicacao::conteudo_npc::carregar_mapa_com_loja;
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::bootstrap::presenca::PresencaDoCanal;
 use crate::dominio::canal::{Canal, FeatureFlags, FEATURE_TELEPORTE_DEV};
+use crate::dominio::comercio_npc::CatalogoDeLoja;
+use crate::dominio::npc::{NpcPronto, MAPA_ARMIA};
 use crate::dominio::teleporte::PonteDeTeleporte;
 use crate::infra::relogio::RelogioDeParedeSistema;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
@@ -24,6 +28,8 @@ pub(super) struct PersistenciaDoProcesso {
     pub(super) motor: MotorDoCanal,
     pub(super) sessoes: Option<Arc<SessoesDoCanal>>,
     pub(super) banco: Option<Arc<SessaoPostgres>>,
+    pub(super) npcs: Arc<Vec<NpcPronto>>,
+    pub(super) catalogo: Arc<CatalogoDeLoja>,
 }
 
 pub(super) fn preparar_persistencia(
@@ -35,11 +41,13 @@ pub(super) fn preparar_persistencia(
     } else {
         PonteDeTeleporte::Desligada
     };
-    let montada = montar_persistencia(canal, url_do_ambiente().as_deref(), ponte)?;
+    let montada = montar_completa(canal, url_do_ambiente().as_deref(), ponte)?;
     Ok(PersistenciaDoProcesso {
         motor: montada.motor,
         sessoes: montada.sessoes,
         banco: montada.adaptador,
+        npcs: montada.npcs,
+        catalogo: montada.catalogo,
     })
 }
 
@@ -47,8 +55,28 @@ struct PersistenciaMontada {
     motor: MotorDoCanal,
     sessoes: Option<Arc<SessoesDoCanal>>,
     adaptador: Option<Arc<SessaoPostgres>>,
+    npcs: Arc<Vec<NpcPronto>>,
+    catalogo: Arc<CatalogoDeLoja>,
     #[cfg(test)]
     checkpoint: Option<CheckpointPostgres>,
+}
+
+/// Monta a persistência e, com DSN, carrega o conteúdo de NPCs do mapa 0 (fail-closed).
+fn montar_completa(
+    canal: &Canal,
+    url: Option<&str>,
+    ponte: PonteDeTeleporte,
+) -> Result<PersistenciaMontada, String> {
+    let mut montada = montar_persistencia(canal, url, ponte)?;
+    let Some(banco) = montada.adaptador.as_ref() else {
+        return Ok(montada);
+    };
+    let fonte = NpcsPostgres::nova(Arc::clone(banco));
+    let (npcs, catalogo) = carregar_mapa_com_loja(MAPA_ARMIA, &fonte)
+        .map_err(|erro| format!("conteúdo de NPCs: {erro}"))?;
+    montada.npcs = Arc::new(npcs);
+    montada.catalogo = Arc::new(catalogo);
+    Ok(montada)
 }
 
 fn montar_persistencia(
@@ -61,6 +89,8 @@ fn montar_persistencia(
             motor: MotorDoCanal::do_canal(canal),
             sessoes: None,
             adaptador: None,
+            npcs: Arc::new(Vec::new()),
+            catalogo: Arc::new(CatalogoDeLoja::default()),
             #[cfg(test)]
             checkpoint: None,
         });
@@ -89,6 +119,8 @@ fn montar_persistencia(
         motor,
         sessoes: Some(sessoes),
         adaptador: banco,
+        npcs: Arc::new(Vec::new()),
+        catalogo: Arc::new(CatalogoDeLoja::default()),
         #[cfg(test)]
         checkpoint: checkpoint_teste,
     })

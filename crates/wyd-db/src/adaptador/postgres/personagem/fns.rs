@@ -217,16 +217,17 @@ pub(crate) async fn character_destination(
         .transpose()
 }
 
-/// Grava o item concedido no slot reservado.
+/// Grava o item concedido no slot reservado; devolve `false` sem alterar a linha existente
+/// quando outra transação ocupou o slot antes do insert.
 pub(crate) async fn character_item_insert(
     conn: &mut PgConnection,
     character_id: i64,
     slot: i16,
     item_index: i32,
     qty: i32,
-) -> Result<(), sqlx::Error> {
+) -> Result<bool, sqlx::Error> {
     sqlx::query(
-        "INSERT INTO game.character_item (character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags)\n         VALUES ($1, $2, $3, $4, 0, false, 0, 0, 0)\n         ON CONFLICT (character_id, slot) DO UPDATE SET\n            item_index = EXCLUDED.item_index, qty = EXCLUDED.qty",
+        "INSERT INTO game.character_item (character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags)\n         VALUES ($1, $2, $3, $4, 0, false, 0, 0, 0)\n         ON CONFLICT (character_id, slot) DO NOTHING",
     )
     .bind(character_id)
     .bind(slot)
@@ -234,7 +235,21 @@ pub(crate) async fn character_item_insert(
     .bind(qty)
     .execute(&mut *conn)
     .await
-    .map(|_| ())
+    .map(|resultado| resultado.rows_affected() == 1)
+}
+
+/// Incrementa `game.character.version` depois de uma gravação transacional.
+pub(crate) async fn character_touch_version(
+    conn: &mut PgConnection,
+    character_id: i64,
+) -> Result<u64, sqlx::Error> {
+    sqlx::query(
+        "UPDATE game.character\n            SET version = version + 1\n          WHERE id = $1 AND deleted_at IS NULL",
+    )
+    .bind(character_id)
+    .execute(&mut *conn)
+    .await
+    .map(|r| r.rows_affected())
 }
 
 /// Soma nível respeitando o teto de `ck_character_nivel`, e invalida a versão lida.

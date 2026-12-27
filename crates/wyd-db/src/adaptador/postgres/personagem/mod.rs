@@ -147,7 +147,15 @@ pub(crate) async fn character_load(
     found.map(fns::character_from_row).transpose()
 }
 
+mod bau;
+pub(crate) use bau::*;
+mod comercio;
+pub(crate) use comercio::*;
 mod fns;
 pub(crate) use fns::*;
+mod item;
+pub(crate) use item::*;
 mod lista;
 pub(crate) use lista::personagens_por_conta;
+mod quest;
+pub(crate) use quest::*;

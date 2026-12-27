@@ -63,13 +63,27 @@ pub(crate) async fn apply_effect(
             if destino.blocked {
                 return Err(ErroConcessao::Invalid(ViolacaoConcessao::AccountBlocked));
             }
-            let slot = economia::free_item_slot(&mut *conn, *character_id)
+            for _ in 0..80 {
+                let Some(slot) = economia::free_item_slot(&mut *conn, *character_id)
+                    .await
+                    .map_err(unavailable)?
+                else {
+                    return Err(ErroConcessao::Invalid(ViolacaoConcessao::InventoryFull));
+                };
+                if personagem::character_item_insert(
+                    &mut *conn,
+                    *character_id,
+                    slot,
+                    *item_index,
+                    *qty,
+                )
                 .await
                 .map_err(unavailable)?
-                .ok_or(ErroConcessao::Invalid(ViolacaoConcessao::InventoryFull))?;
-            personagem::character_item_insert(&mut *conn, *character_id, slot, *item_index, *qty)
-                .await
-                .map_err(unavailable)
+                {
+                    return Ok(());
+                }
+            }
+            Err(ErroConcessao::Invalid(ViolacaoConcessao::InventoryFull))
         }
         Effect::Gold { account_id, amount } => {
             let destino = economia::account_destination(&mut *conn, *account_id)

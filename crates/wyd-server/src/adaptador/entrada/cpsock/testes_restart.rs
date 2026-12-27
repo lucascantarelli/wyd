@@ -20,7 +20,7 @@ fn restart_reposiciona_no_spawn_da_ultima_cidade_e_responde_action() {
         .ultima_cidade
         .lock()
         .expect("última cidade")
-        .insert(11, 4);
+        .insert(11, 3);
     let mut escolhido = personagem(3, "Caçadora", 33);
     escolhido.pos_x = 2100;
     escolhido.pos_y = 2040;
@@ -50,14 +50,14 @@ fn restart_reposiciona_no_spawn_da_ultima_cidade_e_responde_action() {
     );
     let resposta = Action::decode_checked(&pacote).expect("Action de restart");
     assert_eq!((resposta.pos_x, resposta.pos_y), (2100, 2040));
-    assert_eq!((resposta.target_x, resposta.target_y), (1050, 1706));
+    assert_eq!((resposta.target_x, resposta.target_y), (3652, 3122));
     assert_eq!(resposta.effect, 1);
     assert_eq!(resposta.speed, 2);
     assert_eq!(resposta.route, [0u8; 24]);
     assert_eq!(
         presenca.teleportes.lock().expect("teleportes").as_slice(),
-        &[(11, Ponto::novo(1050, 1706))],
-        "só o spawn da última cidade (Noatum) é aplicado"
+        &[(11, Ponto::novo(3652, 3122))],
+        "só o spawn da última cidade de nascimento (Nippleheim) é aplicado"
     );
     assert_eq!(
         presenca
@@ -66,7 +66,7 @@ fn restart_reposiciona_no_spawn_da_ultima_cidade_e_responde_action() {
             .expect("posições")
             .get(&11)
             .copied(),
-        Some(Ponto::novo(1050, 1706))
+        Some(Ponto::novo(3652, 3122))
     );
 
     stream
@@ -79,7 +79,7 @@ fn restart_reposiciona_no_spawn_da_ultima_cidade_e_responde_action() {
         "Restart emite apenas Action, sem frame extra"
     );
     let cnf = CNFCharacterLogin::decode_checked(&pacote).expect("CNFCharacterLogin");
-    assert_eq!((cnf.pos_x, cnf.pos_y), (1050, 1706));
+    assert_eq!((cnf.pos_x, cnf.pos_y), (3652, 3122));
     assert_eq!(cnf.mob.current_score.hp, 31_100, "HP não é alterado");
     assert_eq!(cnf.mob.current_score.level, 249, "score não é alterado");
 
@@ -110,19 +110,29 @@ fn character_login_repetido_com_last_city_persistida_devolve_posicao_atual_da_ce
     let cnf = CNFCharacterLogin::decode_checked(&pacote).expect("CNF do primeiro login");
     assert_eq!(
         (cnf.pos_x, cnf.pos_y),
-        (1050, 1706),
-        "primeiro login usa o spawn da última cidade persistida"
+        (2100, 2040),
+        "Noatum (4) não é spawn; primeiro login usa a posição salva"
+    );
+    assert_eq!(
+        presenca
+            .ultima_cidade
+            .lock()
+            .expect("última cidade")
+            .get(&11)
+            .copied(),
+        None,
+        "Noatum (4) não é semeado como última cidade"
     );
     assert_eq!(ler_resposta(&mut stream).0, Opcode::CreateMob.wire());
     assert_eq!(ler_resposta(&mut stream).0, Opcode::PKInfo.wire());
 
     stream
-        .write_all(&frame_action(1050, 1706, 2100, 2040, 77))
+        .write_all(&frame_action(2100, 2040, 2100, 2048, 77))
         .expect("Action para o campo");
     let (opcode, pacote) = ler_resposta(&mut stream);
     assert_eq!(opcode, Opcode::Action.wire());
     let resposta = Action::decode_checked(&pacote).expect("Action do passo");
-    assert_eq!((resposta.pos_x, resposta.pos_y), (2100, 2040));
+    assert_eq!((resposta.pos_x, resposta.pos_y), (2100, 2048));
 
     stream
         .write_all(&frame_character_login(3, 1))
@@ -132,8 +142,8 @@ fn character_login_repetido_com_last_city_persistida_devolve_posicao_atual_da_ce
     let cnf = CNFCharacterLogin::decode_checked(&pacote).expect("CNF do repetido");
     assert_eq!(
         (cnf.pos_x, cnf.pos_y),
-        (2100, 2040),
-        "repetido devolve a posição atual da cena, não o spawn da última cidade"
+        (2100, 2048),
+        "repetido devolve a posição atual da cena"
     );
 
     drop(stream);

@@ -34,22 +34,53 @@ fn arquivos_rs(dir: &Path) -> Vec<std::path::PathBuf> {
     out
 }
 
+fn violacoes_de_teto(src: &Path, teto: usize) -> Vec<String> {
+    let mut violacoes = Vec::new();
+    for arquivo in arquivos_rs(src) {
+        let conteudo = fs::read_to_string(&arquivo).unwrap();
+        let linhas = conteudo.lines().count();
+        if linhas > teto {
+            let rel = arquivo.strip_prefix(src).unwrap();
+            violacoes.push(format!(
+                "{} ({linhas} linhas)",
+                rel.display().to_string().replace('\\', "/")
+            ));
+        }
+    }
+    violacoes
+}
+
 #[test]
 fn src_nenhum_arquivo_acima_de_300_linhas() {
     let src = raiz_crate().join("src");
-    let mut violacoes = Vec::new();
-    for arquivo in arquivos_rs(&src) {
-        let conteudo = fs::read_to_string(&arquivo).unwrap();
-        let linhas = conteudo.lines().count();
-        if linhas > TETO_LINHAS {
-            let rel = arquivo.strip_prefix(&src).unwrap();
-            violacoes.push(format!("{} ({linhas} linhas)", rel.display()));
-        }
-    }
+    let violacoes = violacoes_de_teto(&src, TETO_LINHAS);
     assert!(
         violacoes.is_empty(),
         "arquivos de src/ acima de {TETO_LINHAS} linhas: {violacoes:?}"
     );
+}
+
+#[test]
+fn guarda_de_teto_reprova_pelo_nome_do_modulo() {
+    let raiz = std::env::temp_dir().join(format!("wyd-db-teto-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&raiz);
+    let src = raiz.join("src");
+    fs::create_dir_all(src.join("dominio")).unwrap();
+    fs::write(src.join("dominio/ok.rs"), "// ok\n".repeat(TETO_LINHAS)).unwrap();
+    fs::write(
+        src.join("dominio/grande.rs"),
+        "// linha\n".repeat(TETO_LINHAS + 1),
+    )
+    .unwrap();
+
+    let violacoes = violacoes_de_teto(&src, TETO_LINHAS);
+    assert_eq!(violacoes.len(), 1, "violações: {violacoes:?}");
+    assert!(
+        violacoes[0].contains("dominio/grande.rs (301 linhas)"),
+        "{violacoes:?}"
+    );
+    assert!(!violacoes[0].contains("dominio/ok.rs"), "{violacoes:?}");
+    let _ = fs::remove_dir_all(&raiz);
 }
 
 fn violacoes_de_sqlx(dir: &Path) -> Vec<String> {

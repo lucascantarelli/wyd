@@ -1,36 +1,32 @@
-use std::io::Write;
 use std::sync::{Arc, Mutex};
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
-use wyd_core::modelo::personagem::{PersonagemResumo, ScoreResumo};
+use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo, ScoreResumo};
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
 use wyd_core::porta::core_repository::{InvariantViolation, StoreError};
 use wyd_protocol::codec::ofuscacao::encode_in_place;
-use wyd_protocol::payload::{
-    CNFDeleteCharacter, CNFNewCharacter, CreateCharacter, DeleteCharacter, WirePayload,
-};
-use wyd_protocol::wire::header::{Header, HEADER_SIZE};
-use wyd_protocol::wire::opcode::Opcode;
+use wyd_protocol::payload::WirePayload;
+use wyd_protocol::wire::header::Header;
 
-use super::testes::{abrir_login, contas_de_teste, frame_character_login, ler_resposta, subir_com};
+use super::testes::{contas_de_teste, subir_com};
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::dominio::canal::Canal;
 use crate::dominio::personagem::{normalizar_nome, NovoPersonagem};
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
 #[derive(Default)]
-struct RepoPersonagem {
+pub(crate) struct RepoPersonagem {
     estado: Mutex<(Vec<PersonagemResumo>, u64)>,
 }
 
 impl RepoPersonagem {
-    fn com(personagens: Vec<PersonagemResumo>) -> Self {
+    pub(crate) fn com(personagens: Vec<PersonagemResumo>) -> Self {
         Self {
             estado: Mutex::new((personagens, 100)),
         }
     }
 
-    fn nomes(&self) -> Vec<String> {
+    pub(crate) fn nomes(&self) -> Vec<String> {
         self.estado
             .lock()
             .map(|guardado| guardado.0.iter().map(|p| p.name.clone()).collect())
@@ -38,8 +34,27 @@ impl RepoPersonagem {
     }
 }
 
-fn resumo_de(id: u64, conta: AccountId, novo: &NovoPersonagem) -> PersonagemResumo {
+pub(crate) fn score_inicial(
+    mut score: ScoreResumo,
+    hp_max: i32,
+    mp_max: i32,
+    ficha: wyd_core::dominio::personagem::Ficha,
+) -> ScoreResumo {
+    score.level = 1;
+    score.max_hp = hp_max;
+    score.max_mp = mp_max;
+    score.hp = hp_max;
+    score.mp = mp_max;
+    score.strength = i16::try_from(ficha.forca).unwrap_or(0);
+    score.intelligence = i16::try_from(ficha.inteligencia).unwrap_or(0);
+    score.dexterity = i16::try_from(ficha.destreza).unwrap_or(0);
+    score.constitution = i16::try_from(ficha.constituicao).unwrap_or(0);
+    score
+}
+
+pub(crate) fn resumo_de(id: u64, conta: AccountId, novo: &NovoPersonagem) -> PersonagemResumo {
     let ficha = novo.ficha();
+    let mob = novo.base_mob();
     let hp_max = novo.hp_max();
     let mp_max = novo.mp_max();
     let mut p = PersonagemResumo {
@@ -49,25 +64,51 @@ fn resumo_de(id: u64, conta: AccountId, novo: &NovoPersonagem) -> PersonagemResu
         name: novo.nome.clone(),
         class: novo.codigo_classe(),
         level: 1,
+        exp: 0,
+        coin: mob.coin,
+        magic: mob.magic,
+        learned_skill_mask: mob.learned_skill,
+        score_bonus: mob.score_bonus,
+        special_bonus: mob.special_bonus,
+        skill_bonus: mob.skill_bonus,
+        critical: mob.critical,
+        save_mana: mob.save_mana,
         hp: hp_max,
         mp: mp_max,
         hp_max,
         mp_max,
+        regen_hp: mob.regen_hp,
+        regen_mp: mob.regen_mp,
+        resist: mob.resist,
+        special: mob.current_score.special,
+        short_skill: mob.skill_bar,
+        base_score: score_inicial(mob.base_score, hp_max, mp_max, ficha),
+        current_score: score_inicial(mob.current_score, hp_max, mp_max, ficha),
         ..PersonagemResumo::default()
     };
-    p.current_score = ScoreResumo {
-        level: 1,
-        max_hp: hp_max,
-        max_mp: mp_max,
-        hp: hp_max,
-        mp: mp_max,
-        strength: i16::try_from(ficha.forca).unwrap_or(0),
-        intelligence: i16::try_from(ficha.inteligencia).unwrap_or(0),
-        dexterity: i16::try_from(ficha.destreza).unwrap_or(0),
-        constitution: i16::try_from(ficha.constituicao).unwrap_or(0),
-        ..ScoreResumo::default()
-    };
-    p.equip[0].index = novo.face();
+    for item in novo.itens_iniciais() {
+        let resumo = ItemResumo {
+            index: item.item_index,
+            qty: item.qty,
+            ..ItemResumo::VAZIO
+        };
+        match item.slot {
+            0..=15 => {
+                let slot = usize::try_from(item.slot).unwrap_or(usize::MAX);
+                if slot < p.equip.len() {
+                    p.equip[slot] = resumo;
+                }
+            }
+            16..=78 => {
+                let slot = usize::try_from(item.slot - 16).unwrap_or(usize::MAX);
+                if slot < 63 {
+                    p.carry[slot] = resumo;
+                }
+            }
+            79 => p.carry[63] = resumo,
+            _ => {}
+        }
+    }
     p
 }
 
@@ -188,7 +229,7 @@ impl RepositorioSessao for RepoPersonagem {
     }
 }
 
-fn servidor(repo: Arc<RepoPersonagem>) -> String {
+pub(crate) fn servidor(repo: Arc<RepoPersonagem>) -> String {
     let sessoes = SessoesDoCanal::nova(
         repo as Arc<dyn RepositorioSessao>,
         Canal::novo(1, 1).expect("canal"),
@@ -196,7 +237,7 @@ fn servidor(repo: Arc<RepoPersonagem>) -> String {
     subir_com(contas_de_teste(), Some(Arc::new(sessoes)))
 }
 
-fn frame<T: WirePayload>(payload: &T) -> Vec<u8> {
+pub(crate) fn frame<T: WirePayload>(payload: &T) -> Vec<u8> {
     let mut frame = vec![0u8; T::WIRE_LEN];
     Header {
         size: T::WIRE_LEN as u16,
@@ -213,87 +254,8 @@ fn frame<T: WirePayload>(payload: &T) -> Vec<u8> {
     frame
 }
 
-fn campo_nome(nome: &str) -> [u8; 16] {
+pub(crate) fn campo_nome(nome: &str) -> [u8; 16] {
     let mut campo = [0u8; 16];
     campo[..nome.len()].copy_from_slice(nome.as_bytes());
     campo
-}
-
-#[test]
-fn create_character_do_fio_persiste_e_responde_cnf_new_character() {
-    let repo = Arc::new(RepoPersonagem::default());
-    let bind = servidor(Arc::clone(&repo));
-    let (mut stream, _) = abrir_login(&bind);
-    let criar = CreateCharacter {
-        slot: 2,
-        mob_name: campo_nome("AutoTeste"),
-        mob_class: 3,
-    };
-    stream.write_all(&frame(&criar)).expect("CreateCharacter");
-    let (opcode, pacote) = ler_resposta(&mut stream);
-    assert_eq!(opcode, Opcode::CNFNewCharacter.wire());
-    assert_eq!(pacote.len(), CNFNewCharacter::WIRE_LEN);
-    assert_eq!(u16::from_le_bytes([pacote[6], pacote[7]]), 30001);
-    let cnf = CNFNewCharacter::decode_checked(&pacote).expect("CNFNewCharacter");
-    assert_eq!(&cnf.sel.name[2][..9], b"AutoTeste");
-    assert_eq!(cnf.sel.score[2].level, 0, "nível 1 no banco sai 0 no fio");
-    assert_eq!(cnf.sel.score[2].max_hp, 77);
-    assert_eq!(cnf.sel.equip[2][0].index, 31);
-    assert_eq!(repo.nomes(), vec![String::from("AutoTeste")]);
-
-    stream
-        .write_all(&frame(&criar))
-        .expect("CreateCharacter duplicado");
-    let (opcode, pacote) = ler_resposta(&mut stream);
-    assert_eq!(opcode, Opcode::NewCharacterFail.wire());
-    assert_eq!(pacote.len(), HEADER_SIZE);
-
-    stream
-        .write_all(&frame_character_login(2, 0))
-        .expect("CharacterLogin");
-    let (opcode, pacote) = ler_resposta(&mut stream);
-    assert_eq!(opcode, Opcode::CNFCharacterLogin.wire());
-    let selecao = wyd_protocol::payload::CNFCharacterLogin::decode_checked(&pacote).expect("login");
-    assert_eq!(&selecao.mob.mob_name[..9], b"AutoTeste");
-    assert_eq!(selecao.mob.mob_name[12], 75, "PK neutro");
-    assert_eq!(selecao.mob.current_score.level, 0);
-}
-
-#[test]
-fn delete_character_exige_senha_e_responde_cnf_delete() {
-    let repo = Arc::new(RepoPersonagem::com(vec![resumo_de(
-        31,
-        AccountId::novo(7),
-        &NovoPersonagem::novo(0, &campo_nome("Aprendiz"), 0).expect("domínio"),
-    )]));
-    let bind = servidor(Arc::clone(&repo));
-    let (mut stream, _) = abrir_login(&bind);
-    let mut senha = [0u8; 12];
-    senha[..9].copy_from_slice(b"errada123");
-    let excluir = DeleteCharacter {
-        slot: 0,
-        mob_name: campo_nome("Aprendiz"),
-        password: senha,
-    };
-    stream.write_all(&frame(&excluir)).expect("DeleteCharacter");
-    let (opcode, pacote) = ler_resposta(&mut stream);
-    assert_eq!(opcode, Opcode::DeleteCharacterFail.wire());
-    assert_eq!(pacote.len(), HEADER_SIZE);
-    assert_eq!(repo.nomes(), vec![String::from("Aprendiz")]);
-
-    let mut senha = [0u8; 12];
-    senha[..9].copy_from_slice(b"teste1234");
-    let excluir = DeleteCharacter {
-        slot: 0,
-        mob_name: campo_nome("Aprendiz"),
-        password: senha,
-    };
-    stream.write_all(&frame(&excluir)).expect("DeleteCharacter");
-    let (opcode, pacote) = ler_resposta(&mut stream);
-    assert_eq!(opcode, Opcode::CNFDeleteCharacter.wire());
-    assert_eq!(pacote.len(), CNFDeleteCharacter::WIRE_LEN);
-    assert_eq!(u16::from_le_bytes([pacote[6], pacote[7]]), 30001);
-    let cnf = CNFDeleteCharacter::decode_checked(&pacote).expect("CNFDeleteCharacter");
-    assert_eq!(cnf.sel.name[0], [0u8; 16]);
-    assert!(repo.nomes().is_empty());
 }

@@ -38,17 +38,78 @@ fn item(slot: i16, item_index: i32, qty: i32) -> PersonagemItemNovo {
     }
 }
 
-fn huntress(nome: &str) -> PersonagemNovo {
+struct ClasseInicial {
+    codigo: i16,
+    face: i32,
+    hp_max: i32,
+    mp_max: i32,
+    atributos: [i16; 4],
+    equipamento: [i32; 6],
+}
+
+const CLASSES_INICIAIS: [ClasseInicial; 4] = [
+    ClasseInicial {
+        codigo: 0,
+        face: 1,
+        hp_max: 83,
+        mp_max: 46,
+        atributos: [8, 4, 7, 6],
+        equipamento: [1103, 1115, 1127, 1139, 1151, 861],
+    },
+    ClasseInicial {
+        codigo: 1,
+        face: 11,
+        hp_max: 61,
+        mp_max: 68,
+        atributos: [5, 8, 5, 5],
+        equipamento: [1251, 1265, 1277, 1289, 1301, 816],
+    },
+    ClasseInicial {
+        codigo: 2,
+        face: 21,
+        hp_max: 71,
+        mp_max: 57,
+        atributos: [6, 6, 9, 5],
+        equipamento: [1403, 1406, 1409, 1412, 1415, 861],
+    },
+    ClasseInicial {
+        codigo: 3,
+        face: 31,
+        hp_max: 77,
+        mp_max: 61,
+        atributos: [8, 9, 13, 6],
+        equipamento: [1553, 1556, 1559, 1562, 1565, 816],
+    },
+];
+
+fn itens_da_classe(caso: &ClasseInicial) -> Vec<(i16, i32, i32)> {
+    let mut itens = Vec::with_capacity(12);
+    itens.push((0, caso.face, 1));
+    for (indice, item_index) in caso.equipamento.iter().enumerate() {
+        let slot = i16::try_from(indice + 1).expect("slot do equipamento");
+        itens.push((slot, *item_index, 1));
+    }
+    itens.extend([
+        (16, 401, 120),
+        (17, 406, 120),
+        (18, 4130, 1),
+        (19, 4144, 1),
+        (79, 547, 1),
+    ]);
+    itens
+}
+
+fn personagem_da_classe(nome: &str, caso: &ClasseInicial) -> PersonagemNovo {
     PersonagemNovo {
         slot: 2,
         nome: nome.to_owned(),
-        classe: 3,
-        hp_max: 77,
-        mp_max: 61,
-        forca: 8,
-        inteligencia: 9,
-        destreza: 13,
-        constituicao: 6,
+        classe: caso.codigo,
+        hp_max: caso.hp_max,
+        mp_max: caso.mp_max,
+        forca: caso.atributos[0],
+        inteligencia: caso.atributos[1],
+        destreza: caso.atributos[2],
+        constituicao: caso.atributos[3],
         coin: 5_000_000,
         magic: 0,
         learned_skill_mask: 0,
@@ -71,28 +132,22 @@ fn huntress(nome: &str) -> PersonagemNovo {
         chaos_rate: 75,
         special: [0; 4],
         short_skill: [255; 4],
-        itens: vec![
-            item(0, 31, 1),
-            item(1, 1553, 1),
-            item(2, 1556, 1),
-            item(3, 1559, 1),
-            item(4, 1562, 1),
-            item(5, 1565, 1),
-            item(6, 816, 1),
-            item(16, 401, 120),
-            item(17, 406, 120),
-            item(18, 4130, 1),
-            item(19, 4144, 1),
-            item(79, 547, 1),
-        ],
+        itens: itens_da_classe(caso)
+            .into_iter()
+            .map(|(slot, item_index, qty)| item(slot, item_index, qty))
+            .collect(),
     }
 }
 
-async fn conferir_base_mob(pool: &PgPool, conta: i64, nome: &str) -> i64 {
+fn huntress(nome: &str) -> PersonagemNovo {
+    personagem_da_classe(nome, &CLASSES_INICIAIS[3])
+}
+
+async fn conferir_base_mob(pool: &PgPool, conta: i64, nome: &str, caso: &ClasseInicial) -> i64 {
     let linha = sqlx::query(
-        "SELECT id, name_fold, coin, magic, learned_skill_mask, score_bonus,\n\
-                special_bonus, skill_bonus, critical, save_mana, recall_x, recall_y,\n\
-                pos_x, pos_y\n\
+        "SELECT id, class, level, exp, name_fold, coin, magic, learned_skill_mask,\n\
+                score_bonus, special_bonus, skill_bonus, critical, save_mana,\n\
+                recall_x, recall_y, pos_x, pos_y\n\
            FROM game.character WHERE account_id = $1 AND deleted_at IS NULL",
     )
     .bind(conta)
@@ -100,6 +155,9 @@ async fn conferir_base_mob(pool: &PgPool, conta: i64, nome: &str) -> i64 {
     .await
     .expect("linha do personagem");
     let personagem: i64 = linha.get("id");
+    assert_eq!(linha.get::<i16, _>("class"), caso.codigo);
+    assert_eq!(linha.get::<i32, _>("level"), 1);
+    assert_eq!(linha.get::<i64, _>("exp"), 0);
     assert_eq!(linha.get::<String, _>("name_fold"), nome.to_lowercase());
     assert_eq!(linha.get::<i64, _>("coin"), 5_000_000);
     assert_eq!(linha.get::<i32, _>("magic"), 0);
@@ -123,10 +181,10 @@ async fn conferir_base_mob(pool: &PgPool, conta: i64, nome: &str) -> i64 {
     .fetch_one(pool)
     .await
     .expect("status");
-    assert_eq!(status.get::<i32, _>("hp"), 77);
-    assert_eq!(status.get::<i32, _>("mp"), 61);
-    assert_eq!(status.get::<i32, _>("hp_max"), 77);
-    assert_eq!(status.get::<i32, _>("mp_max"), 61);
+    assert_eq!(status.get::<i32, _>("hp"), caso.hp_max);
+    assert_eq!(status.get::<i32, _>("mp"), caso.mp_max);
+    assert_eq!(status.get::<i32, _>("hp_max"), caso.hp_max);
+    assert_eq!(status.get::<i32, _>("mp_max"), caso.mp_max);
     for coluna in [
         "regen_hp",
         "regen_mp",
@@ -168,7 +226,7 @@ async fn conferir_base_mob(pool: &PgPool, conta: i64, nome: &str) -> i64 {
             scores.get::<i16, _>(format!("{prefixo}_chaos_rate").as_str()),
             75
         );
-        for (sufixo, valor) in ["str", "int", "dex", "con"].iter().zip([8, 9, 13, 6]) {
+        for (sufixo, valor) in ["str", "int", "dex", "con"].iter().zip(caso.atributos) {
             assert_eq!(
                 scores.get::<i16, _>(format!("{prefixo}_{sufixo}").as_str()),
                 valor
@@ -208,23 +266,7 @@ async fn conferir_base_mob(pool: &PgPool, conta: i64, nome: &str) -> i64 {
     .fetch_all(pool)
     .await
     .expect("itens");
-    assert_eq!(
-        itens,
-        vec![
-            (0, 31, 1),
-            (1, 1553, 1),
-            (2, 1556, 1),
-            (3, 1559, 1),
-            (4, 1562, 1),
-            (5, 1565, 1),
-            (6, 816, 1),
-            (16, 401, 120),
-            (17, 406, 120),
-            (18, 4130, 1),
-            (19, 4144, 1),
-            (79, 547, 1),
-        ]
-    );
+    assert_eq!(itens, itens_da_classe(caso));
     personagem
 }
 
@@ -336,7 +378,7 @@ fn criar_grava_basemob_inventario_e_excluir_libera_sessao_viva() {
         assert_eq!((salvo.carry[63].index, salvo.carry[63].qty), (547, 1));
         assert_eq!(salvo.carry[4].index, 0);
 
-        let personagem = conferir_base_mob(&pool, conta, &nome).await;
+        let personagem = conferir_base_mob(&pool, conta, &nome, &CLASSES_INICIAIS[3]).await;
 
         let mut quebrado = huntress(&Chave::nova().nome());
         quebrado.slot = 1;
@@ -425,5 +467,109 @@ fn criar_grava_basemob_inventario_e_excluir_libera_sessao_viva() {
             Err(StoreError::NotFound),
             "segunda exclusão não encontra o vivo"
         );
+    });
+}
+
+#[test]
+fn criar_persiste_ficha_inicial_das_quatro_classes() {
+    let mut limpeza = Limpeza::nova(dsn_sqlx());
+    executar(async {
+        let pool: PgPool = pool_sqlx().await;
+        factory::versao_de_conteudo(&pool).await;
+        let repo = AdaptadorCore::de(Pool::de(pool.clone()));
+        for caso in &CLASSES_INICIAIS {
+            let chave = Chave::nova();
+            let pessoa = factory::pessoa(&pool, &chave, "member", &mut limpeza).await;
+            let conta = factory::conta(&pool, &chave, pessoa, 1, &mut limpeza).await;
+            let nome = chave.nome();
+            let criados = repo
+                .criar_personagem(conta_id(conta), &personagem_da_classe(&nome, caso))
+                .expect("criar personagem da classe");
+            assert_eq!(criados.len(), 1, "classe {}", caso.codigo);
+            let salvo = &criados[0];
+            assert_eq!(salvo.class, caso.codigo, "classe");
+            assert_eq!(salvo.level, 1, "classe {} level", caso.codigo);
+            assert_eq!(salvo.exp, 0, "classe {} exp", caso.codigo);
+            assert_eq!(
+                (salvo.hp, salvo.mp, salvo.hp_max, salvo.mp_max),
+                (caso.hp_max, caso.mp_max, caso.hp_max, caso.mp_max),
+                "classe {} status",
+                caso.codigo
+            );
+            assert_eq!(salvo.coin, 5_000_000, "classe {} ouro", caso.codigo);
+            for score in [&salvo.base_score, &salvo.current_score] {
+                assert_eq!(score.ac, 4, "classe {} defesa", caso.codigo);
+                assert_eq!(score.damage, 5, "classe {} dano", caso.codigo);
+                assert_eq!(
+                    (score.max_hp, score.max_mp),
+                    (caso.hp_max, caso.mp_max),
+                    "classe {} score hp/mp",
+                    caso.codigo
+                );
+                assert_eq!(
+                    (
+                        score.strength,
+                        score.intelligence,
+                        score.dexterity,
+                        score.constitution
+                    ),
+                    (
+                        caso.atributos[0],
+                        caso.atributos[1],
+                        caso.atributos[2],
+                        caso.atributos[3]
+                    ),
+                    "classe {} atributos",
+                    caso.codigo
+                );
+            }
+            let equip: Vec<i16> = salvo.equip[..7].iter().map(|item| item.index).collect();
+            let mut equip_esperado = vec![i16::try_from(caso.face).expect("face")];
+            equip_esperado.extend(
+                caso.equipamento
+                    .iter()
+                    .map(|indice| i16::try_from(*indice).expect("equipamento")),
+            );
+            assert_eq!(equip, equip_esperado, "classe {} equipamento", caso.codigo);
+            assert!(
+                salvo.equip[7..].iter().all(|item| item.index == 0),
+                "classe {} equipamento vazio",
+                caso.codigo
+            );
+            assert_eq!(
+                (
+                    salvo.carry[0].index,
+                    salvo.carry[0].qty,
+                    salvo.carry[1].index,
+                    salvo.carry[1].qty
+                ),
+                (401, 120, 406, 120),
+                "classe {} poções",
+                caso.codigo
+            );
+            assert_eq!(
+                (
+                    salvo.carry[2].index,
+                    salvo.carry[2].qty,
+                    salvo.carry[3].index,
+                    salvo.carry[3].qty
+                ),
+                (4130, 1, 4144, 1),
+                "classe {} consumíveis",
+                caso.codigo
+            );
+            assert_eq!(
+                (salvo.carry[63].index, salvo.carry[63].qty),
+                (547, 1),
+                "classe {} kill mark",
+                caso.codigo
+            );
+            assert!(
+                salvo.carry[4..63].iter().all(|item| item.index == 0),
+                "classe {} mochila vazia",
+                caso.codigo
+            );
+            conferir_base_mob(&pool, conta, &nome, caso).await;
+        }
     });
 }

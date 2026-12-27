@@ -9,11 +9,11 @@ use std::sync::{Arc, Mutex};
 
 use wyd_core::modelo::atributos::Entidade;
 use wyd_core::modelo::id::{AccountId, CharacterId, EntityId, SessionId};
-use wyd_core::modelo::personagem::cidade_valida;
 use wyd_core::porta::core_repository::StoreError;
 use wyd_core::porta::persistencia::{ErroPersistencia, PortaDePersistencia};
 
 use super::sessao::SessaoPostgres;
+use crate::dominio::cidade::spawn_de;
 use crate::porta::checkpoint::RelatorioDePosicoes;
 
 /// Sessão e personagem donos da posição de uma entidade do mundo.
@@ -109,9 +109,11 @@ impl CheckpointPostgres {
         estado.ultima_cidade.remove(&sessao);
     }
 
-    /// Registra a última cidade (D5=T1) observada em passo/teleporte aceito da sessão.
+    /// Registra a última cidade de nascimento (D5=T1) observada em passo/teleporte aceito.
+    ///
+    /// Noatum (`4`) e IDs inválidos são ignorados: o checkpoint não grava uma cidade sem spawn.
     pub fn registrar_ultima_cidade(&self, sessao: SessionId, cidade: i16) {
-        if !cidade_valida(cidade) {
+        if spawn_de(cidade).is_none() {
             return;
         }
         self.estado

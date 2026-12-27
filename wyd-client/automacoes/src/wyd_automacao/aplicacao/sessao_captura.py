@@ -73,6 +73,26 @@ def _mensagem_processo_ativo(nome: str) -> str:
     return "ECAP anterior ainda ativo; pare a sessao antes"
 
 
+def validar_entrada_sessao(
+    *,
+    arquivos: Arquivos,
+    bin_dir: Path,
+    capture_root: Path,
+    session_id: str,
+) -> Path:
+    """Confere CLI/ECAP e ausencia de captura previa; devolve o diretorio da sessao."""
+    cli = bin_dir / NOME_CLI
+    ecap = bin_dir / "wyd-capture-endpoint.exe"
+    if not arquivos.eh_arquivo(cli):
+        raise RuntimeError(f"CLI ausente: {cli}")
+    if not arquivos.eh_arquivo(ecap):
+        raise RuntimeError(f"ECAP ausente: {ecap}")
+    session_dir = capture_root / session_id
+    if arquivos.eh_arquivo(session_dir / "capture.wydcap"):
+        raise RuntimeError(f"sessao ja existe com captura: {session_dir}")
+    return session_dir
+
+
 def preparar_sessao(
     *,
     captura: Captura,
@@ -90,15 +110,12 @@ def preparar_sessao(
     hashes_originais: Mapping[str, str] = HASHES_ORIGINAIS,
 ) -> SessaoCaptura:
     """Recupera restos, garante backup, valida processos e inicia a captura."""
-    cli = bin_dir / NOME_CLI
-    ecap = bin_dir / "wyd-capture-endpoint.exe"
-    if not arquivos.eh_arquivo(cli):
-        raise RuntimeError(f"CLI ausente: {cli}")
-    if not arquivos.eh_arquivo(ecap):
-        raise RuntimeError(f"ECAP ausente: {ecap}")
-    session_dir = capture_root / session_id
-    if arquivos.eh_arquivo(session_dir / "capture.wydcap"):
-        raise RuntimeError(f"sessao ja existe com captura: {session_dir}")
+    validar_entrada_sessao(
+        arquivos=arquivos,
+        bin_dir=bin_dir,
+        capture_root=capture_root,
+        session_id=session_id,
+    )
     ativos = {
         "WYD": processos.pids_por_nome("WYD"),
         "WYDLauncher": processos.pids_por_nome("WYDLauncher"),

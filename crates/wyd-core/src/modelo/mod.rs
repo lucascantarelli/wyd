@@ -4,9 +4,11 @@
 //! classe, combate, skill, missão, cena e IA vive em [`crate::dominio`].
 
 pub mod atributos;
+pub mod bau;
 pub mod id;
 pub mod mundo;
 pub mod personagem;
 pub mod posicao;
+pub mod quest;
 pub mod sessao;
 pub mod sorteio;

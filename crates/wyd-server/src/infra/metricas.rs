@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
+use super::metricas_operacoes::MetricasDeOperacoes;
 use crate::porta::metricas::Metricas;
 use crate::porta::relogio::Relogio;
 
@@ -38,6 +39,7 @@ pub struct ServiceMetrics {
     channels: u64,
     status_requests: AtomicU64,
     health_failures: AtomicU64,
+    operacoes: Arc<MetricasDeOperacoes>,
     net: Arc<wyd_net::observability::Metricas>,
 }
 
@@ -58,6 +60,7 @@ impl ServiceMetrics {
             channels: channels as u64,
             status_requests: AtomicU64::new(0),
             health_failures: AtomicU64::new(0),
+            operacoes: Arc::new(MetricasDeOperacoes::default()),
             net: Arc::new(wyd_net::observability::Metricas::novas()),
         }
     }
@@ -66,6 +69,12 @@ impl ServiceMetrics {
     #[must_use]
     pub fn rede(&self) -> Arc<wyd_net::observability::Metricas> {
         Arc::clone(&self.net)
+    }
+
+    /// Contadores de conflito, resync e retentativa compartilhados com o CPSock.
+    #[must_use]
+    pub fn operacoes(&self) -> Arc<MetricasDeOperacoes> {
+        Arc::clone(&self.operacoes)
     }
 
     /// Texto Prometheus do processo.
@@ -101,6 +110,7 @@ impl ServiceMetrics {
             "wyd_status_health_failures_total {}\n",
             self.health_failures.load(Ordering::Relaxed)
         ));
+        self.operacoes.render(&mut out);
         out.push_str(&self.net.render());
         out
     }
@@ -171,5 +181,8 @@ mod testes {
         assert!(texto.contains("wyd_server_uptime_seconds 0"));
         assert!(texto.contains("wyd_net_connections_open"));
         assert!(texto.contains("wyd_net_malformed_frames_total"));
+        assert!(texto.contains("wyd_server_cas_conflicts_total{operacao=\"moeda\"} 0"));
+        assert!(texto.contains("wyd_server_cas_resync_failures_total{operacao=\"venda\"} 0"));
+        assert!(texto.contains("wyd_server_cas_retries_total{operacao=\"item\"} 0"));
     }
 }

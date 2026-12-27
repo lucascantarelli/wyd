@@ -14,7 +14,9 @@ use wyd_net::adaptador::tokio::{ConexaoTokio, ListenerTokio, RuntimeTokio};
 use wyd_net::error::Erro as ErroNet;
 
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
+use crate::dominio::comercio_npc::CatalogoDeLoja;
 use crate::dominio::login::{Desfecho, Recusa};
+use crate::dominio::npc::NpcPronto;
 use crate::porta::contas::FonteContas;
 use crate::porta::controle::FilaControle;
 
@@ -114,17 +116,27 @@ pub(super) fn campos_aceite_recuperado(falhas: u32) -> String {
     format!("result=accept_recuperado falhas={falhas}")
 }
 
+pub(super) struct ConteudoCpsock {
+    pub(super) npcs: Arc<Vec<NpcPronto>>,
+    pub(super) catalogo: Arc<CatalogoDeLoja>,
+}
+
 pub(super) fn atender_listener(
     listener: TcpListener,
     contas: Arc<dyn FonteContas>,
     sessoes: Option<Arc<SessoesDoCanal>>,
     controle: Option<Arc<dyn FilaControle>>,
     rede: RedeCpsock,
+    conteudo: ConteudoCpsock,
     ao_pronto: impl FnOnce(SocketAddr) -> Result<(), Erro>,
 ) -> Result<(), Erro> {
     let runtime = RuntimeTokio::novo()?;
     let mut listener = runtime.listener_de_std(listener)?;
-    let cena = Arc::new(CentralDeCena::nova());
+    let cena = Arc::new(CentralDeCena::com_npcs_e_catalogo_e_operacoes(
+        conteudo.npcs,
+        conteudo.catalogo,
+        rede.operacoes(),
+    ));
     ao_pronto(listener.local_addr()?)?;
     let central = match (sessoes.as_ref(), controle) {
         (Some(sessoes), Some(fila)) => {

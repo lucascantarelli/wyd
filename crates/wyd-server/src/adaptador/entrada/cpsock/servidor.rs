@@ -24,12 +24,14 @@ use crate::porta::controle::FilaControle;
 
 use super::conexao::Conexao;
 use super::controle::{registrar, CentralDeControle};
-use super::listener::atender_listener;
 use super::rede::RedeCpsock;
 use super::resposta;
 use super::visibilidade::CentralDeCena;
 use super::{pin, selecao, troca};
 use super::{Erro, JANELA_DE_ERRO};
+
+mod abertura;
+pub(crate) use abertura::servir_listener_com_rede;
 
 /// Sobe o listener e atende conexões para sempre, uma thread por conexão.
 ///
@@ -54,38 +56,15 @@ pub fn servir_listener(
 ) -> Result<(), Erro> {
     let rede = RedeCpsock::medido(Arc::new(wyd_net::observability::Metricas::novas()))
         .map_err(Erro::Rede)?;
-    servir_listener_com_rede(listener, contas, sessoes, controle, rede)
-}
-
-/// Serve um listener com estado de rede e métricas compartilhadas pelo processo.
-///
-/// A sonda UDP só sobe depois de o TCP ser convertido para o runtime: falha de
-/// conversão ou de bind não deixa thread órfã nem loga `listening`.
-pub(crate) fn servir_listener_com_rede(
-    listener: TcpListener,
-    contas: Arc<dyn FonteContas>,
-    sessoes: Option<Arc<SessoesDoCanal>>,
-    controle: Option<Arc<dyn FilaControle>>,
-    rede: RedeCpsock,
-) -> Result<(), Erro> {
-    let contas_log = Arc::clone(&contas);
-    atender_listener(listener, contas, sessoes, controle, rede, move |endereco| {
-        let sonda = std::net::UdpSocket::bind(endereco).map_err(Erro::Io)?;
-        std::thread::spawn(move || crate::status::servir_sonda_udp(sonda));
-        log_listening(&endereco.to_string(), contas_log.as_ref());
-        Ok(())
-    })
-}
-
-fn log_listening(bind: &str, contas: &dyn FonteContas) {
-    log(
-        "info",
-        "login",
-        &format!(
-            "result=listening bind={bind} contas={} versao={PROTOCOL_VERSION}",
-            contas.total()
-        ),
-    );
+    servir_listener_com_rede(
+        listener,
+        contas,
+        sessoes,
+        controle,
+        rede,
+        Arc::new(Vec::new()),
+        Arc::new(crate::dominio::comercio_npc::CatalogoDeLoja::default()),
+    )
 }
 
 /// Atende **uma** conexão até a recusa, a aceitação ou o fim da sessão.

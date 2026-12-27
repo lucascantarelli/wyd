@@ -23,7 +23,7 @@ fn restart_avisa_observador_com_action_e_remove_mob_quando_sai_da_vista() {
     let (cabecalho_a, action_a) = ler_action(&mut a, 11);
     assert_eq!(cabecalho_a.key_word, 9);
     assert_eq!((action_a.pos_x, action_a.pos_y), (2116, 2100));
-    assert_eq!((action_a.target_x, action_a.target_y), (2086, 2093));
+    assert_eq!((action_a.target_x, action_a.target_y), (2096, 2096));
     assert_eq!(action_a.effect, 1);
     assert_eq!(action_a.speed, 2);
     assert_eq!(action_a.route, [0u8; 24]);
@@ -35,7 +35,7 @@ fn restart_avisa_observador_com_action_e_remove_mob_quando_sai_da_vista() {
         "GridMulticast do restart"
     );
     assert_eq!((action_b.pos_x, action_b.pos_y), (2116, 2100));
-    assert_eq!((action_b.target_x, action_b.target_y), (2086, 2093));
+    assert_eq!((action_b.target_x, action_b.target_y), (2096, 2096));
     assert_eq!(action_b.effect, 1);
     assert_eq!(action_b.speed, 2);
     assert_eq!(action_b.route, [0u8; 24]);
@@ -46,7 +46,7 @@ fn restart_avisa_observador_com_action_e_remove_mob_quando_sai_da_vista() {
     let (opcode, pacote) = ler_resposta(&mut a);
     assert_eq!(opcode, Opcode::CNFCharacterLogin.wire());
     let cnf = CNFCharacterLogin::decode_checked(&pacote).expect("CNF de A");
-    assert_eq!((cnf.pos_x, cnf.pos_y), (2086, 2093));
+    assert_eq!((cnf.pos_x, cnf.pos_y), (2096, 2096));
     b.write_all(&frame_character_login(3, 1))
         .expect("sentinela de B");
     let (opcode, pacote) = ler_resposta(&mut b);

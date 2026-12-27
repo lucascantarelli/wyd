@@ -88,4 +88,100 @@ mod testes {
         assert_eq!(banco.itens[11].slot, 79);
         assert_eq!(banco.itens[11].item_index, 547);
     }
+
+    #[test]
+    fn banco_de_cobre_ficha_kit_e_scores_das_quatro_classes() {
+        type Caso = (i16, i32, i32, i32, [i16; 4], [i32; 6]);
+        let casos: [Caso; 4] = [
+            (
+                0,
+                1,
+                83,
+                46,
+                [8, 4, 7, 6],
+                [1103, 1115, 1127, 1139, 1151, 861],
+            ),
+            (
+                1,
+                11,
+                61,
+                68,
+                [5, 8, 5, 5],
+                [1251, 1265, 1277, 1289, 1301, 816],
+            ),
+            (
+                2,
+                21,
+                71,
+                57,
+                [6, 6, 9, 5],
+                [1403, 1406, 1409, 1412, 1415, 861],
+            ),
+            (
+                3,
+                31,
+                77,
+                61,
+                [8, 9, 13, 6],
+                [1553, 1556, 1559, 1562, 1565, 816],
+            ),
+        ];
+        for (codigo, face, hp, mp, attrs, equip) in casos {
+            let novo =
+                NovoPersonagem::novo(0, &campo("Aprendiz"), i32::from(codigo)).expect("classe");
+            let banco = banco_de(&novo);
+            assert_eq!(banco.classe, codigo);
+            assert_eq!((banco.hp_max, banco.mp_max), (hp, mp));
+            assert_eq!(
+                (
+                    banco.forca,
+                    banco.inteligencia,
+                    banco.destreza,
+                    banco.constituicao
+                ),
+                (attrs[0], attrs[1], attrs[2], attrs[3])
+            );
+            assert_eq!(banco.coin, 5_000_000);
+            assert_eq!((banco.ac, banco.damage), (4, 5));
+            assert_eq!(
+                (banco.attack_run, banco.direction, banco.chaos_rate),
+                (82, 204, 75)
+            );
+            assert_eq!(
+                (banco.recall_x, banco.recall_y, banco.pos_x, banco.pos_y),
+                (2096, 2096, 2096, 2096)
+            );
+            assert_eq!((banco.magic, banco.learned_skill_mask), (0, 0));
+            assert_eq!(
+                (banco.score_bonus, banco.special_bonus, banco.skill_bonus),
+                (0, 0, 0)
+            );
+            assert_eq!((banco.critical, banco.save_mana), (255, 255));
+            assert_eq!(banco.resist, [-11; 4]);
+            assert_eq!(banco.short_skill, [255; 4]);
+            assert_eq!(banco.special, [0; 4]);
+            assert_eq!((banco.regen_hp, banco.regen_mp), (0, 0));
+            assert_eq!(
+                banco
+                    .itens
+                    .iter()
+                    .map(|item| (item.slot, item.item_index, item.qty))
+                    .collect::<Vec<_>>(),
+                vec![
+                    (0, face, 1),
+                    (1, equip[0], 1),
+                    (2, equip[1], 1),
+                    (3, equip[2], 1),
+                    (4, equip[3], 1),
+                    (5, equip[4], 1),
+                    (6, equip[5], 1),
+                    (16, 401, 120),
+                    (17, 406, 120),
+                    (18, 4130, 1),
+                    (19, 4144, 1),
+                    (79, 547, 1),
+                ]
+            );
+        }
+    }
 }

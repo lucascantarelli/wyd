@@ -1,4 +1,4 @@
-"""Comandos `login fluxo`, `login testar` e `login simular-demora`."""
+"""Comandos `login fluxo`, `login testar`, `login simular-suite` e `login simular-demora`."""
 
 from __future__ import annotations
 
@@ -12,9 +12,14 @@ from typing import Annotated
 import typer
 
 from wyd_automacao.adaptadores.arquivo import ArquivosSistema
+from wyd_automacao.adaptadores.banco import criar_banco_ambiente
 from wyd_automacao.adaptadores.captura import CapturaCliSistema
 from wyd_automacao.adaptadores.config import ambiente
-from wyd_automacao.adaptadores.config.credenciais import CredenciaisAmbienteSistema
+from wyd_automacao.adaptadores.config.credenciais import (
+    CredenciaisAdminSistema,
+    CredenciaisAmbienteSistema,
+)
+from wyd_automacao.adaptadores.guarda import GuardaSistema
 from wyd_automacao.adaptadores.log_servidor import CAMINHO_PADRAO as LOG_SERVIDOR_PADRAO
 from wyd_automacao.adaptadores.log_servidor import LogServidorSistema
 from wyd_automacao.adaptadores.relogio import RelogioSistema
@@ -23,16 +28,19 @@ from wyd_automacao.adaptadores.windows.entrada import EntradaWindows
 from wyd_automacao.adaptadores.windows.janela import JanelaWindows
 from wyd_automacao.adaptadores.windows.ocr_winrt import OcrWinRt
 from wyd_automacao.adaptadores.windows.processo import ProcessosWindows
+from wyd_automacao.adaptadores.windows.suite_login import SuiteLoginReal
 from wyd_automacao.adaptadores.windows.tela_mss import TelaMss
 from wyd_automacao.aplicacao.fluxo_login import (
     ETAPAS,
     DependenciasFluxoLogin,
     executar_fluxo_login,
 )
+from wyd_automacao.aplicacao.recuperacao_sessao import RecuperadorSessao
 from wyd_automacao.aplicacao.testes_login import (
     executar_simulacao_retry,
     executar_suite_login,
 )
+from wyd_automacao.cli.execucao import adquirir_trava_execucao
 from wyd_automacao.dominio.login import (
     normalizar_conjunto,
     validar_troca_pin,
@@ -40,10 +48,14 @@ from wyd_automacao.dominio.login import (
 from wyd_automacao.dominio.relatorio import linha_console, resumo_console
 
 TITULO_LOGIN_SINTETICO = "Testes sinteticos do fluxo de login - cliente WYD 7662 (dubles)"
+TITULO_LOGIN_REAL = "Testes de login - cliente WYD 7662 (real)"
 
 app = typer.Typer(
     name="login",
-    help="Fluxo real de login (F6) e suite sintetica/retry com dubles de UI/OCR/relogio.",
+    help=(
+        "Fluxo real de login (F6), suite real de login (testar) e simulacoes com dubles"
+        " (simular-suite/simular-demora)."
+    ),
     no_args_is_help=True,
 )
 
@@ -72,8 +84,12 @@ def fluxo(
         Path | None, typer.Option("--evidencias-dir", help="Diretorio de evidencias")
     ] = None,
     log_servidor: Annotated[
-        str, typer.Option("--log-servidor", help="Log do servidor no WSL ou arquivo local")
+        str,
+        typer.Option("--log-servidor", help="Log do servidor (/tmp/... no WSL ou arquivo local)"),
     ] = LOG_SERVIDOR_PADRAO,
+    env_file: Annotated[
+        Path | None, typer.Option("--env-file", help="Arquivo .env alternativo (padrao: repo WSL)")
+    ] = None,
     sem_salvar_evidencias: Annotated[
         bool, typer.Option("--sem-salvar-evidencias", help="Nao salva PNGs de evidencia")
     ] = False,
@@ -94,31 +110,51 @@ def fluxo(
     carimbo = _stamp(relogio)
     sessao_id = sessao or f"auto-login-{carimbo}"
     evidencias = evidencias_dir or (ambiente.evidencias_root() / f"fluxo-login-{carimbo}")
-    deps = DependenciasFluxoLogin(
-        sessao_id=sessao_id,
-        ate=ate,
-        scenario=scenario,
-        client_dir=client_dir or ambiente.client_dir_padrao(),
-        capture_root=capture_root or ambiente.capture_root_padrao(),
-        evidencias_dir=evidencias,
-        bin_dir=ambiente.bin_dir_padrao(),
-        logs_dir=ambiente.logs_root(),
-        originais_dir=ambiente.originais_root(),
-        salvar_evidencias=not sem_salvar_evidencias,
-    )
-    resultado = executar_fluxo_login(
-        deps=deps,
-        captura=CapturaCliSistema(),
-        credenciais=CredenciaisAmbienteSistema(),
-        log_servidor=LogServidorSistema(caminho=log_servidor),
-        processos=ProcessosWindows(),
-        janela=JanelaWindows(),
-        entrada=EntradaWindows(relogio=relogio),
-        tela=TelaMss(),
-        ocr=OcrWinRt(),
-        arquivos=arquivos,
-        relogio=relogio,
-    )
+    efetivo_client = client_dir or ambiente.client_dir_padrao()
+    efetivo_capture = capture_root or ambiente.capture_root_padrao()
+    trava = adquirir_trava_execucao(json_saida=json_saida)
+    try:
+        RecuperadorSessao(
+            arquivos=arquivos,
+            processos=ProcessosWindows(),
+            relogio=relogio,
+            captura=CapturaCliSistema(),
+            originais_dir=ambiente.originais_root(),
+        ).recuperar_pendentes(
+            capture_root=efetivo_capture,
+            client_dir=efetivo_client,
+            bin_dir=ambiente.bin_dir_padrao(),
+            logs_dir=ambiente.logs_root(),
+            incompletas_root=ambiente.sessoes_incompletas_root(efetivo_capture),
+        )
+        deps = DependenciasFluxoLogin(
+            sessao_id=sessao_id,
+            ate=ate,
+            scenario=scenario,
+            client_dir=efetivo_client,
+            capture_root=efetivo_capture,
+            guarda=GuardaSistema(),
+            evidencias_dir=evidencias,
+            bin_dir=ambiente.bin_dir_padrao(),
+            logs_dir=ambiente.logs_root(),
+            originais_dir=ambiente.originais_root(),
+            salvar_evidencias=not sem_salvar_evidencias,
+        )
+        resultado = executar_fluxo_login(
+            deps=deps,
+            captura=CapturaCliSistema(),
+            credenciais=CredenciaisAmbienteSistema(env_file=env_file),
+            log_servidor=LogServidorSistema(caminho=log_servidor),
+            processos=ProcessosWindows(),
+            janela=JanelaWindows(),
+            entrada=EntradaWindows(relogio=relogio),
+            tela=TelaMss(),
+            ocr=OcrWinRt(),
+            arquivos=arquivos,
+            relogio=relogio,
+        )
+    finally:
+        trava.liberar()
     if json_saida:
         dados = {
             "ok": resultado.ok,
@@ -134,23 +170,7 @@ def fluxo(
         raise typer.Exit(code=resultado.codigo_saida)
 
 
-@app.command("testar")
-def testar(
-    conjunto: Annotated[
-        str,
-        typer.Option("--conjunto", help="todos, ui, recusas, pin ou criacao"),
-    ] = "todos",
-    troca_pin: Annotated[
-        bool, typer.Option("--troca-pin", help="Inclui PIN-09/10 (exige pin ou todos)")
-    ] = False,
-    json_saida: Annotated[bool, typer.Option("--json", help="Saida legivel por maquina")] = False,
-) -> None:
-    """Roda a suite sintetica de login com dubles de UI/OCR/relogio."""
-    try:
-        conjunto_norm = normalizar_conjunto(conjunto)
-        validar_troca_pin(conjunto_norm, troca_pin)
-    except ValueError as exc:
-        raise typer.BadParameter(str(exc)) from None
+def _rodar_sintetica(conjunto_norm: str, troca_pin: bool, json_saida: bool) -> None:
     arquivos = ArquivosSistema()
     relogio = RelogioSistema()
     saida_dir = ambiente.evidencias_root() / f"testes-login-sim-{_stamp(relogio)}"
@@ -191,6 +211,165 @@ def testar(
         typer.echo(f"EVIDENCIAS {resultado.evidencias}")
     if resumo.exit_code != 0:
         raise typer.Exit(code=resumo.exit_code)
+
+
+def _validar_conjunto(conjunto: str, troca_pin: bool) -> str:
+    try:
+        conjunto_norm = normalizar_conjunto(conjunto)
+        validar_troca_pin(conjunto_norm, troca_pin)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
+    return conjunto_norm
+
+
+@app.command("testar")
+def testar(
+    conjunto: Annotated[
+        str,
+        typer.Option("--conjunto", help="todos, ui, recusas, pin ou criacao"),
+    ] = "todos",
+    troca_pin: Annotated[
+        bool, typer.Option("--troca-pin", help="Inclui PIN-09/10 (exige pin ou todos)")
+    ] = False,
+    simulado: Annotated[
+        bool,
+        typer.Option("--simulado", help="Usa dubles de UI/OCR/relogio (sem cliente real)"),
+    ] = False,
+    client_dir: Annotated[
+        Path | None, typer.Option("--client-dir", help="Diretorio do cliente 7662")
+    ] = None,
+    capture_root: Annotated[
+        Path | None, typer.Option("--capture-root", help="Raiz das sessoes de captura")
+    ] = None,
+    evidencias_dir: Annotated[
+        Path | None, typer.Option("--evidencias-dir", help="Diretorio de evidencias")
+    ] = None,
+    log_servidor: Annotated[
+        str,
+        typer.Option("--log-servidor", help="Log do servidor (/tmp/... no WSL ou arquivo local)"),
+    ] = LOG_SERVIDOR_PADRAO,
+    env_file: Annotated[
+        Path | None, typer.Option("--env-file", help="Arquivo .env alternativo (padrao: repo WSL)")
+    ] = None,
+    sem_salvar_evidencias: Annotated[
+        bool, typer.Option("--sem-salvar-evidencias", help="Nao salva PNGs de evidencia")
+    ] = False,
+    json_saida: Annotated[bool, typer.Option("--json", help="Saida legivel por maquina")] = False,
+) -> None:
+    """Roda a suite real de login no Windows (`--simulado` usa dubles)."""
+    conjunto_norm = _validar_conjunto(conjunto, troca_pin)
+    if simulado:
+        _rodar_sintetica(conjunto_norm, troca_pin, json_saida)
+        return
+    if os.name != "nt":
+        typer.echo("login testar exige Windows (use --simulado para dubles)", err=True)
+        raise typer.Exit(code=1)
+    relogio = RelogioSistema()
+    arquivos = ArquivosSistema()
+    carimbo = _stamp(relogio)
+    efetivo_client = client_dir or ambiente.client_dir_padrao()
+    efetivo_capture = capture_root or ambiente.capture_root_padrao()
+    saida_dir = evidencias_dir or (ambiente.evidencias_root() / f"testes-login-{carimbo}")
+    arquivos.garantir_diretorio(saida_dir)
+    trava = adquirir_trava_execucao(json_saida=json_saida)
+    try:
+        RecuperadorSessao(
+            arquivos=arquivos,
+            processos=ProcessosWindows(),
+            relogio=relogio,
+            captura=CapturaCliSistema(),
+            originais_dir=ambiente.originais_root(),
+        ).recuperar_pendentes(
+            capture_root=efetivo_capture,
+            client_dir=efetivo_client,
+            bin_dir=ambiente.bin_dir_padrao(),
+            logs_dir=ambiente.logs_root(),
+            incompletas_root=ambiente.sessoes_incompletas_root(efetivo_capture),
+        )
+        admin = None
+        if conjunto_norm in ("todos", "criacao"):
+            try:
+                admin = CredenciaisAdminSistema(env_file=env_file).obter_b()
+            except Exception as exc:
+                typer.echo(f"credenciais admin ausentes (WYD_ADMIN_ACCOUNTS): {exc}", err=True)
+                raise typer.Exit(code=1) from None
+        banco = criar_banco_ambiente(env_file)
+        suite = SuiteLoginReal(
+            captura=CapturaCliSistema(),
+            credenciais=CredenciaisAmbienteSistema(env_file=env_file),
+            credenciais_admin=admin,
+            log_canal=LogServidorSistema(caminho=log_servidor),
+            processos=ProcessosWindows(),
+            janela=JanelaWindows(),
+            entrada=EntradaWindows(relogio=relogio),
+            tela=TelaMss(),
+            ocr=OcrWinRt(),
+            arquivos=arquivos,
+            relogio=relogio,
+            banco=banco,
+            bin_dir=ambiente.bin_dir_padrao(),
+            capture_root=efetivo_capture,
+            logs_dir=ambiente.logs_root(),
+            originais_dir=ambiente.originais_root(),
+            client_dir=efetivo_client,
+            ev_root=saida_dir,
+            salvar_evidencias=not sem_salvar_evidencias,
+        )
+        resultado = executar_suite_login(
+            interface=suite,
+            executor=suite,
+            arquivos=arquivos,
+            relogio=relogio,
+            conjunto=conjunto_norm,
+            troca_pin=troca_pin,
+            saida_dir=saida_dir,
+            titulo=TITULO_LOGIN_REAL,
+        )
+    finally:
+        trava.liberar()
+    resumo = resultado.resumo
+    if json_saida:
+        dados = {
+            "ok": resumo.exit_code == 0,
+            "sintetico": False,
+            "banco": banco is not None,
+            "conjunto": resultado.conjunto,
+            "troca_pin": resultado.troca_pin,
+            "total": resumo.total,
+            "passou": resumo.passou,
+            "falhou": resumo.falhou,
+            "limite": resumo.limite,
+            "bloqueado": resumo.bloqueado,
+            "nao_executado": resumo.nao_executado,
+            "relatorio": str(resultado.relatorio),
+            "evidencias": str(resultado.evidencias),
+        }
+        typer.echo(json.dumps(dados, ensure_ascii=True, sort_keys=True))
+    else:
+        for item in resultado.resultados:
+            typer.echo(linha_console(item))
+        typer.echo("")
+        typer.echo(resumo_console(resumo))
+        typer.echo(f"RELATORIO {resultado.relatorio}")
+        typer.echo(f"EVIDENCIAS {resultado.evidencias}")
+    if resumo.exit_code != 0:
+        raise typer.Exit(code=resumo.exit_code)
+
+
+@app.command("simular-suite")
+def simular_suite(
+    conjunto: Annotated[
+        str,
+        typer.Option("--conjunto", help="todos, ui, recusas, pin ou criacao"),
+    ] = "todos",
+    troca_pin: Annotated[
+        bool, typer.Option("--troca-pin", help="Inclui PIN-09/10 (exige pin ou todos)")
+    ] = False,
+    json_saida: Annotated[bool, typer.Option("--json", help="Saida legivel por maquina")] = False,
+) -> None:
+    """Roda a suite sintetica de login com dubles de UI/OCR/relogio."""
+    conjunto_norm = _validar_conjunto(conjunto, troca_pin)
+    _rodar_sintetica(conjunto_norm, troca_pin, json_saida)
 
 
 @app.command("simular-demora")

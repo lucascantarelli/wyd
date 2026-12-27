@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import os
 import signal
 import struct
 import threading
@@ -27,13 +28,30 @@ from wyd_automacao.dominio.relay import (
     tabela_chaves_de_rust,
 )
 
-RAIZ_REPO = Path(__file__).resolve().parents[5]
-CAMINHO_PALAVRAS = RAIZ_REPO / "crates" / "wyd-protocol" / "src" / "gerado" / "palavras.rs"
+_RELATIVO_PALAVRAS = Path("crates/wyd-protocol/src/gerado/palavras.rs")
 
 
-def carregar_tabela_chaves(caminho: Path = CAMINHO_PALAVRAS) -> tuple[int, ...]:
+def _localizar_palavras_rs() -> Path:
+    """Acha `palavras.rs` no wheel, no repositorio, no diretorio atual ou por override."""
+    override = os.environ.get("WYD_PALAVRAS_RS")
+    if override:
+        return Path(override)
+    candidatos = [Path(__file__).with_name("gerado") / "palavras.rs"]
+    for base in (Path(__file__).resolve(), Path.cwd().resolve()):
+        for pai in base.parents:
+            candidatos.append(pai / _RELATIVO_PALAVRAS)
+    for candidato in candidatos:
+        if candidato.is_file():
+            return candidato
+    raise FileNotFoundError(
+        "palavras.rs nao encontrado; rode no repositorio ou defina WYD_PALAVRAS_RS"
+    )
+
+
+def carregar_tabela_chaves(caminho: Path | None = None) -> tuple[int, ...]:
     """Le a KEY_TABLE do fonte Rust gerado do protocolo."""
-    return tabela_chaves_de_rust(caminho.read_text(encoding="utf-8"))
+    efetivo = caminho or _localizar_palavras_rs()
+    return tabela_chaves_de_rust(efetivo.read_text(encoding="utf-8"))
 
 
 def _emitir_padrao(mensagem: str) -> None:

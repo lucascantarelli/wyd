@@ -1,3 +1,10 @@
+mod bau;
+mod bau_item;
+mod bau_replay;
+mod bau_suporte;
+mod comercio;
+mod comercio_suporte;
+mod comercio_venda;
 mod concorrencia;
 mod concorrencia_comum;
 mod concorrencia_movimentos;
@@ -6,29 +13,28 @@ mod concorrencia_selecoes;
 mod deltas;
 mod despacho_lento;
 mod falha;
+mod falha_bau_comercio;
 mod falha_brancos;
 mod logout;
+mod loja;
+mod loja_bordas;
+mod npcs;
 mod passo;
 mod repo;
 mod restart;
 mod suporte;
 mod teleporte;
-
-use std::io::Write;
-use std::time::Duration;
-use wyd_core::modelo::posicao::Ponto;
-use wyd_protocol::payload::{CNFCharacterLogin, CreateMob, PKInfo, RemoveMob, WirePayload};
-use wyd_protocol::wire::header::Header;
-use wyd_protocol::wire::opcode::Opcode;
-
 use self::repo::servidor_com_dois_clientes;
 use super::testes::{frame_character_login, ler_resposta};
-
+use std::{io::Write, time::Duration};
 use suporte::{
     abrir, abrir_com_cnf, frame_req_teleport, ler_action, ler_create_mob, ler_pk_info,
     ler_remove_mob, selecionar,
 };
-
+use wyd_core::modelo::posicao::Ponto;
+use wyd_protocol::payload::{CNFCharacterLogin, CreateMob, PKInfo, RemoveMob, WirePayload};
+use wyd_protocol::wire::header::Header;
+use wyd_protocol::wire::opcode::Opcode;
 #[test]
 fn selecao_usa_resumo_fresco_do_mundo_em_cnf_create_mob_e_cena() {
     let (bind, presenca) = self::repo::servidor_com_dois_clientes_divergentes();

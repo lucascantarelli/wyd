@@ -5,10 +5,10 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
-use wyd_launcher::api::{self, EntradaConfig};
+use wyd_launcher::api::{self, Api, EntradaConfig};
 
 use crate::api_local;
-use crate::comandos::abrir_jogo::jogar_da_tela;
+use crate::comandos::abrir_jogo::jogar_em_com;
 use crate::comandos::{atualizar, configurar, escolher_pasta, verificar};
 use crate::estado::{EstadoDaTela, EstadoDto};
 
@@ -29,14 +29,43 @@ pub fn salvar(
     configurar::salvar_da_tela(&tela, &entrada)
 }
 
-/// Aplica a configuração do formulário e abre o cliente pela pasta do estado.
+/// Aplica a configuração do formulário, abre o cliente pela pasta do estado e fecha a janela.
+///
+/// A janela só fecha depois que o cliente foi iniciado; o cliente e o processo auxiliar são
+/// independentes do launcher (`RF-LCH-008`). Em erro, a janela continua aberta para mostrar a
+/// mensagem legível.
 #[tauri::command]
 pub fn jogar(
+    janela: tauri::WebviewWindow,
     estado: State<'_, Mutex<EstadoDaTela>>,
     entrada: Option<EntradaConfig>,
 ) -> Result<String, String> {
-    let tela = estado.lock().unwrap();
-    jogar_da_tela(&tela, entrada.as_ref())
+    let tela = estado.lock().unwrap().clone();
+    jogar_fechando(&tela, entrada.as_ref(), || {
+        let _ = janela.close();
+    })
+}
+
+/// Corpo do comando `jogar` sem a janela Tauri: abre o cliente e só chama `fechar` no sucesso.
+///
+pub fn jogar_fechando(
+    tela: &EstadoDaTela,
+    entrada: Option<&EntradaConfig>,
+    fechar: impl FnOnce(),
+) -> Result<String, String> {
+    jogar_fechando_com(&api_local(), tela, entrada, fechar)
+}
+
+/// Corpo testável de [`jogar_fechando`] com a API fina injetada.
+pub fn jogar_fechando_com(
+    api: &Api,
+    tela: &EstadoDaTela,
+    entrada: Option<&EntradaConfig>,
+    fechar: impl FnOnce(),
+) -> Result<String, String> {
+    let resposta = jogar_em_com(api, tela.dir(), tela.exe(), entrada)?;
+    fechar();
+    Ok(resposta)
 }
 
 /// Progresso do download enviado à página pelo evento `patch-progresso`.

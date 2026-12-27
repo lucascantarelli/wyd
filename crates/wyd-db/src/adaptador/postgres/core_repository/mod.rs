@@ -11,15 +11,22 @@
 //! `Unavailable { retryable: false }`, porque não há worker para ceder enquanto
 //! o trait bloqueia.
 
+mod bau;
 mod commit;
+mod conteudo;
 mod erros;
 mod handoff;
 mod leitura;
 mod mapeamento;
 mod personagem;
 mod ponte;
+mod quest;
 
+pub use conteudo::{
+    ConteudoNpcBanco, DefinicaoNpcBanco, ItemCatalogoBanco, ItemLojaBanco, TemplateNpcBanco,
+};
 pub use personagem::{PersonagemItemNovo, PersonagemNovo};
+pub use quest::EstadoQuestBanco;
 
 use self::erros::map_erro_sql;
 use crate::adaptador::postgres::pin as pin_sql;
@@ -27,7 +34,7 @@ use crate::adaptador::postgres::ResultadoPinBanco;
 use crate::pool::Pool;
 use sqlx::PgPool;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
-use wyd_core::modelo::personagem::PersonagemResumo;
+use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
 use wyd_core::modelo::sessao::{CharacterSnapshot, CommitReceipt, SessionSnapshot, UnitOfWork};
 use wyd_core::porta::core_repository::{CoreRepository, StoreError};
 
@@ -133,6 +140,67 @@ impl AdaptadorCore {
         nome: &str,
     ) -> Result<Vec<PersonagemResumo>, StoreError> {
         ponte::bloquear(personagem::excluir(&self.pool, account_id, slot, nome))
+    }
+
+    /// Lê as definições habilitadas do mapa, os hashes dos templates e os itens de loja.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha ou uma coluna obrigatória está ausente.
+    pub fn npcs_do_mapa(&self, map_id: i16) -> Result<ConteudoNpcBanco, StoreError> {
+        ponte::bloquear(conteudo::npcs_do_mapa(&self.pool, map_id))
+    }
+
+    /// Lê o catálogo de itens e o override global de preço para o comércio de NPC.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha.
+    pub fn catalogo_de_loja(&self) -> Result<Vec<ItemCatalogoBanco>, StoreError> {
+        ponte::bloquear(conteudo::catalogo_de_loja(&self.pool))
+    }
+
+    /// Lê a moeda da conta e os itens do baú (`merchant=2`) na mesma consulta.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha.
+    pub fn bau_da_conta(&self, account_id: AccountId) -> Result<BauDeConta, StoreError> {
+        ponte::bloquear(bau::bau_da_conta(&self.pool, account_id))
+    }
+
+    /// Lê só a moeda do baú da conta (`0` quando falta carteira), sem consultar itens.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha.
+    pub fn moeda_do_bau(&self, account_id: AccountId) -> Result<i64, StoreError> {
+        ponte::bloquear(bau::moeda_do_bau(&self.pool, account_id))
+    }
+
+    /// Lê só o item de um slot do baú da conta, sem consultar moeda nem outros slots.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha.
+    pub fn item_do_bau(
+        &self,
+        account_id: AccountId,
+        slot: u8,
+    ) -> Result<Option<ItemBau>, StoreError> {
+        ponte::bloquear(bau::item_do_bau(&self.pool, account_id, slot))
+    }
+
+    /// Lê o tier e o progresso da quest do Campo de Treinamento.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha ou o personagem não existe.
+    pub fn estado_da_quest(
+        &self,
+        character_id: CharacterId,
+    ) -> Result<Option<EstadoQuestBanco>, StoreError> {
+        ponte::bloquear(quest::estado_da_quest(&self.pool, character_id))
     }
 
     /// Lê staff e guilda do personagem escopado à conta para o chat de jogo.

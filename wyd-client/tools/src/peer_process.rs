@@ -106,8 +106,8 @@ fn ler_pronto(leitor: &mut impl BufRead) -> Result<String, String> {
             return Err("peer encerrou sem `ready`".into());
         }
         if linha.contains("\"ready\"") {
-            let pares = crate::estado_de_linha(&linha);
-            return crate::campo(&pares, "peer")
+            let pares = crate::sessao::estado_de_linha(&linha);
+            return crate::sessao::campo(&pares, "peer")
                 .filter(|p| !p.is_empty())
                 .ok_or_else(|| format!("ready do peer sem `peer`: {}", linha.trim_end()));
         }

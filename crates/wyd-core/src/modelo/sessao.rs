@@ -4,8 +4,11 @@
 //! `wyd-db` implementa a porta e o `wyd-server` injeta o adaptador. Nenhum tipo
 //! aqui contém SQL, conexão, linha de tabela ou regra de adaptador.
 
+use crate::modelo::bau::{CargoCoinSave, CargoItemMove};
 use crate::modelo::id::{AccountId, CharacterId, SessionId};
+use crate::modelo::personagem::ItemResumo;
 use crate::modelo::posicao::Ponto;
+use crate::modelo::quest::CharacterQuestSave;
 
 /// Motivo pelo qual uma sessão viva foi liberada.
 ///
@@ -97,6 +100,26 @@ impl From<SessionSnapshot> for CommitReceipt {
     }
 }
 
+/// Troca atômica de moeda e de um slot do inventário do personagem.
+///
+/// `coin_expected` e `expected_item` formam o CAS da transação: o adaptador
+/// recusa com [`crate::porta::core_repository::StoreError::VersionConflict`] se o
+/// saldo ou o slot no banco divergirem do esperado. Compra envia
+/// `expected_item = None` e `after_item = Some`; venda envia o inverso.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CharacterTradeSave {
+    /// Saldo de moeda lido antes da troca.
+    pub coin_expected: i64,
+    /// Saldo de moeda depois da troca.
+    pub coin_after: i64,
+    /// Slot do banco (`0`–`15` equipamento, `16`–`79` mochila).
+    pub slot: u8,
+    /// Item que deve existir no slot antes da troca; `None` exige slot vazio.
+    pub expected_item: Option<ItemResumo>,
+    /// Item que deve existir no slot depois da troca; `None` remove o item.
+    pub after_item: Option<ItemResumo>,
+}
+
 /// Operação de escrita que compõe uma unidade de trabalho.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Operacao {
@@ -159,6 +182,70 @@ pub enum Operacao {
         posicao: Ponto,
         /// Última cidade (`0`–`4`) observada na sessão; `None` preserva a coluna atual.
         last_city: Option<i16>,
+    },
+    /// Grava a moeda e um slot do inventário do personagem selecionado na sessão viva.
+    ///
+    /// O adaptador trava sessão, personagem e slot na mesma transação, confere o CAS
+    /// de moeda e item, atualiza `game.character` e insere/remove `game.character_item`;
+    /// qualquer divergência é `VersionConflict` e nada é gravado.
+    SaveCharacterTrade {
+        /// Sessão viva que selecionou o personagem.
+        session_id: SessionId,
+        /// Conta dona da sessão e do personagem.
+        account_id: AccountId,
+        /// Personagem selecionado.
+        character_id: CharacterId,
+        /// Estado esperado e resultante da moeda e do slot.
+        trade: CharacterTradeSave,
+    },
+    /// Grava a moeda do personagem e a moeda do baú da conta na mesma transação.
+    ///
+    /// O adaptador trava sessão, personagem e carteira, confere o CAS dos dois
+    /// saldos, atualiza `game.character` e `game.account_wallet` e incrementa
+    /// `game.character.version` na mesma transação; qualquer divergência é
+    /// `VersionConflict` e nada é gravado.
+    SaveCargoCoin {
+        /// Sessão viva que selecionou o personagem.
+        session_id: SessionId,
+        /// Conta dona da sessão, do personagem e do baú.
+        account_id: AccountId,
+        /// Personagem selecionado.
+        character_id: CharacterId,
+        /// Estado esperado e resultante dos dois saldos.
+        save: CargoCoinSave,
+    },
+    /// Grava a troca de um item entre dois slots (personagem e/ou baú) na mesma transação.
+    ///
+    /// O adaptador trava sessão, personagem e os dois slots, confere o CAS de
+    /// cada lado (incluindo `ItemResumo.flags`, metadado fora do fio), atualiza
+    /// `game.character_item`/`game.vault_item` gravando `flags` e incrementa
+    /// `game.character.version`; qualquer divergência é `VersionConflict` e nada
+    /// é gravado.
+    SaveCargoItem {
+        /// Sessão viva que selecionou o personagem.
+        session_id: SessionId,
+        /// Conta dona da sessão, do personagem e do baú.
+        account_id: AccountId,
+        /// Personagem selecionado.
+        character_id: CharacterId,
+        /// Itens esperados/resultantes e slots de origem/destino.
+        mov: CargoItemMove,
+    },
+    /// Grava o avanço de etapa da quest e as mudanças de item na mesma transação.
+    ///
+    /// O adaptador trava sessão, personagem, a linha da quest e os slots,
+    /// confere o CAS de progresso e de cada item e atualiza
+    /// `game.character_quest`/`game.character_item`; divergência é
+    /// `VersionConflict` e nada é gravado.
+    SaveCharacterQuest {
+        /// Sessão viva que selecionou o personagem.
+        session_id: SessionId,
+        /// Conta dona da sessão e do personagem.
+        account_id: AccountId,
+        /// Personagem selecionado.
+        character_id: CharacterId,
+        /// Avanço de etapa e mudanças de item.
+        save: CharacterQuestSave,
     },
 }
 

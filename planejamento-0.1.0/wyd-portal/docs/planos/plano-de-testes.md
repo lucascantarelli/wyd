@@ -2,9 +2,9 @@
 > Público: QA e desenvolvedor do `wyd-portal`
 > Dono: equipe do wyd-portal
 > Base: `AGENTS.md` §8; [fronteira.md](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/fronteira.md); [rotas-e-permissoes.md](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md); [componentes.md](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/componentes.md); `wyd-admin/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-18
+> Revisado em: 2026-12-27
 
-**Estado:** vigente (2026-12-18). Os alvos unitário, contrato, integração, sistema e E2E/UI têm arquivos no portal (22 arquivos em `tests/`, `V`, 2026-12-18), reorganizados nas fases `P1`–`P7`; `npm run test:unit` roda 3 arquivos/25 testes verdes (inclui os clientes HTTP com servidores locais); a cobertura de linha segue não medida (`npm run test:cov` existe, sem job de cobertura no CI).
+**Estado:** vigente (2026-12-27). Os alvos unitário, contrato, integração, interação, acessibilidade, sistema e E2E/UI têm arquivos no portal (33 arquivos em `tests/`, `V`, 2026-12-27), reorganizados nas fases `P1`–`P7`; `make next-test-unit` roda 7 arquivos/59 testes verdes, `make next-test-integration` roda 30 testes de integração + 4 do contrato de abuso e `make next-cov` mede **99,07% de linha** (1.399/1.412), acima dos 85% de `RNF-POR-006`, com 114 testes verdes (13 arquivos). Continua sem job de cobertura no CI.
 
 ## Pirâmide e alvos
 
@@ -27,15 +27,22 @@ com `DATABASE_URL` do papel `wyd_portal` — `201` no cadastro de conta, `coin` 
 `INSERT` direto. O banco tem dois modos: `db-test` descartável no host e o PostgreSQL já
 preparado do job no CI, migrado como `wyd_migrator`.
 
-**O que existe (medido em 2026-12-18):** `wyd-portal/tests/` tem 22 arquivos; `tests/unidade/` tem
-`guarda.test.ts` (5 testes), `gateway-sessoes.test.ts` (7 testes, incluindo `error.code` malformado)
-e `gateway-http.test.ts` (13 testes, servidores HTTP/TCP locais para prazos, envio lento do corpo,
-handshake TLS, teto de corpo, fechamento de socket e mapeamento de erro); `tests/contrato/`,
-`tests/e2e/` (13 arquivos) e `tests/comum/setup.mjs` completam os alvos. `tests/integracao/` e
-`tests/acessibilidade/` seguem com `.gitkeep`. O `package.json` declara `test`, `test:unit`,
-`test:integration`, `test:cov`, `test:contrato:abuso`, `test:e2e`, `test:e2e:planejamento`,
-`test:e2e:fronteira`, `test:ui` e `test:smoke`; `npm run test:unit` passou com 25 testes em 3
-arquivos. `crates/wyd-portal` continua não existindo: o portal é o Next.js em `wyd-portal/`.
+**O que existe (medido em 2026-12-27):** `wyd-portal/tests/` tem 33 arquivos; `tests/unidade/` tem
+7 arquivos/59 testes (`guarda` 5, `gateway-sessoes` 7, `gateway-http` 13, `password` 2,
+`dominio-auth` 12, `adaptadores` 10, `casos-de-uso` 10); `tests/integracao/` tem 4 arquivos/30 testes
+(`rotas-auth` 5, `rotas-conta-admin` 6, `rotas-mercado` 4, `paginas` 15), com helper
+`tests/comum/upstream.ts` (servidor HTTP falso do `wyd-admin`) e mocks de sessão/staff/navegação;
+`tests/interacao/componentes-cliente.test.tsx` tem 15 testes em `jsdom` de handlers `submit`/`click`
+dos formulários cliente e do `useEffect`/`click` de tema; `tests/acessibilidade/acessibilidade.test.tsx`
+tem 10 testes de contraste dos tokens nos dois temas, foco visível, movimento reduzido, alvo mínimo e
+HTML SSR (labels, botões, marcos); `tests/contrato/`, `tests/e2e/` (13 arquivos) e
+`tests/comum/setup.mjs` completam os alvos. Limites: os testes de integração não usam
+Next/PostgreSQL reais; a acessibilidade é estática/SSR, sem navegador real, teclado, leitor de tela
+ou axe; a interação usa `jsdom` 31.3.0 com `fetch` e `window.location` falsos, não navegador real.
+O `package.json` declara `test`, `test:unit`, `test:integration`, `test:cov`,
+`test:contrato:abuso`, `test:e2e`, `test:e2e:planejamento`, `test:e2e:fronteira`, `test:ui` e
+`test:smoke`; `make next-cov` passou com 114 testes em 13 arquivos e 99,07% de linha. `crates/wyd-portal`
+continua não existindo: o portal é o Next.js em `wyd-portal/`.
 
 ## O que cada teste precisa provar
 
@@ -64,10 +71,10 @@ npm run test:e2e:planejamento   # E2E Node das fatias F1–F11, PostgreSQL real
 npm run test:e2e:fronteira      # fronteira de papel, portal e wyd-admin reais (make e2e-fronteira)
 ```
 
-`npm run test:unit` cobre a unidade (25 testes em 3 arquivos, incluindo o cliente HTTP com prazos e
-teto de corpo); `npm run test:integration` existe e retorna sem alvos enquanto `tests/integracao/`
-tiver só `.gitkeep`. A tela roda com `npm run test:ui` (`npx playwright test` sob o script que sobe o
-ambiente).
+`npm run test:unit` cobre a unidade (59 testes em 7 arquivos, incluindo o cliente HTTP com prazos e
+teto de corpo); `npm run test:integration` roda 30 testes em 4 arquivos contra o upstream falso.
+`npm run test:cov` roda as quatro camadas (114 testes, incluindo 15 de interação em `jsdom`) e mede
+99,07% de linha (1.399/1.412); não há job de cobertura no CI. A tela roda com `npm run test:ui` (`npx playwright test` sob o script que sobe o ambiente).
 
 ## CI, cobertura e monitoramento
 

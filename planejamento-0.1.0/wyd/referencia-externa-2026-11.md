@@ -136,18 +136,22 @@ documentado e isola o que é número de servidor.
 3. Registro explícito de que a lista completa skill × MP × delay **não é pública**: o caminho é
    `SkillData`/captura, não curadoria por nome.
 
-## 9. Perguntas abertas para o dono (não bloqueiam código)
+## 9. Perguntas decididas pelo dono (2026-12-26)
 
-| # | Pergunta | Por que importa | Default seguro hoje |
+Todas as oito perguntas foram decididas pelo dono em 2026-12-26 (resposta a `ask_questions`).
+A decisão fica aqui, com a evidência da data; a página dona citada em "Onde ficou registrada"
+recebe a mesma decisão quando for atualizada.
+
+| # | Pergunta | Decisão do dono (2026-12-26) | Onde ficou registrada |
 |---|---|---|---|
-| P-1 | Pontos de **skill** por nível entram junto de status/aprendizado na progressão? | a tabela oficial sugere 4/nível (1–200); não temos coluna equivalente no doc | manter `skill_point` por skill no catálogo e não derivar de nível |
-| P-2 | +10 custa **50kk** (EN) ou **5kk** (PT) no nosso servidor? | é o maior dreno de ouro do jogo | 50kk em `decisoes-servidor.md` §2 |
-| P-3 | Queremos **8 canais** como o Global ou os 2 do plano (normal + verde)? | custo por canal e guerra entre canais | 2 canais; crescer é linha em `server_channel` |
-| P-4 | Bônus de cidadania: usamos +1%/1bi de imposto até 50% (Global) ou valor fixo? | afeta drop e guerra | 0 até haver número aprovado (`game_setting`) |
-| P-5 | Limite de nível: 400 por camada com transformação, ou servidor custom? | define `exp_table` e teto de skill | 400 por camada |
-| P-6 | O Arch precisa das 4 pedras + Sephirot já no primeiro corte, ou entra depois do jogo base? | escopo de progressão | depois do mundo visível (GAME-09) |
-| P-7 | Aceitamos `STRUCT_SELCHAR` de fonte W2PP como layout provisório (marcado UNVERIFIED)? | destrava a tela de personagens antes da captura | sim, com golden e marca UNVERIFIED |
-| P-8 | A loja de donate/NP entra no escopo do servidor ou fica só no portal? | mexe em economia e invariante 7 | só portal (fila), nunca estado vivo |
+| P-1 | Pontos de **skill** por nível entram junto de status/aprendizado na progressão? | manter `skill_point` por skill no catálogo e não derivar de nível | `planejamento-0.1.0/wyd/progressao.md` (coluna de skill por nível segue fora) |
+| P-2 | +10 custa **50kk** (EN) ou **5kk** (PT) no nosso servidor? | 50kk | `planejamento-0.1.0/wyd/decisoes-servidor.md` §2 |
+| P-3 | Queremos **8 canais** como o Global ou os 2 do plano (normal + verde)? | 2 canais (normal + verde); crescer é linha em `server_channel` | `planejamento-0.1.0/wyd/canais-e-cidadania.md` |
+| P-4 | Bônus de cidadania: +1%/1bi de imposto até 50% (Global) ou valor fixo? | +1%/1bi de imposto até 50% | `planejamento-0.1.0/wyd/canais-e-cidadania.md` (`game_setting`) |
+| P-5 | Limite de nível: 400 por camada com transformação, ou servidor custom? | 400 por camada com transformação | `planejamento-0.1.0/wyd/progressao.md` (`exp_table`) |
+| P-6 | O Arch precisa das 4 pedras + Sephirot já no primeiro corte, ou entra depois do jogo base? | depois do mundo visível (GAME-09) | `planejamento-0.1.0/wyd/progressao.md` |
+| P-7 | Aceitamos `STRUCT_SELCHAR` de fonte W2PP como layout provisório (marcado UNVERIFIED)? | sim, com golden e marca UNVERIFIED | `crates/wyd-protocol` (layout provisório) |
+| P-8 | A loja de donate/NP entra no escopo do servidor ou fica só no portal? | só portal (fila), nunca estado vivo | `planejamento-0.1.0/wyd/economia.md` + `wyd-portal` (fila) |
 
 ## 10. Como reproduzir esta pesquisa
 

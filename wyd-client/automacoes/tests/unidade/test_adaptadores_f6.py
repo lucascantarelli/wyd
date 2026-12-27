@@ -11,9 +11,13 @@ from apoio_f6 import cenario_captura
 from wyd_automacao.adaptadores import captura as captura_mod
 from wyd_automacao.adaptadores.captura import CapturaCliSistema
 from wyd_automacao.adaptadores.config import ambiente
-from wyd_automacao.adaptadores.config.credenciais import CredenciaisAmbienteSistema
-from wyd_automacao.adaptadores.config.wsl import executar_wsl_sh
+from wyd_automacao.adaptadores.config.credenciais import (
+    CredenciaisAmbienteSistema,
+    interpretar_env,
+)
+from wyd_automacao.adaptadores.config.wsl import caminho_unc_wsl
 from wyd_automacao.adaptadores.log_servidor import CAMINHO_PADRAO, LogServidorSistema
+from wyd_automacao.adaptadores.processo import ProcessosSistema
 from wyd_automacao.dominio.login import Credenciais
 from wyd_automacao.dominio.sessao import SessaoCaptura
 
@@ -34,40 +38,69 @@ def test_credenciais_le_ambiente(monkeypatch: pytest.MonkeyPatch) -> None:
     assert cred == Credenciais(usuario="usuario", senha="segredo", pin="1234")
 
 
-def test_credenciais_le_env_via_wsl(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_credenciais_le_env_file_uma_vez(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     for chave in ("WYD_SERVER_LOGIN_USER", "WYD_SERVER_LOGIN_PASSWORD", "WYD_SERVER_LOGIN_PIN"):
         monkeypatch.delenv(chave, raising=False)
-    comandos: list[str] = []
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "export WYD_SERVER_LOGIN_USER=usuario\n"
+        "WYD_SERVER_LOGIN_PASSWORD='senha com espaco'\n"
+        "WYD_SERVER_LOGIN_PIN=123456\r\n",
+        encoding="utf-8",
+    )
+    original = Path.read_text
+    leituras: list[Path] = []
 
-    def executar(comando: str) -> str:
-        comandos.append(comando)
-        if "WYD_SERVER_LOGIN_USER" in comando:
-            return "usuario\n"
-        if "WYD_SERVER_LOGIN_PASSWORD" in comando:
-            return "'senha com espaco'\n"
-        if "WYD_SERVER_LOGIN_PIN" in comando:
-            return "123456\r\n"
-        return ""
+    def contar(caminho: Path, *args: Any, **kwargs: Any) -> str:
+        leituras.append(caminho)
+        return original(caminho, *args, **kwargs)
 
-    cred = CredenciaisAmbienteSistema(executar=executar).obter()
-    assert cred == Credenciais(usuario="usuario", senha="senha com espaco", pin="123456")
-    assert len(comandos) == 3
-    assert all("grep -E '^(export )?WYD_SERVER_LOGIN_" in comando for comando in comandos)
-    assert all("'/home/lucas/repositorios/wyd/.env'" in comando for comando in comandos)
+    monkeypatch.setattr(Path, "read_text", contar)
+    sistema = CredenciaisAmbienteSistema(env_file=env_file)
+    assert sistema.obter() == Credenciais(usuario="usuario", senha="senha com espaco", pin="123456")
+    monkeypatch.setenv("WYD_SERVER_LOGIN_USER", "ambiente")
+    assert sistema.obter().usuario == "ambiente"
+    assert leituras == [env_file]
 
 
-def test_credenciais_chave_ausente_levanta_erro(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_interpretar_env_ignora_comentarios_e_aspas() -> None:
+    assert interpretar_env(
+        "# comentario\n\nWYD_A='valor'\nexport WYD_B=\"com espaco\"\nsem_igual\n"
+    ) == {"WYD_A": "valor", "WYD_B": "com espaco"}
+
+
+def test_credenciais_chave_ausente_levanta_erro(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     for chave in ("WYD_SERVER_LOGIN_USER", "WYD_SERVER_LOGIN_PASSWORD", "WYD_SERVER_LOGIN_PIN"):
         monkeypatch.delenv(chave, raising=False)
+    vazio = tmp_path / ".env"
+    vazio.write_text("", encoding="utf-8")
     with pytest.raises(RuntimeError, match=r"chave ausente no \.env: WYD_SERVER_LOGIN_USER"):
-        CredenciaisAmbienteSistema(executar=lambda _comando: "").obter()
+        CredenciaisAmbienteSistema(env_file=vazio).obter()
+
+
+def test_credenciais_arquivo_ausente_levanta_erro(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    for chave in ("WYD_SERVER_LOGIN_USER", "WYD_SERVER_LOGIN_PASSWORD", "WYD_SERVER_LOGIN_PIN"):
+        monkeypatch.delenv(chave, raising=False)
+    with pytest.raises(RuntimeError, match=r"arquivo \.env ilegivel"):
+        CredenciaisAmbienteSistema(env_file=tmp_path / ".env").obter()
 
 
 def test_credenciais_repo_invalido_levanta_erro(monkeypatch: pytest.MonkeyPatch) -> None:
     for chave in ("WYD_SERVER_LOGIN_USER", "WYD_SERVER_LOGIN_PASSWORD", "WYD_SERVER_LOGIN_PIN"):
         monkeypatch.delenv(chave, raising=False)
     with pytest.raises(ValueError, match=r"caminho do \.env invalido"):
-        CredenciaisAmbienteSistema(repo_wsl="relativo", executar=lambda _c: "").obter()
+        CredenciaisAmbienteSistema(repo_wsl="relativo").obter()
+
+
+def test_credenciais_caminho_unc_no_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.delenv("WYD_WSL_DISTRO", raising=False)
+    caminho = CredenciaisAmbienteSistema()._caminho_env()
+    assert str(caminho) == str(caminho_unc_wsl("/home/lucas/repositorios/wyd/.env"))
 
 
 def test_log_servidor_le_arquivo_local(tmp_path: Path) -> None:
@@ -77,66 +110,15 @@ def test_log_servidor_le_arquivo_local(tmp_path: Path) -> None:
     assert LogServidorSistema(caminho=str(tmp_path / "ausente.log")).linhas() == ()
 
 
-def test_log_servidor_usa_wsl_no_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_log_servidor_usa_unc_no_windows(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(os, "name", "nt")
-    comandos: list[str] = []
-
-    def executar(comando: str) -> str:
-        comandos.append(comando)
-        return "a\nb\r\n"
-
-    assert LogServidorSistema(executar=executar).linhas() == ("a", "b")
-    assert comandos == [f"test -f {CAMINHO_PADRAO} && cat {CAMINHO_PADRAO} || true"]
+    monkeypatch.delenv("WYD_WSL_DISTRO", raising=False)
+    assert str(LogServidorSistema().caminho_arquivo()) == str(caminho_unc_wsl(CAMINHO_PADRAO))
 
 
 def test_log_servidor_rejeita_caminho_wsl_invalido() -> None:
     with pytest.raises(ValueError, match="caminho WSL do log invalido"):
         LogServidorSistema(caminho="/tmp/x; rm -rf /")  # noqa: S108 - caminho invalido de teste
-
-
-def test_executar_wsl_sh_no_posix_devolve_vazio(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(os, "name", "posix")
-    assert executar_wsl_sh("echo oi") == ""
-
-
-def test_executar_wsl_sh_sem_wsl_devolve_vazio(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(os, "name", "nt")
-    monkeypatch.setattr("shutil.which", lambda _nome: None)
-    assert executar_wsl_sh("echo oi") == ""
-
-
-def test_executar_wsl_sh_executa_e_devolve_stdout(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(os, "name", "nt")
-    monkeypatch.setattr("shutil.which", lambda _nome: "C:/Windows/System32/wsl.exe")
-    chamadas: list[tuple[list[str], dict[str, Any]]] = []
-
-    def run(comando: list[str], **kwargs: Any) -> Any:
-        chamadas.append((comando, kwargs))
-        return SimpleNamespace(returncode=0, stdout=" oi \n")
-
-    monkeypatch.setattr("subprocess.run", run)
-    assert executar_wsl_sh("echo oi", timeout=3.0) == " oi \n"
-    assert chamadas[0][0] == ["C:/Windows/System32/wsl.exe", "-e", "sh", "-lc", "echo oi"]
-    assert chamadas[0][1]["timeout"] == 3.0
-    assert chamadas[0][1]["text"] is True
-    assert chamadas[0][1]["check"] is False
-
-
-def test_executar_wsl_sh_timeout_ou_erro_devolve_vazio(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(os, "name", "nt")
-    monkeypatch.setattr("shutil.which", lambda _nome: "wsl.exe")
-
-    def timeout(_comando: list[str], **_kwargs: Any) -> Any:
-        raise subprocess.TimeoutExpired(["wsl"], 1.0)
-
-    monkeypatch.setattr("subprocess.run", timeout)
-    assert executar_wsl_sh("sleep 99") == ""
-
-    def erro(_comando: list[str], **_kwargs: Any) -> Any:
-        return SimpleNamespace(returncode=1, stdout="nao")
-
-    monkeypatch.setattr("subprocess.run", erro)
-    assert executar_wsl_sh("cat /x") == ""
 
 
 def test_ambiente_defaults_e_overrides(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -280,6 +262,10 @@ def test_captura_iniciar_espera_ready_e_guarda_processo(
         assert trecho in comando
     assert criados[0].kwargs["cwd"] == str(c.client_dir)
     assert criados[0].kwargs["close_fds"] is True
+    env = criados[0].kwargs["env"]
+    assert env["WYD_CAPTURE_SEM_CLIENTE_SECS"] == "600"
+    assert env["WYD_CAPTURE_MAX_SESSAO_SECS"] == "1800"
+    assert env["WYD_CAPTURE_OCIOSO_SECS"] == "300"
     assert (c.logs_dir / "sessao-1.start.out.log").is_file()
     assert (c.logs_dir / "sessao-1.start.err.log").is_file()
     assert servico.finalizar_inicio(sessao) is None
@@ -415,6 +401,12 @@ def test_captura_health_ok_interpreta_resposta(monkeypatch: pytest.MonkeyPatch) 
     assert servico._health_ok() is True
     monkeypatch.setattr(captura_mod, "_sem_proxy", lambda url, timeout: (200, '{"ok": false}'))
     assert servico._health_ok() is False
+    monkeypatch.setattr(captura_mod, "_sem_proxy", lambda url, timeout: (200, '{"pronto": true}'))
+    assert servico._health_ok() is True
+    monkeypatch.setattr(captura_mod, "_sem_proxy", lambda url, timeout: (200, '{"pronto": false}'))
+    assert servico._health_ok() is False
+    monkeypatch.setattr(captura_mod, "_sem_proxy", lambda url, timeout: (200, "nao-json"))
+    assert servico._health_ok() is False
     monkeypatch.setattr(captura_mod, "_sem_proxy", lambda url, timeout: (0, ""))
     assert servico._health_ok() is False
 
@@ -485,6 +477,83 @@ class ProcessoPreso:
 
     def terminate(self) -> None:
         self.terminates += 1
+
+
+class ProcessoQueIgnoraTerminate(ProcessoPreso):
+    def __init__(self) -> None:
+        super().__init__()
+        self.kills = 0
+
+    def wait(self, timeout: float | None = None) -> int:
+        _ = timeout
+        self.chamadas_wait += 1
+        if self.kills == 0:
+            raise subprocess.TimeoutExpired(["x"], 2.0)
+        self.returncode = 0
+        return 0
+
+    def kill(self) -> None:
+        self.kills += 1
+
+
+def test_captura_finalizar_inicio_mata_se_terminate_nao_bastar(tmp_path: Path) -> None:
+    servico = CapturaCliSistema()
+    processo = ProcessoQueIgnoraTerminate()
+    saida = (tmp_path / "out.log").open("w", encoding="utf-8")
+    erro = (tmp_path / "err.log").open("w", encoding="utf-8")
+    servico._ativos["sid"] = (processo, saida, erro)
+    servico.finalizar_inicio(_sessao())
+    assert processo.chamadas_wait == 3
+    assert processo.terminates == 1
+    assert processo.kills == 1
+    assert saida.closed
+    assert erro.closed
+    assert servico._ativos == {}
+
+
+def test_guarda_parar_encerra_processo_mesmo_sem_sentinela(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wyd_automacao.adaptadores.guarda import GuardaSistema
+
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    servico = GuardaSistema()
+
+    class ProcessoFalso:
+        def __init__(self) -> None:
+            self.esperas = 0
+
+        def wait(self, timeout: float | None = None) -> int:
+            _ = timeout
+            self.esperas += 1
+            return 0
+
+    processo = ProcessoFalso()
+    servico._processos["sid"] = processo  # type: ignore[assignment]
+
+    def falhar_escrita(self: Path, *args: Any, **kwargs: Any) -> int:
+        _ = (self, args, kwargs)
+        raise OSError("sem permissao")
+
+    monkeypatch.setattr(Path, "write_text", falhar_escrita)
+    servico.parar("sid")
+    assert processo.esperas == 1
+
+
+def test_processos_windows_encerrar_sem_arvore_nao_usa_taskkill_t(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    comandos: list[list[str]] = []
+    monkeypatch.setattr(os, "name", "nt")
+    processos = ProcessosSistema()
+    monkeypatch.setattr(processos, "_executar", lambda comando: comandos.append(comando) or "")
+    processos.encerrar(101)
+    processos.encerrar_sem_arvore(102)
+    processos.encerrar_sem_arvore(0)
+    assert comandos == [
+        ["taskkill", "/PID", "101", "/T", "/F"],
+        ["taskkill", "/PID", "102", "/F"],
+    ]
 
 
 def test_captura_finalizar_inicio_termina_se_nao_sair(tmp_path: Path) -> None:
