@@ -958,6 +958,18 @@ cidades e a coluna de mapa em `game.character` seguem sem vínculo/medição.
   `Zona_de_Teleporte(Noatun)` em 2117/2101 e `Zona_de_Teleporte(Armia)` em 1045/1725); as capturas
   reais confirmaram `(2116,2100) ↔ (1044,1724)`. O cliente usa um grid global 4096×4096 e não
   expôs segundo `map_id`; o nome de `map_id = 0` é `Armia` e as rotas medidas são `0→0`.
+- **Arena PvP de Armia (2026-12-28, `V` cliente):** `client/minimap.dat` (sha256
+  `76b9a9d9a4615ffbcb5e3efff879db8fda653eba2050e068006c54ec479037d2`) traz a linha
+  `2123\t2144\t2\t-30\t-15\tArena_PvP`; `client/Env/AttributeMap.dat` (sha256 `7f3248ca…`
+  `1048576` B; `Mesh`/`UI` têm o mesmo retângulo) marca bit `0x40` nas células `x=531..536,
+  y=535..538` (24 células, tiles `x=2124..2147, y=2140..2155`), **dentro do `CityLimit` de Armia**
+  (`2052..2171 × 2052..2163`); o ponto `(2135,2147)` tem `0x40`. `Campo_(Armia)` em `(2144,2102)`
+  e `Zona_de_Teleporte(Campo_Armia)` em `(2141,2069)` existem no minimapa, mas os atributos nesses
+  pontos são `0x01` e `0x11`, não `0x40`; `Entrada_Campo_Armia` fica em `(148,3772)` com `0x00`.
+  A semântica de `0x40` como arena PvP foi confirmada na referência OpenWYD (`tmserver/internal/handler/combat.go`
+  e `pvp_zone_test.go`), não no comportamento do servidor 7662. Isso localiza a arena no mapa;
+  `content.map_definition.is_pvp` continua `false`/sem prova (o flag é por mapa, não por subárea) e o
+  formato geral de `minimap.dat` segue `H`.
 
 ### 10.4 Decisão (2026-12-21)
 

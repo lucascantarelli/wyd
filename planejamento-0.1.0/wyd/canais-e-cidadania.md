@@ -80,6 +80,24 @@ recusa a loja pessoal (`SendAutoTrade`, `ReqTradeList`, `ReqBuy`, `CreateMobTrad
 dano/combate (checklist 4.5) e de loja (7.2) ainda não existem; o gate fecha a superfície de fio
 sem inventar pacote e pode ser revalidado quando o mapa/combate chegar.
 
+**PvP por zona e cidade (2026-12-28, `V` referência/cliente; `H` 7662/servidor):** a referência
+OpenWYD (`/tmp/w2pp_openwyd`, commit `7404db3`) **não tem bloqueio geral de PvP na cidade**.
+`tmserver/internal/world/city.go` define `PvPZone = Arena || Village` (cidade ou área de guerra de
+guilda) e `Source/Code/TMSrv/_MSG_Attack.cpp:1345-1410` só aplica `CantKillUser`/`Guilty` fora de
+cidade/guerra; o bit `0x40` sob o atacante exige alvo com PK/`Guilty` (`_MSG_Attack.cpp:405-419`).
+Os testes `tmserver/internal/handler/pvp_zone_test.go` confirmam dano em `armia square` e `armia
+arena` e o campo leste fora de `PvPZone`. No cliente 7662 (`V`), `client/minimap.dat` traz
+`Arena_PvP` em `(2123,2144)` e `client/Env/AttributeMap.dat` marca `0x40` em `x=2124..2147,
+y=2140..2155` (células `x=531..536, y=535..538`), dentro do `CityLimit` de Armia
+`2052..2171 × 2052..2163`; `Campo_(Armia)` em `(2144,2102)` e `Zona_de_Teleporte(Campo_Armia)`
+em `(2141,2069)` têm atributos `0x01`/`0x11`, não `0x40`. A `Arena_PvP` fica dentro da cidade e não
+há prova de campo PvP separado. No Rust, `crates/wyd-server/src/adaptador/entrada/cpsock/acoes.rs`
+ainda chama `pvp_permitido(true)` constante, sem consultar `map_definition.is_pvp` nem posição: o
+runtime libera PvP em qualquer ponto do canal normal. A diferença para os gates da referência e o
+comportamento real do cliente/servidor 7662 seguem `H` até captura/decisão; nenhum código foi
+alterado. Detalhes em `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/g-03-pk-chaos-e-morte.md`,
+`planejamento-0.1.0/wyd-db/lacunas.md` §10.3 e `planejamento-0.1.0/wyd-server/lacunas.md` §46.
+
 ## 4. Guildas donas de cidade (por canal)
 
 | Sistema | Regra observável |

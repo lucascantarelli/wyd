@@ -133,6 +133,31 @@ penalidade de EXP do `Restart` usa o `cp` anterior à recuperação da vítima. 
 CP/streaks (vítima `-55→-54`, `CurKill` 3→0, `TotKill` 9; assassino sem linha `0→-2`, `CurKill` 1,
 `TotKill` 1).
 
+**PvP em cidade e Arena_PvP de Armia (2026-12-28, `V` referência/cliente; `H` 7662):** a
+referência OpenWYD (`/tmp/w2pp_openwyd`, commit `7404db3`) **não tem bloqueio geral de PvP na
+cidade**. `tmserver/internal/world/city.go` define `PvPZone(x,y) = Arena(x,y) >= 0 ||
+Village(x,y) >= 0` (retângulo `CityLimit` ou área de guerra de guilda; o comentário registra que a
+arena PvP de Armia fica dentro do `CityLimit`). Em `Source/Code/TMSrv/_MSG_Attack.cpp:1345-1410`
+("PK - War - Miss"), a recusa `CantKillUser` e o `Guilty` só rodam fora de cidade/guerra
+(`arena == MAX_GUILDZONE && village == MAX_GUILDZONE && MapPK == FALSE && isWar == FALSE`); o gate
+de atributo `0x40` sob o atacante exige `TargetPK`/`TargetGuilty` (`_MSG_Attack.cpp:405-419`). O
+porte Go (`handler/combat.go`, `handler/pvp_zone_test.go`) cobre `armia square` e `armia arena`
+com dano permitido, atacante caótico não bloqueado na cidade e bloqueado no campo; `TestPvPZone`
+marca `armia pvp arena` em `(2135,2147)` como cidade, `field east of armia` `(2185,2100)` como
+fora e a área de guerra de Armia `(220,220)` como `PvPZone`; `MobKilled.cpp:3131-3140` não tira
+EXP em cidade/arena. No cliente 7662 (`V`), `client/minimap.dat` traz `2123 2144 2 -30 -15
+Arena_PvP`; `client/Env/AttributeMap.dat` (sha256 `7f3248ca…`, `Mesh`/`UI` com o mesmo retângulo)
+marca bit `0x40` nas células `x=531..536, y=535..538` (tiles `x=2124..2147, y=2140..2155`), dentro
+do `CityLimit` de Armia (`2052..2171 × 2052..2163`, `dominio/cidade.rs`). O ponto `(2135,2147)` tem
+`0x40`. `Campo_(Armia)` (`2144,2102`) e `Zona_de_Teleporte(Campo_Armia)` (`2141,2069`) aparecem no
+minimapa, mas os atributos nesses pontos são `0x01` e `0x11`, não `0x40`: não há prova de zona PvP
+nesse "campo". Conclusão: a **zona de PvP de Armia é a `Arena_PvP` dentro da cidade**, não um campo
+fora dela; o bloqueio de PvP na cidade não se confirma na referência. O servidor Rust ainda chama
+`regras.pvp_permitido(true)` constante (`crates/wyd-server/src/adaptador/entrada/cpsock/acoes.rs`),
+então libera PvP em qualquer posição; o comportamento do servidor/cliente 7662 para bloqueio de PvP
+em cidade (e o gate `0x40` de alvo sem PK/Guilty) segue `H` até captura/decisão, sem alteração de
+código nesta rodada.
+
 Permanecem `H`/pendentes: captura 7662 dos valores/layout (inclusive do `SendItem` do item de
 morte), gatilho real no cliente 7662, flag `/pk`, disparidade de nível, `SameClan` real, `Guilty`,
 guerra e capa 548/549 ×3.

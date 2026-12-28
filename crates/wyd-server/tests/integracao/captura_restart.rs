@@ -24,9 +24,17 @@ struct Quadro {
     claro: Vec<u8>,
 }
 
-fn decodificar(fluxo: &[u8]) -> Result<Vec<Quadro>, String> {
+fn decodificar(fluxo: &[u8], pular_initcode: bool) -> Result<Vec<Quadro>, String> {
     let mut quadros = Vec::new();
     let mut resto = fluxo;
+    if pular_initcode {
+        let primeiro = resto
+            .get(..2)
+            .map(|bytes| u16::from_le_bytes([bytes[0], bytes[1]]) as usize);
+        if resto.len() >= 4 && primeiro.is_some_and(|tamanho| !(12..=8192).contains(&tamanho)) {
+            resto = &resto[4..];
+        }
+    }
     while !resto.is_empty() {
         let (_, tamanho) =
             split_frame(resto).map_err(|erro| format!("frame inválido no fluxo: {erro}"))?;
@@ -66,8 +74,8 @@ fn captura_do_restart_confirma_ordem_layout_e_hp_2() {
         "captura incompleta (motivo={}): não é prova",
         fluxo.resumo.motivo
     );
-    let c2s = decodificar(&fluxo.bytes_c2s).expect("fluxo C2S");
-    let s2c = decodificar(&fluxo.bytes_s2c).expect("fluxo S2C");
+    let c2s = decodificar(&fluxo.bytes_c2s, true).expect("fluxo C2S");
+    let s2c = decodificar(&fluxo.bytes_s2c, false).expect("fluxo S2C");
     let restart = c2s
         .iter()
         .find(|quadro| quadro.opcode == Opcode::Restart)

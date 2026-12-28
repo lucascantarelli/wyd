@@ -519,6 +519,16 @@ igual à inicial mais operações aceitas e estado intacto em `VersionConflict` 
   entregue (`multicast_create_mob_level_up`, loopback
   `level_up_multicast_create_mob_aos_observadores_na_vista`), e `MobKilled` completo, a origem dos
   eventos da recompensa e o restante de `G-03` seguem pendentes.
+- **PvP em cidade e Arena_PvP de Armia (2026-12-28, `V` referência/cliente; `H` 7662):** a
+  referência OpenWYD confirmou que não há bloqueio geral de PvP na cidade (`PvPZone = Arena ||
+  Village`; `_MSG_Attack.cpp` "PK - War - Miss" só fora de cidade/guerra; gate `0x40` exige alvo com
+  PK/`Guilty`; cidade/arena sem perda de EXP), e o cliente 7662 localiza `Arena_PvP` em
+  `(2123,2144)` com bit `0x40` em `x=2124..2147, y=2140..2155`, dentro do `CityLimit` de Armia.
+  `Campo_(Armia)` e `Zona_de_Teleporte(Campo_Armia)` não têm `0x40`; não há prova de campo PvP fora
+  da cidade. O servidor Rust ainda usa `pvp_permitido(true)` constante e libera PvP em qualquer
+  posição; o gate de cidade/`0x40` e o comportamento real 7662 seguem `H`, sem alteração de código.
+  Registro em `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/g-03-pk-chaos-e-morte.md`,
+  `planejamento-0.1.0/wyd-db/lacunas.md` §10.3 e `planejamento-0.1.0/wyd-server/lacunas.md` §46.
 - **Pendências externas mantidas:** captura A1/golden (operador/QA), `G-18` (provedor externo),
   `LAC-POR-09` (agendador de fechamento), `A11`/`A20`/`M21`/`P-POR-08` (externas/arquitetura),
   `U5`/`LLCH-04` (Windows/NSIS) e `LBOT-05`/`LBOT-03` (contratos futuros). Frentes 2–5 do loop `0.1.0`

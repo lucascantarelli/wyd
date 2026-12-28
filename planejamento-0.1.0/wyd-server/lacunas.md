@@ -3454,6 +3454,29 @@ slot vazio, linha removida) cobrem a regra. O envio imediato de `SendItem` ao cl
 `cargo clippy -p wyd-core -p wyd-db -p wyd-server --all-targets -- -D warnings` verdes; a suíte
 `--features pg` não foi reexecutada nesta rodada.
 
+## 46. PvP em cidade e Arena_PvP de Armia (2026-12-28, `V` referência/cliente; `H` 7662)
+
+A referência OpenWYD (`/tmp/w2pp_openwyd`, commit `7404db3`) **não bloqueia PvP em toda a cidade**:
+`tmserver/internal/world/city.go` define `PvPZone = Arena || Village` e `Source/Code/TMSrv/_MSG_Attack.cpp:1345-1410`
+só aplica `CantKillUser`/`Guilty` fora de cidade/guerra; o gate de atributo `0x40` sob o atacante exige
+alvo com PK ou `Guilty` (`_MSG_Attack.cpp:405-419`), e `MobKilled.cpp:3131-3140` não tira EXP em
+cidade/arena. Os testes Go `pvp_zone_test.go` confirmam dano em `armia square` e `armia arena` e a
+área de guerra de Armia em `(220,220)`; o campo leste `(2185,2100)` fica fora de `PvPZone`.
+
+No cliente 7662 (`V`), `client/minimap.dat` traz `Arena_PvP` em `(2123,2144)`; `client/Env/AttributeMap.dat`
+marca `0x40` em `x=2124..2147, y=2140..2155` (células `x=531..536, y=535..538`), dentro do
+`CityLimit` de Armia `2052..2171 × 2052..2163`; `Campo_(Armia)` em `(2144,2102)` tem atributo `0x01`
+e `Zona_de_Teleporte(Campo_Armia)` em `(2141,2069)` tem `0x11`, não `0x40` (medido nos três
+`AttributeMap.dat`; o retângulo é o mesmo em `Env`, `Mesh` e `UI`). Não há prova de zona PvP no
+"campo" de Armia; a `Arena_PvP` fica dentro da cidade.
+
+No servidor Rust atual o gate de PvP continua `regras.pvp_permitido(true)` (`acoes.rs`), sem consultar
+posição, `CityLimit` ou bit `0x40`; portanto o runtime libera PvP em qualquer ponto do canal normal.
+A diferença entre esse comportamento e os gates da referência (`PvPZone`, alvo sem PK/`Guilty` em tile
+`0x40`) e o comportamento real do cliente/servidor 7662 em cidade seguem `H` até captura e decisão;
+nenhum código foi alterado nesta rodada. Ver `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/g-03-pk-chaos-e-morte.md`
+(regra) e `planejamento-0.1.0/wyd-db/lacunas.md` §10.3 (localização medida no cliente).
+
 **Limites ainda `H`/fora desta fatia:** (1) o gatilho real no cliente 7662 não foi capturado
 (`H`); a regra de 180 s é de produto (`V`), não da referência, e o timeout ocioso do morto é adiado
 até o respawn; (2) a penalidade é aplicada

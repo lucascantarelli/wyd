@@ -80,8 +80,28 @@ class _BackendJanelaWin32:
         return bool(self._gui.IsWindow(handle))
 
     def focar(self, handle: int) -> None:
+        user32 = ctypes.windll.user32  # type: ignore[attr-defined]
         self._gui.ShowWindow(handle, self._const.SW_RESTORE)
-        self._gui.SetForegroundWindow(handle)
+        frente = self._gui.GetForegroundWindow()
+        atual = ctypes.windll.kernel32.GetCurrentThreadId()  # type: ignore[attr-defined]
+        alvo_tid, _ = self._processo.GetWindowThreadProcessId(handle)
+        frente_tid = (
+            self._processo.GetWindowThreadProcessId(frente)[0] if frente else 0
+        )
+        presos: list[int] = []
+        for tid in (frente_tid, alvo_tid):
+            if tid and tid != atual and tid not in presos:
+                if user32.AttachThreadInput(atual, tid, True):
+                    presos.append(tid)
+        try:
+            self._gui.BringWindowToTop(handle)
+            self._gui.SetForegroundWindow(handle)
+            user32.SetFocus(handle)
+            if self._gui.GetForegroundWindow() != handle:
+                user32.SwitchToThisWindow(handle, True)
+        finally:
+            for tid in presos:
+                user32.AttachThreadInput(atual, tid, False)
 
     def area_cliente(self, handle: int) -> Retangulo:
         esquerda, topo, direita, base = self._gui.GetClientRect(handle)

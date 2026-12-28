@@ -47,7 +47,17 @@ class _BackendEntradaWin32:
         self._shell: Any = self._cliente.Dispatch("WScript.Shell")
 
     def posicionar_cursor(self, x: int, y: int) -> None:
-        self._api.SetCursorPos((x, y))
+        largura = self._api.GetSystemMetrics(self._const.SM_CXSCREEN)
+        altura = self._api.GetSystemMetrics(self._const.SM_CYSCREEN)
+        absoluto_x = int(round(x * 65535 / max(1, largura - 1)))
+        absoluto_y = int(round(y * 65535 / max(1, altura - 1)))
+        self._api.mouse_event(
+            self._const.MOUSEEVENTF_MOVE | self._const.MOUSEEVENTF_ABSOLUTE,
+            absoluto_x,
+            absoluto_y,
+            0,
+            0,
+        )
 
     def pressionar_botao(self) -> None:
         self._api.mouse_event(self._const.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
