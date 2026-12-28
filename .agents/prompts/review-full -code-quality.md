@@ -10,6 +10,7 @@ a análise deve ser feita em todos os projetos wyd-*
 - Manter toda a estrutura do projeto organizada, padronizada e documentada.
 - Garantir as melhores praticas de código, documentação, adoção de padrões de design e arquitetura, testes, logs, métricas e monitoramento.
 ## Atividades - Revise com olhos frescos todos os padrões, qualidade de código, organização e testes
+- valide as ferramentas disponiveis, servidores mcp, skills, acesso as documentações.
 - Revise todos os padrões de código, qualidade, organização e testes
 - Use de Solid,Design Patterns, Clean Code, Clean Architecture, TDD, BDD, DDD, CQRS, Event Sourcing e outros padrões de arquitetura e design
 - Revise todos os testes unitários, de integração e end-to-end
@@ -29,7 +30,7 @@ a análise deve ser feita em todos os projetos wyd-*
 - mapear todas as hipoteses em abertas e focar em provar o máximo de hipóteses possiveis.
 - mapear todas as lacunas de conhecimento, documentação e execução, e resolver o máximo de lacunas possiveis.
 - tudo deve ser executado nessa sessão, achados da revisão devem ser resolvidos, documentados testados, validados e documentados, não podemos deixar nada em aberto, tudo deve ser resolvido, documentado e validado.
-- Analise as configurações do visual studio code, se existem problemas de configuração, extensões, plugins, snippets, templates, atalhos, teclas de atalho, comandos, macros, tarefas, depuração, linting, formatação, refatoração, testes e integração contínua.
+- Analise as configurações do visual studio code, se existem problemas de configuração, extensões, plugins, snippets, templates, atalhos, teclas de atalho, comandos, macros, tarefas, depuração, linting, formatação, refatoração, testes e integração contínua, como cada extensão está configurada, individualmente, principalmente a extensão de testes, todo o vscode, extensões, ambiente local, makefile, docker, devem está devidamente alinhados, com as configurações corretas, as extensões mostrando dados reais, organizados, com testes, cobertura, linting, formatação, refatoração, integração contínua e execução de testes funcionando corretamente.
 - Analise as configurações do makefile, pre-commit, readme,agents,skills, configurações do vscode,extensões, procure por informações que precisem de atualizações/correções, obsoletas, duplicadas, não usadas, não documentadas, não testadas, não validadas.
 - executar pre-commit run --all-files e corrigir todos os problemas de linting, formatação, refatoração, testes e integração contínua, evitar uso de supressões de linting, formatação, refatoração, testes e integração contínua.
 - finalizar a revisão do com um question sobre os caminhos disponiveis de trabalho no projeto  e opções de seguir, incluir recomendação.
