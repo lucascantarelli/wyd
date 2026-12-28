@@ -14,6 +14,7 @@ a análise deve ser feita em todos os projetos wyd-*
 - Use de Solid,Design Patterns, Clean Code, Clean Architecture, TDD, BDD, DDD, CQRS, Event Sourcing e outros padrões de arquitetura e design
 - Revise todos os testes unitários, de integração e end-to-end
 - Revise todos os logs, métricas e monitoramento
+- revise toda a organização do código dentro das pastas `src`, veja se existem vários arquivos em roots, sem organização de pastas, fora do padrão, violando padrões de organização, nomenclatura, responsabilidades e design patterns.
 - Revise todos os endpoints, APIs, contratos e integrações
 - Revise todos os fluxos de dados, eventos e mensagens
 - Revise todos os fluxos de autenticação, autorização e segurança
@@ -28,7 +29,6 @@ a análise deve ser feita em todos os projetos wyd-*
 - mapear todas as hipoteses em abertas e focar em provar o máximo de hipóteses possiveis.
 - mapear todas as lacunas de conhecimento, documentação e execução, e resolver o máximo de lacunas possiveis.
 - tudo deve ser executado nessa sessão, achados da revisão devem ser resolvidos, documentados testados, validados e documentados, não podemos deixar nada em aberto, tudo deve ser resolvido, documentado e validado.
-- Revise com olhos frescos os scripts de automação alterados (Restart, visibilidade, comum e executar.sh): remova logs de depuração, código e helpers não usados ou duplicados, simplifique a navegação do teleporte e mantenha o comportamento validado; não faça commit.
 - Analise as configurações do visual studio code, se existem problemas de configuração, extensões, plugins, snippets, templates, atalhos, teclas de atalho, comandos, macros, tarefas, depuração, linting, formatação, refatoração, testes e integração contínua.
 - Analise as configurações do makefile, pre-commit, readme,agents,skills, configurações do vscode,extensões, procure por informações que precisem de atualizações/correções, obsoletas, duplicadas, não usadas, não documentadas, não testadas, não validadas.
 - executar pre-commit run --all-files e corrigir todos os problemas de linting, formatação, refatoração, testes e integração contínua, evitar uso de supressões de linting, formatação, refatoração, testes e integração contínua.
