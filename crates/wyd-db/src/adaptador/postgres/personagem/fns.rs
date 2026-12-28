@@ -93,6 +93,27 @@ pub(crate) async fn character_position_update(
     .await
 }
 
+/// Atualiza só um status vital (`hp` ou `mp`) do personagem vivo da conta; `0` quando não gravou.
+pub(crate) async fn character_status_vital_update(
+    conn: &mut PgConnection,
+    character_id: i64,
+    account_id: i64,
+    valor: i32,
+    vital: StatusVital,
+) -> Result<u64, sqlx::Error> {
+    let sql = match vital {
+        StatusVital::Hp => "UPDATE game.character_status s SET hp = $3\n           FROM game.character c\n          WHERE s.character_id = $1 AND c.id = s.character_id\n            AND c.account_id = $2 AND c.deleted_at IS NULL",
+        StatusVital::Mp => "UPDATE game.character_status s SET mp = $3\n           FROM game.character c\n          WHERE s.character_id = $1 AND c.id = s.character_id\n            AND c.account_id = $2 AND c.deleted_at IS NULL",
+    };
+    sqlx::query(sql)
+        .bind(character_id)
+        .bind(account_id)
+        .bind(valor)
+        .execute(&mut *conn)
+        .await
+        .map(|r| r.rows_affected())
+}
+
 /// Atualiza a linha 1:1 de status; `0` significa que o personagem não tem a linha.
 pub(crate) async fn character_status_update(
     conn: &mut PgConnection,

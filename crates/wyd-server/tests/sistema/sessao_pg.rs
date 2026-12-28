@@ -113,6 +113,22 @@ pub(crate) async fn semear(pool: &PgPool) -> Cenario {
     .fetch_one(pool)
     .await
     .expect("personagem de teste");
+    sqlx::query(
+        "INSERT INTO game.character_status (character_id, hp, mp, hp_max, mp_max)
+         VALUES ($1, 100, 50, 100, 50)",
+    )
+    .bind(character_id)
+    .execute(pool)
+    .await
+    .expect("status de teste");
+    sqlx::query(
+        "INSERT INTO game.character_scores (character_id, base_attack_run, current_attack_run)
+         VALUES ($1, 4, 4)",
+    )
+    .bind(character_id)
+    .execute(pool)
+    .await
+    .expect("scores de teste");
     Cenario {
         login,
         person_id,

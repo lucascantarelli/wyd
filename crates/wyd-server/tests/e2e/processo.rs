@@ -177,25 +177,26 @@ fn processo_anuncia_tick_do_core_no_inicio() {
 }
 
 #[test]
-fn ready_reprova_503_com_banco_configurado_inacessivel_sem_sleep() {
-    let mut cmd = comando(BIND_EFEMERO, BIND_EFEMERO, BIND_EFEMERO);
-    cmd.env(
-        "WYD_DB_URL_GAME",
-        "postgres://wyd_game:test@127.0.0.1:1/wyd",
+fn boot_falha_fechado_com_banco_configurado_inacessivel_sem_sleep() {
+    let saida = comando(BIND_EFEMERO, BIND_EFEMERO, BIND_EFEMERO)
+        .env(
+            "WYD_DB_URL_GAME",
+            "postgres://wyd_game:test@127.0.0.1:1/wyd",
+        )
+        .stderr(Stdio::piped())
+        .output()
+        .expect("roda o wyd-server");
+    let stderr = String::from_utf8_lossy(&saida.stderr);
+    assert!(!saida.status.success(), "boot fail-closed deve falhar");
+    assert!(
+        stderr.contains("event=fatal motivo=persistencia_canal erro=conteúdo de NPCs"),
+        "stderr sem o fatal esperado: {stderr}"
     );
-    let (mut filho, inicio) = subir(cmd);
-    let prazo = Instant::now() + Duration::from_secs(20);
-    let resposta = loop {
-        let resposta = requisitar(&inicio.health, "GET", "/ready", "", None);
-        if !resposta.is_empty() {
-            break resposta;
-        }
-        assert!(Instant::now() < prazo, "processo não abriu /ready em 20 s");
-        std::thread::yield_now();
-    };
-    assert!(resposta.starts_with("HTTP/1.1 503"), "{resposta}");
-    assert!(resposta.ends_with("{\"pronto\":false}"), "{resposta}");
-    filho.encerrar();
+    let stdout = String::from_utf8_lossy(&saida.stdout);
+    assert!(
+        !stdout.contains("event=start"),
+        "boot fail-closed não pode anunciar início: {stdout}"
+    );
 }
 
 #[test]

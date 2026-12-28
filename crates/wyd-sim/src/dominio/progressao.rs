@@ -80,6 +80,37 @@ pub fn grant_exp(state: LevelState, amount: u64, table: &impl ExpTable) -> Level
     }
 }
 
+/// Aplica ganho de EXP sobre o total cumulativo do banco e devolve `(nível, total)`.
+///
+/// A curva e o teto vêm do conteúdo (`g_pNextLevel` para o Mortal); o excedente
+/// é retido e o total nunca passa de `teto_total`.
+#[must_use]
+pub fn aplicar_ganho_de_exp(
+    nivel: u16,
+    exp_total: u64,
+    ganho: u64,
+    table: &impl ExpTable,
+    teto_total: u64,
+) -> (u16, u64) {
+    let teto_nivel = table.max_level().clamp(1, MAX_LEVEL);
+    let nivel_inicial = nivel.clamp(1, teto_nivel);
+    let base = table.exp_for_level(nivel_inicial).unwrap_or(0);
+    let dentro = exp_total.saturating_sub(base);
+    let estado = grant_exp(
+        LevelState {
+            level: nivel_inicial,
+            exp_into_level: dentro,
+        },
+        ganho,
+        table,
+    );
+    let base_novo = table.exp_for_level(estado.level).unwrap_or(0);
+    let total = base_novo
+        .saturating_add(estado.exp_into_level)
+        .min(teto_total);
+    (estado.level, total)
+}
+
 /// EXP que falta para o próximo nível, ou `None` no teto.
 #[must_use]
 pub fn exp_to_next(state: LevelState, table: &impl ExpTable) -> Option<u64> {
@@ -121,5 +152,14 @@ mod tests {
         assert_eq!(estado.level, 4);
         assert_eq!(estado.exp_into_level, 400);
         assert_eq!(exp_to_next(estado, &tabela()), None);
+    }
+
+    #[test]
+    fn ganho_sobre_total_cumulativo_sobe_niveis_e_respeita_teto() {
+        let curva = tabela();
+        let (nivel, total) = aplicar_ganho_de_exp(1, 50, 250, &curva, 1_000);
+        assert_eq!((nivel, total), (3, 300));
+        let (nivel, total) = aplicar_ganho_de_exp(3, 600, 9_999, &curva, 800);
+        assert_eq!((nivel, total), (4, 800));
     }
 }

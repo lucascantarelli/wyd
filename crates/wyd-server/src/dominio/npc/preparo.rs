@@ -95,6 +95,9 @@ pub fn preparar_do_mapa(conteudo: &ConteudoNpc, mapa: i16) -> Result<Vec<NpcPron
             route_type: definicao.route_type,
             generator_index: definicao.generator_index,
             loja: itens_da_loja,
+            exp_reward: template.exp,
+            coin_reward: i64::from(template.coin),
+            carry: template.carry,
         });
     }
     Ok(npcs)

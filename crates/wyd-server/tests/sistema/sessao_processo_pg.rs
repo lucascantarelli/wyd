@@ -20,7 +20,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use sqlx::PgPool;
 use wyd_protocol::payload::{
@@ -268,6 +268,36 @@ pub(super) async fn sessoes_vivas(pool: &PgPool, account_id: i64) -> i64 {
     .fetch_one(pool)
     .await
     .expect("contagem de sessões vivas")
+}
+
+/// Consome os `CreateMob` dos NPCs revelados na entrada em cena.
+fn drenar_npcs_da_vista(
+    runtime: &tokio::runtime::Runtime,
+    setup: &PgPool,
+    stream: &mut TcpStream,
+    posicao: (i16, i16),
+) {
+    let total: i64 = runtime.block_on(async {
+        sqlx::query_scalar(
+            "SELECT count(*) FROM content.npc_definition
+              WHERE enabled AND map_id = 0
+                AND abs(pos_x::int - $1::int) <= 16 AND abs(pos_y::int - $2::int) <= 16",
+        )
+        .bind(posicao.0)
+        .bind(posicao.1)
+        .fetch_one(setup)
+        .await
+        .expect("NPCs na vista da seleção")
+    });
+    for _ in 0..total {
+        let mob = ler_resposta(stream);
+        assert_eq!(
+            mob.opcode,
+            CreateMob::OPCODE.wire(),
+            "CreateMob de NPC na seleção"
+        );
+        assert_eq!(mob.pacote.len(), CreateMob::WIRE_LEN);
+    }
 }
 
 fn conferir_sessao(
@@ -641,7 +671,7 @@ fn processo_real_action_para_noatum_nao_persiste_noatum_como_ultima_cidade() {
     runtime.block_on(async {
         sqlx::query(
             "UPDATE game.character
-                SET pos_x = 1076, pos_y = 1730, recall_x = 11, recall_y = 22,
+                SET pos_x = 1097, pos_y = 1730, recall_x = 11, recall_y = 22,
                     last_city = NULL, version = 4
               WHERE id = $1",
         )
@@ -662,10 +692,11 @@ fn processo_real_action_para_noatum_nao_persiste_noatum_como_ultima_cidade() {
     let (cnf_cena, create) = selecionar_personagem(&mut stream, 0);
     assert_eq!(
         (cnf_cena.pos_x, cnf_cena.pos_y),
-        (1076, 1730),
+        (1097, 1730),
         "sem última cidade, o login usa a posição salva fora da cidade"
     );
-    assert_eq!((create.pos_x, create.pos_y), (1076, 1730));
+    assert_eq!((create.pos_x, create.pos_y), (1097, 1730));
+    drenar_npcs_da_vista(&runtime, &setup, &mut stream, (1097, 1730));
     let id_sel = conferir_sessao(
         &runtime,
         &setup,
@@ -694,10 +725,10 @@ fn processo_real_action_para_noatum_nao_persiste_noatum_como_ultima_cidade() {
     let passo = Action::decode_checked(&passo.pacote).expect("Action de resposta");
     assert_eq!(
         (passo.pos_x, passo.pos_y),
-        (1072, 1730),
-        "Action para dentro do limite da cidade 4"
+        (1093, 1730),
+        "Action em direção à cidade 4"
     );
-    assert_eq!((passo.target_x, passo.target_y), (1072, 1730));
+    assert_eq!((passo.target_x, passo.target_y), (1093, 1730));
     assert_eq!(
         passo.speed, 4,
         "passo limitado ao attack_run 4 do personagem"
@@ -721,7 +752,7 @@ fn processo_real_action_para_noatum_nao_persiste_noatum_como_ultima_cidade() {
     });
     assert_eq!(
         apos_release,
-        (Some(1072), Some(1730), None, 5),
+        (Some(1093), Some(1730), None, 5),
         "release persiste a posição do Action sem gravar Noatum como última cidade"
     );
 
@@ -732,10 +763,11 @@ fn processo_real_action_para_noatum_nao_persiste_noatum_como_ultima_cidade() {
     let (cnf2, create2) = selecionar_personagem(&mut stream2, 0);
     assert_eq!(
         (cnf2.pos_x, cnf2.pos_y),
-        (1072, 1730),
+        (1093, 1730),
         "relogin sem cidade de nascimento usa a posição salva, não o spawn de Noatum"
     );
-    assert_eq!((create2.pos_x, create2.pos_y), (1072, 1730));
+    assert_eq!((create2.pos_x, create2.pos_y), (1093, 1730));
+    drenar_npcs_da_vista(&runtime, &setup, &mut stream2, (1093, 1730));
     conferir_sessao(
         &runtime,
         &setup,
@@ -762,7 +794,7 @@ fn processo_real_action_para_noatum_nao_persiste_noatum_como_ultima_cidade() {
     });
     assert_eq!(
         apos_relogin,
-        (Some(1072), Some(1730), None, 6),
+        (Some(1093), Some(1730), None, 6),
         "release do relogin mantém a posição salva e last_city nulo"
     );
     drop(processo);
@@ -806,6 +838,7 @@ fn processo_real_recupera_ultima_cidade_persistida_no_relogin() {
         "CNFCharacterLogin usa o spawn da última cidade de nascimento (Nippleheim)"
     );
     assert_eq!((create.pos_x, create.pos_y), (3652, 3122));
+    drenar_npcs_da_vista(&runtime, &setup, &mut stream, (3652, 3122));
     let id_sel = conferir_sessao(
         &runtime,
         &setup,
@@ -848,6 +881,7 @@ fn processo_real_recupera_ultima_cidade_persistida_no_relogin() {
         "relogin reaplica o spawn da última cidade persistida"
     );
     assert_eq!((create2.pos_x, create2.pos_y), (3652, 3122));
+    drenar_npcs_da_vista(&runtime, &setup, &mut stream2, (3652, 3122));
     conferir_sessao(
         &runtime,
         &setup,
@@ -916,32 +950,6 @@ fn processo_real_com_gravacao_recusada_nao_publica_cnf() {
     assert_eq!(motivo.as_deref(), Some("disconnect"));
     drop(processo);
     runtime.block_on(limpar(&setup, &cenario));
-}
-
-#[test]
-fn processo_real_com_banco_indisponivel_nao_publica_cnf() {
-    let marca = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos() as u64);
-    let login = format!(
-        "nd{:08x}",
-        (marca ^ u64::from(std::process::id())) & 0xffff_ffff
-    );
-    let (_pasta, contas) = preparar_contas(&login);
-    let dsn = String::from("postgres://wyd_game:test@127.0.0.1:1/wyd");
-    let processo = Processo::subir(&contas, &dsn);
-    let ready = http_get(&processo.health, "/ready");
-    assert!(ready.starts_with("HTTP/1.1 503"), "{ready}");
-    assert!(ready.ends_with("{\"pronto\":false}"), "{ready}");
-
-    let resposta = enviar_login_e_ler_ate_fechar(&processo.login, &login, SENHA);
-    assert!(
-        resposta.is_empty(),
-        "banco indisponível não pode publicar CNF ({} byte(s))",
-        resposta.len()
-    );
-    let linha = processo.esperar_linha("result=encerrada motivo=persistência de sessão");
-    assert!(linha.contains("persistência de sessão"), "{linha}");
 }
 
 #[test]

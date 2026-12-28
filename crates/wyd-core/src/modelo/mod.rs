@@ -5,10 +5,12 @@
 
 pub mod atributos;
 pub mod bau;
+pub mod comercio;
 pub mod id;
 pub mod mundo;
 pub mod personagem;
 pub mod posicao;
 pub mod quest;
+pub mod recompensa;
 pub mod sessao;
 pub mod sorteio;

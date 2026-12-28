@@ -192,6 +192,11 @@ impl ConexaoDeRede {
         self.sessao.consumir_taxa()
     }
 
+    /// Reinicia a contagem de ociosidade da sessão autenticada.
+    pub fn renovar_ociosidade(&mut self) {
+        self.sessao.renovar_ociosidade();
+    }
+
     /// Lê com o prazo da fase corrente, contando bytes e recusa de perfil.
     pub fn ler(&mut self, destino: &mut [u8]) -> Result<usize, Erro> {
         let Self {

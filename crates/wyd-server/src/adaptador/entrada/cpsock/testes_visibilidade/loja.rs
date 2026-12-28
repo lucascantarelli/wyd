@@ -64,6 +64,9 @@ pub(super) fn npc_com_loja(
         route_type: 0,
         generator_index: None,
         loja,
+        exp_reward: 0,
+        coin_reward: 0,
+        carry: [crate::dominio::npc::ItemNpc::default(); 64],
     }
 }
 

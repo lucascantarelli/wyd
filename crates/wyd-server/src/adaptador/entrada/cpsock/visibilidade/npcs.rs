@@ -10,6 +10,7 @@ use wyd_protocol::payload::RemoveMob;
 
 use super::entrega::{Aviso, FalhasDeCreateMob};
 use super::fila::{FilaDeSaida, Quadro};
+use super::mobs::MobsEmCena;
 use crate::adaptador::entrada::cpsock::resposta_npc;
 use crate::dominio::npc::NpcPronto;
 use crate::dominio::visibilidade::na_vista;
@@ -23,12 +24,17 @@ pub(super) struct DeltaNpcs<'a> {
 }
 
 /// Calcula o delta de NPCs entre duas posições do jogador (Chebyshev).
-pub(super) fn delta<'a>(npcs: &'a [NpcPronto], origem: Ponto, destino: Ponto) -> DeltaNpcs<'a> {
+pub(super) fn delta<'a>(
+    npcs: &'a [NpcPronto],
+    origem: Ponto,
+    destino: Ponto,
+    mobs: &MobsEmCena,
+) -> DeltaNpcs<'a> {
     let mut delta = DeltaNpcs {
         removidos: Vec::new(),
         criados: Vec::new(),
     };
-    for npc in npcs {
+    for npc in npcs.iter().filter(|npc| mobs.visivel(npc.mob_id)) {
         let antes = na_vista(origem, npc.posicao);
         let depois = na_vista(destino, npc.posicao);
         if antes && !depois {
@@ -64,10 +70,11 @@ pub(super) fn revelar_na_entrada(
     npcs: &[NpcPronto],
     posicao: Ponto,
     fila: &FilaDeSaida,
+    mobs: &MobsEmCena,
 ) -> Vec<Aviso> {
     let na_janela: Vec<&NpcPronto> = npcs
         .iter()
-        .filter(|npc| na_vista(posicao, npc.posicao))
+        .filter(|npc| mobs.visivel(npc.mob_id) && na_vista(posicao, npc.posicao))
         .collect();
     let mut quadros = Vec::new();
     let mut falhas = FalhasDeCreateMob::novo();

@@ -2,6 +2,11 @@ mod bau;
 mod bau_item;
 mod bau_replay;
 mod bau_suporte;
+mod combate;
+mod combate_cena;
+mod combate_concorrencia;
+mod combate_morte;
+mod combate_skill;
 mod comercio;
 mod comercio_suporte;
 mod comercio_venda;
@@ -24,7 +29,6 @@ mod repo;
 mod restart;
 mod suporte;
 mod teleporte;
-use self::repo::servidor_com_dois_clientes;
 use super::testes::{frame_character_login, ler_resposta};
 use std::{io::Write, time::Duration};
 use suporte::{
@@ -33,8 +37,7 @@ use suporte::{
 };
 use wyd_core::modelo::posicao::Ponto;
 use wyd_protocol::payload::{CNFCharacterLogin, CreateMob, PKInfo, RemoveMob, WirePayload};
-use wyd_protocol::wire::header::Header;
-use wyd_protocol::wire::opcode::Opcode;
+use wyd_protocol::wire::{header::Header, opcode::Opcode};
 #[test]
 fn selecao_usa_resumo_fresco_do_mundo_em_cnf_create_mob_e_cena() {
     let (bind, presenca) = self::repo::servidor_com_dois_clientes_divergentes();
@@ -126,10 +129,9 @@ fn selecao_usa_resumo_fresco_do_mundo_em_cnf_create_mob_e_cena() {
     assert_eq!(cnf_rep.mob.current_score.level, 249);
     assert_eq!((cnf_rep.pos_x, cnf_rep.pos_y), (2116, 2100));
 }
-
 #[test]
 fn selecao_e_logout_enviam_create_e_remove_mob_ao_cliente_em_cena() {
-    let (bind, _presenca) = servidor_com_dois_clientes();
+    let (bind, _presenca) = repo::servidor_com_dois_clientes();
     let mut a = abrir(&bind, "teste01");
     let mut b = abrir(&bind, "teste02");
     selecionar(&mut a);
@@ -143,7 +145,7 @@ fn selecao_e_logout_enviam_create_e_remove_mob_ao_cliente_em_cena() {
 
 #[test]
 fn login_revela_jogadores_em_cena_e_avisa_os_existentes() {
-    let (bind, _presenca) = servidor_com_dois_clientes();
+    let (bind, _presenca) = repo::servidor_com_dois_clientes();
     let mut a = abrir(&bind, "teste01");
     let mut b = abrir(&bind, "teste02");
     selecionar(&mut a);
@@ -162,7 +164,7 @@ fn login_revela_jogadores_em_cena_e_avisa_os_existentes() {
 
 #[test]
 fn teleporte_avisa_segundo_cliente_com_grid_multicast_remove_mob_e_create_mob() {
-    let (bind, presenca) = servidor_com_dois_clientes();
+    let (bind, presenca) = repo::servidor_com_dois_clientes();
     let mut a = abrir(&bind, "teste01");
     let mut b = abrir(&bind, "teste02");
     selecionar(&mut a);
@@ -257,7 +259,6 @@ fn falha_de_escrita_em_um_observador_nao_impede_o_action_ao_saudavel() {
     personagem_falho.pos_x = 100;
     personagem_falho.pos_y = 100;
     central.registrar(SessionId::novo(2), falho, personagem_falho);
-
     let (cliente_mover, servidor_mover) = par_tcp();
     let mut personagem_mover = personagem(3, "Aprendiz", 33);
     personagem_mover.pos_x = 100;
@@ -287,7 +288,6 @@ fn falha_de_escrita_em_um_observador_nao_impede_o_action_ao_saudavel() {
         );
         assert_eq!(ler_resposta(&mut cliente_saudavel).0, Opcode::PKInfo.wire());
     }
-
     central.mover_sem_resposta(
         SessionId::novo(1),
         &passo::acao((102, 100), (102, 100), 2),

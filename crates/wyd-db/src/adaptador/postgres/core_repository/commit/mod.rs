@@ -5,6 +5,8 @@ mod comercio;
 mod operacoes;
 mod posicao;
 mod quest;
+mod recompensa;
+mod vida;
 
 use super::erros::{confirmar_commit, map_erro_sql};
 use super::mapeamento::sessao_para_snapshot;

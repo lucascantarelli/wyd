@@ -13,10 +13,11 @@ use wyd_protocol::wire::header::HEADER_SIZE;
 
 use super::item_wire::item_para_wire;
 use super::Erro;
-use crate::dominio::basemob::{self, PK_NEUTRAL};
+use crate::dominio::basemob;
 use crate::dominio::cidade::posicao_de_entrada;
 use crate::dominio::encodacao::{preencher_nome, preencher_nome_truncado, ErroCp1252};
 use crate::dominio::personagem::{NOME_CAMPO_BYTES, NOME_MAX_BYTES};
+use crate::dominio::renascimento::pk_point_de_cp;
 
 fn falha_cp1252(erro: ErroCp1252) -> Erro {
     Erro::Frame(format!("CP1252: {erro}"))
@@ -28,15 +29,24 @@ fn nome_em_campo(destino: &mut [u8], nome: &str) -> Result<(), Erro> {
     Ok(())
 }
 
-/// Empacota `MobName[16]` de jogador: nome (12 B) + `[12]=PKPoint` neutro + kills zerados.
-fn nome_em_mob_name_jogador(destino: &mut [u8; NOME_CAMPO_BYTES], nome: &str) -> Result<(), Erro> {
+/// Empacota `MobName[16]` de jogador: nome (12 B), `[12]=PKPoint`,
+/// `[13]=CurKill` e `[14..15]=TotKill` em little-endian (`createmob.go`).
+fn nome_em_mob_name_jogador(
+    destino: &mut [u8; NOME_CAMPO_BYTES],
+    nome: &str,
+    pk_point: u8,
+    cur_kill: u8,
+    tot_kill: u16,
+) -> Result<(), Erro> {
     nome_em_campo(destino, nome)?;
-    destino[NOME_MAX_BYTES] = PK_NEUTRAL;
+    destino[NOME_MAX_BYTES] = pk_point;
+    destino[NOME_MAX_BYTES + 1] = cur_kill;
+    destino[NOME_MAX_BYTES + 2..NOME_MAX_BYTES + 4].copy_from_slice(&tot_kill.to_le_bytes());
     Ok(())
 }
 
 /// O cliente soma 1 no nível exibido; o banco guarda 1-based e o fio sai 0-based.
-fn nivel_para_wire(level: i32) -> i32 {
+pub(super) fn nivel_para_wire(level: i32) -> i32 {
     level.saturating_sub(1)
 }
 
@@ -44,8 +54,16 @@ fn i32_de_i64(valor: i64) -> i32 {
     i32::try_from(valor).unwrap_or(if valor < 0 { i32::MIN } else { i32::MAX })
 }
 
-fn u8_de_i16(valor: i16) -> u8 {
+pub(super) fn u8_de_i16(valor: i16) -> u8 {
     u8::try_from(valor).unwrap_or(if valor < 0 { 0 } else { u8::MAX })
+}
+
+pub(super) fn resist_para_wire(resist: [i16; 4]) -> [u8; 4] {
+    let mut bytes = [0u8; 4];
+    for (indice, valor) in resist.iter().enumerate() {
+        bytes[indice] = i8::try_from(*valor).unwrap_or(0) as u8;
+    }
+    bytes
 }
 
 fn u16_de_i16(valor: i16) -> u16 {
@@ -74,7 +92,7 @@ fn score_para_wire(score: &ScoreResumo, classe: i16) -> StructScore {
     }
 }
 
-fn score_corrente(personagem: &PersonagemResumo) -> StructScore {
+pub(super) fn score_corrente(personagem: &PersonagemResumo) -> StructScore {
     let mut score = score_para_wire(&personagem.current_score, personagem.class);
     score.level = nivel_para_wire(personagem.level);
     score.max_hp = personagem.hp_max;
@@ -161,7 +179,13 @@ pub(super) fn cnf_personagem(
     // duplicaria os ícones na barra.
     cnf.short_skill = [0xFF; 16];
     let mut mob = StructMob::default();
-    nome_em_mob_name_jogador(&mut mob.mob_name, &personagem.name)?;
+    nome_em_mob_name_jogador(
+        &mut mob.mob_name,
+        &personagem.name,
+        pk_point_de_cp(personagem.cp),
+        personagem.cur_kill,
+        personagem.tot_kill,
+    )?;
     mob.class = u8_de_i16(personagem.class);
     mob.coin = i32_de_i64(personagem.coin);
     mob.exp = personagem.exp;
@@ -187,9 +211,7 @@ pub(super) fn cnf_personagem(
     mob.guild_level = 0;
     mob.regen_hp = u16::try_from(personagem.regen_hp).unwrap_or(0);
     mob.regen_mp = u16::try_from(personagem.regen_mp).unwrap_or(0);
-    for (index, value) in personagem.resist.iter().enumerate() {
-        mob.resist[index] = i8::try_from(*value).unwrap_or(0) as u8;
-    }
+    mob.resist = resist_para_wire(personagem.resist);
     cnf.mob = mob;
     Ok(cnf)
 }
@@ -202,7 +224,13 @@ pub(super) fn cnf_personagem(
 pub(super) fn create_mob(personagem: &PersonagemResumo, client_id: u16) -> Result<CreateMob, Erro> {
     let (pos_x, pos_y) = posicao(personagem);
     let mut mob_name = [0u8; NOME_CAMPO_BYTES];
-    nome_em_mob_name_jogador(&mut mob_name, &personagem.name)?;
+    nome_em_mob_name_jogador(
+        &mut mob_name,
+        &personagem.name,
+        pk_point_de_cp(personagem.cp),
+        personagem.cur_kill,
+        personagem.tot_kill,
+    )?;
     let mut equip = [0u16; 16];
     for (index, item) in personagem.equip.iter().enumerate() {
         equip[index] = if item.index > 0 {

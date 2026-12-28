@@ -13,7 +13,7 @@
 - **Rust default:** `cargo test --workspace --exclude wyd-launcher-ui -- --list` terminou com `RC=0` e **1.527 testes** nos 10 pacotes Linux do workspace (2026-12-26, após os 4 testes novos de `wyd-launcher`); `wyd-launcher-ui` (Windows) tem 66 testes próprios em 3 arquivos e não entra no workspace Linux. Com as features PostgreSQL, somam-se **97** testes em `wyd-admin` (`sistema` com `--features pg`; total 276) e **20** em `wyd-server` (`sistema` com `--features pg`; total 447), chegando a **1.644** nos 10 pacotes Linux com `pg` (1.710 somando os 66 da UI).
 - **Prova pontual da rodada de 2026-12-23:** `login_com_dsn` com a conta semeada que tem PIN passou contra PostgreSQL 17 descartável e dois servidores reais (`1 passed, 0 failed`), sem zerar o `pin_hash`; evidência em `C:\Users\Canta\AppData\Local\WYD\automacoes\evidencias\e2e-login-pin-20261223-200208`.
 - **Revisão de olhos frescos de 2026-12-26 (`V`):** guarda de 300 linhas em `src/` em todos os crates, com mutação 300/301 (`wyd-admin` 5 testes de guarda, `wyd-db` 3, `wyd-captura` 2); `wyd-client/tools/src/` dividido em módulos (maior arquivo 292 linhas; `main.rs` 91) e `cargo test -p wyd-captura` 58 verdes; 4 testes novos de superfície pública em `wyd-launcher/tests/unidade/api_publica.rs` elevaram a cobertura local do `wyd-launcher` de 84,14% para **87,88%** (piso 85%); `cargo-audit audit --deny warnings` terminou com `RC=0` em 511 dependências; `cargo clippy --all-targets --all-features -- -D warnings` verde; cobertura Rust remedida com `cargo-llvm-cov 0.9.4` instalado neste host (§6.1); alvos do `Makefile` exercitados (§11).
-- **O que não foi medido:** os testes de sistema com `--features pg` não rodaram (exigem PostgreSQL preparado); `cargo nextest` continua ausente; o CI não foi rodado; o cliente 7662 real não foi reexecutado.
+- **O que não foi medido:** os testes de sistema com `--features pg` não rodaram (exigem PostgreSQL preparado); o CI não foi rodado; o cliente 7662 real não foi reexecutado. O `Makefile` passou a usar `cargo test`/`cargo llvm-cov` em 2026-12-27 (sem `cargo nextest`).
 - **Lacunas de teste/infra:** `wyd-protocol` e `wyd-launcher-ui` não têm entrada de cobertura no CI; ramo não tem passo em nenhum piso; `tests/` entra no denominador de `core`, `net` e `sim`; o portal agora tem testes de integração (30), de interação com `jsdom` (16) e de acessibilidade (10) e o `test:cov` mede **99,07% de linha** (1.399/1.412), acima dos 85% de `RNF-POR-006` (§4), mas ainda **não há job de cobertura no CI** e a acessibilidade é verificada por CSS/SSR estático, não por navegador/axe; a falha `REC-01ERRO` da suíte de login de 2026-12-21 recebeu retry em `Open-WydJogo` (2026-12-24), mas não foi reexecutada contra o cliente real; e este branch removeu arquivos de `wyd-ops` que os workflows ainda chamam (§7).
 
 ## 2. Raio-x Rust (`V`, `cargo test --workspace --exclude wyd-launcher-ui -- --list`, 2026-12-26)
@@ -39,6 +39,10 @@ Features PostgreSQL (não contadas no default; listadas pelos planos e pela matr
 `wyd-admin --features pg --test sistema` = **97** (total 276 com pg); `wyd-server --features pg
 --test sistema` = **20** (total 447 com pg). `wyd-launcher-ui`: 66 testes em 3 arquivos
 (`tests/estado.rs` 13, `tests/comando.rs` 50, `tests/guardas.rs` 3), sem inline, Windows-only.
+
+Medição posterior (2026-12-27, revisão de olhos frescos): `wyd-server` passou a 449 testes de lib
+(+1 teste de acesso ao baú em `testes_visibilidade/bau.rs`) e 21 de contrato; as contagens desta
+seção são de 2026-12-26 e ficam como medição datada.
 
 Observação de contagem: o texto de `GAP_INVENTORY.md` para `wyd-protocol` ainda diz 116 testes
 (73 lib + 34 contrato + 6 integração + 3 propriedade), mas a lista medida hoje traz **117**
@@ -169,11 +173,10 @@ correção no CI. O portal não tem job de cobertura (`npm run test:cov` sem ent
   com matriz linha + banco), `bots_carga`, `launcher_teste`/`launcher_release`,
   `pg` (matriz de banco), `dr`, `compose-db`, `gate-docs`, `audit e deny`, `portal`, mais
   `actionlint` e revisão de dependência.
-- O CI usa **`cargo test`**, não `cargo nextest`. O `Makefile` ainda chama `cargo nextest` nos
-  alvos `rust-test-*` e `cargo llvm-cov nextest` nos alvos `rust-cov*`; `cargo-nextest` segue
-  ausente neste host (`no such command`, `V` 2026-12-26) e reprova os cinco alvos
-  (`rust-test-unit`, `rust-test-integration`, `rust-test-e2e`, `rust-cov`, `rust-cov-html`).
-  `cargo-llvm-cov 0.9.4` foi instalado localmente em 2026-12-26 e mediu a cobertura (§6.1).
+- O CI usa **`cargo test`**. Em 2026-12-27 o `Makefile` foi alinhado ao CI: os alvos
+  `rust-test-unit`/`rust-test-integration`/`rust-test-e2e` usam `cargo test` e os alvos
+  `rust-cov`/`rust-cov-html` usam `cargo llvm-cov` sem `nextest`; `cargo-llvm-cov 0.9.4` está
+  instalado localmente e mediu a cobertura (§6.1).
 - `py-cov` existe no `Makefile` (`.PHONY` e alvo) e rodou em 2026-12-26: 85% total e 99%
   domínio, acima dos pisos de 80% e 90%.
 
@@ -234,7 +237,7 @@ de `origin/develop` ou atualizar workflows/Makefile; até lá, `testes-analise.m
 | T-4 | `Action.speed` (`wyd-server/lacunas.md` §41) | A manter `speed` fixo; B derivar de `attack_run` (clamp 1..6); C só medição no cliente | **decidido e implementado em 2026-12-24: B** (`dominio/velocidade.rs`, `SessoesDoCanal::attack_run_da_sessao`, log de divergência, resposta com speed efetivo; `cargo test -p wyd-server --lib` 356/356 na época, 358/358 em 2026-12-26). Restam a medição §41.4 no cliente e a execução dos testes com `--features pg` | `wyd-server` + produto |
 | T-5 | Arquivos `wyd-ops` removidos no branch × workflows | A restaurar de `origin/develop`; B atualizar workflows/Makefile; C manter e registrar bloqueio | **decidido em 2026-12-23: C — só registrar bloqueio agora**; não alterar CI nesta rodada | dono do branch/`wyd-ops` |
 | T-6 | Suítes do portal: integração, interação, acessibilidade, cobertura | A implementar `tests/integracao` e `tests/acessibilidade`; B declarar fora da 0.1.0; C começar por acessibilidade | **A implementada em 2026-12-26 e ampliada em 2026-12-27**: `tests/integracao` tem 30 testes (rotas, páginas e componentes via SSR/upstream falso), `tests/interacao` tem 15 testes em `jsdom` (handlers de `submit`/`click` e `useEffect` de tema), `tests/acessibilidade` tem 10 testes de contraste/foco/semântica e `make next-cov` mede **99,07% de linha** (1.399/1.412), acima dos 85% de `RNF-POR-006`, com 114 testes verdes e `src/componentes/` em 100% de linha. **Permanece aberto**: sem job de cobertura no CI; acessibilidade verificada por CSS/SSR estático, sem navegador, teclado, leitor de tela ou axe; integração não usa Next/PostgreSQL reais | `wyd-portal` + `wyd-ops` |
-| T-7 | `Makefile` × CI (`nextest`/`llvm-cov`/`py-cov`) | A alinhar Makefile ao CI (`cargo test`); B instalar nextest/llvm-cov e usar no CI; C remover alvos mortos | `V` 2026-12-26: `py-cov` tem alvo no `Makefile` e foi exercitado (85% total, 99% domínio); `cargo-llvm-cov 0.9.4` instalado localmente; `cargo-nextest` segue ausente e reprova `rust-test-*`/`rust-cov*`. Não alterar CI agora | `wyd-ops` |
+| T-7 | `Makefile` × CI (`nextest`/`llvm-cov`/`py-cov`) | A alinhar Makefile ao CI (`cargo test`); B instalar nextest/llvm-cov e usar no CI; C remover alvos mortos | **A aplicada em 2026-12-27**: `rust-test-*` usam `cargo test` e `rust-cov*` usam `cargo llvm-cov`, sem `nextest`; `py-cov` tem alvo e roda; CI intacto | `wyd-ops` |
 | T-8 | Falha `REC-01ERRO` e limites de `testes-login` | A investigar a falha de processo; B declarar limite conhecido; C repetir a suíte completa antes de fechar | **decidido em 2026-12-23: A — investigar com log**. Investigado em 2026-12-24: a sessão `recusa-conta-001025` abriu ECAP mas o launcher não abriu `WYD` em 25 s; `Open-WydJogo` ganhou retry de clique com refoco (~7 s) dentro do mesmo teto. Falta reexecutar no cliente real (servidor local ausente); ver §12 e `automacao-analise.md` §9 | `wyd-client` (automação) |
 | T-9 | Cobertura do `wyd-protocol` e `wyd-launcher-ui` no CI | A criar entradas conforme `Q7`/`Q8`; B adiar para a fase de fechamento | A quando o CI puder ser alterado; hoje `Q7`/`Q8` já decidiram A | `wyd-ops` |
 | T-10 | Monitoramento/staging/segredos/alertas (`baseline-seguranca-monitoramento-deploy.md` §8) | ver documento | manter decisões recomendadas do baseline; não bloqueiam código 0.1.0 | `wyd-ops`/dono |
@@ -272,8 +275,8 @@ golden) não são testes que possam ser fechados nesta revisão; as decisões `P
 |---|---|
 | `help` | `RC=0`; lista os alvos e confere `.PHONY` sem órfão |
 | `rust-fmt`, `rust-lint`, `rust-build` | `RC=0`; clippy com `-D warnings` verde |
-| `rust-test-unit`, `rust-test-integration`, `rust-test-e2e` | `RC=2`; `cargo nextest` ausente neste host |
-| `rust-cov`, `rust-cov-html` | `RC=2`; o alvo chama `cargo llvm-cov nextest` e exige `nextest` ausente; cobertura medida direto com `cargo llvm-cov` (§6.1) |
+| `rust-test-unit`, `rust-test-integration`, `rust-test-e2e` | alinhados a `cargo test` em 2026-12-27 (sem `nextest`); ver execução no §13 |
+| `rust-cov`, `rust-cov-html` | alinhados a `cargo llvm-cov` sem `nextest` em 2026-12-27; cobertura medida em §6.1 |
 | `rust-test-doc` | `RC=0`; 0 testes de documentação |
 | `doc-build` | `RC=0`; `No issues found` (Zensical `--strict`, ~40 s) |
 | `doc-serve` | inicia em `http://localhost:8000` e foi encerrado pelo timeout (`143` esperado) |
@@ -292,10 +295,19 @@ golden) não são testes que possam ser fechados nesta revisão; as decisões `P
 ## 12. O que não foi verificado
 
 - A suíte default completa foi exercitada em 2026-12-26 pela cobertura (1.523 testes antes dos 4 novos de `wyd-launcher`): 1.432 passaram nos alvos saudáveis e 9 nos alvos de banco; 82 falharam nos quatro alvos do `wyd-db` sem DSN (`provision` 2, `reversibilidade` 1, `runner` 8, `sistema` 71, com 7 passes neste último). `cargo test -p wyd-launcher` passou depois dos 4 testes novos (175 no total); os testes com `--features pg` de `wyd-admin`/`wyd-server` não rodaram; não há afirmação de que os alvos de banco passaram.
-- `cargo-nextest` não existe neste host; `cargo-llvm-cov 0.9.4` foi instalado e usado na remedição. Os alvos `rust-test-*` e `rust-cov*` do `Makefile` falham por exigir `nextest`. As coberturas do `wyd-db` (30,80% sem banco) e do `wyd-admin` (54,77% sem `--features pg`) não validam os pisos; a do `wyd-launcher-ui` é Windows-only.
+- `cargo-llvm-cov 0.9.4` foi instalado e usado na remedição; `cargo-nextest` não é mais exigido, porque o `Makefile` passou a usar `cargo test` e `cargo llvm-cov` (2026-12-27). As coberturas do `wyd-db` (30,80% sem banco) e do `wyd-admin` (54,77% sem `--features pg`) não validam os pisos; a do `wyd-launcher-ui` é Windows-only.
 - `make doc-build`/CI: `doc-build` verde local; os workflows com referências ausentes de `wyd-ops` não foram corrigidos por restrição de escopo; o CI não foi rodado.
 - O portal mede 99,07% de linha pelo `make next-cov` (1.399/1.412), acima do piso de 85% de `RNF-POR-006`, com 114 testes (59 unitários, 15 de interação, 30 de integração e 10 de acessibilidade) e `src/componentes/` em 100% de linha (195/195). Os handlers de `submit`/`click` e o `useEffect` do tema são exercitados com `jsdom` 31.3.0, `fetch` e `window.location` falsos, não em navegador real. A acessibilidade continua medida por contraste dos tokens CSS, foco visível, movimento reduzido, alvo mínimo e HTML SSR (labels, botões, marcos), sem navegador real, teclado, leitor de tela ou axe. A integração usa upstream HTTP falso e mocks de sessão/staff/navegação, não Next/PostgreSQL reais. Continua sem job de cobertura no CI; `make next-test-e2e` não foi reexecutado nesta rodada (a execução anterior falhou por falta de `DATABASE_URL`).
 - O cliente 7662 não foi reexecutado em todos os fluxos de UI após a consolidação dos scripts; a prova é o exercício de interrupção/recuperação e a análise estática/sintática.
 - A falha `REC-01ERRO` de 2026-12-21 foi investigada e recebeu retry em `Open-WydJogo`, mas não foi reproduzida nem reexecutada contra o cliente/servidor reais nesta rodada (o canal 1 não estava ativo e `.env` não pode ser lido); ver `automacao-analise.md` §9.
 - A F1 Python foi executada (`15 passed`, cobertura 95%, ruff/mypy verdes; 522 testes em `make py-test` e 529 em `make py-test-windows`) e o `Action.speed` B foi implementado (`cargo test -p wyd-server --lib` 358/358); restam F2–F7, a execução dos testes `--features pg` (e2e/sistema) e a medição real §41.4.
-tures pg` (e2e/sistema) e a medição real §41.4.
+
+## 13. Revisão de olhos frescos (2026-12-27)
+
+- `Deposit`/`Withdraw` passaram a exigir HT ou NPC `merchant=2` na vista, como `TradingItem`; sem
+  acesso respondem `CloseCargo` sem ler nem persistir. Teste novo
+  `deposito_e_saque_exigem_guarda_na_vista_ou_skill_ht`; `cargo test -p wyd-server --lib bau` 26/26.
+- `Makefile` alinhado ao CI: `rust-test-*` usam `cargo test` e `rust-cov*` usam `cargo llvm-cov`,
+  sem `nextest`; `make help` verde.
+- `pre-commit run --all-files` 12/12 verdes; `cargo test -p wyd-server --lib` 449 e `--test contrato`
+  21; `make doc-build` verde. Sem commit/push e sem alteração de CI.

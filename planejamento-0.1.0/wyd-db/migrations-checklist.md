@@ -152,6 +152,7 @@ não foi copiado para a página.
 | 39 | `0039_gateway_read_grants.md` (histórico; hoje [0033](migrations/0033_gateway_read_grants.md)) | — | `concluída` | — (G1, 2026-12-12: `GRANT USAGE` em `portal`/`content` e `SELECT` nos objetos de leitura ao `wyd_admin`; depois da renumeração de `B3` é `0033_gateway_read_grants.sql`, com página em `migrations/0033_gateway_read_grants.md`, escrita em 2026-12-13) |
 | 40 | `0039_channel_handoff.md` | 1 | `concluída` | — (2026-12-17: `game.channel_handoff` para consumo durável/atômico do digest do token de troca de canal; página escrita contra o `.sql` real) |
 | 41 | `0040_character_last_city.md` | 0 | `concluída` | — (2026-12-23: `last_city SMALLINT NULL CHECK 0..4` em `game.character`, decisão `D1=A`; página escrita contra o `.sql` real) |
+| 42 | `0041_character_kill_streaks.md` | 0 | `concluída` | — (2026-12-28: `cur_kill`/`tot_kill` em `game.character_chaos` para streaks PvP do `G-03`, `SCHEMA_VERSION=41`; página escrita contra o `.sql` real) |
 
 ### 2.1 Série renumerada em 2026-12-12 (`B3`)
 
@@ -159,7 +160,7 @@ não foi copiado para a página.
 `27` (= `0016-seed-taxonomy`, `0017-seed-item-catalog`, `0018-seed-skill-catalog`, `0020-seed-world`,
 `0023-seed-rules` e `0027-seed-quests-events`) descreviam `.sql` e páginas que não existem mais: `B3`
 removeu os seis seeds da série em 2026-12-12 e o dado passou a `crates/wyd-db/seeds/conteudo.sql`. A
-lista viva de 40 arquivos é a de `crates/wyd-db/migrations/` e a de [`migrations/index.md`](migrations/index.md).
+lista viva de 41 arquivos é a de `crates/wyd-db/migrations/` e a de [`migrations/index.md`](migrations/index.md).
 
 `B3` removeu os seis arquivos de seed da série e renumerou os 33 restantes para `0001`–`0033`. Os nomes
 das linhas acima são os da numeração anterior; os arquivos vivos são os de `crates/wyd-db/migrations/`.

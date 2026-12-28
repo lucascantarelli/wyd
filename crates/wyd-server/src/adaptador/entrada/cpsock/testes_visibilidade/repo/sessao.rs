@@ -2,10 +2,12 @@
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
+use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
 use wyd_core::porta::core_repository::StoreError;
 
 use super::super::super::testes_selecao::personagem;
+use super::recarga::aplicar_recompensa;
 use super::RepoClientes;
 use crate::dominio::quest::EstadoDaQuest;
 use crate::porta::bau::{MoedaDoBau, MovimentoDoBau};
@@ -85,9 +87,15 @@ impl RepositorioSessao for RepoClientes {
         if let Some(recarregado) = self.comercio.personagem_recarregado() {
             return Ok(vec![recarregado]);
         }
-        if let Some(inicial) = self.inicial.as_ref().filter(|p| p.account_id == conta) {
+        if let Some(inicial) = self.iniciais.get(&conta.get()) {
             let mut escolhido = inicial.clone();
             escolhido.account_id = conta;
+            if let Some(persistido) = self
+                .comercio
+                .personagem_persistido(escolhido.character_id.get())
+            {
+                return Ok(vec![persistido]);
+            }
             return Ok(vec![escolhido]);
         }
         let mut escolhido = personagem(3, cliente.nome, cliente.personagem);
@@ -116,7 +124,85 @@ impl RepositorioSessao for RepoClientes {
                 escolhido.pos_y = 100;
             }
         }
+        if let Some(persistido) = self
+            .comercio
+            .personagem_persistido(escolhido.character_id.get())
+        {
+            return Ok(vec![persistido]);
+        }
         Ok(vec![escolhido])
+    }
+
+    fn salvar_hp(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        hp: i32,
+    ) -> Result<(), StoreError> {
+        let Some(cliente) = self.por_conta(conta) else {
+            return Err(StoreError::NotFound);
+        };
+        if cliente.sessao != sessao.get() || cliente.personagem != personagem.get() {
+            return Err(StoreError::VersionConflict);
+        }
+        if let Some(erro) = self.comercio.tomar_falha_hp(personagem.get()) {
+            return Err(erro);
+        }
+        if let Some(portao) = &self.portao_hp {
+            portao.antes_de_gravar(hp);
+        }
+        self.hp
+            .lock()
+            .expect("hp gravado")
+            .push((sessao.get(), personagem.get(), hp));
+        self.atualizar_personagem(conta, personagem, |item| {
+            item.hp = hp;
+            item.current_score.hp = hp;
+        });
+        Ok(())
+    }
+
+    fn salvar_mp(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        mp: i32,
+    ) -> Result<(), StoreError> {
+        let Some(cliente) = self.por_conta(conta) else {
+            return Err(StoreError::NotFound);
+        };
+        if cliente.sessao != sessao.get() || cliente.personagem != personagem.get() {
+            return Err(StoreError::VersionConflict);
+        }
+        self.atualizar_personagem(conta, personagem, |item| {
+            item.mp = mp;
+            item.current_score.mp = mp;
+        });
+        Ok(())
+    }
+
+    fn salvar_recompensa(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        save: CharacterRewardSave,
+    ) -> Result<(), StoreError> {
+        let Some(cliente) = self.por_conta(conta) else {
+            return Err(StoreError::NotFound);
+        };
+        if cliente.sessao != sessao.get() || cliente.personagem != personagem.get() {
+            return Err(StoreError::VersionConflict);
+        }
+        if let Some(erro) = self.comercio.falha.lock().expect("falha").take() {
+            return Err(erro);
+        }
+        self.atualizar_personagem(conta, personagem, |item| {
+            aplicar_recompensa(item, &save);
+        });
+        self.comercio.aplicar_recompensa(save)
     }
 
     fn aplicar_comercio(

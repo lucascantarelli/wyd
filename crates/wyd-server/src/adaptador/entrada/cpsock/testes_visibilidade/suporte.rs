@@ -4,15 +4,41 @@ use std::io::Write;
 use std::net::TcpStream;
 use std::time::Duration;
 
+use wyd_core::modelo::id::AccountId;
+use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_protocol::codec::ofuscacao::encode_in_place;
 use wyd_protocol::payload::{
-    Action, CNFAccountLogin, CreateMob, PKInfo, RemoveMob, ReqTeleport, WirePayload,
+    Action, CNFAccountLogin, CreateMob, Motion, PKInfo, RemoveMob, ReqTeleport, UpdateScore,
+    WirePayload,
 };
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::Header;
 use wyd_protocol::wire::opcode::Opcode;
 
 use super::super::testes::{frame_character_login, frame_login, ler_resposta};
+use super::super::testes_selecao::personagem;
+
+pub(super) fn personagem_de(
+    nome: &str,
+    id: u64,
+    conta: u64,
+    pos: (i16, i16),
+    hp: i32,
+    damage: i32,
+) -> PersonagemResumo {
+    let mut resumo = personagem(3, nome, id);
+    resumo.account_id = AccountId::novo(conta);
+    resumo.pos_x = pos.0;
+    resumo.pos_y = pos.1;
+    resumo.hp = hp;
+    resumo.current_score.hp = hp;
+    resumo.current_score.damage = damage;
+    resumo.current_score.ac = 0;
+    resumo.current_score.dexterity = 0;
+    resumo.critical = 0;
+    resumo.learned_skill_mask = 0;
+    resumo
+}
 
 pub(super) fn abrir(bind: &str, conta: &str) -> TcpStream {
     let mut stream = TcpStream::connect(bind).expect("conecta");
@@ -102,6 +128,30 @@ pub(super) fn ler_remove_mob(stream: &mut TcpStream, id: u16, tipo: i32) {
     assert_eq!(Header::decode(&pacote).expect("cabeçalho RemoveMob").id, id);
     let remove = RemoveMob::decode_checked(&pacote).expect("RemoveMob");
     assert_eq!(remove.remove_type, tipo);
+}
+
+pub(super) fn ler_update_score(stream: &mut TcpStream, id: u16, key_word: u8) -> UpdateScore {
+    let (opcode, pacote) = ler_resposta(stream);
+    assert_eq!(opcode, Opcode::UpdateScore.wire());
+    assert_eq!(pacote.len(), UpdateScore::WIRE_LEN);
+    let cabecalho = Header::decode(&pacote).expect("cabeçalho UpdateScore");
+    assert_eq!(cabecalho.id, id);
+    assert_eq!(cabecalho.key_word, key_word);
+    UpdateScore::decode_checked(&pacote).expect("UpdateScore")
+}
+
+pub(super) fn ler_motion(stream: &mut TcpStream, id: u16, motion: u16, parm: u16) -> Motion {
+    let (opcode, pacote) = ler_resposta(stream);
+    assert_eq!(opcode, Opcode::Motion.wire());
+    assert_eq!(pacote.len(), Motion::WIRE_LEN);
+    let cabecalho = Header::decode(&pacote).expect("cabeçalho Motion");
+    assert_eq!(cabecalho.id, id);
+    let payload = Motion::decode_checked(&pacote).expect("Motion");
+    assert_eq!(
+        (payload.motion, payload.parm, payload.not_used),
+        (motion, parm, 0)
+    );
+    payload
 }
 
 pub(super) fn ler_pk_info(stream: &mut TcpStream, id: u16, parm: i32) {

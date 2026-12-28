@@ -39,12 +39,16 @@ SELECT c.id, c.account_id, c.slot, c.name, c.class, c.level, c.exp, c.coin, c.ma
        COALESCE(sp.special_1, 0) AS special_1, COALESCE(sp.special_2, 0) AS special_2,
        COALESCE(sp.special_3, 0) AS special_3, COALESCE(sp.special_4, 0) AS special_4,
        COALESCE(ss.slot_1, 255)::smallint AS slot_1, COALESCE(ss.slot_2, 255)::smallint AS slot_2,
-       COALESCE(ss.slot_3, 255)::smallint AS slot_3, COALESCE(ss.slot_4, 255)::smallint AS slot_4
+       COALESCE(ss.slot_3, 255)::smallint AS slot_3, COALESCE(ss.slot_4, 255)::smallint AS slot_4,
+       COALESCE(ch.cp, 0)::smallint AS chaos_cp,
+       COALESCE(ch.cur_kill, 0)::smallint AS chaos_cur_kill,
+       COALESCE(ch.tot_kill, 0) AS chaos_tot_kill
   FROM game.character c
   LEFT JOIN game.character_status st ON st.character_id = c.id
   LEFT JOIN game.character_scores sc ON sc.character_id = c.id
   LEFT JOIN game.character_special sp ON sp.character_id = c.id
   LEFT JOIN game.character_short_skill ss ON ss.character_id = c.id
+  LEFT JOIN game.character_chaos ch ON ch.character_id = c.id
  WHERE c.account_id = $1 AND c.deleted_at IS NULL
  ORDER BY c.slot
 "#;
@@ -157,6 +161,9 @@ pub(crate) async fn personagens_por_conta(
             class: linha.try_get("class")?,
             level,
             exp: linha.try_get("exp")?,
+            cp: linha.try_get("chaos_cp")?,
+            cur_kill: u8::try_from(linha.try_get::<i16, _>("chaos_cur_kill")?).unwrap_or(0),
+            tot_kill: u16::try_from(linha.try_get::<i32, _>("chaos_tot_kill")?).unwrap_or(0),
             coin: linha.try_get("coin")?,
             magic: linha.try_get("magic")?,
             learned_skill_mask: linha.try_get("learned_skill_mask")?,

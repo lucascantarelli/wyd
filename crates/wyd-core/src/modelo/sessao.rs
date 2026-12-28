@@ -6,9 +6,11 @@
 
 use crate::modelo::bau::{CargoCoinSave, CargoItemMove};
 use crate::modelo::id::{AccountId, CharacterId, SessionId};
-use crate::modelo::personagem::ItemResumo;
 use crate::modelo::posicao::Ponto;
 use crate::modelo::quest::CharacterQuestSave;
+use crate::modelo::recompensa::CharacterRewardSave;
+
+pub use crate::modelo::comercio::CharacterTradeSave;
 
 /// Motivo pelo qual uma sessão viva foi liberada.
 ///
@@ -100,26 +102,6 @@ impl From<SessionSnapshot> for CommitReceipt {
     }
 }
 
-/// Troca atômica de moeda e de um slot do inventário do personagem.
-///
-/// `coin_expected` e `expected_item` formam o CAS da transação: o adaptador
-/// recusa com [`crate::porta::core_repository::StoreError::VersionConflict`] se o
-/// saldo ou o slot no banco divergirem do esperado. Compra envia
-/// `expected_item = None` e `after_item = Some`; venda envia o inverso.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CharacterTradeSave {
-    /// Saldo de moeda lido antes da troca.
-    pub coin_expected: i64,
-    /// Saldo de moeda depois da troca.
-    pub coin_after: i64,
-    /// Slot do banco (`0`–`15` equipamento, `16`–`79` mochila).
-    pub slot: u8,
-    /// Item que deve existir no slot antes da troca; `None` exige slot vazio.
-    pub expected_item: Option<ItemResumo>,
-    /// Item que deve existir no slot depois da troca; `None` remove o item.
-    pub after_item: Option<ItemResumo>,
-}
-
 /// Operação de escrita que compõe uma unidade de trabalho.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Operacao {
@@ -183,11 +165,29 @@ pub enum Operacao {
         /// Última cidade (`0`–`4`) observada na sessão; `None` preserva a coluna atual.
         last_city: Option<i16>,
     },
+    /// Grava o HP atual do personagem selecionado (`game.character_status.hp`).
+    SaveCharacterHp {
+        /// Sessão viva que selecionou o personagem.
+        session_id: SessionId,
+        /// Conta dona da sessão e do personagem.
+        account_id: AccountId,
+        /// Personagem selecionado.
+        character_id: CharacterId,
+        /// HP atual (`0`–`hp_max`).
+        hp: i32,
+    },
+    /// Grava o MP atual do personagem selecionado (`game.character_status.mp`).
+    SaveCharacterMp {
+        /// Sessão viva que selecionou o personagem.
+        session_id: SessionId,
+        /// Conta dona da sessão e do personagem.
+        account_id: AccountId,
+        /// Personagem selecionado.
+        character_id: CharacterId,
+        /// MP atual (`0`–`mp_max`).
+        mp: i32,
+    },
     /// Grava a moeda e um slot do inventário do personagem selecionado na sessão viva.
-    ///
-    /// O adaptador trava sessão, personagem e slot na mesma transação, confere o CAS
-    /// de moeda e item, atualiza `game.character` e insere/remove `game.character_item`;
-    /// qualquer divergência é `VersionConflict` e nada é gravado.
     SaveCharacterTrade {
         /// Sessão viva que selecionou o personagem.
         session_id: SessionId,
@@ -246,6 +246,22 @@ pub enum Operacao {
         character_id: CharacterId,
         /// Avanço de etapa e mudanças de item.
         save: CharacterQuestSave,
+    },
+    /// Grava EXP, nível, ouro e drops do personagem selecionado na mesma transação.
+    ///
+    /// O adaptador trava sessão, personagem e slots da mochila (`16 + slot`),
+    /// confere o CAS de EXP/nível/ouro e de cada item e atualiza
+    /// `game.character`/`game.character_item`; divergência é `VersionConflict`
+    /// e nada é gravado.
+    SaveCharacterReward {
+        /// Sessão viva que selecionou o personagem.
+        session_id: SessionId,
+        /// Conta dona da sessão e do personagem.
+        account_id: AccountId,
+        /// Personagem selecionado.
+        character_id: CharacterId,
+        /// Recompensa esperada e resultante.
+        save: CharacterRewardSave,
     },
 }
 

@@ -2,6 +2,7 @@
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
+use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
 use wyd_core::porta::core_repository::{CoreRepository, InvariantViolation, StoreError};
 
@@ -196,6 +197,64 @@ impl RepositorioSessao for SessaoPostgres {
         alteracao: AlteracaoDeQuest,
     ) -> Result<(), StoreError> {
         quest::aplicar(self, sessao, conta, personagem, alteracao)
+    }
+
+    fn salvar_hp(
+        &self,
+        sessao: SessionId,
+        _conta: AccountId,
+        personagem: CharacterId,
+        hp: i32,
+    ) -> Result<(), StoreError> {
+        self.em_contexto(|| {
+            let mut repositorio = self.core();
+            wyd_core::aplicacao::vida::salvar_hp_personagem(
+                &mut repositorio,
+                sessao,
+                personagem,
+                hp,
+            )
+            .map(|_| ())
+        })
+    }
+
+    fn salvar_mp(
+        &self,
+        sessao: SessionId,
+        _conta: AccountId,
+        personagem: CharacterId,
+        mp: i32,
+    ) -> Result<(), StoreError> {
+        self.em_contexto(|| {
+            let mut repositorio = self.core();
+            wyd_core::aplicacao::vida::salvar_mp_personagem(
+                &mut repositorio,
+                sessao,
+                personagem,
+                mp,
+            )
+            .map(|_| ())
+        })
+    }
+
+    fn salvar_recompensa(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        save: CharacterRewardSave,
+    ) -> Result<(), StoreError> {
+        self.em_contexto(|| {
+            let mut repositorio = self.core();
+            wyd_core::aplicacao::recompensa::salvar_recompensa_personagem(
+                &mut repositorio,
+                sessao,
+                conta,
+                personagem,
+                save,
+            )
+            .map(|_| ())
+        })
     }
 
     fn estado_do_canal(&self, grupo: i16, canal: i16) -> Result<Option<EstadoDoCanal>, StoreError> {

@@ -7,6 +7,9 @@
 //!
 //! O Cargo descobre este arquivo, então o `Cargo.toml` não tem `[[test]]`.
 
+#[path = "integracao/captura_restart.rs"]
+mod captura_restart;
+
 #[path = "integracao/controle_http.rs"]
 mod controle_http;
 

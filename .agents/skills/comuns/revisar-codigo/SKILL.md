@@ -96,7 +96,7 @@ a tabela da página de segurança do banco, com custo decidido na instalação.
 |---|---|---|
 | caso e nível | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make rust-test-unit` |
 | falha sem correção | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make rust-test-unit` |
-| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | duas execuções de `cargo nextest run --workspace` |
+| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | duas execuções de `cargo test --workspace --exclude wyd-launcher-ui` |
 | cobertura vs capacidade | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §6 | `make rust-cov` |
 | baseline de performance | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §7 | `git diff --stat` e `LAC-SKILL-04` |
 | ganho medido | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §7 | `git diff --stat` |

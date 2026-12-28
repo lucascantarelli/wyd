@@ -4,9 +4,11 @@ use super::*;
 use crate::dominio::teleporte::Teleporte;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioCheckpoint, RelatorioDePosicoes};
 use crate::porta::mundo::PresencaNoMundo;
+use wyd_core::modelo::id::AccountId;
 use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::posicao::Ponto;
 use wyd_core::modelo::sessao::{CharacterSnapshot, SessionSnapshot};
+use wyd_core::porta::core_repository::StoreError;
 use wyd_core::porta::persistencia::FalhaDePersistencia;
 
 pub(super) struct RepositorioFalso {

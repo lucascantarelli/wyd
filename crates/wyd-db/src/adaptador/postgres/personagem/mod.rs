@@ -1,5 +1,12 @@
 use sqlx::{PgConnection, Row};
 
+/// Status vital atualizado isoladamente (`SaveCharacterHp`/`SaveCharacterMp`).
+#[derive(Clone, Copy)]
+pub(crate) enum StatusVital {
+    Hp,
+    Mp,
+}
+
 /// Destino do efeito de item ou nível.
 pub(crate) struct CharacterDestination {
     pub(crate) deleted: bool,
@@ -159,3 +166,5 @@ mod lista;
 pub(crate) use lista::personagens_por_conta;
 mod quest;
 pub(crate) use quest::*;
+mod recompensa;
+pub(crate) use recompensa::*;

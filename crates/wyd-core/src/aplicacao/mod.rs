@@ -6,5 +6,7 @@
 pub mod bau;
 pub mod comercio;
 pub mod quest;
+pub mod recompensa;
 pub mod sessao;
 pub mod tick;
+pub mod vida;

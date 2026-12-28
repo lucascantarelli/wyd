@@ -3,6 +3,8 @@
 //! Lê a fonte e delega ao domínio o manifesto, os hashes, os templates, os nomes e a alocação
 //! dos IDs de cena.
 
+use wyd_core::dominio::combate::CatalogoDeHabilidades;
+
 use crate::dominio::comercio_npc::{CatalogoDeLoja, LinhaDeCatalogo};
 use crate::dominio::npc::{preparar_do_mapa, ErroNpc, NpcPronto};
 use crate::porta::npc::FonteDeNpcs;
@@ -40,6 +42,18 @@ pub fn carregar_mapa_com_loja(
 /// Devolve [`ErroNpc::CatalogoInvalido`] para linha fora das faixas.
 pub fn preparar_catalogo(linhas: &[LinhaDeCatalogo]) -> Result<CatalogoDeLoja, ErroNpc> {
     CatalogoDeLoja::de_linhas(linhas)
+}
+
+/// Carrega o catálogo de habilidades de golpe; índice fora de `0..=247` ou
+/// duplicado é recusado no boot.
+///
+/// # Errors
+///
+/// Devolve [`ErroNpc`] quando a fonte falha ou o catálogo é inválido.
+pub fn carregar_habilidades(fonte: &dyn FonteDeNpcs) -> Result<CatalogoDeHabilidades, ErroNpc> {
+    let linhas = fonte.catalogo_de_habilidades()?;
+    CatalogoDeHabilidades::de_habilidades(&linhas)
+        .map_err(|erro| ErroNpc::HabilidadesInvalidas(format!("{erro:?}")))
 }
 
 #[cfg(test)]

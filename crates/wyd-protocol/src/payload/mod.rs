@@ -31,9 +31,12 @@ pub mod comercio;
 pub mod criacao;
 pub mod entrada_em_cena;
 pub mod estado_etc;
+pub mod estado_hpmp;
 pub mod estado_personagem;
+pub mod estado_score;
 pub mod interface;
 pub mod inventario;
+pub mod motion;
 pub mod movimento;
 pub mod personagem;
 pub mod quest;
@@ -50,9 +53,12 @@ pub use comercio::{Buy, ReqShopList, Sell, ShopList};
 pub use criacao::{CNFDeleteCharacter, CNFNewCharacter, DeleteCharacterFail, NewCharacterFail};
 pub use entrada_em_cena::CNFCharacterLogin;
 pub use estado_etc::UpdateEtc;
+pub use estado_hpmp::SetHpMp;
 pub use estado_personagem::StructMob;
+pub use estado_score::UpdateScore;
 pub use interface::{MessageChat, MessagePanel, UpdateWeather};
 pub use inventario::{ApplyBonus, SendItem, TradingItem, UseItem};
+pub use motion::Motion;
 pub use movimento::Action;
 pub use personagem::{CharacterLogin, CreateCharacter, DeleteCharacter, StructItem, StructScore};
 pub use quest::Quest;
@@ -103,6 +109,7 @@ pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
         Opcode::DeleteCharacterFail => Some(DeleteCharacterFail::WIRE_LEN),
         Opcode::CharacterLogin => Some(CharacterLogin::WIRE_LEN),
         Opcode::Action => Some(Action::WIRE_LEN),
+        Opcode::Motion => Some(Motion::WIRE_LEN),
         Opcode::UseItem => Some(UseItem::WIRE_LEN),
         Opcode::Quest => Some(Quest::WIRE_LEN),
         Opcode::TradingItem => Some(TradingItem::WIRE_LEN),
@@ -119,6 +126,8 @@ pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
         Opcode::DBCNFServerChange => Some(DBCNFServerChange::WIRE_LEN),
         Opcode::UpdateWeather => Some(UpdateWeather::WIRE_LEN),
         Opcode::UpdateEtc => Some(UpdateEtc::WIRE_LEN),
+        Opcode::UpdateScore => Some(UpdateScore::WIRE_LEN),
+        Opcode::SetHpMp => Some(SetHpMp::WIRE_LEN),
         Opcode::UpdateCargoCoin => Some(UpdateCargoCoin::WIRE_LEN),
         Opcode::Deposit => Some(Deposit::WIRE_LEN),
         Opcode::Withdraw => Some(Withdraw::WIRE_LEN),
@@ -201,6 +210,9 @@ mod tests {
         assert_eq!(declared_len(Opcode::ReqTeleport), Some(16));
         assert_eq!(declared_len(Opcode::ChangeCity), Some(16));
         assert_eq!(declared_len(Opcode::Restart), Some(12));
+        assert_eq!(declared_len(Opcode::Motion), Some(20));
+        assert_eq!(declared_len(Opcode::UpdateScore), Some(152));
+        assert_eq!(declared_len(Opcode::SetHpMp), Some(28));
         assert_eq!(declared_len(Opcode::UpdateCargoCoin), Some(57));
         assert_eq!(declared_len(Opcode::War), None);
     }

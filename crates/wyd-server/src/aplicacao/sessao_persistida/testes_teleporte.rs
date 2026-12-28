@@ -6,6 +6,7 @@ use crate::dominio::conversa::{MotivoIgnorado, PresencaDeChat, ResultadoDeChat};
 use crate::dominio::teleporte::{PonteDeTeleporte, Teleporte};
 use crate::porta::conversa::{ConversaNoCanal, DestinoDeChat};
 use crate::porta::mundo::PresencaNoMundo;
+use wyd_core::modelo::id::AccountId;
 use wyd_core::modelo::posicao::Ponto;
 
 #[derive(Default)]

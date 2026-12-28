@@ -5,7 +5,7 @@ use std::io::Read;
 use std::path::Path;
 
 use super::super::hash::crc32;
-use super::{ErroCap, DIR_C2S, MAGIC, TIPO_DATA, TIPO_END, TIPO_MARK, VERSAO};
+use super::{ErroCap, DIR_C2S, DIR_S2C, MAGIC, TIPO_DATA, TIPO_END, TIPO_MARK, VERSAO};
 
 /// Resumo de uma captura verificada.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,11 +24,37 @@ pub struct Resumo {
     pub marcas: Vec<String>,
 }
 
+/// Captura validada com os fluxos crus concatenados por sentido.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fluxo {
+    /// Resumo devolvido por [`verificar`].
+    pub resumo: Resumo,
+    /// Bytes cliente → servidor na ordem gravada.
+    pub bytes_c2s: Vec<u8>,
+    /// Bytes servidor → cliente na ordem gravada.
+    pub bytes_s2c: Vec<u8>,
+}
+
 /// Lê e valida o arquivo: magic, versão, CRC, `seq` contíguo, offsets e presença de `END`.
 pub fn verificar(caminho: &Path) -> Result<Resumo, ErroCap> {
+    let (resumo, _, _) = ler_captura(caminho, false)?;
+    Ok(resumo)
+}
+
+/// Valida o arquivo e devolve o resumo com os fluxos crus por sentido.
+pub fn ler_fluxo(caminho: &Path) -> Result<Fluxo, ErroCap> {
+    let (resumo, bytes_c2s, bytes_s2c) = ler_captura(caminho, true)?;
+    Ok(Fluxo {
+        resumo,
+        bytes_c2s,
+        bytes_s2c,
+    })
+}
+
+fn ler_captura(caminho: &Path, coletar: bool) -> Result<(Resumo, Vec<u8>, Vec<u8>), ErroCap> {
     let bytes = ler_arquivo(caminho)?;
     let mut leitura = Leitura::novo(&bytes)?;
-    let mut acumulador = Acumulador::novo();
+    let mut acumulador = Acumulador::novo(coletar);
     while let Some(registro) = leitura.registro()? {
         acumulador.aplicar(registro)?;
     }
@@ -124,10 +150,13 @@ struct Acumulador {
     marcas: Vec<String>,
     resumo: Resumo,
     achou_fim: bool,
+    coletar: bool,
+    fluxo_c2s: Vec<u8>,
+    fluxo_s2c: Vec<u8>,
 }
 
 impl Acumulador {
-    fn novo() -> Self {
+    fn novo(coletar: bool) -> Self {
         Self {
             seq_esperado: 0,
             off_c2s: 0,
@@ -142,6 +171,9 @@ impl Acumulador {
                 marcas: Vec::new(),
             },
             achou_fim: false,
+            coletar,
+            fluxo_c2s: Vec::new(),
+            fluxo_s2c: Vec::new(),
         }
     }
 
@@ -155,7 +187,16 @@ impl Acumulador {
         self.seq_esperado += 1;
         self.resumo.registros += 1;
         match registro.tipo {
-            TIPO_DATA => self.contar_bytes(&registro)?,
+            TIPO_DATA => {
+                self.contar_bytes(&registro)?;
+                if self.coletar {
+                    match registro.direcao {
+                        DIR_C2S => self.fluxo_c2s.extend_from_slice(registro.payload),
+                        DIR_S2C => self.fluxo_s2c.extend_from_slice(registro.payload),
+                        _ => {}
+                    }
+                }
+            }
             TIPO_MARK => {
                 if let Some(evento) = extrair_campo(registro.payload, "event") {
                     self.marcas.push(evento);
@@ -191,12 +232,12 @@ impl Acumulador {
         Ok(())
     }
 
-    fn concluir(mut self) -> Result<Resumo, ErroCap> {
+    fn concluir(mut self) -> Result<(Resumo, Vec<u8>, Vec<u8>), ErroCap> {
         if !self.achou_fim {
             return Err(ErroCap::SemFim);
         }
         self.resumo.marcas = self.marcas;
-        Ok(self.resumo)
+        Ok((self.resumo, self.fluxo_c2s, self.fluxo_s2c))
     }
 }
 

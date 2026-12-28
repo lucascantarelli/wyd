@@ -21,12 +21,15 @@ mod mapeamento;
 mod personagem;
 mod ponte;
 mod quest;
+mod tipos;
 
 pub use conteudo::{
-    ConteudoNpcBanco, DefinicaoNpcBanco, ItemCatalogoBanco, ItemLojaBanco, TemplateNpcBanco,
+    ConteudoNpcBanco, DefinicaoNpcBanco, ItemCatalogoBanco, ItemLojaBanco, SkillCatalogoBanco,
+    TemplateNpcBanco,
 };
 pub use personagem::{PersonagemItemNovo, PersonagemNovo};
 pub use quest::EstadoQuestBanco;
+pub use tipos::{AtributosDeChatBanco, CanalBanco};
 
 use self::erros::map_erro_sql;
 use crate::adaptador::postgres::pin as pin_sql;
@@ -37,30 +40,6 @@ use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
 use wyd_core::modelo::sessao::{CharacterSnapshot, CommitReceipt, SessionSnapshot, UnitOfWork};
 use wyd_core::porta::core_repository::{CoreRepository, StoreError};
-
-/// Configuração administrativa do canal e sessões vivas no grupo.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CanalBanco {
-    /// `game.server_channel.enabled`.
-    pub enabled: bool,
-    /// `game.server_channel.max_players`.
-    pub max_players: i32,
-    /// `game.server_channel.maintenance`.
-    pub maintenance: bool,
-    /// `game.server_channel.role` (`normal` ou `verde`).
-    pub role: String,
-    /// Sessões vivas do grupo/canal no momento da leitura.
-    pub sessoes_vivas: i64,
-}
-
-/// Atributos de roteamento de chat lidos de `game.account`/`game.guild_member`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AtributosDeChatBanco {
-    /// Conta com papel `moderator` ou `admin`.
-    pub staff: bool,
-    /// `game.guild_member.guild_id`, se houver.
-    pub guilda: Option<i64>,
-}
 
 /// Adaptador PostgreSQL de [`CoreRepository`].
 #[derive(Debug, Clone)]
@@ -158,6 +137,15 @@ impl AdaptadorCore {
     /// Devolve [`StoreError`] quando a leitura falha.
     pub fn catalogo_de_loja(&self) -> Result<Vec<ItemCatalogoBanco>, StoreError> {
         ponte::bloquear(conteudo::catalogo_de_loja(&self.pool))
+    }
+
+    /// Lê as skills habilitadas de `content.skill_catalog` para o cálculo do ataque.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha.
+    pub fn catalogo_de_skills(&self) -> Result<Vec<SkillCatalogoBanco>, StoreError> {
+        ponte::bloquear(conteudo::catalogo_de_skills(&self.pool))
     }
 
     /// Lê a moeda da conta e os itens do baú (`merchant=2`) na mesma consulta.

@@ -2,8 +2,9 @@
 //!
 //! O CPSock reconhece os opcodes de PvP e de loja pessoal antes de qualquer
 //! handler de jogo e recusa a ação quando o papel do canal não a permite. O
-//! combate e a loja em si ainda não têm handler; o gate fecha a superfície de
-//! fio sem inventar pacote.
+//! combate tem handler próprio depois do gate (`selecao::ataque`); a loja
+//! pessoal ainda não tem handler e o gate fecha a superfície de fio sem inventar
+//! pacote.
 
 use wyd_protocol::wire::opcode::Opcode;
 

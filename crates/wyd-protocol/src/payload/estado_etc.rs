@@ -4,7 +4,9 @@
 //! `Exp@16` (i64), `Learn@24` (i64), `ScoreBonus@32`, `SpecialBonus@34`, `SkillBonus@36`,
 //! `Magic@38` (u16), `Coin@40` (i32) e 4 B de padding final. O legado envia o struct
 //! completo (`SendFunc.cpp:SendEtc`); `HEADER.ID` é a conexão (`client_id`). `H`: layout
-//! e ordem de envio aguardam captura 7662 (referência OpenWYD `EncodeUpdateEtc`).
+//! e ordem de envio aguardam captura 7662 (referência OpenWYD `EncodeUpdateEtc`); a
+//! validação preparada em `crates/wyd-server/tests/integracao/captura_restart.rs` lê a
+//! captura por `WYD_CAPTURE_RESTART`.
 
 use crate::quadro::validacao::wire_payload;
 

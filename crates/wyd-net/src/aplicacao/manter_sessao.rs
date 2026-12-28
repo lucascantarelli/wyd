@@ -135,6 +135,16 @@ impl<T: Transporte> SessaoDeRede<T> {
         Ok(())
     }
 
+    /// Reinicia a contagem da ociosidade da sessão autenticada sem alterar o perfil.
+    ///
+    /// O chamador usa isso para manter viva uma sessão cujo corpo aguarda o respawn
+    /// automático; sessões vivas continuam com o prazo normal.
+    pub fn renovar_ociosidade(&mut self) {
+        if self.fase == FaseSessao::Autenticada {
+            self.ultima_atividade_ms = self.relogio.agora_ms();
+        }
+    }
+
     /// Escreve todos os bytes com o prazo restante da fase e contabiliza a saída.
     ///
     /// O prazo vem de `timeout_handshake_ms` no handshake ou `timeout_ocioso_ms` na

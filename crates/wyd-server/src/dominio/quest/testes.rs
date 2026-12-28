@@ -4,7 +4,7 @@ use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo};
 use wyd_core::modelo::posicao::Ponto;
 use wyd_core::modelo::sorteio::Sorteio;
 
-use super::super::npc::{NpcPronto, ScoreNpc};
+use super::super::npc::{ItemNpc, NpcPronto, ScoreNpc};
 use super::*;
 
 fn npc(merchant: u8, grade: u8, template: &str) -> NpcPronto {
@@ -21,6 +21,9 @@ fn npc(merchant: u8, grade: u8, template: &str) -> NpcPronto {
         route_type: 0,
         generator_index: None,
         loja: Vec::new(),
+        exp_reward: 0,
+        coin_reward: 0,
+        carry: [ItemNpc::default(); 64],
     }
 }
 

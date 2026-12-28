@@ -102,6 +102,10 @@ impl Conexao {
         self.rede.consumir_taxa().map_err(Erro::from)
     }
 
+    pub(super) fn renovar_ociosidade(&mut self) {
+        self.rede.renovar_ociosidade();
+    }
+
     pub(super) fn ler_com_prazo(
         &mut self,
         destino: &mut [u8],

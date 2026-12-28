@@ -122,8 +122,21 @@ async fn confere_primeira_passagem(setup: &PgPool, ativa: i64, base: &str) -> Dr
     .await
     .expect("conectar como wyd_game");
 
+    let pendentes: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM ops.delivery_queue WHERE status = 'pending'")
+            .fetch_one(setup)
+            .await
+            .expect("entregas pendentes antes da primeira passagem");
     let relatorio = dreno.uma_passagem().await.expect("primeira passagem");
-    assert_eq!((relatorio.applied, relatorio.failed), (1, 1));
+    assert_eq!(
+        i64::from(relatorio.applied + relatorio.failed),
+        pendentes,
+        "a passagem drena toda a fila pendente, inclusive fixtures de seed"
+    );
+    assert!(
+        relatorio.applied >= 1 && relatorio.failed >= 1,
+        "as duas entregas do teste precisam de applied e failed: {relatorio:?}"
+    );
 
     let saldo: i64 =
         sqlx::query_scalar("SELECT coin FROM game.account_wallet WHERE account_id = $1")

@@ -838,11 +838,12 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
 - **Provas:** unitários: `saude::testes::ready_exige_banco_e_tick_verdadeiros_na_sonda` (sonda falsa),
   `bootstrap::prontidao::testes::sem_banco_configurado_o_modo_memoria_nao_reprova_prontidao` e
   `postgres::sessao::testes::banco_alcancavel_falha_rapidamente_sem_servidor`; integração em socket real
-  sem `sleep` como sincronização: e2e
-  `tests/e2e/processo.rs::ready_reprova_503_com_banco_configurado_inacessivel_sem_sleep` sobe o binário
-  com DSN em porta fechada, sincroniza por `event=start` + conexão e exige `/ready` 503 com corpo
-  `{"pronto":false}`; `tests/sistema/sessao_processo_pg.rs` ganhou `GET /ready` no processo real (200
-  em banco real e 503 no cenário de banco indisponível). Contagens naquele marco (2026-12-18): 304 testes
+  sem `sleep` como sincronização: `tests/sistema/sessao_processo_pg.rs` exige `GET /ready` 200 no
+  processo real contra banco real; e2e
+  `tests/e2e/processo.rs::boot_falha_fechado_com_banco_configurado_inacessivel_sem_sleep` sobe o
+  binário com DSN em porta fechada e exige saída com falha, `event=fatal motivo=persistencia_canal` e
+  `conteúdo de NPCs`, sem `event=start` (o boot com DSN é fail-closed desde a carga de conteúdo de NPCs,
+  também provada em `tests/sistema/npc_loja_pg.rs`). Contagens naquele marco (2026-12-18): 304 testes
   verdes sem `pg` (248 lib, 0 main, 21 contrato, 5 `controle_tls`, 11 e2e, 19 integração) e 318 com
   `--features pg` (+14 sistema); 140 `.rs` em `src/` (19590 linhas; maior
   `adaptador/entrada/cpsock/testes_rede.rs`, 300), 25 arquivos em `tests/`. `cargo fmt --all --check`,
@@ -2626,8 +2627,8 @@ descartável de 2026-12-23 passou `wyd-server --features pg --test sistema` 20/2
   `login_com_dsn` 1/1, `wyd-db` sistema 77/77, `runner` 8/8, `reversibilidade` 3/3, `provision` 2/2
   e `wyd-admin --features pg --test sistema` 97/97.
 
-**Limites:** o `Restart` automático de 180 s não foi capturado nem implementado; o handler atende o
-frame do diálogo manual pós-morte. `ChangeCity` (`0x0291`) continua apenas log e não é fonte de
+**Limites:** o `Restart` automático de 180 s é regra de produto de 2026-12-28 (`V` no servidor)
+e o gatilho real no cliente 7662 segue `H`; o handler atende o frame do diálogo manual pós-morte. `ChangeCity` (`0x0291`) continua apenas log e não é fonte de
 cidade. Armia (`0`) tem spawn `(2096, 2096)` validado no cliente 7662 em 2026-12-26 (`V`); os demais
 valores de `CityLimit`/spawn das 5 cidades seguem a referência OpenWYD (`H` para o cliente 7662
 fora o frame de `Restart`). A posição atual (`pos_x`/`pos_y`) e a Gema Estelar
@@ -2886,7 +2887,9 @@ preço-base/override e transação atômica; `merchant=2` abre o baú da conta c
    carry (0..59), 2 cargo (0..127); troca (swap) entre slots, mesmo slot/vazio/fora da faixa silenciam,
    sem fusão de pilhas, requisitos de equipamento `H`; cargo exige `class==3 && learned_skill_mask &
    0x2000` ou NPC `merchant=2` na vista; recusa envia `CloseCargo` (`0x019C`, `MSG_STANDARD` 12 B,
-   `HEADER.ID=30000`, wire cru sem alterar o enum/TSV congelado, `H`). Respostas de moeda: eco
+   `HEADER.ID=30000`, wire cru sem alterar o enum/TSV congelado, `H`). A mesma regra vale para
+   `Deposit`/`Withdraw`: sem HT nem NPC `merchant=2` na vista, respondem `CloseCargo` sem ler nem
+   persistir (revisão de 2026-12-27). Respostas de moeda: eco
    `Deposit`/`Withdraw` (`ID 30000`), `UpdateCargoCoin` (`ID` do cliente) e `UpdateEtc` (`ID` do cliente),
    nessa ordem; de item: eco `TradingItem` (`ID` do cliente), `SendItem` da origem e `SendItem` do destino.
    Persistência atômica com CAS via `Operacao::SaveCargoCoin`/`SaveCargoItem` (`aplicacao::bau`), SQL
@@ -3031,7 +3034,7 @@ preço-base/override e transação atômica; `merchant=2` abre o baú da conta c
    CPSock processa um frame por vez na própria thread de `selecao::manter`; não há trava extra por
    `SessionId` (a revisão de 2026-12-27 removeu `ComandosDaSessao` por ser redundante). Leitura,
    validação, persistência e cena do mesmo jogador ficam em ordem; sessões diferentes seguem em paralelo.
-   Verdes: `wyd-server` lib 448, contrato 21, `wyd-db` lib 122 +
+   Verdes: `wyd-server` lib 449, contrato 21, `wyd-db` lib 122 +
    unidade 34; PostgreSQL 17 descartável
    (40 migrations como `wyd_migrator`) `bau_movimento_pg` 7/7 e filtro `concorrentes` do alvo `sistema`
    do `wyd-db` 4/4 (`compras_concorrentes`, `compras_em_slots_diferentes_concorrentes`,
@@ -3054,14 +3057,14 @@ preço-base/override e transação atômica; `merchant=2` abre o baú da conta c
    passos aleatórios de moeda do baú, movimento de item e compra/venda (`TrocaDePersonagem`), com
    expectativas obsoletas em parte dos passos; confere moeda total, itens sem perda/duplicata e
    `character.version` (incrementa uma vez por operação aceita e não muda em `VersionConflict`).
-   Verdes: `wyd-server` lib 448, contrato 21, `bau_propriedade_pg` 2/2 em PostgreSQL 17 descartável
+   Verdes: `wyd-server` lib 449, contrato 21, `bau_propriedade_pg` 2/2 em PostgreSQL 17 descartável
    (40 migrations). Queda depois de persistir (2026-12-27): `testes_visibilidade/falha_bau_comercio.rs`
    e filhos (`repo.rs`, `bau.rs`, `comercio.rs`) usam `escritor_falho()` para falhar a resposta depois da
    persistência e da cena; `RepoDeFalha` aplica CAS real em memória com `version`/operações. 4 testes
    cobrem depósito, `TradingItem`, `Buy` e `Sell`: a ordem seguinte com escritor saudável recupera o
    estado persistido, e depósito/`Buy` reconectam por novo login/sessão em loopback (novo `client_id`)
    lendo a moeda persistida e continuando sem duplicar efeito; moeda total e itens ficam consistentes.
-   Verdes: `wyd-server` lib 448, contrato 21; protocolo e migrações inalterados. Sem commit/push.
+   Verdes: `wyd-server` lib 449, contrato 21; protocolo e migrações inalterados. Sem commit/push.
 5. **Testes:** unidade para preço/merchant/seleção de slots e montagem de `ShopList`/`CreateMob` de NPC;
    integração CPSock em loopback para `REQShopList`, `Buy`, `Sell`, saldo insuficiente, slot ocupado, fora
    da vista, `merchant` 19 recusando compra/venda; sistema `--features pg` para leitura de `content` e
@@ -3096,3 +3099,368 @@ PostgreSQL da UoW de comércio (`wyd-db/tests/sistema/core_repository.rs`) passo
 PostgreSQL 17 descartável. A frente 5 foi entregue em 2026-12-27 (acima); o próximo passo são as
 frentes 2–4 (combate, personagem completo e classes/linhagens) até o aceite do cliente 7662; `H` até a
 captura 7662.
+
+**Frente 2 (2026-12-27):** `wyd-sim::dominio::combate` concentra as fórmulas legadas verificadas no
+histórico (`Basedef.cpp`/`_MSG_Attack.cpp` e `docs/migration/handlers/_MSG_Attack.md`): RNG MSVC e
+`DoubleCritical` (tabela `HitRate` 1024, crítico parcial 13/15 e total ×2), `BASE_GetDamage`/
+`BASE_GetSkillDamage` (pisos, AC ×3 no jogador corpo a corpo, ×2 em skill, Foema ×3/2),
+`SkillBaseDamage` por classe/efeito/clima, resistência elemental, `ManaSpent`, `GetParryRate` (30%
+para 22/79, códigos -3/-4), maestria TK (bit 14), crítico bônus TK bit 7/HT bit 18, proc Lâmina
+Aérea (classe 3, bit 21, `AttackTwo`), Perfuração PvP (`>>2`, com proc), `ForceDamage`, `PvPDamage`
+e reflexo. `wyd-core::dominio::combate::resolucao` decide alcance, dano limitado à vida e morte;
+`contexto.rs` converte `PersonagemResumo` (já aceitando `WeaponDamage`, `Parry`, `Rsv`, `refletir`,
+forçar e PvP, hoje zerados por falta de catálogo de efeitos/affects — `H`) e `habilidades.rs` valida o
+catálogo fail-closed. O boot carrega `content.skill_catalog` (`SkillCatalogoBanco`/`CatalogoDeHabilidades`)
+e o entrega via `SessoesDoCanal::definir_habilidades`; `Attack`/`AttackOne`/`AttackTwo` usam
+`dam[0].Damage == -1` e `skill_index`, com gates de passiva/classe (bloco `<=3`; Sephira 96+ usa bit
+`indice % 24`), aprendida, MP e dano direto. Skills especiais: 22 (Exterminar: AC ×3, sem resistência,
++MP+Int/2, zera MP), 30 (Julgamento: soma HP e reduz a HP/6+1), 79 (dano corrente×180/100, AC ×3, /2,
+6 slots copiando o alvo 0) e 97 (15×nível+base; item 746 no chão não modelado, `H`). Cura/buff/
+revive/evocação retornam `skill_sem_dano` (`H` até a frente 3). A resposta devolve `Progress`,
+`DoubleCritical` e `ReqMp` (restante do rastreador legado); recusa não consome cooldown nem MP.
+Cena: alcance melee 2 e skill `range_tiles`, cooldown 800 ms (`_MSG_Attack.md`; `H` na captura),
+alvo fora da vista/alcance recusado sem resposta, dano limitado à vida, morte com
+`RemoveMob::DEATH` ao atacante e aos observadores com o alvo na vista. O HP alterado do alvo é
+persistido por `SaveCharacterHp` (`salvar_hp_personagem`/`RepositorioSessao::salvar_hp`), e a morte
+remove o alvo da cena (`mapa`/`visiveis`); respawn fica `H` com `G-03`/captura.
+Mobs em cena e recompensa (2026-12-28): a fonte é `NpcPronto::eh_mob_combatente` (`merchant == 0`
+e template com `Exp > 0` ou `Coin > 0`); o template decodifica `Coin@28`, `Exp@32` e `Carry[64]`
+(`dominio/npc/template.rs`), e os NPCs de serviço sem recompensa continuam só na vista. O estado de
+cena (`visibilidade/mobs.rs`) guarda HP/score/posição/`Carry` e exclui o morto de `CreateMob`/delta;
+`Attack` aceita alvo mob `>= 1000`, aplica dano com `e_jogador = false`, emite `RemoveMob::DEATH` ao
+atacante e aos observadores e recusa novo ataque ao alvo morto. Fórmulas puras em
+`wyd-sim::dominio::recompensa` (`GetExpApply`, solo Mortal, ouro com portão `UNKGOLD`) e
+`drop::divisor_base` (grupo 8..=11, slot 11 garantido); a curva `g_pNextLevel[0..=400]` do legado
+está em `crates/wyd-server/assets/exp/g_pnextlevel.tsv` (401 valores, nível 1..=400, teto
+4.100.000.000) e `progressao::aplicar_ganho_de_exp` aplica o level-up. O abate gera
+`CharacterRewardSave` (EXP/nível/ouro e mudanças de slots `16 + slot`), persistido atomicamente por
+`SaveCharacterReward`/`salvar_recompensa_personagem` (`character_reward_lock`, CAS de
+EXP/nível/ouro/item); o handler responde `Attack.current_exp`, `RemoveMob::DEATH`, `UpdateScore`
+no level-up (`resposta_score`, 152 B, `HEADER.ID=client_id`, novo nível 0-based no fio antes do
+`UpdateEtc`, reutilizando `score_corrente`/`nivel_para_wire` da seleção para nível, merchant da
+classe e HP/MP correntes), `UpdateEtc` e `SendItem` dos drops com os payloads existentes; sem
+level-up não há `UpdateScore`. O MP do conjurador alterado
+por skill é persistido por `SaveCharacterMp`/`salvar_mp_personagem` (`RepositorioSessao::salvar_mp`,
+`game.character_status.mp` + `version`), e o ouro já persistia por `SaveCharacterReward` (abate),
+`SaveCharacterTrade` (compra/venda) e `SaveCargoCoin` (baú). 24 testes de loopback
+(`testes_visibilidade::combate` 7, `combate_skill` 7 e `combate_morte` 10 com `levelup`, incluindo
+abate de mob com EXP/level-up/drop/persistência e remoção, ausência de `UpdateScore` sem level-up e
+o ciclo skill→MP/ouro→relogin em
+`skill_que_abate_mob_persiste_mp_e_ouro_e_o_relogin_le_os_dois`), 4 diretos de cena
+(`combate_cena`), 10 testes puros no `wyd-sim::dominio::combate`, 6 novos em
+`recompensa`/`drop`/`progressao`, 2 da curva e 1 do template; `wyd-core` unidade 52, `wyd-server`
+lib 506, contrato 21. `H` restantes: itens/gemas/refino (`content.item_catalog` só tem
+`effect_names` sem valores), `WeaponDamage`/`Parry`/`Rsv`/affects, gate do item 746 no chão, clima,
+ordem de `Resist` persistido, PK/guilda/mapa e captura 7662; na recompensa ficam `H` a paridade
+`float`/ordem de rolls, `SetItemBonus`, a origem dos eventos (`KefraLive`, `NewbieEventServer`,
+`DOUBLEMODE`) no servidor, overflow `int` e captura 7662 (`UpdateScore`, `Motion(14,3)` e `CreateMob` do
+level-up entregues pela referência/loopback, e o multicast do `CreateMob` aos observadores na vista
+entregue em `multicast_create_mob_level_up`, coberto por
+`level_up_multicast_create_mob_aos_observadores_na_vista`). `MobKilled` completo, eventos da
+recompensa e o restante de `G-03` (SameClan/Guilty/guerra/capa/item 753/1726/captura 7662) seguem
+pendentes; o respawn e o respawn automático de 180 s estão entregues.
+
+**Bônus de EXP do abate (2026-12-28, `V` referência; `H` 7662):** `wyd-sim::dominio::recompensa`
+passou a aplicar, na ordem de `MobKilled.cpp:1363-1381`, `ExpBonus` + fada (somente `1..=499`), RvR
+(+5%), evento novato (+25% para nível legado <100), `DOUBLEMODE` (×2), `KefraLive` (÷2 quando zero)
+e o ajuste final de novato (+15%/-15%). A cobertura pura
+`bonus_de_evento_segue_a_ordem_da_referencia` trava a ordem e os limites; os campos de
+`ContextoDeAbate` ficam zerados em produção até existir fonte do bônus/evento no resumo.
+
+**Motion e CreateMob do level-up (2026-12-28, `V`):** `payload/motion.rs` porta `_MSG_Motion`
+(`0x036a`, 20 B: `Motion@12` u16, `Parm@14` u16, `NotUsed@16` i32; referência OpenWYD
+`EncodeMotion`, `H` no cliente 7662). Na recompensa, o handler envia `UpdateScore`,
+`Motion{ motion: 14, parm: 3, not_used: 0 }`, `CreateMob` normal do próprio personagem
+(`CreateType=0`, `HEADER.ID=30000`, posição atual da cena, novo nível 0-based) e só então `UpdateEtc`
+quando o `SaveCharacterReward` sobe o nível; sem level-up não há `UpdateScore`, `Motion` nem
+`CreateMob`. O loopback determinístico
+`combate_morte::levelup::level_up_envia_motion_14_3_entre_update_score_e_update_etc` cobre a ordem,
+os campos e `HEADER.ID`; os loopbacks de abate por arma/skill e de alvo repetido também conferem
+`Motion(14,3)` e o `CreateMob`, e `abate_sem_level_up_nao_envia_update_score` prova a ausência sem
+level-up. O multicast do `CreateMob` do level-up aos observadores na vista é feito por
+`visibilidade::consultas::multicast_create_mob_level_up`, com loopback
+`combate_morte::levelup::level_up_multicast_create_mob_aos_observadores_na_vista`. `wyd-protocol`
+fica com 43 layouts portados (lib 80, contrato 34, integração 6, propriedade 3) e `wyd-server` lib
+501. `MobKilled` completo, eventos da recompensa e o restante de `G-03` seguem fora desta fatia; o
+layout/efeito no cliente 7662 segue `H` até a captura.
+
+**Respawn (2026-12-28):** `_MSG_Restart` (`0x0289`) de personagem morto fecha a fatia de respawn
+de `G-03` no que hoje era `H`: a morte em cena agora também envia `RemoveMob::DEATH` com o
+`client_id` ao próprio morto (ack de morte do cliente, como o `/kill` do relay), além de
+atacante e observadores; o corpo (resumo com HP 0) fica em `CentralDeCena::mortos` até o
+`Restart` ou o release. O `Restart` de sessão morta restaura o HP para 2 (`dominio::renascimento`,
+referência OpenWYD `_MSG_Restart`), persiste por `SaveCharacterHp` (`persistir_hp`; `CommitUncertain`
+fecha a conexão), reposiciona no spawn da última cidade (D4=A/D5=T1), reinsere na cena por
+`registrar` (mesma visibilidade da seleção: `CreateMob`/`PKInfo` aos presentes e revelação dos
+presentes/NPCs) e responde, nesta ordem, `UpdateScore` (`0x0336`, 152 B, `HEADER.ID=client_id`,
+HP restaurado em `Hp`/`CurrHp`), `SetHpMp` (`0x0181`, 28 B), `Action Effect=1` e `UpdateEtc`;
+personagem vivo mantém só o `Action` anterior. `wyd-protocol` ganha `payload/estado_score.rs`
+(`UpdateScore`, layout da referência `score.go`, `H` até a captura 7662), `payload/estado_hpmp.rs`
+(`SetHpMp`, 28 B: `Hp@12`/`Mp@16`/`ReqHp@20`/`ReqMp@24`, `V` na referência OpenWYD
+`Basedef.h:2024-2034`/`SendFunc.cpp:1722-1752` e Go `protocol/score.go:103-116`; `H` no cliente
+7662) e `WireField` para `[i16; N]`; 43 layouts portados. O `Restart` usa `ReqHp`/`ReqMp` no piso
+do HP/MP atual (como `SetReqHp`/`SetReqMp` e `s.ReqHp = e.HP` do porte Go); o alvo de poção
+pendente continua `H` por não ser modelado. A validação da captura 7662 está preparada em
+`crates/wyd-server/tests/integracao/captura_restart.rs`: com `WYD_CAPTURE_RESTART=<capture.wydcap
+fora do repositório>` exige captura completa, `C2S Restart`, `UpdateScore` 152 B com
+`Hp`/`CurrHp=2` seguido imediatamente de `SetHpMp` 28 B (`Hp=2`, `Mp` igual a `Mp`/`CurrMp` do
+score e pisos de `ReqHp`/`ReqMp`), `PKInfo` próprio logo depois, `Action Effect=1/Speed=2` com
+rota zero e `UpdateEtc` 48 B imediatamente depois, todos com o mesmo `HEADER.ID` e `KeyWord` do
+`C2S Restart`; sem a variável, não roda e não inventa bytes. O loopback novo em
+`testes_visibilidade::restart` cobre a morte de B (HP 0 persistido, `RemoveMob::DEATH` ao
+atacante/observador e ao próprio B), o `Restart` (`UpdateScore` HP=2, `SetHpMp` 28 B com HP=2 e
+`PKInfo` próprio, `Action` até o spawn de Armia, `UpdateEtc`), a posição no mundo
+(`PresencaNoMundo`) e o relogin lendo HP=2 (`CNFAccountLogin`), sem frames extras ao
+atacante/observador fora da vista. `H` restantes: valor 2 do HP, layout/ordem de
+`UpdateScore`/`SetHpMp`/`UpdateEtc` pós-morte no cliente 7662 (a captura real com o handler novo
+ainda não foi executada; `restart-d4-*` é anterior ao handler), perda de EXP/item, chaos e ordem
+de `Resist`/`Affect`; o restante de `G-03` e `MobKilled`
+  seguem pendentes. **Caminho SQL real (2026-12-28, `V`):** `tests/sistema/restart_pg.rs` (feature
+  `pg`, 3 testes em `--test sistema restart_pg`) sobe processo real e dois clientes TCP contra
+  PostgreSQL descartável (18.7 local com `initdb`/`pg_ctl`, migrations como `wyd_migrator`, sem
+  `.env`), usando `SessaoPostgres`/`AdaptadorCore` e o papel `wyd_game`: o ataque persiste HP 0 e
+  versão 1 em `game.character_status`/`game.character` antes do ack, e o `Restart` grava HP 2 e
+  versão 2 via `SaveCharacterHp` antes de `UpdateScore`/`SetHpMp`/`PKInfo`/`Action`/`UpdateEtc`.
+  No caso `restart_com_commit_incerto_fecha_conexao_sem_reenviar_hp_2`, um gatilho diferido com
+  sequência faz o `COMMIT` falhar depois de enviado; o log emite `result=restart_hp_recusado ...
+  erro=CommitUncertain` e `result=encerrada motivo=persistência de sessão: restart incerto`, a
+  conexão fecha sem responder quadros, o HP permanece 0 (rollback) e a sequência de tentativas
+  fica em 1 (sem reenvio); a versão pode avançar pelo checkpoint do release. `--test sistema` tem
+  36 casos com `--features pg` (com DB migrado e seeds; `semear`/`delivery_pg` toleram as fixtures de
+  seed e o `restart_pg` drena os NPCs revelados no spawn).
+
+**Alvo repetido sem skill (2026-12-28):** paridade legada confirmada (`V`): o laço de
+`Exec_MSG_Attack` em `Source/Code/TMSrv/_MSG_Attack.cpp:297-331` percorre todos os slots de
+`m->Dam[]`, lê `m->Dam[i].TargetID` e só pula alvo vazio/morto (`Hp <= 0`); cada slot aplica dano e
+desconta `pMob[idx].MOB.CurrentScore.Hp` (`:1535-1624`), sem conjunto de alvos visitados. O porte
+Go (`tmserver/internal/handler/combat.go`, laço `for i := range body.Dam`) também não deduplica.
+Assim, no corpo a corpo sem skill o mesmo alvo em `AttackTwo`/`Attack` recebe um golpe por slot no
+mesmo pacote/cooldown (dois rolls, dano limitado ao HP restante; se o primeiro mata, o segundo slot
+recebe zero e uma única morte é registrada). A cena já segue esse fluxo (`visibilidade/combate.rs`)
+e persiste um único HP final por sessão (`registrar_atingido`); o loopback novo
+`alvo_repetido_sem_skill_em_dois_slots_leva_dois_golpes_no_mesmo_cooldown` e o direto
+`alvo_repetido_no_mesmo_pacote_persiste_apenas_o_hp_final` travam a regra; protocolo inalterado.
+
+### 45.4 Revisão de olhos frescos (2026-12-27)
+
+- **Ataque e cena (revisão 2026-12-28, `V`):** `selecao::ataque::tratar_corpo` separa erro de
+decode de erro de resposta/persistência: `CommitUncertain` da recompensa fecha a conexão sem
+responder o ataque (antes caía em `corpo_invalido`), provado por
+`recompensa_incerta_fecha_a_conexao_sem_resposta_de_ataque`; a cena empresta o mob sem clonar
+`Carry[64]` (`alvo_mob_valido`), retira a posição duplicada de `AbateDeMob` e centraliza
+`dano_zero`/`registrar_atingido`. Alvo repetido no mesmo pacote grava um único HP final, e mob
+repetido após morrer recebe zero, uma única recompensa e um único `RemoveMob::DEATH`.
+`testes_visibilidade::combate_cena` cobre cooldown (recusa em 799 ms, aceita em 800 ms e recusa
+não desloca a janela), alvo repetido/morto de jogador e de mob; `combate_morte` cobre o abate
+repetido e a falha incerta. **MP e ouro (revisão 2026-12-28, `V`):** skill que altera MP persiste
+por `SaveCharacterMp` (`SaveCharacterMp`/`salvar_mp_personagem`/`salvar_mp`) antes da resposta de
+ataque; o HP do próprio conjurador alterado (skill 30) entra em `atingidos` e persiste por
+`SaveCharacterHp`; o ouro do abate continua em `SaveCharacterReward`. O loopback
+`skill_que_abate_mob_persiste_mp_e_ouro_e_o_relogin_le_os_dois` cobre o ciclo (skill 72, MP 100→90,
+abate do mob, ouro e EXP/nível gravados, relogin lendo MP e moeda persistidos). 20 testes de
+  loopback, 4 diretos de cena, `wyd-server` lib 476, `wyd-core` unidade 52 e contrato 21; `H` de
+  paridade/captura 7662 mantido.
+- **Respawn (revisão 2026-12-28, `V`):** `CentralDeCena::mortos` guarda o resumo do jogador
+  removido da cena ao morrer (e `GuardaDeCena::drop` o descarta no release); o próprio morto
+  recebe `RemoveMob::DEATH` do seu `client_id` em `anunciar_mortes_de_jogadores`, junto com
+  atacante e observadores. `restart::renascer` restaura HP=2 (`dominio::renascimento`), persiste
+  por `SaveCharacterHp` (falha incerta fecha a conexão), move pelo spawn da última cidade, escreve
+  `UpdateScore` (`estado_score.rs`, 152 B), `SetHpMp` (`estado_hpmp.rs`, 28 B), reinsere via
+  `registrar`, responde `Action Effect=1` e `UpdateEtc`. O loopback
+  `morte_e_restart_renasce_no_spawn_com_hp_restaurado_e_pacotes_do_cliente` cobre o ciclo
+  morte→`Restart`→HP/posição/relogin e a ausência de quadros ao atacante/observador fora da vista;
+  personagem vivo e os testes anteriores de `Restart` seguem iguais. **`SetHpMp` e validação da
+  captura (`P` para a execução):** layout portado de `Basedef.h:2024-2034`/`SendFunc.cpp:1722-1752`
+  e Go `protocol/score.go:103-116`; `tests/integracao/captura_restart.rs` valida
+  `WYD_CAPTURE_RESTART` (captura completa, ordem/layout de `UpdateScore`/`SetHpMp`/`Action`/
+  `UpdateEtc` e HP=2) e retorna sem rodar sem a variável. **Revisão de olhos frescos
+  (2026-12-28, `V`):** o ack `RemoveMob::DEATH` ao próprio morto saiu de dentro do lock e passou a
+  ser enviado só depois de `SaveCharacterHp(0)` (a fila antiga fica em `CentralDeCena::mortos` e o
+  handler a aciona), fechando a corrida com um `Restart` imediato; `registrar` limpa corpo antigo
+  da sessão e `registrar_descarta_corpo_antigo_e_restart_posterior_nao_o_revive` prova que um
+  `Restart` posterior não revive o corpo descartado (só `Action`, sem
+  `UpdateScore`/`SetHpMp`/`UpdateEtc` nem gravação de HP 2); personagem carregado com HP <= 0 na
+  seleção (morto que desconectou sem `Restart`) é
+  revivido por `hp_de_renascimento` (HP=2, `H` no 7662) e persistido por `SaveCharacterHp`, como
+  `ProcessDBMessage.cpp:765-766`. Loopback novo
+  `morto_que_desconecta_sem_restart_volta_com_hp_restaurado_no_proximo_login` cobre o relogin; o
+  loopback de `Restart` lê o ack do morto antes da resposta do atacante e confere o HP 0 já
+  gravado. Ordem mantida: `UpdateScore` → `SetHpMp` → `PKInfo` próprio (de `registrar`) → `Action`
+  → `UpdateEtc`; `H` de layout/valor/ordem no 7662 mantidos. O caminho SQL real de
+  `SaveCharacterHp` no respawn e o `CommitUncertain` do `Restart` foram cobertos em PostgreSQL
+  descartável pelos dois testes de `tests/sistema/restart_pg.rs` (HP 0→2 persistido, conexão
+  fechada sem reenvio na falha de `COMMIT`).   **Corrida HP 0/HP 2 do respawn (2026-12-28, `V`):**
+  `CentralDeCena::retirar_morto` espera a pendência de HP 0 do ataque terminar antes de devolver o
+  corpo ao respawn; `enviar_ack_de_morte` confirma o ack na fila antes de liberar a espera,
+  preservando a ordem do cliente. Não há trava por personagem no canal: a ordem HP 0→HP 2 vem da
+  espera, e o `SaveCharacterHp` do PostgreSQL serializa pela linha de `game.session`
+  (`FOR UPDATE`). O loopback
+  determinístico `restart::concorrencia::respawn_espera_hp_zero_do_ataque_e_grava_hp_dois_depois`
+  bloqueia o HP 0 no repositório de teste, verifica que o respawn espera e que o HP 2 só grava
+  depois, terminando com HP persistido 2 e log `[(12,34,0),(12,34,2)]`. `wyd-server` lib 483,
+  `--test sistema` 36 com `--features pg`, `--test integracao` 31 (1 de captura retorna sem
+  `WYD_CAPTURE_RESTART`), contrato 21, `wyd-protocol` 43 layouts portados (lib 80, contrato 34,
+  integração 6, propriedade 3).
+- **Respawn (revisão de olhos frescos, 2026-12-28, `V`):** o corpo do morto é guardado em
+  `CentralDeCena::mortos` sob o lock da cena antes de qualquer `RemoveMob::DEATH` (ordem de locks
+  `sessoes`→`mortos`; `GuardaDeCena::drop` e `Restart` não seguram o outro lock), então um
+  `Restart` imediato sempre vê o morto; removidos `personagem_morto`, `renascer` e `guardar_corpos`
+  (uma leitura só no `Restart`, `registrar` chamado direto). Falha de `SaveCharacterHp` no
+  respawn: `CommitUncertain` fecha a conexão; erro sem commit devolve o corpo a `mortos` e não
+  responde, permitindo repetir o `Restart`. No handler de ataque, HP/MP/recompensa mantêm a
+  política existente (`CommitUncertain` fecha sem resposta; demais erros só logam), e o HP do alvo
+  morto é persistido antes da resposta ao atacante. O loopback de MP/ouro passou a aceitar o
+  portão `UNKGOLD` fechado (`etc.coin >= 1_000`, sempre conferindo persistência e relogin), sem
+  depender do relógio. `wyd-server` lib 480, contrato 21, `wyd-protocol` 43 layouts portados; sem
+  mudança de protocolo.
+- **Acesso ao baú na moeda (`V`):** `Deposit`/`Withdraw` passaram a exigir `class == 3 &&
+  learned_skill_mask & 0x2000` (HT) ou NPC `merchant=2` na vista, como `TradingItem`; sem acesso
+  respondem `CloseCargo` sem ler nem persistir (`selecao/bau/moeda.rs`,
+  `visibilidade::guarda_do_cargo_na_vista`). Teste novo
+  `deposito_e_saque_exigem_guarda_na_vista_ou_skill_ht` cobre recusa, `CloseCargo` e HT; os testes
+  de moeda passaram a abrir a cena com guarda. `H` de layout/ordem de captura 7662 permanece.
+- **Makefile e configurações (`V`):** `rust-test-*` usam `cargo test` e `rust-cov*` usam
+  `cargo llvm-cov` (sem `nextest`); comentários de skills no `Makefile`, `.vscode/settings.json`,
+  `.vscode/launch.json`, `.vscode/tasks.json`, `.pre-commit-config.yaml` e skills comuns foram
+  alinhados ao estado real (sem referência morta a task `nextest`/Python sem suíte).
+- **Verificação:** `cargo test -p wyd-server --lib bau` 26/26; `cargo test -p wyd-server --lib` 449
+  e `--test contrato` 21; `pre-commit run --all-files` 12/12; `make help` e `make doc-build` verdes;
+  sem commit/push e sem alteração de CI. O `Makefile` não foi testado em alvos que exigem
+  PostgreSQL (`rust-test-integration`/`rust-test-e2e`).
+
+**Morte, EXP, item e chaos do G-03 pela referência (2026-12-28, `V` referência; `H` 7662):**
+a investigação do OpenWYD (`MobKilled.cpp`/`death_exp.go`/`pvpkilled.go`/`player_death.go`,
+`Basedef.h:89`, `_MSG_Restart.cpp`) mostrou que o build de referência mantém `PKDrop` desligado
+(não há drop de item da mochila na morte), usa fórmula de EXP por nível (`alpha` = intervalo
+`g_pNextLevel`, divisores 20/22/25/30/35/40/45/50/55/70/85/100 por faixa, teto 150.000, ×3 para
+`10 < PKPoint <= 25` e ×5 nos demais, teto 30.000), protege Mortal abaixo de `FREEEXP=35` no nível
+legado 0-based (`level <= 35` no banco 1-based), aplica `/6` no PvP de campo (`+ curKill*perda/4`
+no ramo `SameClan`), não perde EXP no PvP de cidade/arena (inclusive bloco `(1,31)`) e usa `PKPoint` em
+`1..=150` (`0` = nunca persistido vira 75; `game.character_chaos.cp + 75`). O port substituiu a
+tabela inventada (`RegrasDeRespawn`, três faixas, percentual, chance de drop, `SendItem` vazio e
+`respawn_segundos`/180 s) por `dominio::renascimento::{pk_point_de_cp,
+perda_de_exp_pve, perda_de_exp_pvp, penalidade_de_morte, save_de_penalidade, TipoDeMorte}` e
+`dominio::progressao::curva_de_morte` (limiar 401 incluído para o nível 400). `PersonagemResumo`
+ganha `cp`, lido por `LEFT JOIN game.character_chaos` em `personagem/lista.rs`, e o `PKPoint`
+convertido aparece em `MobName[12]` de `CNFCharacterLogin`/`CreateMob`. No ataque, o corpo morto
+guarda `TipoDeMorte` pela posição da vítima; `restart::renascer` aplica a fórmula depois do
+`SaveCharacterHp(2)`, persiste a EXP pelo mesmo `SaveCharacterReward` (sem item), atualiza o
+resumo e envia `UpdateScore`/`SetHpMp`/`PKInfo`/`Action`/`UpdateEtc`, sem `SendItem`. O loopback
+`restart_aplica_penalidade_de_exp_da_referencia_sem_dropar_item_e_volta_com_hp_dois` cobre
+nível 36, PKPoint 20, EXP 200.000 → 199.603, item preservado, persistência e relogin; os 8 testes
+puros de `dominio::renascimento::testes` cobrem CP/PKPoint, `FREEEXP` 35/36, PvE/PvP, `×3/×5`,
+`/6`, tetos, arena, save sem item e respawn. Verificação: `cargo clippy -p wyd-server --all-targets
+-- -D warnings`, `cargo test -p wyd-server --lib` 492, `--test contrato` 21,
+`--test integracao captura_do_restart`, `cargo test -p wyd-core --test unidade` e
+`cargo test -p wyd-db --lib` 122 verdes (`--features pg` não executado nesta rodada). A corrida
+HP 0/HP 2 continua provada por
+`restart::concorrencia::respawn_espera_hp_zero_do_ataque_e_grava_hp_dois_depois` (`V`).
+
+**Prova PostgreSQL real do `cp` no G-03 (2026-12-28, `V`):** o teste
+`restart_carrega_cp_do_character_chaos_no_postgres_real_e_aplica_penalidade` em
+`tests/sistema/restart_pg.rs` insere `cp = -55` para o alvo e deixa o atacante sem linha em
+`game.character_chaos`; no processo real, `CNFCharacterLogin.mob.mob_name[12]` do atacante vale 75
+(o `LEFT JOIN` devolve `cp` 0 e `PKPoint` neutro) e o do alvo vale 20; após a morte e o `Restart`
+no campo (nível 36, EXP 200.000), `UpdateEtc.exp` e `game.character.exp` valem 199.603; a vítima
+fica com `cp = -54`, `CurKill = 0`, `TotKill = 9` (recuperou 1 de CP, zerou `CurKill` e manteve
+`TotKill`) e o assassino sem linha ganha `cp = -2`, `CurKill = 1`, `TotKill = 1`. Executado em
+`postgres:17` descartável (41 migrations como `wyd_migrator`): 1 passed.
+
+**Persistência de EXP sem item e autorespawn de 180 s como regra de produto (2026-12-28, `V` unidade/loopback):**
+a morte persiste a EXP por `save_de_penalidade` no `SaveCharacterReward`, preservando nível e moeda;
+`PKDrop` está desligado, nenhum item de `Carry` muda na morte e o item 753/1726 (`Equip[13]`, carga
+de `EF_SANC` em `refine`, `MobKilled.cpp:3483-3499`), que não é `Carry`, foi modelado em
+`dominio::renascimento::item_de_morte` (ver abaixo). A revisão de olhos frescos cortou o caminho especulativo de itens de
+`Carry` da penalidade (`itens_da_penalidade` e mudanças de item em `save_de_penalidade`), sem perda
+de garantia porque a produção não tem decisão de item. O **respawn automático** é regra de produto do dono (2026-12-28),
+não valor da referência nem do cliente 7662: o build de referência só tem `Restart` C2S
+(`_MSG_Restart`), então a regra explícita é 180 s após a morte, igual para todos os personagens,
+sem prazo por faixa. `dominio::renascimento::{RESPAWN_AUTOMATICO_SEGUNDOS,
+respawn_automatico_vencido}` concentra o prazo (`180`); `Morto` guarda `morto_em`, `CentralDeCena`
+recebe `RelogioDeParede` injetável (padrão `RelogioDeParedeSistema`) e a varredura de 100 ms no
+CPSock chama `processar_respawn_automatico` → `restart::renascer_automatico` para cada morto
+vencido, reutilizando persistência, spawn da última cidade e pacotes do `Restart` manual. A varredura
+de fundo não é ligada em teste de unidade; o loopback
+`morto_renasce_sozinho_aos_180_segundos_do_relogio_injetado` usa relógio fixo e chama
+`processar_respawn_automatico` manualmente: aos 179 s não há quadro (socket não bloqueante) e aos
+180 s saem `UpdateScore`/`SetHpMp`/`PKInfo`/`Action`/`UpdateEtc`, HP 2, EXP 200.000 → 199.603, item
+591 preservado e relogin; os testes puros de `dominio::renascimento::testes` cobrem a constante 180,
+o limite 179/180 s e relógio voltando no tempo. O timeout ocioso do CPSock não desconecta mais o
+morto: quando `ler_frame` devolve `TimeoutIdle` e `CentralDeCena::esta_morto` é verdadeiro,
+`selecao::manter` chama `ConexaoDeRede::renovar_ociosidade` e continua o loop; sessões vivas mantêm
+o prazo normal. O loopback determinístico `restart::timeout`
+(`morto_nao_e_desconectado_pelo_timeout_ocioso_e_renasce_depois`) usa perfil curto (300 ms), prova
+que o morto renova o prazo e não recebe EOF, que `Restart` ainda o faz renascer e que a sessão viva
+fecha pelo timeout depois do respawn. O loopback
+`restart::automatico::morto_sobrevive_ao_timeout_ocioso_e_renasce_sozinho_aos_180_segundos` combina
+esse perfil curto com o relógio fixo e prova a renovação, a ausência de EOF, 179 s sem quadro e o
+respawn automático aos 180 s sem `Restart` manual. A corrida entre o watchdog e o `Restart` manual foi
+serializada por `CentralDeCena::retirar_morto` (marcador `renascendo`): só o vencedor renasce e o
+perdedor não envia `Action`; coberto por
+`restart::concorrencia::watchdog_e_restart_manual_disputam_o_morto_e_so_um_renasce`. A corrida de
+HP entre dois ataques foi serializada por `CentralDeCena::persistir_hp_do_alvo` (trava
+`persistencia_hp` + releitura do HP corrente da cena) e coberta por
+`combate_concorrencia::gravacao_atrasada_de_hp_nao_sobrescreve_o_valor_mais_novo`. O loopback
+`restart::commit_incerto::commit_incerto_no_primeiro_alvo_ainda_entrega_ack_e_respawn_do_segundo`
+prova que, com `CommitUncertain` na persistência do primeiro alvo de `AttackTwo`, o segundo recebe
+o ack de morte e renasce com HP 2. Verificação: `cargo fmt -p wyd-server`, `cargo clippy -p
+wyd-server --all-targets -- -D warnings`, `cargo test -p wyd-server --lib` 506 verdes,
+`cargo test -p wyd-net --lib` 29 verdes e `git diff --check` limpos. A suíte do servidor com
+`--features pg` rodou em PostgreSQL 17 descartável recriado com as 41 migrations e os sete seeds:
+506 na lib, contrato 21, `sistema` 36 com os três casos de `restart_pg`, e2e e integração verdes.
+A revisão de olhos frescos manteve as travas de respawn (`renascendo` + espera do HP 0) e de HP
+(`persistencia_hp` + releitura) porque não há trava por personagem no canal e o custo é um mutex
+curto por cena; cortou o caminho especulativo de itens de `Carry` da penalidade, sem uso em
+produção.
+
+**Chaos da morte PvP (2026-12-28, `V` referência; `H` 7662):** `dominio::renascimento::chaos`
+porta `pvpkilled.go` no ramo padrão disponível no resumo (`SameClan=false`, `Guilty=false`,
+`atWar=false`, sem capa). No campo o assassino perde `clamp(3*PKPoint/ -25, -9, 0)` de CP e a
+vítima recupera `+1` de `PKPoint` se `PKPoint < 75`; em cidade/arena o assassino perde
+`clamp(3*PKPoint/ -20, -9, 0)` e a vítima não recupera. O assassino ganha `CurKill` (limite 200) e
+`TotKill` (limite 32767); o `CurKill` da vítima zera e o `TotKill` dela não muda. A migration
+`0041_character_kill_streaks.sql` acrescenta `cur_kill`/`tot_kill` a `game.character_chaos`
+(`SCHEMA_VERSION=41`), `PersonagemResumo` os carrega e `MobName[13]`/`MobName[14..15]` (LE) os
+enviam em `CNFCharacterLogin`/`CreateMob`. `CharacterRewardSave.chaos: Option<ChaosSave>` grava o
+CAS de CP/streaks na mesma transação de `SaveCharacterReward`; na morte PvP o chaos do assassino vai
+na recompensa do ataque e o da vítima é gravado antes do ack de morte. `restart::renascer` usa para
+a penalidade de EXP o `cp` anterior à recuperação da vítima, e o `cp` recuperado permanece
+persistido. Cobertura: 3 testes puros novos em `dominio::renascimento::testes` (campo, arena,
+tetos/recuperação), teste novo de `SaveCharacterReward` só de chaos em `wyd-core` e loopback
+`restart::chaos::morte_pvp_no_campo_persiste_cp_e_streaks_junto_da_morte` (vítima `-55→-54`,
+`CurKill` 3→0, `TotKill` 9; assassino `0→-2`, `CurKill` 1, `TotKill` 1, antes do `Restart`; EXP
+199.603 no respawn). O teste PostgreSQL real
+`restart_carrega_cp_do_character_chaos_no_postgres_real_e_aplica_penalidade` foi ampliado para
+conferir `MobName[13..15]`, a gravação real de CP/streaks dos dois personagens e a penalidade pelo
+`cp` anterior.
+
+**Item de morte 753/1726 em `Equip[13]` (2026-12-28, `V` unidade/loopback; `H` 7662):**
+`dominio::renascimento::item_de_morte` modela o item como `Equip[13]` (slot Familiar), com a carga de
+`EF_SANC` persistida em `ItemResumo.refine`: `mudanca_do_item_de_morte` decrementa um ponto e, ao
+zerar (inclusive carga 0), limpa o slot devolvendo `after_item: None`; `aplicar_item_de_morte`
+atualiza o resumo em cena. `CharacterRewardSave` ganhou `equip: Option<EquipItemChange>`
+(`slot` 0–15, CAS `expected_item`/`after_item`), validado no core (inclui save só de equipamento,
+sem mudança de EXP) e gravado em `game.character_item` slot 13 na mesma transação do respawn
+(`PyD`/`wyd-db`); `save_de_penalidade` inclui a mudança mesmo sem perda de EXP. Testes puros
+`item_de_morte_753_1726_em_equip_13_decrementa_e_limpa_ao_zerar` e
+`save_de_penalidade_persiste_item_de_morte_mesmo_sem_perda_de_exp` e loopbacks determinísticos
+`restart::item_morte::restart_decrementa_carga_do_item_de_morte_753_em_equip_13_e_persiste`
+(753 refine 2→1, persistido e relido no `CNFCharacterLogin` com `EF_SANC` 43) e
+`restart::item_morte::restart_limpa_item_de_morte_1726_ao_zerar_carga_e_persiste` (1726 refine 1→
+slot vazio, linha removida) cobrem a regra. O envio imediato de `SendItem` ao cliente e a captura
+7662 seguem `H`. Verificação (`V`): `cargo test -p wyd-core --test unidade` 55,
+`cargo test -p wyd-db --lib` 122, `cargo test -p wyd-server --lib` 510,
+`cargo test -p wyd-server --test contrato` 21 e
+`cargo clippy -p wyd-core -p wyd-db -p wyd-server --all-targets -- -D warnings` verdes; a suíte
+`--features pg` não foi reexecutada nesta rodada.
+
+**Limites ainda `H`/fora desta fatia:** (1) o gatilho real no cliente 7662 não foi capturado
+(`H`); a regra de 180 s é de produto (`V`), não da referência, e o timeout ocioso do morto é adiado
+até o respawn; (2) a penalidade é aplicada
+no `Restart` (fluxo atual), enquanto a referência desconta no evento de morte e envia `UpdateEtc`+
+chat — diferença de momento documentada; (3) `SameClan` real, `Guilty`, guerra e capa 548/549 ×3
+não estão integrados (sem dados no resumo);
+as três faixas de chaos da RF-PVP-002 (limiares e efeito em drop/tempo) não estão
+implementadas porque a referência não as implementa; (4) layout/ordem/valores
+da morte no cliente 7662 seguem `H` até a captura real; o restante de `G-03` (captura 7662,
+`SameClan`/`Guilty`/guerra/capa e faixas da RF-PVP-002) e `MobKilled` continuam pendentes.

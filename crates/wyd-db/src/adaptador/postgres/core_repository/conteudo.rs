@@ -68,6 +68,33 @@ pub struct ItemCatalogoBanco {
     pub volatil: bool,
 }
 
+/// Linha de `content.skill_catalog` necessária ao cálculo do ataque.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SkillCatalogoBanco {
+    /// `skill_index` (`0..=247`).
+    pub skill_index: i16,
+    /// `mana_spent` base.
+    pub mana_spent: i16,
+    /// `instance_type`.
+    pub instance_type: i16,
+    /// `instance_value`.
+    pub instance_value: i16,
+    /// `affect_value`.
+    pub affect_value: i16,
+    /// `passive`.
+    pub passive: bool,
+    /// `max_target`.
+    pub max_target: i16,
+    /// `range_tiles`.
+    pub range_tiles: i16,
+    /// `aggressive`.
+    pub aggressive: bool,
+    /// `target_type`.
+    pub target_type: i16,
+    /// `party`.
+    pub party: bool,
+}
+
 /// Conteúdo de NPCs lido do banco para um mapa.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConteudoNpcBanco {
@@ -183,4 +210,34 @@ pub(super) async fn catalogo_de_loja(pool: &PgPool) -> Result<Vec<ItemCatalogoBa
         });
     }
     Ok(catalogo)
+}
+
+/// Lê as skills habilitadas de `content.skill_catalog` para o cálculo do ataque.
+pub(super) async fn catalogo_de_skills(
+    pool: &PgPool,
+) -> Result<Vec<SkillCatalogoBanco>, StoreError> {
+    let linhas = sqlx::query(
+        "SELECT skill_index, mana_spent, instance_type, instance_value, affect_value,\n                passive, max_target, range_tiles, aggressive, target_type, party\n           FROM content.skill_catalog\n          WHERE enabled\n          ORDER BY skill_index",
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|e| map_erro_sql(&e))?;
+    let mut skills = Vec::with_capacity(linhas.len());
+    for linha in linhas {
+        let campo = |nome: &str| linha.try_get::<i16, _>(nome).map_err(|e| map_erro_sql(&e));
+        skills.push(SkillCatalogoBanco {
+            skill_index: campo("skill_index")?,
+            mana_spent: campo("mana_spent")?,
+            instance_type: campo("instance_type")?,
+            instance_value: campo("instance_value")?,
+            affect_value: campo("affect_value")?,
+            passive: linha.try_get("passive").map_err(|e| map_erro_sql(&e))?,
+            max_target: campo("max_target")?,
+            range_tiles: campo("range_tiles")?,
+            aggressive: linha.try_get("aggressive").map_err(|e| map_erro_sql(&e))?,
+            target_type: campo("target_type")?,
+            party: linha.try_get("party").map_err(|e| map_erro_sql(&e))?,
+        });
+    }
+    Ok(skills)
 }

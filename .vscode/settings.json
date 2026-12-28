@@ -43,9 +43,9 @@
 
 	// =========================================================================
 	// 3.1 COBERTURA (Coverage Gutters)
-	// Rust: `make rust-cov` grava target/lcov.info. Python ainda nao tem suite
-	// nem alvo `py-cov`; coverage.xml/cobertura.xml ficam lidos quando a migracao
-	// Python for aprovada e o alvo existir.
+	// Rust: `make rust-cov` grava target/lcov.info. Python: `make py-cov` mede a
+	// automacao (piso 80% total e 90% dominio); coverage.xml/cobertura.xml ficam
+	// lidos quando algum tool gravar esses formatos.
 	// =========================================================================
 	"coverage-gutters.coverageFileNames": [
 		"lcov.info",

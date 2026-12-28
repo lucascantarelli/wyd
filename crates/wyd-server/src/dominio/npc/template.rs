@@ -6,6 +6,8 @@ use super::{ErroNpc, ScoreNpc};
 pub(super) const TAMANHO_TEMPLATE_NPC: usize = 816;
 const OFF_CLAN: usize = 16;
 const OFF_MOB_MERCHANT: usize = 17;
+const OFF_COIN: usize = 28;
+const OFF_EXP: usize = 32;
 const OFF_SCORE: usize = 92;
 const OFF_EQUIP: usize = 140;
 const OFF_CARRY: usize = 268;
@@ -26,6 +28,10 @@ pub struct TemplateNpc {
     pub clan: u8,
     /// `MobMerchant@17`.
     pub mob_merchant: u8,
+    /// `Coin@28` (recompensa em ouro).
+    pub coin: i32,
+    /// `Exp@32` (recompensa de EXP).
+    pub exp: i64,
     /// `CurrentScore@92`.
     pub score: ScoreNpc,
     /// `Equip[16]` com o `sIndex` cru de cada slot.
@@ -42,6 +48,19 @@ fn ler_i16(buf: &[u8], off: usize) -> i16 {
 
 fn ler_i32(buf: &[u8], off: usize) -> i32 {
     i32::from_le_bytes([buf[off], buf[off + 1], buf[off + 2], buf[off + 3]])
+}
+
+fn ler_i64(buf: &[u8], off: usize) -> i64 {
+    i64::from_le_bytes([
+        buf[off],
+        buf[off + 1],
+        buf[off + 2],
+        buf[off + 3],
+        buf[off + 4],
+        buf[off + 5],
+        buf[off + 6],
+        buf[off + 7],
+    ])
 }
 
 fn ler_item(buf: &[u8], off: usize) -> ItemNpc {
@@ -102,10 +121,28 @@ impl TemplateNpc {
         Ok(Self {
             clan: buf[OFF_CLAN],
             mob_merchant: buf[OFF_MOB_MERCHANT],
+            coin: ler_i32(buf, OFF_COIN),
+            exp: ler_i64(buf, OFF_EXP),
             score: ler_score(buf, OFF_SCORE),
             equip,
             grade,
             carry,
         })
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn decodifica_coin_e_exp_nos_offsets_do_struct_mob() {
+        let mut buf = [0u8; TAMANHO_TEMPLATE_NPC];
+        buf[OFF_COIN..OFF_COIN + 4].copy_from_slice(&50i32.to_le_bytes());
+        buf[OFF_EXP..OFF_EXP + 8].copy_from_slice(&322i64.to_le_bytes());
+        let template = TemplateNpc::decodificar("Gremlin", &buf).expect("template válido");
+        assert_eq!(template.coin, 50);
+        assert_eq!(template.exp, 322);
+        assert_eq!(template.carry[0].index, 0);
     }
 }

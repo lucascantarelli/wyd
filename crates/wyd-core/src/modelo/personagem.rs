@@ -112,6 +112,12 @@ pub struct PersonagemResumo {
     pub level: i32,
     /// Experiência.
     pub exp: i64,
+    /// Chaos points persistidos (`game.character_chaos.cp`, −75..75); `PKPoint = cp + 75`.
+    pub cp: i16,
+    /// Abates PvP consecutivos (`game.character_chaos.cur_kill`, 0..200).
+    pub cur_kill: u8,
+    /// Total de abates PvP (`game.character_chaos.tot_kill`, 0..32767).
+    pub tot_kill: u16,
     /// Moeda do personagem.
     pub coin: i64,
     /// Magia.
@@ -217,6 +223,9 @@ impl Default for PersonagemResumo {
             class: 0,
             level: 1,
             exp: 0,
+            cp: 0,
+            cur_kill: 0,
+            tot_kill: 0,
             coin: 0,
             magic: 0,
             learned_skill_mask: 0,

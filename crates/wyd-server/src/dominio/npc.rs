@@ -144,6 +144,23 @@ pub struct NpcPronto {
     pub generator_index: Option<i32>,
     /// Itens de loja de `content.npc_shop_item`, ordenados por slot (0..26).
     pub loja: Vec<ItemLoja>,
+    /// `Exp` do `STRUCT_MOB` do template (recompensa ao matar).
+    pub exp_reward: i64,
+    /// `Coin` do `STRUCT_MOB` do template (recompensa ao matar).
+    pub coin_reward: i64,
+    /// `Carry[64]` do template (fila de drops).
+    pub carry: [ItemNpc; 64],
+}
+
+impl NpcPronto {
+    /// `true` para criatura de cena: sem loja/merchant e com EXP ou ouro no template.
+    ///
+    /// A regra exclui NPCs de serviço custom (`merchant != 0`) e mantém os
+    /// combatentes da seed (`merchant == 0`, `exp_reward > 0 || coin_reward > 0`).
+    #[must_use]
+    pub const fn eh_mob_combatente(&self) -> bool {
+        self.merchant == 0 && (self.exp_reward > 0 || self.coin_reward > 0)
+    }
 }
 
 /// Falha tipada da carga e do preparo de NPCs.
@@ -207,6 +224,8 @@ pub enum ErroNpc {
         /// Motivo da recusa.
         motivo: String,
     },
+    /// Catálogo de habilidades inválido no boot.
+    HabilidadesInvalidas(String),
 }
 
 impl fmt::Display for ErroNpc {
@@ -242,6 +261,9 @@ impl fmt::Display for ErroNpc {
             }
             Self::CatalogoInvalido { item_index, motivo } => {
                 write!(f, "catálogo de itens inválido em {item_index}: {motivo}")
+            }
+            Self::HabilidadesInvalidas(motivo) => {
+                write!(f, "catálogo de habilidades inválido: {motivo}")
             }
         }
     }

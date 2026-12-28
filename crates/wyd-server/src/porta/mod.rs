@@ -17,3 +17,4 @@ pub mod quest;
 pub mod relogio;
 pub mod repositorio_entrega;
 pub mod repositorio_sessao;
+pub mod troca;

@@ -21,11 +21,109 @@ use crate::dominio::teleporte::PonteDeTeleporte;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
 mod clientes;
+mod combate;
 mod comercio;
 mod recarga;
 mod sessao;
 
 use clientes::{ClienteDeTeste, CINCO, DOIS};
+pub(super) use combate::{
+    servidor_de_combate_com_cena, servidor_de_combate_com_comercio,
+    servidor_de_combate_com_habilidades, servidor_de_combate_com_mobs,
+    servidor_de_combate_com_mobs_e_observadores, servidor_de_combate_com_observador,
+    servidor_de_combate_com_observador_e_presenca, servidor_de_combate_com_portao_hp,
+    servidor_de_combate_dois_com_rede, servidor_de_combate_tres_com_portao_hp,
+};
+pub(super) type RegistroDeHp = Arc<Mutex<Vec<(u64, u64, i32)>>>;
+
+struct EstadoDoPortaoDeHp {
+    hp_bloqueado: Option<i32>,
+    bloquear_proximo: bool,
+    entrou: Option<std::sync::mpsc::Sender<()>>,
+    entrou_valor: Option<std::sync::mpsc::Sender<i32>>,
+    liberar: Option<std::sync::mpsc::Receiver<()>>,
+}
+
+pub(crate) struct PortaoDeHp {
+    estado: Mutex<EstadoDoPortaoDeHp>,
+}
+
+pub(crate) fn bloquear_primeiro_hp(
+    hp: i32,
+) -> (
+    Arc<PortaoDeHp>,
+    std::sync::mpsc::Receiver<()>,
+    std::sync::mpsc::Sender<()>,
+) {
+    let (entrou, espera_entrada) = std::sync::mpsc::channel();
+    let (liberar, espera_liberacao) = std::sync::mpsc::channel();
+    (
+        Arc::new(PortaoDeHp {
+            estado: Mutex::new(EstadoDoPortaoDeHp {
+                hp_bloqueado: Some(hp),
+                bloquear_proximo: false,
+                entrou: Some(entrou),
+                entrou_valor: None,
+                liberar: Some(espera_liberacao),
+            }),
+        }),
+        espera_entrada,
+        liberar,
+    )
+}
+
+pub(crate) fn bloquear_proxima_gravacao() -> (
+    Arc<PortaoDeHp>,
+    std::sync::mpsc::Receiver<i32>,
+    std::sync::mpsc::Sender<()>,
+) {
+    let (entrou, espera_entrada) = std::sync::mpsc::channel();
+    let (liberar, espera_liberacao) = std::sync::mpsc::channel();
+    (
+        Arc::new(PortaoDeHp {
+            estado: Mutex::new(EstadoDoPortaoDeHp {
+                hp_bloqueado: None,
+                bloquear_proximo: true,
+                entrou: None,
+                entrou_valor: Some(entrou),
+                liberar: Some(espera_liberacao),
+            }),
+        }),
+        espera_entrada,
+        liberar,
+    )
+}
+
+impl PortaoDeHp {
+    pub(super) fn antes_de_gravar(&self, hp: i32) {
+        let (aviso, aviso_valor, espera) = {
+            let mut estado = self
+                .estado
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let bloqueado = estado.bloquear_proximo || estado.hp_bloqueado == Some(hp);
+            if !bloqueado {
+                return;
+            }
+            estado.bloquear_proximo = false;
+            estado.hp_bloqueado = None;
+            (
+                estado.entrou.take(),
+                estado.entrou_valor.take(),
+                estado.liberar.take(),
+            )
+        };
+        if let Some(aviso) = aviso {
+            let _ = aviso.send(());
+        }
+        if let Some(aviso) = aviso_valor {
+            let _ = aviso.send(hp);
+        }
+        if let Some(espera) = espera {
+            let _ = espera.recv();
+        }
+    }
+}
 pub(super) use comercio::{
     servidor_com_dois_clientes_com_npcs, servidor_com_dois_clientes_com_npcs_e_bau,
     servidor_com_dois_clientes_com_npcs_e_bau_e_personagem,
@@ -37,7 +135,9 @@ struct RepoClientes {
     divergir: bool,
     listagens: Mutex<HashMap<u64, usize>>,
     comercio: Arc<ComercioDeTeste>,
-    inicial: Option<PersonagemResumo>,
+    iniciais: HashMap<u64, PersonagemResumo>,
+    hp: RegistroDeHp,
+    portao_hp: Option<Arc<PortaoDeHp>>,
 }
 
 impl RepoClientes {
@@ -68,19 +168,23 @@ fn contas_de(clientes: &[ClienteDeTeste]) -> Arc<contas::Contas> {
     Arc::new(contas::Contas::de_texto(&format!("{texto}\n")).expect("fonte"))
 }
 
-fn sessoes_de_com(
+fn sessoes_de_com_mapa(
     clientes: &'static [ClienteDeTeste],
     presenca: Arc<PresencaFalsa>,
     divergir: bool,
     comercio: Arc<ComercioDeTeste>,
-    inicial: Option<PersonagemResumo>,
+    iniciais: HashMap<u64, PersonagemResumo>,
+    hp: RegistroDeHp,
+    portao_hp: Option<Arc<PortaoDeHp>>,
 ) -> SessoesDoCanal {
     let repo = Arc::new(RepoClientes {
         clientes,
         divergir,
         listagens: Mutex::new(HashMap::new()),
         comercio,
-        inicial,
+        iniciais,
+        hp,
+        portao_hp,
     });
     SessoesDoCanal::nova(
         repo as Arc<dyn RepositorioSessao>,
@@ -88,6 +192,21 @@ fn sessoes_de_com(
     )
     .com_mundo(presenca)
     .com_ponte_de_teleporte(PonteDeTeleporte::DevOnly)
+}
+
+fn sessoes_de_com(
+    clientes: &'static [ClienteDeTeste],
+    presenca: Arc<PresencaFalsa>,
+    divergir: bool,
+    comercio: Arc<ComercioDeTeste>,
+    inicial: Option<PersonagemResumo>,
+) -> SessoesDoCanal {
+    let iniciais = inicial
+        .map(|personagem| (personagem.account_id.get(), personagem))
+        .into_iter()
+        .collect();
+    let hp = Arc::new(Mutex::new(Vec::new()));
+    sessoes_de_com_mapa(clientes, presenca, divergir, comercio, iniciais, hp, None)
 }
 
 fn sessoes_de(

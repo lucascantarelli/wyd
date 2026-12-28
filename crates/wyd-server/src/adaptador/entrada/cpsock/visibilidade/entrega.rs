@@ -5,9 +5,12 @@
 //! lote em [`FalhasDeCreateMob`], compartilhada entre seleção, passo e teleporte.
 
 use wyd_core::modelo::id::SessionId;
+use wyd_core::modelo::personagem::PersonagemResumo;
+use wyd_core::modelo::posicao::Ponto;
 use wyd_protocol::payload::{Action, CreateMob, RemoveMob};
 
-use super::super::selecao::client_id;
+use super::super::resposta;
+use super::super::selecao::{client_id, i16_coordenada};
 use super::super::servidor::log;
 use super::fila::{FilaDeSaida, Quadro};
 use crate::dominio::visibilidade::DeltaDeVisibilidade;
@@ -31,6 +34,20 @@ pub(super) fn aviso_de_falha(erro: &super::super::Erro) -> Aviso {
         nivel: "warn",
         campos: format!("result=visibilidade_construcao_falhou erro={erro}"),
     }
+}
+
+pub(super) fn mob_normal(
+    personagem: &PersonagemResumo,
+    sessao: SessionId,
+    posicao: Ponto,
+) -> Result<CreateMob, super::super::Erro> {
+    let mut resumo = personagem.clone();
+    resumo.pos_x = i16_coordenada(posicao.x);
+    resumo.pos_y = i16_coordenada(posicao.y);
+    resposta::create_mob(&resumo, client_id(sessao)).map(|mut mob| {
+        mob.create_type = CreateMob::CREATE_NORMAL;
+        mob
+    })
 }
 
 pub(super) fn emitir(avisos: Vec<Aviso>) {

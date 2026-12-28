@@ -55,9 +55,37 @@ impl RedeCpsock {
         metricas: Arc<MetricasNet>,
         operacoes: Arc<MetricasDeOperacoes>,
     ) -> Result<Self, ErroNet> {
+        Self::com_perfil_relogio_e_operacoes(
+            perfil,
+            metricas,
+            Arc::new(RelogioTokio::novo()),
+            operacoes,
+        )
+    }
+
+    /// Perfil e relógio injetados (teste determinístico de ociosidade).
+    #[cfg(test)]
+    pub(crate) fn com_perfil_e_relogio(
+        perfil: PerfilDeRede,
+        metricas: Arc<MetricasNet>,
+        relogio: Arc<dyn Relogio>,
+    ) -> Result<Self, ErroNet> {
+        Self::com_perfil_relogio_e_operacoes(
+            perfil,
+            metricas,
+            relogio,
+            Arc::new(MetricasDeOperacoes::default()),
+        )
+    }
+
+    fn com_perfil_relogio_e_operacoes(
+        perfil: PerfilDeRede,
+        metricas: Arc<MetricasNet>,
+        relogio: Arc<dyn Relogio>,
+        operacoes: Arc<MetricasDeOperacoes>,
+    ) -> Result<Self, ErroNet> {
         let metricas: Arc<dyn PortaMetricas> = metricas;
         let controle = ControleDeConexoes::novo(&perfil, Arc::clone(&metricas))?;
-        let relogio: Arc<dyn Relogio> = Arc::new(RelogioTokio::novo());
         Ok(Self {
             perfil,
             controle,

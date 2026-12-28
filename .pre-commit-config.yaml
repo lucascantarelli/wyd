@@ -3,7 +3,7 @@
 # Instalação, uma vez por clone: `pre-commit install` (instala `pre-commit` e
 # `pre-push`).
 #
-# Fromatação do projeto rust e nextjs
+# Formatação do projeto rust e nextjs
 # Linting do projeto rust e nextjs
 # Build do projeto rust e nextjs
 #

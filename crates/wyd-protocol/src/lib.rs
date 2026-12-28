@@ -40,9 +40,10 @@ pub use payload::{
     ApplyBonus, Attack, AttackFull, AttackOne, AttackTwo, Buy, CNFAccountLogin, CNFCharacterLogin,
     CNFDeleteCharacter, CNFNewCharacter, ChangeCity, CharacterLogin, CharacterLoginFail,
     CreateCharacter, CreateMob, DBCNFServerChange, DeleteCharacter, DeleteCharacterFail, Deposit,
-    MessagePanel, MessageWhisper, NewCharacterFail, PKInfo, RemoveMob, ReqShopList, ReqTeleport,
-    Restart, SelChar, Sell, SendItem, ShopList, StructItem, StructMob, StructScore, TargetDamage,
-    TradingItem, UpdateCargoCoin, UpdateEtc, UpdateWeather, UseItem, Withdraw,
+    MessagePanel, MessageWhisper, Motion, NewCharacterFail, PKInfo, RemoveMob, ReqShopList,
+    ReqTeleport, Restart, SelChar, Sell, SendItem, SetHpMp, ShopList, StructItem, StructMob,
+    StructScore, TargetDamage, TradingItem, UpdateCargoCoin, UpdateEtc, UpdateScore, UpdateWeather,
+    UseItem, Withdraw,
 };
 pub use quadro::{
     fixed_string, inspect, inspect_exact, nul_trimmed, split_frame, split_frame_exact,

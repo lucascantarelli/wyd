@@ -3,6 +3,8 @@
 //! O servidor pede as definições habilitadas de um mapa e os hashes de todos os templates; o SQL e
 //! a conversão de erro ficam no adaptador PostgreSQL (`wyd-db`/`saida::postgres`).
 
+use wyd_core::dominio::combate::HabilidadeDeGolpe;
+
 use crate::dominio::comercio_npc::LinhaDeCatalogo;
 use crate::dominio::npc::{ConteudoNpc, ErroNpc};
 
@@ -23,6 +25,17 @@ pub trait FonteDeNpcs: Send + Sync {
     ///
     /// Devolve [`ErroNpc::Fonte`] quando a leitura falha.
     fn catalogo_de_loja(&self) -> Result<Vec<LinhaDeCatalogo>, ErroNpc> {
+        Ok(Vec::new())
+    }
+
+    /// Lê as skills habilitadas de `content.skill_catalog` usadas no ataque.
+    ///
+    /// Dublês sem combate herdam catálogo vazio.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`ErroNpc::Fonte`] quando a leitura falha.
+    fn catalogo_de_habilidades(&self) -> Result<Vec<HabilidadeDeGolpe>, ErroNpc> {
         Ok(Vec::new())
     }
 }

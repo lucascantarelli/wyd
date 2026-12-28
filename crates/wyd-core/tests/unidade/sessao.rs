@@ -9,13 +9,16 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use wyd_core::aplicacao::comercio::salvar_comercio_personagem;
+use wyd_core::aplicacao::recompensa::salvar_recompensa_personagem;
 use wyd_core::aplicacao::sessao::{
     abrir_sessao, abrir_sessao_com_troca, liberar_sessao, salvar_posicao_e_cidade,
     salvar_posicao_personagem, selecionar_personagem,
 };
+use wyd_core::aplicacao::vida::{salvar_hp_personagem, salvar_mp_personagem};
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::ItemResumo;
 use wyd_core::modelo::posicao::Ponto;
+use wyd_core::modelo::recompensa::{CarryItemChange, CharacterRewardSave};
 use wyd_core::modelo::sessao::{
     CharacterSnapshot, CharacterTradeSave, CommitReceipt, Operacao, ReleaseReason, SessionSnapshot,
     UnitOfWork,
@@ -292,6 +295,24 @@ impl RepositorioFalso {
                 account_id,
                 character_id,
                 save: _,
+            }
+            | Operacao::SaveCharacterReward {
+                session_id,
+                account_id,
+                character_id,
+                save: _,
+            }
+            | Operacao::SaveCharacterHp {
+                session_id,
+                account_id,
+                character_id,
+                hp: _,
+            }
+            | Operacao::SaveCharacterMp {
+                session_id,
+                account_id,
+                character_id,
+                mp: _,
             } => {
                 let sessao = self
                     .estado
@@ -723,6 +744,55 @@ fn salvar_posicao_grava_apos_selecao_e_devolve_sessao() {
 }
 
 #[test]
+fn salvar_hp_grava_apos_selecao_e_recusa_hp_negativo() {
+    let mut repo = RepositorioFalso::novo();
+    let mut selecionada = sessao_viva(5, 50);
+    selecionada.character_id = Some(CharacterId::novo(6));
+    repo.semear_sessao(selecionada);
+    repo.semear_personagem(personagem(6, 50));
+
+    let recibo =
+        salvar_hp_personagem(&mut repo, SessionId::novo(5), CharacterId::novo(6), 17).unwrap();
+    assert_eq!(recibo.character_id, Some(CharacterId::novo(6)));
+    assert_eq!(
+        repo.commits()[0],
+        vec![Operacao::SaveCharacterHp {
+            session_id: SessionId::novo(5),
+            account_id: AccountId::novo(50),
+            character_id: CharacterId::novo(6),
+            hp: 17,
+        }]
+    );
+
+    let erro =
+        salvar_hp_personagem(&mut repo, SessionId::novo(5), CharacterId::novo(6), -1).unwrap_err();
+    assert_eq!(
+        erro,
+        StoreError::InvariantViolation(InvariantViolation::Other)
+    );
+
+    let recibo =
+        salvar_mp_personagem(&mut repo, SessionId::novo(5), CharacterId::novo(6), 42).unwrap();
+    assert_eq!(recibo.character_id, Some(CharacterId::novo(6)));
+    assert_eq!(
+        repo.commits()[1],
+        vec![Operacao::SaveCharacterMp {
+            session_id: SessionId::novo(5),
+            account_id: AccountId::novo(50),
+            character_id: CharacterId::novo(6),
+            mp: 42,
+        }]
+    );
+    let erro =
+        salvar_mp_personagem(&mut repo, SessionId::novo(5), CharacterId::novo(6), -1).unwrap_err();
+    assert_eq!(
+        erro,
+        StoreError::InvariantViolation(InvariantViolation::Other)
+    );
+    assert_eq!(repo.commits().len(), 2);
+}
+
+#[test]
 fn salvar_posicao_e_cidade_grava_cidade_valida_e_recusa_invalida() {
     let mut repo = RepositorioFalso::novo();
     let mut selecionada = sessao_viva(5, 50);
@@ -996,4 +1066,276 @@ fn salvar_comercio_valida_troca_e_grava_uow() {
     .expect_err("sessão sem personagem");
     assert_eq!(erro, StoreError::VersionConflict);
     assert_eq!(repo.commits().len(), 1);
+}
+
+#[test]
+fn salvar_recompensa_valida_cas_e_recusa_save_vazio_ou_invalido() {
+    let mut repo = RepositorioFalso::novo();
+    let mut selecionada = sessao_viva(5, 50);
+    selecionada.character_id = Some(CharacterId::novo(6));
+    repo.semear_sessao(selecionada);
+    repo.semear_personagem(personagem(6, 50));
+    let item = ItemResumo {
+        index: 591,
+        qty: 1,
+        ..ItemResumo::VAZIO
+    };
+    let save = CharacterRewardSave {
+        exp_expected: 0,
+        exp_after: 4_250,
+        level_expected: 1,
+        level_after: 6,
+        coin_expected: 100,
+        coin_after: 150,
+        items: vec![CarryItemChange {
+            slot: 0,
+            expected_item: None,
+            after_item: Some(item),
+        }],
+        equip: Some(wyd_core::modelo::recompensa::EquipItemChange {
+            slot: 13,
+            expected_item: None,
+            after_item: Some(ItemResumo {
+                index: 753,
+                refine: 1,
+                ..item
+            }),
+        }),
+        chaos: None,
+    };
+    let recibo = salvar_recompensa_personagem(
+        &mut repo,
+        SessionId::novo(5),
+        AccountId::novo(50),
+        CharacterId::novo(6),
+        save.clone(),
+    )
+    .expect("recompensa válida");
+    assert_eq!(recibo.session_id, SessionId::novo(5));
+    assert_eq!(
+        repo.commits()[0],
+        vec![Operacao::SaveCharacterReward {
+            session_id: SessionId::novo(5),
+            account_id: AccountId::novo(50),
+            character_id: CharacterId::novo(6),
+            save: save.clone(),
+        }]
+    );
+    let vazia = CharacterRewardSave {
+        exp_expected: 10,
+        exp_after: 10,
+        level_expected: 1,
+        level_after: 1,
+        coin_expected: 10,
+        coin_after: 10,
+        items: Vec::new(),
+        equip: None,
+        chaos: None,
+    };
+    for invalida in [
+        vazia,
+        CharacterRewardSave {
+            items: vec![CarryItemChange {
+                slot: 64,
+                expected_item: None,
+                after_item: Some(item),
+            }],
+            ..save.clone()
+        },
+        CharacterRewardSave {
+            items: vec![CarryItemChange {
+                slot: 0,
+                expected_item: None,
+                after_item: Some(ItemResumo { index: 0, ..item }),
+            }],
+            ..save.clone()
+        },
+        CharacterRewardSave {
+            equip: Some(wyd_core::modelo::recompensa::EquipItemChange {
+                slot: 16,
+                expected_item: None,
+                after_item: Some(item),
+            }),
+            ..save.clone()
+        },
+        CharacterRewardSave {
+            equip: Some(wyd_core::modelo::recompensa::EquipItemChange {
+                slot: 13,
+                expected_item: None,
+                after_item: None,
+            }),
+            ..save.clone()
+        },
+    ] {
+        let erro = salvar_recompensa_personagem(
+            &mut repo,
+            SessionId::novo(5),
+            AccountId::novo(50),
+            CharacterId::novo(6),
+            invalida,
+        )
+        .expect_err("recompensa malformada");
+        assert_eq!(
+            erro,
+            StoreError::InvariantViolation(InvariantViolation::Other)
+        );
+    }
+    assert_eq!(repo.commits().len(), 1, "recusas não chamam commit");
+}
+
+#[test]
+fn salvar_recompensa_aceita_somente_item_de_equipamento() {
+    let mut repo = RepositorioFalso::novo();
+    let mut selecionada = sessao_viva(5, 50);
+    selecionada.character_id = Some(CharacterId::novo(6));
+    repo.semear_sessao(selecionada);
+    repo.semear_personagem(personagem(6, 50));
+    let antes = ItemResumo {
+        index: 1726,
+        qty: 1,
+        refine: 1,
+        ..ItemResumo::VAZIO
+    };
+    let save = CharacterRewardSave {
+        exp_expected: 4_250,
+        exp_after: 4_250,
+        level_expected: 12,
+        level_after: 12,
+        coin_expected: 900,
+        coin_after: 900,
+        items: Vec::new(),
+        equip: Some(wyd_core::modelo::recompensa::EquipItemChange {
+            slot: 13,
+            expected_item: Some(antes),
+            after_item: None,
+        }),
+        chaos: None,
+    };
+    salvar_recompensa_personagem(
+        &mut repo,
+        SessionId::novo(5),
+        AccountId::novo(50),
+        CharacterId::novo(6),
+        save,
+    )
+    .expect("mudança só de equipamento é válida");
+    assert_eq!(repo.commits().len(), 1);
+}
+
+#[test]
+fn salvar_recompensa_aceita_somente_chaos_e_recusa_chaos_fora_da_faixa() {
+    let mut repo = RepositorioFalso::novo();
+    let mut selecionada = sessao_viva(5, 50);
+    selecionada.character_id = Some(CharacterId::novo(6));
+    repo.semear_sessao(selecionada);
+    repo.semear_personagem(personagem(6, 50));
+    let chaos = wyd_core::modelo::recompensa::ChaosSave {
+        cp_expected: 0,
+        cp_after: -2,
+        cur_kill_expected: 0,
+        cur_kill_after: 1,
+        tot_kill_expected: 0,
+        tot_kill_after: 1,
+    };
+    let save = CharacterRewardSave {
+        exp_expected: 0,
+        exp_after: 0,
+        level_expected: 1,
+        level_after: 1,
+        coin_expected: 100,
+        coin_after: 100,
+        items: Vec::new(),
+        equip: None,
+        chaos: Some(chaos),
+    };
+    salvar_recompensa_personagem(
+        &mut repo,
+        SessionId::novo(5),
+        AccountId::novo(50),
+        CharacterId::novo(6),
+        save.clone(),
+    )
+    .expect("mudança só de chaos é válida");
+    let invalido = CharacterRewardSave {
+        chaos: Some(wyd_core::modelo::recompensa::ChaosSave {
+            cur_kill_after: 201,
+            ..chaos
+        }),
+        ..save
+    };
+    let erro = salvar_recompensa_personagem(
+        &mut repo,
+        SessionId::novo(5),
+        AccountId::novo(50),
+        CharacterId::novo(6),
+        invalido,
+    )
+    .expect_err("CurKill acima de 200 é malformado");
+    assert_eq!(
+        erro,
+        StoreError::InvariantViolation(InvariantViolation::Other)
+    );
+    assert_eq!(repo.commits().len(), 1, "recusa não chama commit");
+}
+
+#[test]
+fn salvar_recompensa_aceita_penalidade_de_exp_e_item_sem_cair_de_nivel() {
+    let mut repo = RepositorioFalso::novo();
+    let mut selecionada = sessao_viva(5, 50);
+    selecionada.character_id = Some(CharacterId::novo(6));
+    repo.semear_sessao(selecionada);
+    repo.semear_personagem(personagem(6, 50));
+    let item = ItemResumo {
+        index: 591,
+        qty: 1,
+        ..ItemResumo::VAZIO
+    };
+    let save = CharacterRewardSave {
+        exp_expected: 4_250,
+        exp_after: 3_825,
+        level_expected: 12,
+        level_after: 12,
+        coin_expected: 900,
+        coin_after: 900,
+        items: vec![CarryItemChange {
+            slot: 0,
+            expected_item: Some(item),
+            after_item: None,
+        }],
+        equip: None,
+        chaos: None,
+    };
+    let recibo = salvar_recompensa_personagem(
+        &mut repo,
+        SessionId::novo(5),
+        AccountId::novo(50),
+        CharacterId::novo(6),
+        save,
+    )
+    .expect("penalidade válida");
+    assert_eq!(recibo.character_id, Some(CharacterId::novo(6)));
+    let nivel_alterado = CharacterRewardSave {
+        exp_expected: 4_250,
+        exp_after: 3_825,
+        level_expected: 12,
+        level_after: 11,
+        coin_expected: 900,
+        coin_after: 900,
+        items: Vec::new(),
+        equip: None,
+        chaos: None,
+    };
+    let erro = salvar_recompensa_personagem(
+        &mut repo,
+        SessionId::novo(5),
+        AccountId::novo(50),
+        CharacterId::novo(6),
+        nivel_alterado,
+    )
+    .expect_err("perda de EXP não pode mudar o nível");
+    assert_eq!(
+        erro,
+        StoreError::InvariantViolation(InvariantViolation::Other)
+    );
+    assert_eq!(repo.commits().len(), 1, "recusa não chama commit");
 }

@@ -74,6 +74,24 @@ impl<const N: usize> WireField for [u16; N] {
     }
 }
 
+impl<const N: usize> WireField for [i16; N] {
+    const LEN: usize = N * 2;
+
+    fn read(buf: &[u8], off: usize) -> Self {
+        let mut raw = [0i16; N];
+        for (index, slot) in raw.iter_mut().enumerate() {
+            *slot = i16::read(buf, off + index * 2);
+        }
+        raw
+    }
+
+    fn write(self, buf: &mut [u8], off: usize) {
+        for (index, value) in self.iter().enumerate() {
+            i16::write(*value, buf, off + index * 2);
+        }
+    }
+}
+
 impl<const N: usize> WireField for [i32; N] {
     const LEN: usize = N * 4;
 

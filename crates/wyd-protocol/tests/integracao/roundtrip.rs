@@ -13,8 +13,9 @@ use wyd_protocol::payload::{
 use wyd_protocol::{
     decode_in_place, encode_in_place, split_frame, validate_size, verify_checksum, AccountLogin,
     AccountSecure, Action, ApplyBonus, AttackFull, AttackOne, AttackTwo, Buy, CharacterLogin,
-    ChecksumPolicy, CreateCharacter, DeleteCharacter, Header, MessagePanel, Opcode, ReqShopList,
-    Sell, SendItem, ShopList, TargetDamage, TradingItem, UpdateWeather, UseItem, WirePayload,
+    ChecksumPolicy, CreateCharacter, DeleteCharacter, Header, MessagePanel, Motion, Opcode,
+    ReqShopList, Sell, SendItem, SetHpMp, ShopList, TargetDamage, TradingItem, UpdateWeather,
+    UseItem, WirePayload,
 };
 
 fn account_login_sample() -> AccountLogin {
@@ -77,6 +78,29 @@ fn every_ported_payload_survives_the_wire() {
     confere_restantes();
     confere_paineis_e_clima();
     confere_ataques();
+    confere_hp_mp();
+}
+
+fn confere_hp_mp() {
+    confere_ida_e_volta(
+        &SetHpMp {
+            hp: 2,
+            mp: 2050,
+            req_hp: 2,
+            req_mp: 2050,
+        },
+        26,
+        63,
+    );
+    confere_ida_e_volta(
+        &Motion {
+            motion: 14,
+            parm: 3,
+            not_used: 0,
+        },
+        27,
+        64,
+    );
 }
 
 fn confere_conta_e_personagem() {

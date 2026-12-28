@@ -6,15 +6,29 @@
 //! e a regra de morte ficam separados nos submodules `ataque`, `defesa` e `morte`.
 
 pub mod ataque;
+pub mod contexto;
 pub mod defesa;
+pub mod habilidades;
 pub mod morte;
+pub mod resolucao;
 
 pub use ataque::AttackRules;
+pub use contexto::{
+    alvo_de_personagem, caster_de_personagem, custo_de_skill, validar_habilidade,
+    RecusaDeHabilidade,
+};
 pub use defesa::Durability;
+pub use habilidades::{CatalogoDeHabilidades, ErroHabilidade};
 pub use morte::sem_vida;
+pub use resolucao::{
+    pronto_para_atacar, resolver_golpe, DecisaoDeGolpe, PedidoDeGolpe, ResultadoDeGolpe,
+};
 pub use wyd_sim::arithmetic::{mul_bps, Bps};
 pub use wyd_sim::damage::{
     attack_power, damage_after_absorb, damage_chain, effective_defense, DamageInput, STAT_SOURCE,
+};
+pub use wyd_sim::dominio::combate::{
+    double_critical, AlvoDeGolpe, CasterDeGolpe, GeradorMsvc, GolpeResolvido, HabilidadeDeGolpe,
 };
 
 #[cfg(test)]

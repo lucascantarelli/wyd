@@ -9,7 +9,7 @@ use crate::adaptador::entrada::cpsock;
 use crate::adaptador::saida::postgres::checkpoint::CheckpointPostgres;
 use crate::adaptador::saida::postgres::npc::NpcsPostgres;
 use crate::adaptador::saida::postgres::sessao::{url_do_ambiente, SessaoPostgres};
-use crate::aplicacao::conteudo_npc::carregar_mapa_com_loja;
+use crate::aplicacao::conteudo_npc::{carregar_habilidades, carregar_mapa_com_loja};
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::bootstrap::presenca::PresencaDoCanal;
 use crate::dominio::canal::{Canal, FeatureFlags, FEATURE_TELEPORTE_DEV};
@@ -76,6 +76,11 @@ fn montar_completa(
         .map_err(|erro| format!("conteúdo de NPCs: {erro}"))?;
     montada.npcs = Arc::new(npcs);
     montada.catalogo = Arc::new(catalogo);
+    let habilidades =
+        carregar_habilidades(&fonte).map_err(|erro| format!("catálogo de habilidades: {erro}"))?;
+    if let Some(sessoes) = montada.sessoes.as_ref() {
+        sessoes.definir_habilidades(habilidades);
+    }
     Ok(montada)
 }
 

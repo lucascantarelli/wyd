@@ -23,12 +23,15 @@ use crate::porta::controle::FilaControle;
 use super::controle::{iniciar_consumo, CentralDeControle};
 use super::rede::RedeCpsock;
 use super::resposta::REGISTRO_DA_RECUSA;
+use super::restart;
 use super::servidor::{atender_com_rede, log};
-use super::visibilidade::CentralDeCena;
+use super::visibilidade::{CentralDeCena, RetiradaDoMorto};
 use super::Erro;
 
 const ESPERA_ACEITE_INICIAL: Duration = Duration::from_millis(50);
 const ESPERA_ACEITE_MAXIMA: Duration = Duration::from_secs(1);
+#[cfg(not(test))]
+const INTERVALO_RESPAWN_AUTOMATICO: Duration = Duration::from_millis(100);
 
 pub(super) trait Aceitador {
     type Conexao;
@@ -130,13 +133,25 @@ pub(super) fn atender_listener(
     conteudo: ConteudoCpsock,
     ao_pronto: impl FnOnce(SocketAddr) -> Result<(), Erro>,
 ) -> Result<(), Erro> {
-    let runtime = RuntimeTokio::novo()?;
-    let mut listener = runtime.listener_de_std(listener)?;
     let cena = Arc::new(CentralDeCena::com_npcs_e_catalogo_e_operacoes(
         conteudo.npcs,
         conteudo.catalogo,
         rede.operacoes(),
     ));
+    atender_listener_com_cena(listener, contas, sessoes, controle, rede, cena, ao_pronto)
+}
+
+pub(super) fn atender_listener_com_cena(
+    listener: TcpListener,
+    contas: Arc<dyn FonteContas>,
+    sessoes: Option<Arc<SessoesDoCanal>>,
+    controle: Option<Arc<dyn FilaControle>>,
+    rede: RedeCpsock,
+    cena: Arc<CentralDeCena>,
+    ao_pronto: impl FnOnce(SocketAddr) -> Result<(), Erro>,
+) -> Result<(), Erro> {
+    let runtime = RuntimeTokio::novo()?;
+    let mut listener = runtime.listener_de_std(listener)?;
     ao_pronto(listener.local_addr()?)?;
     let central = match (sessoes.as_ref(), controle) {
         (Some(sessoes), Some(fila)) => {
@@ -147,6 +162,9 @@ pub(super) fn atender_listener(
         }
         _ => None,
     };
+    if let Some(sessoes) = sessoes.as_ref() {
+        iniciar_respawn_automatico(Arc::clone(sessoes), Arc::clone(&cena));
+    }
     let runtime_aceite = runtime.clone();
     runtime.bloquear(async move {
         aceitar_em_laco(
@@ -205,6 +223,42 @@ pub(super) fn atender_listener(
         Ok::<(), Erro>(())
     })
 }
+
+/// Renasce os mortos cujo prazo de produto de 180 s venceu em `agora`.
+pub(in crate::adaptador::entrada::cpsock) fn processar_respawn_automatico(
+    sessoes: &SessoesDoCanal,
+    cena: &CentralDeCena,
+    agora_segundos: i64,
+) {
+    for sessao in cena.mortos_vencidos(agora_segundos) {
+        let RetiradaDoMorto::Retirado(corpo) = cena.retirar_morto(sessao) else {
+            continue;
+        };
+        if let Err(erro) = restart::renascer_automatico(sessoes, cena, sessao, *corpo) {
+            log(
+                "warn",
+                "login",
+                &format!(
+                    "result=respawn_automatico_falhou sessao={} erro={erro}",
+                    sessao.get()
+                ),
+            );
+        }
+    }
+}
+
+/// Varre os mortos no relógio da cena; em teste de unidade o loopback chama a varredura.
+#[cfg(not(test))]
+fn iniciar_respawn_automatico(sessoes: Arc<SessoesDoCanal>, cena: Arc<CentralDeCena>) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(INTERVALO_RESPAWN_AUTOMATICO);
+        let agora = cena.agora_segundos();
+        processar_respawn_automatico(&sessoes, &cena, agora);
+    });
+}
+
+#[cfg(test)]
+fn iniciar_respawn_automatico(_: Arc<SessoesDoCanal>, _: Arc<CentralDeCena>) {}
 
 fn log_recusa(erro: &ErroNet) {
     match erro {

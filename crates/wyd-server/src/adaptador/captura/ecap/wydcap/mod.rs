@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 pub use formato::Cabecalho;
 pub use gravador::Gravador;
-pub use leitura::{verificar, Resumo};
+pub use leitura::{ler_fluxo, verificar, Fluxo, Resumo};
 
 /// Magic dos oito primeiros bytes.
 pub const MAGIC: [u8; 8] = *b"WYDCAP01";

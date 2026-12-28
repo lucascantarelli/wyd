@@ -14,35 +14,63 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use wyd_core::modelo::id::SessionId;
 use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::posicao::Ponto;
-use wyd_protocol::payload::{Action, CreateMob};
+use wyd_protocol::payload::Action;
 
 use super::conexao::Escritor;
-use super::resposta;
-use super::selecao::{client_id, i16_coordenada};
 use crate::dominio::cidade::posicao_de_entrada;
 use crate::dominio::comercio_npc::CatalogoDeLoja;
 use crate::dominio::npc::NpcPronto;
 use crate::dominio::visibilidade::na_vista;
 use crate::infra::metricas_operacoes::MetricasDeOperacoes;
+use crate::infra::relogio::RelogioDeParedeSistema;
+use crate::porta::relogio::RelogioDeParede;
+use entrega::mob_normal;
 
+mod combate;
+mod combate_alvos;
+mod combate_chaos;
+mod combate_golpes;
+mod combate_tipos;
+mod consultas;
 mod entrega;
 mod fila;
+mod mobs;
 mod multicast;
 mod npcs;
+mod renascimento;
+#[cfg(test)]
+mod testes_apoio;
+
+pub(super) use combate_tipos::{DadosDeAtaque, RelatoDeAtaque, ResultadoDeAtaqueNaCena};
+pub(in crate::adaptador::entrada::cpsock) use renascimento::{Morto, RetiradaDoMorto};
 
 struct SessaoEmCena {
     fila: fila::FilaDeSaida,
+    escritor: Escritor,
     posicao: Ponto,
     personagem: PersonagemResumo,
     visiveis: HashSet<SessionId>,
+    ultimo_ataque_ms: Option<u64>,
+    progresso_critico: u16,
 }
 
 /// Sessões em cena registradas no processo do canal.
 pub(super) struct CentralDeCena {
     sessoes: Mutex<HashMap<SessionId, SessaoEmCena>>,
+    mortos: Mutex<HashMap<SessionId, renascimento::Morto>>,
+    renascendo: Mutex<HashSet<SessionId>>,
+    persistencia_hp: Mutex<()>,
     npcs: Arc<Vec<NpcPronto>>,
+    mobs: Mutex<mobs::MobsEmCena>,
     catalogo: Arc<CatalogoDeLoja>,
     operacoes: Arc<MetricasDeOperacoes>,
+    relogio: Arc<dyn RelogioDeParede>,
+    #[cfg(test)]
+    espera_hp0: Mutex<Option<std::sync::mpsc::Sender<SessionId>>>,
+    #[cfg(test)]
+    espera_renovacao: Mutex<Option<std::sync::mpsc::Sender<SessionId>>>,
+    #[cfg(test)]
+    observacao_ataque: Mutex<Option<std::sync::mpsc::Sender<SessionId>>>,
 }
 
 /// Remove a sessão do registro ao fim da conexão.
@@ -56,7 +84,9 @@ impl Drop for GuardaDeCena<'_> {
         self.central.operacoes.esquecer_sessao(self.sessao.get());
         let aviso = {
             let mut mapa = self.central.trancar();
-            if mapa.remove(&self.sessao).is_none() {
+            let em_cena = mapa.remove(&self.sessao).is_some();
+            self.central.esquecer_morto(self.sessao);
+            if !em_cena {
                 return;
             }
             let mut alvos = Vec::new();
@@ -71,20 +101,6 @@ impl Drop for GuardaDeCena<'_> {
             entrega::emitir(vec![aviso]);
         }
     }
-}
-
-fn mob_normal(
-    personagem: &PersonagemResumo,
-    sessao: SessionId,
-    posicao: Ponto,
-) -> Result<CreateMob, super::Erro> {
-    let mut resumo = personagem.clone();
-    resumo.pos_x = i16_coordenada(posicao.x);
-    resumo.pos_y = i16_coordenada(posicao.y);
-    resposta::create_mob(&resumo, client_id(sessao)).map(|mut mob| {
-        mob.create_type = CreateMob::CREATE_NORMAL;
-        mob
-    })
 }
 
 impl CentralDeCena {
@@ -115,20 +131,35 @@ impl CentralDeCena {
         catalogo: Arc<CatalogoDeLoja>,
         operacoes: Arc<MetricasDeOperacoes>,
     ) -> Self {
+        let mobs = Mutex::new(mobs::MobsEmCena::de_npcs(&npcs));
         Self {
             sessoes: Mutex::new(HashMap::new()),
+            mortos: Mutex::new(HashMap::new()),
+            renascendo: Mutex::new(HashSet::new()),
+            persistencia_hp: Mutex::new(()),
             npcs,
+            mobs,
             catalogo,
             operacoes,
+            relogio: Arc::new(RelogioDeParedeSistema),
+            #[cfg(test)]
+            espera_hp0: Mutex::new(None),
+            #[cfg(test)]
+            espera_renovacao: Mutex::new(None),
+            #[cfg(test)]
+            observacao_ataque: Mutex::new(None),
         }
     }
 
-    pub(super) fn operacoes(&self) -> &MetricasDeOperacoes {
-        &self.operacoes
+    /// Injeta o relógio usado no prazo do respawn automático.
+    #[cfg(test)]
+    pub(super) fn com_relogio(mut self, relogio: Arc<dyn RelogioDeParede>) -> Self {
+        self.relogio = relogio;
+        self
     }
 
-    pub(super) fn catalogo(&self) -> Arc<CatalogoDeLoja> {
-        Arc::clone(&self.catalogo)
+    pub(super) fn agora_segundos(&self) -> i64 {
+        self.relogio.agora_segundos()
     }
 
     /// Cópia do personagem em cena para validar uma troca antes de persistir.
@@ -177,7 +208,6 @@ impl CentralDeCena {
             sessao,
         }
     }
-
     pub(super) fn registrar(
         &self,
         sessao: SessionId,
@@ -185,8 +215,9 @@ impl CentralDeCena {
         personagem: PersonagemResumo,
     ) {
         let posicao = posicao_de_entrada(&personagem);
-        let fila = fila::FilaDeSaida::nova(sessao, escritor);
+        let fila = fila::FilaDeSaida::nova(sessao, escritor.clone());
         let mut mapa = self.trancar();
+        self.esquecer_morto(sessao);
         let mut ids = Vec::new();
         let mut presentes = Vec::new();
         let mut alvos = Vec::new();
@@ -218,16 +249,23 @@ impl CentralDeCena {
             sessao,
             SessaoEmCena {
                 fila: fila.clone(),
+                escritor,
                 posicao,
                 personagem,
                 visiveis,
+                ultimo_ataque_ms: None,
+                progresso_critico: 0,
             },
         );
         let mut avisos = vec![entrega::anunciar_pk_info_proprio(sessao, &fila)];
         if !presentes.is_empty() {
             avisos.extend(entrega::revelar_presentes(sessao, &fila, presentes));
         }
-        avisos.extend(npcs::revelar_na_entrada(sessao, &self.npcs, posicao, &fila));
+        let mobs = mobs::trancar_mobs(self);
+        avisos.extend(npcs::revelar_na_entrada(
+            sessao, &self.npcs, posicao, &fila, &mobs,
+        ));
+        drop(mobs);
         let confirmacao = fila.confirmar();
         if let Some(criar_mob) = criar_mob {
             avisos.extend(entrega::anunciar_entrada(sessao, alvos, criar_mob));
@@ -235,27 +273,6 @@ impl CentralDeCena {
         drop(mapa);
         entrega::emitir(avisos);
         let _ = confirmacao.recv();
-    }
-
-    /// NPC da cena pelo `mob_id`, se existir.
-    pub(super) fn npc_por_mob_id(&self, mob_id: u16) -> Option<NpcPronto> {
-        self.npcs.iter().find(|npc| npc.mob_id == mob_id).cloned()
-    }
-
-    /// Posição atual da sessão em cena (base do `GetInView` da loja).
-    pub(super) fn posicao_da_sessao(&self, sessao: SessionId) -> Option<Ponto> {
-        self.trancar().get(&sessao).map(|item| item.posicao)
-    }
-
-    /// Copia a posição atual da cena para o resumo; a posição da cena prevalece sobre o spawn da
-    /// última cidade em um `CharacterLogin` repetido.
-    pub(super) fn ajustar_posicao(&self, sessao: SessionId, personagem: &mut PersonagemResumo) {
-        let posicao = self.trancar().get(&sessao).map(|item| item.posicao);
-        if let Some(posicao) = posicao {
-            personagem.pos_x = i16_coordenada(posicao.x);
-            personagem.pos_y = i16_coordenada(posicao.y);
-            personagem.last_city = None;
-        }
     }
 
     /// Atualiza a posição e reconcilia a visão sob o bloqueio do mapa; a resposta ao movente fica
@@ -271,19 +288,5 @@ impl CentralDeCena {
         F: FnOnce() -> Result<(), super::Erro>,
     {
         multicast::mover(self, sessao, action, tick, escrever_resposta)
-    }
-
-    #[cfg(test)]
-    pub(super) fn mover_sem_resposta(&self, sessao: SessionId, action: &Action, tick: u32) {
-        let _ = multicast::mover(self, sessao, action, tick, || Ok(()));
-    }
-
-    /// Aguarda a fila de saída de uma sessão drenar os comandos já enfileirados.
-    #[cfg(test)]
-    pub(super) fn aguardar_fila(&self, sessao: SessionId) {
-        let fila = self.trancar().get(&sessao).map(|item| item.fila.clone());
-        if let Some(fila) = fila {
-            let _ = fila.confirmar().recv();
-        }
     }
 }

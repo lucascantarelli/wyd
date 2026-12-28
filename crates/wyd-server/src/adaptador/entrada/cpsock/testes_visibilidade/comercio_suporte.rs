@@ -14,7 +14,7 @@ use super::super::testes::ler_resposta;
 use super::repo::{servidor_com_dois_clientes_com_npcs_e_comercio, ComercioDeTeste};
 use super::suporte::{abrir, selecionar};
 use crate::dominio::comercio_npc::{CatalogoDeLoja, LinhaDeCatalogo};
-use crate::dominio::npc::{ItemLoja, NpcPronto, ScoreNpc};
+use crate::dominio::npc::{ItemLoja, ItemNpc, NpcPronto, ScoreNpc};
 
 pub(super) fn item(slot: u8, item_index: i16, quantity: u8, efeitos: [[u8; 2]; 3]) -> ItemLoja {
     ItemLoja {
@@ -64,7 +64,40 @@ pub(super) fn npc_com_loja(
         route_type: 0,
         generator_index: None,
         loja,
+        exp_reward: 0,
+        coin_reward: 0,
+        carry: [crate::dominio::npc::ItemNpc::default(); 64],
     }
+}
+
+pub(super) fn mob_combatente() -> NpcPronto {
+    let mut mob = npc_com_loja(1000, 0, (2117, 2100), Vec::new());
+    mob.nome = String::from("Gremlin");
+    mob.merchant = 0;
+    mob.score = ScoreNpc {
+        level: 1,
+        ac: 0,
+        damage: 0,
+        merchant: 0,
+        attack_run: 0,
+        direction: 7,
+        chaos_rate: 75,
+        max_hp: 10,
+        max_mp: 0,
+        hp: 10,
+        mp: 0,
+        strength: 0,
+        intelligence: 0,
+        dexterity: 0,
+        constitution: 0,
+    };
+    mob.exp_reward = 5_000;
+    mob.coin_reward = 50;
+    mob.carry[11] = ItemNpc {
+        index: 591,
+        effects: [[0, 0]; 3],
+    };
+    mob
 }
 
 pub(super) fn catalogo() -> Arc<CatalogoDeLoja> {

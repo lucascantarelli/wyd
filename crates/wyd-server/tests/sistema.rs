@@ -47,3 +47,6 @@ mod bau_propriedade_pg;
 
 #[path = "sistema/quest_pg.rs"]
 mod quest_pg;
+
+#[path = "sistema/restart_pg.rs"]
+mod restart_pg;

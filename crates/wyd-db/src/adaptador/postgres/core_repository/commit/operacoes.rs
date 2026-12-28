@@ -3,7 +3,7 @@
 use super::super::erros::map_erro_sql;
 use super::super::handoff;
 use super::super::mapeamento::{i64_de_u64, motivo_de_texto, texto_de_motivo};
-use super::{bau, comercio, posicao, quest};
+use super::{bau, comercio, posicao, quest, recompensa, vida};
 use crate::adaptador::postgres::{personagem, sessao};
 use sqlx::PgConnection;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
@@ -66,6 +66,18 @@ pub(super) async fn aplicar(
             )
             .await
         }
+        Operacao::SaveCharacterHp {
+            session_id,
+            account_id,
+            character_id,
+            hp,
+        } => vida::salvar_hp(conn, *session_id, *account_id, *character_id, *hp).await,
+        Operacao::SaveCharacterMp {
+            session_id,
+            account_id,
+            character_id,
+            mp,
+        } => vida::salvar_mp(conn, *session_id, *account_id, *character_id, *mp).await,
         Operacao::SaveCharacterTrade {
             session_id,
             account_id,
@@ -90,6 +102,14 @@ pub(super) async fn aplicar(
             character_id,
             save,
         } => quest::salvar_quest(conn, *session_id, *account_id, *character_id, save).await,
+        Operacao::SaveCharacterReward {
+            session_id,
+            account_id,
+            character_id,
+            save,
+        } => {
+            recompensa::salvar_recompensa(conn, *session_id, *account_id, *character_id, save).await
+        }
     }
 }
 

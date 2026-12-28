@@ -49,6 +49,23 @@ fn grava_e_verifica() {
 }
 
 #[test]
+fn ler_fluxo_entrega_bytes_por_sentido_e_resumo() {
+    let caminho = temp("fluxo");
+    let mut g = Gravador::criar(&caminho, &cabecalho()).unwrap();
+    g.dado(DIR_C2S, b"abc").unwrap();
+    g.dado(DIR_S2C, b"de").unwrap();
+    g.marca("capture_stop").unwrap();
+    g.fim(true, "stop", "abc").unwrap();
+    let fluxo = ler_fluxo(&caminho).unwrap();
+    assert_eq!(fluxo.bytes_c2s, b"abc");
+    assert_eq!(fluxo.bytes_s2c, b"de");
+    assert!(fluxo.resumo.completo);
+    assert_eq!(fluxo.resumo.bytes_c2s, 3);
+    assert_eq!(fluxo.resumo.bytes_s2c, 2);
+    let _ = std::fs::remove_file(&caminho);
+}
+
+#[test]
 fn nao_sobrescreve_captura_existente() {
     let caminho = temp("existe");
     let mut g = Gravador::criar(&caminho, &cabecalho()).unwrap();

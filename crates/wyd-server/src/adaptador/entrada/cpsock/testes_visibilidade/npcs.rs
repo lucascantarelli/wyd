@@ -43,6 +43,9 @@ fn npc(mob_id: u16, nome: &str, pos: (i32, i32)) -> NpcPronto {
         route_type: 0,
         generator_index: None,
         loja: Vec::new(),
+        exp_reward: 0,
+        coin_reward: 0,
+        carry: [crate::dominio::npc::ItemNpc::default(); 64],
     }
 }
 

@@ -7,7 +7,7 @@ mod comum;
 
 use comum::sealed_packet;
 use wyd_protocol::payload::{
-    CreateMob, DBCNFServerChange, MessageChat, MessageWhisper, PKInfo, Quest, RemoveMob,
+    CreateMob, DBCNFServerChange, MessageChat, MessageWhisper, Motion, PKInfo, Quest, RemoveMob,
 };
 use wyd_protocol::{
     decode_in_place, encode_in_place, fixed_string, inspect, inspect_exact, is_ported,
@@ -17,8 +17,8 @@ use wyd_protocol::{
     CharacterLogin, CharacterLoginFail, ChecksumPolicy, CreateCharacter, DeleteCharacter,
     DeleteCharacterFail, Deposit, FrameError, Header, HeaderError, MessagePanel, NewCharacterFail,
     Opcode, PayloadError, ProtocolError, ReqShopList, ReqTeleport, Restart, Sell, SendItem,
-    ShopList, TradingItem, TransformError, UpdateCargoCoin, UpdateEtc, UpdateWeather, UseItem,
-    WirePayload, Withdraw, HEADER_SIZE, MAX_MESSAGE_SIZE,
+    SetHpMp, ShopList, TradingItem, TransformError, UpdateCargoCoin, UpdateEtc, UpdateScore,
+    UpdateWeather, UseItem, WirePayload, Withdraw, HEADER_SIZE, MAX_MESSAGE_SIZE,
 };
 
 const SIZES_ABSURDOS: [u16; 4] = [0, 11, 8193, u16::MAX];
@@ -137,6 +137,7 @@ fn every_ported_payload_rejects_truncation_size_and_wrong_opcode() {
         contrato_de_erro_do_payload::<DeleteCharacterFail>(),
         contrato_de_erro_do_payload::<CharacterLogin>(),
         contrato_de_erro_do_payload::<Action>(),
+        contrato_de_erro_do_payload::<Motion>(),
         contrato_de_erro_do_payload::<UseItem>(),
         contrato_de_erro_do_payload::<Quest>(),
         contrato_de_erro_do_payload::<TradingItem>(),
@@ -152,6 +153,8 @@ fn every_ported_payload_rejects_truncation_size_and_wrong_opcode() {
         contrato_de_erro_do_payload::<DBCNFServerChange>(),
         contrato_de_erro_do_payload::<UpdateWeather>(),
         contrato_de_erro_do_payload::<UpdateEtc>(),
+        contrato_de_erro_do_payload::<UpdateScore>(),
+        contrato_de_erro_do_payload::<SetHpMp>(),
         contrato_de_erro_do_payload::<UpdateCargoCoin>(),
         contrato_de_erro_do_payload::<Deposit>(),
         contrato_de_erro_do_payload::<Withdraw>(),
@@ -260,7 +263,7 @@ fn opcode_all_has_no_duplicate_or_unresolved_entry() {
 #[test]
 fn ported_opcodes_are_exactly_the_implemented_layouts() {
     let ported: Vec<_> = ported_opcodes().collect();
-    assert_eq!(ported.len(), 40, "layouts portados atuais");
+    assert_eq!(ported.len(), 43, "layouts portados atuais");
     assert!(ported.contains(&Opcode::AccountLogin));
     assert!(ported.contains(&Opcode::CNFAccountLogin));
     assert!(ported.contains(&Opcode::CNFCharacterLogin));
@@ -272,7 +275,10 @@ fn ported_opcodes_are_exactly_the_implemented_layouts() {
     assert!(ported.contains(&Opcode::MessageWhisper));
     assert!(ported.contains(&Opcode::DBCNFServerChange));
     assert!(ported.contains(&Opcode::PKInfo));
+    assert!(ported.contains(&Opcode::Motion));
     assert!(ported.contains(&Opcode::UpdateEtc));
+    assert!(ported.contains(&Opcode::UpdateScore));
+    assert!(ported.contains(&Opcode::SetHpMp));
     assert!(ported.contains(&Opcode::UpdateCargoCoin));
     assert!(ported.contains(&Opcode::Deposit));
     assert!(ported.contains(&Opcode::Withdraw));

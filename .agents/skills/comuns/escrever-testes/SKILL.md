@@ -28,7 +28,7 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 - Critério de aceite escrito, com entrada e saída esperada.
 - Nível de teste previsto na página do sistema e em
   `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` (limiar e pirâmide são do documento).
-- Ferramenta disponível: `cargo test`/`cargo nextest`, alvos `make rust-test-*`, `make next-test-*` e `npm` do portal; não há suíte Python de projeto na árvore.
+- Ferramenta disponível: `cargo test`, alvos `make rust-test-*`, `make next-test-*`, `npm` do portal e `make py-test` da automação Python.
 
 ## Passos
 
@@ -67,7 +67,7 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 | integração Rust | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make rust-test-integration` |
 | contrato | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `crates/wyd-db/tests/contrato/` |
 | Next.js | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `make next-test-unit` / `make next-test-integration` / `make next-test-e2e` |
-| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | duas execuções de `cargo nextest run --workspace` com o mesmo resultado |
+| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | duas execuções de `cargo test --workspace --exclude wyd-launcher-ui` com o mesmo resultado |
 | fixture e factory | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | `crates/<crate>/tests/` (factory do sistema) |
 | falha sem a correção | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | teste vermelho antes, verde depois, no PR |
 | rastreabilidade do DoD | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
@@ -78,7 +78,7 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 
 | Ferramenta | Uso | Limite |
 |---|---|---|
-| `cargo test` / `cargo nextest` | unidade, integração e doc Rust | `--locked` no CI; workspace na raiz |
+| `cargo test` (e `cargo llvm-cov` para cobertura) | unidade, integração e doc Rust | `--locked` no CI; workspace na raiz; sem `nextest` |
 | `make rust-test-unit` / `make rust-test-integration` | atalhos do Makefile | integração usa PostgreSQL; sem credencial, registre |
 | `make next-test-*` | unidade, integração e e2e do portal | requer o ambiente do portal |
 | `python3` | script Python existente (`explain_cobertura.py`) | sem suíte de testes Python configurada |

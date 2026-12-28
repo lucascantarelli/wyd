@@ -6,9 +6,11 @@
 
 pub mod acerto;
 pub mod aritmetica;
+pub mod combate;
 pub mod dano;
 pub mod drop;
 pub mod economia;
 pub mod movimento;
 pub mod progressao;
+pub mod recompensa;
 pub mod regeneracao;

@@ -14,10 +14,11 @@ use wyd_protocol::payload::Action;
 
 use super::super::selecao::client_id;
 use super::super::servidor::log;
-use super::entrega;
+use super::entrega::{self, mob_normal};
 use super::fila;
+use super::mobs;
 use super::npcs;
-use super::{mob_normal, CentralDeCena};
+use super::CentralDeCena;
 use crate::dominio::visibilidade::{delta_de_visibilidade, na_vista, DeltaDeVisibilidade};
 
 fn atualizar_visiveis(
@@ -79,7 +80,10 @@ where
             DeltaDeVisibilidade::Nenhum | DeltaDeVisibilidade::Acao => {}
         }
     }
-    let delta_npcs = npcs::delta(&npcs_do_mapa, origem, destino);
+    let delta_npcs = {
+        let mobs = mobs::trancar_mobs(central);
+        npcs::delta(&npcs_do_mapa, origem, destino, &mobs)
+    };
     let tem_npcs = !delta_npcs.removidos.is_empty() || !delta_npcs.criados.is_empty();
     let criar_mob = afetados
         .iter()

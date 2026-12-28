@@ -1,27 +1,27 @@
 //! Estado de comércio e do baú da conta e servidores de teste com catálogo/npcs.
 
-use std::net::TcpListener;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
+use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_core::porta::core_repository::StoreError;
-use wyd_net::observability::Metricas;
 
-use super::super::super::rede::RedeCpsock;
-use super::super::super::servir_listener_com_rede;
-use super::super::super::testes_movimento::PresencaFalsa;
-use super::{contas_de, sessoes_de, sessoes_de_com, DOIS};
-use crate::dominio::comercio_npc::CatalogoDeLoja;
-use crate::dominio::npc::NpcPronto;
 use crate::dominio::quest::{EstadoDaQuest, Progresso};
 use crate::porta::bau::{LocalDeItem, MoedaDoBau, MovimentoDoBau};
 use crate::porta::quest::AlteracaoDeQuest;
 use crate::porta::repositorio_sessao::TrocaDePersonagem;
 
-/// Registro e injeção de falha do comércio e do baú nos testes CPSock.
+mod servidores;
+pub(crate) use servidores::{
+    servidor_com_dois_clientes_com_npcs, servidor_com_dois_clientes_com_npcs_e_bau,
+    servidor_com_dois_clientes_com_npcs_e_bau_e_personagem,
+    servidor_com_dois_clientes_com_npcs_e_comercio,
+};
+
 #[derive(Default)]
 pub(crate) struct ComercioDeTeste {
     pub(crate) falha: Mutex<Option<StoreError>>,
+    pub(crate) falha_hp: Mutex<Option<(u64, StoreError)>>,
     pub(crate) registros: Mutex<Vec<TrocaDePersonagem>>,
     pub(crate) bau: Mutex<BauDeConta>,
     pub(crate) personagem_recarregado: Mutex<Option<PersonagemResumo>>,
@@ -37,6 +37,8 @@ pub(crate) struct ComercioDeTeste {
     pub(crate) estado_quest: Mutex<EstadoDaQuest>,
     pub(crate) alteracoes_quest: Mutex<Vec<AlteracaoDeQuest>>,
     pub(crate) falha_quest: Mutex<Option<StoreError>>,
+    pub(crate) recompensas: Mutex<Vec<CharacterRewardSave>>,
+    pub(crate) persistidos: Mutex<Vec<PersonagemResumo>>,
 }
 
 impl ComercioDeTeste {
@@ -44,8 +46,30 @@ impl ComercioDeTeste {
         self.registros.lock().expect("registros").clone()
     }
 
+    pub(crate) fn recompensas(&self) -> Vec<CharacterRewardSave> {
+        self.recompensas.lock().expect("recompensas").clone()
+    }
+
+    pub(crate) fn aplicar_recompensa(&self, save: CharacterRewardSave) -> Result<(), StoreError> {
+        self.recompensas.lock().expect("recompensas").push(save);
+        Ok(())
+    }
+
     pub(crate) fn falhar_uma_vez(&self, erro: StoreError) {
         *self.falha.lock().expect("falha") = Some(erro);
+    }
+
+    pub(crate) fn falhar_hp_uma_vez(&self, personagem: u64, erro: StoreError) {
+        *self.falha_hp.lock().expect("falha_hp") = Some((personagem, erro));
+    }
+
+    pub(crate) fn tomar_falha_hp(&self, personagem: u64) -> Option<StoreError> {
+        let mut falha = self.falha_hp.lock().expect("falha_hp");
+        if falha.as_ref().is_some_and(|(alvo, _)| *alvo == personagem) {
+            falha.take().map(|(_, erro)| erro)
+        } else {
+            None
+        }
     }
 
     pub(crate) fn com_bau(bau: BauDeConta) -> Self {
@@ -88,7 +112,6 @@ impl ComercioDeTeste {
         Ok(self.bau.lock().expect("bau").coin)
     }
 
-    /// Contadores de leitura do baú: `(itens por slot, moeda)`.
     pub(crate) fn leituras_do_bau(&self) -> (usize, usize) {
         (
             *self.leituras_itens_bau.lock().expect("leituras_itens_bau"),
@@ -96,7 +119,6 @@ impl ComercioDeTeste {
         )
     }
 
-    /// Quantidade de leituras combinadas de moeda e itens do baú.
     pub(crate) fn leituras_bau_completas(&self) -> usize {
         *self
             .leituras_bau_completas
@@ -203,89 +225,4 @@ impl ComercioDeTeste {
             .push(movimento);
         Ok(())
     }
-}
-
-fn servidor_com_bau_e_inicial(
-    npcs: Vec<NpcPronto>,
-    bau: BauDeConta,
-    inicial: Option<PersonagemResumo>,
-) -> (String, Arc<ComercioDeTeste>) {
-    let presenca = Arc::new(PresencaFalsa::default());
-    let comercio = Arc::new(ComercioDeTeste::com_bau(bau));
-    let sessoes = sessoes_de_com(DOIS, presenca, false, Arc::clone(&comercio), inicial);
-    let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
-    let bind = listener.local_addr().expect("endereço").to_string();
-    std::thread::spawn(move || {
-        let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
-        let _ = servir_listener_com_rede(
-            listener,
-            contas_de(DOIS),
-            Some(Arc::new(sessoes)),
-            None,
-            rede,
-            Arc::new(npcs),
-            Arc::new(CatalogoDeLoja::default()),
-        );
-    });
-    (bind, comercio)
-}
-
-pub(crate) fn servidor_com_dois_clientes_com_npcs(npcs: Vec<NpcPronto>) -> String {
-    let presenca = Arc::new(PresencaFalsa::default());
-    let sessoes = sessoes_de(DOIS, presenca, false);
-    let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
-    let bind = listener.local_addr().expect("endereço").to_string();
-    std::thread::spawn(move || {
-        let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
-        let _ = servir_listener_com_rede(
-            listener,
-            contas_de(DOIS),
-            Some(Arc::new(sessoes)),
-            None,
-            rede,
-            Arc::new(npcs),
-            Arc::new(CatalogoDeLoja::default()),
-        );
-    });
-    bind
-}
-
-pub(crate) fn servidor_com_dois_clientes_com_npcs_e_bau(
-    npcs: Vec<NpcPronto>,
-    bau: BauDeConta,
-) -> (String, Arc<ComercioDeTeste>) {
-    servidor_com_bau_e_inicial(npcs, bau, None)
-}
-
-pub(crate) fn servidor_com_dois_clientes_com_npcs_e_bau_e_personagem(
-    npcs: Vec<NpcPronto>,
-    bau: BauDeConta,
-    inicial: PersonagemResumo,
-) -> (String, Arc<ComercioDeTeste>) {
-    servidor_com_bau_e_inicial(npcs, bau, Some(inicial))
-}
-
-pub(crate) fn servidor_com_dois_clientes_com_npcs_e_comercio(
-    npcs: Vec<NpcPronto>,
-    catalogo: Arc<CatalogoDeLoja>,
-    inicial: PersonagemResumo,
-) -> (String, Arc<ComercioDeTeste>) {
-    let presenca = Arc::new(PresencaFalsa::default());
-    let comercio = Arc::new(ComercioDeTeste::default());
-    let sessoes = sessoes_de_com(DOIS, presenca, false, Arc::clone(&comercio), Some(inicial));
-    let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
-    let bind = listener.local_addr().expect("endereço").to_string();
-    std::thread::spawn(move || {
-        let rede = RedeCpsock::medido(Arc::new(Metricas::novas())).expect("rede");
-        let _ = servir_listener_com_rede(
-            listener,
-            contas_de(DOIS),
-            Some(Arc::new(sessoes)),
-            None,
-            rede,
-            Arc::new(npcs),
-            catalogo,
-        );
-    });
-    (bind, comercio)
 }

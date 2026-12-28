@@ -8,7 +8,7 @@
   // `Makefile`; as tasks abaixo chamam `node`/o script npm existente sem reescrever
   // os scripts. Eles não são Playwright Test e não aparecem no painel do Playwright.
   //
-  // `rust-test-e2e` não aparece: o alvo ainda tem `<app>` de exemplo e não roda.
+  // `rust-test-e2e` não aparece: o alvo exige o banco/ambiente dos e2e do wyd-server.
   //
   // `crates/${input:crate}` vale para os 10 crates do workspace. O `wyd-launcher-ui`
   // só compila no Windows (WebView2 + MSVC), mas entra no picker porque o `Makefile`
@@ -80,7 +80,7 @@
     },
     {
       "label": "rust: testes de unidade (workspace)",
-      "detail": "make rust-test-unit — nextest com kind(lib) + kind(bin)",
+      "detail": "make rust-test-unit — cargo test de lib e bins do workspace (sem a UI Tauri)",
       "type": "shell",
       "command": "make rust-test-unit",
       "group": "test",
@@ -88,7 +88,7 @@
     },
     {
       "label": "rust: testes de integração (workspace)",
-      "detail": "make rust-test-integration — nextest com kind(test), sem parar na primeira falha. Os alvos PostgreSQL do wyd-db precisam de banco; sem ele, falham com DSN ausente",
+      "detail": "make rust-test-integration — cargo test dos alvos de teste, sem parar na primeira falha. Os alvos PostgreSQL do wyd-db precisam de banco; sem ele, falham com DSN ausente",
       "type": "shell",
       "command": "make rust-test-integration",
       "group": "test",

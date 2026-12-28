@@ -32,7 +32,7 @@ fn deposito_com_queda_apos_persistir_recupera_na_ordem_seguinte_e_na_reconexao()
     let central = cena_com_queda(
         &aberta,
         personagem,
-        Vec::new(),
+        vec![npc_guarda(GUARDA, 2, (2116, 2110))],
         Arc::new(CatalogoDeLoja::default()),
     );
     let guarda = central.guardar(aberta.session_id);
@@ -85,13 +85,18 @@ fn deposito_com_queda_apos_persistir_recupera_na_ordem_seguinte_e_na_reconexao()
     sessoes
         .liberar_sessao(aberta.session_id, ReleaseReason::Disconnect)
         .expect("liberar sessão");
-    let bind = subir_reconexao(&sessoes, Vec::new(), Arc::new(CatalogoDeLoja::default()));
+    let bind = subir_reconexao(
+        &sessoes,
+        vec![npc_guarda(GUARDA, 2, (2116, 2110))],
+        Arc::new(CatalogoDeLoja::default()),
+    );
     let (mut reconectado, cnf) = abrir_com_cnf(&bind, "teste01");
     assert_eq!(
         cnf.sel.coin[3], 450_000,
         "a reconexão recebe a moeda persistida do personagem"
     );
     selecionar(&mut reconectado);
+    super::super::suporte::ler_create_mob(&mut reconectado, GUARDA, (2116, 2110), b"Bau");
 
     reconectado
         .write_all(&frame_parm(Opcode::Withdraw, 10_000))

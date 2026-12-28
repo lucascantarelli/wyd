@@ -10,8 +10,8 @@
   //
   // Os alvos PostgreSQL exigem um container já migrado (papéis + série, como no
   // job `pg` de `.github/workflows/ci.yml`); o serviço `db` do Compose sobe o banco
-  // vazio (`docker compose up -d db`). A task `rust: testes wyd-db PostgreSQL
-  // (sistema)` prepara a base sozinha.
+  // vazio (`docker compose up -d db`). O preparo da base é feito fora do VS Code
+  // (scripts do CI ou `wyd-db`), porque não há task local para isso.
   "inputs": [
     {
       "id": "crate",

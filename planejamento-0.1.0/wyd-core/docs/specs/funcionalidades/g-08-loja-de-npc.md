@@ -124,7 +124,8 @@ existir (`H`).
 - Movimentação do baú entregue em 2026-12-27: `TradingItem` troca slots de equip (0..15), mochila (0..59)
   e cargo (0..127); cargo exige `class==3 && learned_skill_mask & 0x2000` ou NPC `merchant=2` na vista,
   e a recusa envia `CloseCargo` (`0x019C`, header-only 12 B, `HEADER.ID=30000`, wire cru — fora do enum
-  congelado). `Deposit`/`Withdraw` movem moeda em `0..=2_000_000_000`; `coin=0`, mesmo slot, vazio e
+  congelado). A mesma regra vale para `Deposit`/`Withdraw`: sem HT nem NPC `merchant=2` na vista,
+  respondem `CloseCargo` sem ler nem persistir (revisão de 2026-12-27). `Deposit`/`Withdraw` movem moeda em `0..=2_000_000_000`; `coin=0`, mesmo slot, vazio e
   fora da faixa silenciam; inválidos respondem painel com texto do asset (hoje 10 chaves, incluindo
   `sem_espaco` da quest) e overflow no
   destino usa `LimiteDeDoisBilhoes`. Sem fusão de pilhas; requisitos de equipamento no `TradingItem`
@@ -228,7 +229,7 @@ existir (`H`).
   versão anterior com `ComandosDaSessao` foi removida na revisão por ser redundante). O estado
   compartilhado entre sessões continua protegido pelos locks de `CentralDeCena` e pelo CAS do banco.
   Testes de loopback já enviam comandos em sequência e conferem o estado resultante; `wyd-server` lib
-  448 e contrato 21 verdes.
+  462 e contrato 21 verdes.
 - **Contadores e logs de CAS (2026-12-27):** `MetricasDeOperacoes` (`infra/metricas_operacoes.rs`) publica
   no `/metrics` `wyd_server_cas_conflicts_total`, `wyd_server_cas_resync_failures_total` e
   `wyd_server_cas_retries_total`, todos com o label `operacao` (`moeda`, `item`, `compra`, `venda`).
@@ -239,32 +240,32 @@ existir (`H`).
   `result=personagem_resync_ausente`/`result=personagem_resync_recusado` com `motivo`, `personagem` e
   `operacao`. `ServiceMetrics` compartilha o mesmo registro com `RedeCpsock`; 3 testes unitários em
   `metricas_operacoes.rs` (retry por operação e limpeza por sessão) e 1 asserção em `metricas.rs`;
-  `wyd-server` lib 448 e contrato 21 verdes.
+  `wyd-server` lib 449 e contrato 21 verdes.
 - **Painel de CAS (2026-12-27):** o painel Grafana provisionado `wyd-cas-operacoes`
   (`wyd-ops/scripts/monitoring/grafana/provisioning/dashboards/wyd-cas-operacoes.json`) mostra três
   séries de taxa por `operacao` em janela de 5 min: `sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m]))`,
   `sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m]))` e
   `sum by (operacao) (rate(wyd_server_cas_retries_total[5m]))`. O contrato `monitoramento` confere que
-  as consultas usam métricas publicadas; `wyd-server` lib 448 e contrato 21 verdes.
+  as consultas usam métricas publicadas; `wyd-server` lib 449 e contrato 21 verdes.
 - **Alertas Prometheus de CAS (2026-12-27):** `wyd-ops/scripts/monitoring/prometheus/alerts.yml`
   define `WydCasResyncFalhasSustentadas`
   (`sum by (operacao) (rate(wyd_server_cas_resync_failures_total[5m])) > 0`, `for: 15m`) e
   `WydCasPicoDeConflitos`
   (`sum by (operacao) (rate(wyd_server_cas_conflicts_total[5m])) > 0.1`, `for: 5m`), ambos com
   `severity: warning` e o label `operacao` no agrupamento. O contrato `monitoramento` confere as duas
-  expressões no arquivo de regras; `wyd-server` lib 448 e contrato 21 verdes.
+  expressões no arquivo de regras; `wyd-server` lib 449 e contrato 21 verdes.
 - **Propriedades de baú e comércio (2026-12-27):** `tests/sistema/bau_propriedade_pg.rs` gera
   sequências pseudoaleatórias determinísticas (3 sementes × 30 passos; gerador local, sem dependência
   nova) de `MoedaDoBau`, `MovimentoDoBau` e `TrocaDePersonagem` (compra/venda) contra PostgreSQL 17
   real e confere, a cada passo, que moeda total, multiconjunto de itens e `character.version` não
   perdem nem duplicam valor. Na variante com expectativa obsoleta, `VersionConflict` não altera estado
   nem versão e a versão final é a inicial mais um por operação aceita. `bau_propriedade_pg` 2/2 em
-  PostgreSQL 17 descartável (40 migrations); `wyd-server` lib 448 e contrato 21 verdes.
+  PostgreSQL 17 descartável (40 migrations); `wyd-server` lib 449 e contrato 21 verdes.
 - **Queda depois de persistir, antes da resposta (2026-12-27):** `testes_visibilidade/falha_bau_comercio.rs`
   e os filhos `repo.rs`, `bau.rs` e `comercio.rs` injetam `escritor_falho()` nos handlers
   `selecao::bau::tratar` e `selecao::comercio::tratar` depois da persistência e da atualização da cena:
   depósito, `TradingItem`, `Buy` e `Sell` persistem uma vez no `RepoDeFalha` (CAS real em memória com
   `version`/operações). A ordem seguinte por escritor saudável recupera o estado persistido; depósito e
   `Buy` também reconectam por novo login/sessão em loopback (novo `client_id`), leem a moeda persistida e
-  continuam sem duplicar efeito, com moeda total e itens conservados. 4 testes; `wyd-server` lib 448 e
+  continuam sem duplicar efeito, com moeda total e itens conservados. 4 testes; `wyd-server` lib 449 e
   contrato 21 verdes. Sem mudança de protocolo, migração, CI ou commit/push.

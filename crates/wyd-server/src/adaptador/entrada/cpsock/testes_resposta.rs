@@ -1,4 +1,5 @@
 use super::resposta;
+use super::resposta_score::update_score_de;
 use super::resposta_selecao::{cnf_personagem, corpo_cnf, create_mob, selchar_de_personagens};
 use super::testes_selecao::personagem;
 use crate::dominio::basemob::PK_NEUTRAL;
@@ -6,6 +7,22 @@ use wyd_core::modelo::personagem::ItemResumo;
 use wyd_protocol::payload::{CNFAccountLogin, CreateMob, WirePayload};
 use wyd_protocol::wire::header::HEADER_SIZE;
 use wyd_protocol::wire::opcode::Opcode;
+
+#[test]
+fn update_score_usa_nivel_0_based_e_merchant_da_classe_como_a_selecao() {
+    let mut personagem = personagem(3, "Caçadora", 33);
+    personagem.level = 6;
+    personagem.class = 2;
+    personagem.current_score.merchant = 0;
+
+    let score = update_score_de(&personagem);
+
+    assert_eq!(score.level, 5, "nível 6 do banco sai 0-based no fio");
+    assert_eq!(
+        score.merchant, 16,
+        "merchant derivado da classe, como na seleção"
+    );
+}
 
 #[test]
 fn corpo_cnf_tem_o_layout_medido_e_selchar_preenchido() {

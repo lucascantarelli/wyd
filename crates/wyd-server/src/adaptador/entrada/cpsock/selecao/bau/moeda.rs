@@ -5,7 +5,8 @@ use wyd_protocol::payload::{Deposit, Withdraw};
 
 use crate::aplicacao::sessao_persistida::{SessaoAberta, SessoesDoCanal};
 use crate::dominio::bau::{
-    decidir_moeda, validar_moeda, DecisaoDeMoeda, DirecaoDaMoeda, ValidacaoDeMoeda,
+    acesso_remoto_ao_cargo, decidir_moeda, validar_moeda, DecisaoDeMoeda, DirecaoDaMoeda,
+    ValidacaoDeMoeda,
 };
 use crate::dominio::npc::Aviso;
 use crate::infra::metricas_operacoes::OperacaoDeJogo;
@@ -74,6 +75,19 @@ fn atender(
     let Some(personagem) = cena.personagem_da_sessao(sessao) else {
         return Ok(());
     };
+    if !acesso_remoto_ao_cargo(personagem.class, personagem.learned_skill_mask)
+        && !cena.guarda_do_cargo_na_vista(sessao)
+    {
+        log(
+            "info",
+            "login",
+            &format!(
+                "result=bau_moeda_close_cargo sessao={} motivo=fora_do_guarda",
+                sessao.get()
+            ),
+        );
+        return resposta_bau::responder_close_cargo(escritor, key_word);
+    }
     match validar_moeda(direcao, parm, personagem.coin) {
         ValidacaoDeMoeda::Silenciosa => return sem_resposta(sessao, parm),
         ValidacaoDeMoeda::Painel(aviso) => {

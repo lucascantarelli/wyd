@@ -23,6 +23,8 @@ use super::troca;
 use super::visibilidade::CentralDeCena;
 use super::Erro;
 
+mod ataque;
+mod ataque_apoio;
 pub(super) mod bau;
 pub(super) mod comercio;
 mod loja;
@@ -95,6 +97,12 @@ fn selecionar(
     }
     if opcode == Some(Opcode::Action) {
         return tratar_action(&escritor, sessoes, aberta, &pedido, cena);
+    }
+    if matches!(
+        opcode,
+        Some(Opcode::Attack | Opcode::AttackOne | Opcode::AttackTwo)
+    ) {
+        return ataque::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
     }
     if opcode == Some(Opcode::ReqTeleport) {
         return super::teleporte::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
@@ -262,6 +270,22 @@ pub(super) fn manter(
             Ok(()) if encerrar => return Ok(()),
             Ok(()) => {}
             Err(Erro::Io(_)) => return Ok(()),
+            Err(
+                erro @ Erro::Rede(wyd_net::error::Erro::Recusa {
+                    motivo: wyd_net::error::MotivoDeRecusa::TimeoutIdle,
+                    ..
+                }),
+            ) => {
+                if let (Some(aberta), Some(cena)) = (aberta, cena) {
+                    if cena.esta_morto(aberta.session_id) {
+                        conexao.renovar_ociosidade();
+                        #[cfg(test)]
+                        cena.avisar_renovacao_ociosidade(aberta.session_id);
+                        continue;
+                    }
+                }
+                return Err(erro);
+            }
             Err(erro) => return Err(erro),
         }
     }

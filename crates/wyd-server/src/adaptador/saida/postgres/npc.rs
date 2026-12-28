@@ -2,8 +2,9 @@
 
 use std::sync::Arc;
 
+use wyd_core::dominio::combate::HabilidadeDeGolpe;
 use wyd_db::adaptador::postgres::core_repository::{
-    ConteudoNpcBanco, DefinicaoNpcBanco, ItemLojaBanco, TemplateNpcBanco,
+    ConteudoNpcBanco, DefinicaoNpcBanco, ItemLojaBanco, SkillCatalogoBanco, TemplateNpcBanco,
 };
 
 use crate::adaptador::saida::postgres::sessao::SessaoPostgres;
@@ -49,6 +50,36 @@ impl FonteDeNpcs for NpcsPostgres {
             })
             .collect())
     }
+
+    fn catalogo_de_habilidades(&self) -> Result<Vec<HabilidadeDeGolpe>, ErroNpc> {
+        let lidos = self
+            .banco
+            .em_contexto(|| self.banco.core().catalogo_de_skills())
+            .map_err(|erro| ErroNpc::Fonte(format!("{erro:?}")))?;
+        lidos.into_iter().map(habilidade_de).collect()
+    }
+}
+
+fn habilidade_de(banco: SkillCatalogoBanco) -> Result<HabilidadeDeGolpe, ErroNpc> {
+    let invalido = |campo: &str| {
+        ErroNpc::HabilidadesInvalidas(format!(
+            "skill {}: {campo} fora da faixa",
+            banco.skill_index
+        ))
+    };
+    Ok(HabilidadeDeGolpe {
+        indice: u16::try_from(banco.skill_index).map_err(|_| invalido("skill_index"))?,
+        mana_spent: u16::try_from(banco.mana_spent).map_err(|_| invalido("mana_spent"))?,
+        instance_type: u8::try_from(banco.instance_type).map_err(|_| invalido("instance_type"))?,
+        instance_value: i32::from(banco.instance_value),
+        affect_value: i32::from(banco.affect_value),
+        passive: banco.passive,
+        max_target: u8::try_from(banco.max_target).map_err(|_| invalido("max_target"))?,
+        range_tiles: u8::try_from(banco.range_tiles).map_err(|_| invalido("range_tiles"))?,
+        aggressive: banco.aggressive,
+        target_type: u8::try_from(banco.target_type).map_err(|_| invalido("target_type"))?,
+        party: banco.party,
+    })
 }
 
 fn definicao_de(banco: DefinicaoNpcBanco) -> DefinicaoNpc {

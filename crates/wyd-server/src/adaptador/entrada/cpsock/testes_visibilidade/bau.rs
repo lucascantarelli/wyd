@@ -4,11 +4,18 @@ use wyd_core::modelo::personagem::{BauDeConta, PersonagemResumo};
 use wyd_core::porta::core_repository::StoreError;
 use wyd_protocol::wire::opcode::Opcode;
 
+use crate::dominio::npc::NpcPronto;
+
 use super::bau_suporte::{
-    abrir_bau, enviar, frame_parm, inicial, ler_cargo_coin, ler_deposito, ler_saque, CLIENTE_ID,
+    abrir_bau, enviar, frame_parm, inicial, ler_cargo_coin, ler_close_cargo, ler_deposito,
+    ler_saque, npc_guarda, selecionar_com_guarda, CLIENTE_ID, GUARDA,
 };
 use super::comercio_suporte::{ler_etc, ler_painel};
 use super::repo::sem_quadro;
+
+fn bau_guardado() -> Vec<NpcPronto> {
+    vec![npc_guarda(GUARDA, 2, (2116, 2110))]
+}
 
 #[test]
 fn deposito_e_saque_respondem_eco_cargo_e_etc_e_persistem() {
@@ -16,8 +23,8 @@ fn deposito_e_saque_respondem_eco_cargo_e_etc_e_persistem() {
         coin: 200_000,
         itens: Vec::new(),
     };
-    let (mut a, comercio) = abrir_bau(Vec::new(), bau, inicial(500_000));
-    super::suporte::selecionar(&mut a);
+    let (mut a, comercio) = abrir_bau(bau_guardado(), bau, inicial(500_000));
+    selecionar_com_guarda(&mut a);
 
     enviar(&mut a, &frame_parm(Opcode::Deposit, 100_000));
     assert_eq!(ler_deposito(&mut a), 100_000);
@@ -60,13 +67,59 @@ fn deposito_e_saque_respondem_eco_cargo_e_etc_e_persistem() {
 }
 
 #[test]
+fn deposito_e_saque_exigem_guarda_na_vista_ou_skill_ht() {
+    let (mut a, comercio) = abrir_bau(
+        Vec::new(),
+        BauDeConta {
+            coin: 200_000,
+            itens: Vec::new(),
+        },
+        inicial(500_000),
+    );
+    super::suporte::selecionar(&mut a);
+
+    enviar(&mut a, &frame_parm(Opcode::Deposit, 1_000));
+    ler_close_cargo(&mut a);
+    enviar(&mut a, &frame_parm(Opcode::Withdraw, 1_000));
+    ler_close_cargo(&mut a);
+    assert_eq!(
+        comercio.leituras_do_bau(),
+        (0, 0),
+        "recusa de acesso não consulta o baú"
+    );
+    assert!(
+        comercio.moedas_bau().is_empty(),
+        "recusa de acesso não persiste"
+    );
+    sem_quadro(&mut a, "recusas de acesso à moeda enviam só CloseCargo");
+
+    let mut p = inicial(500_000);
+    p.class = 3;
+    p.learned_skill_mask = 0x2000;
+    let (mut b, comercio_b) = abrir_bau(
+        Vec::new(),
+        BauDeConta {
+            coin: 200_000,
+            itens: Vec::new(),
+        },
+        p,
+    );
+    super::suporte::selecionar(&mut b);
+    enviar(&mut b, &frame_parm(Opcode::Deposit, 10_000));
+    assert_eq!(ler_deposito(&mut b), 10_000);
+    assert_eq!(ler_cargo_coin(&mut b), 210_000);
+    assert_eq!(ler_etc(&mut b).coin, 490_000);
+    assert_eq!(comercio_b.moedas_bau().len(), 1);
+}
+
+#[test]
 fn deposito_recusa_negativo_e_acima_do_saldo_com_painel() {
     let bau = BauDeConta {
         coin: 0,
         itens: Vec::new(),
     };
-    let (mut a, comercio) = abrir_bau(Vec::new(), bau, inicial(100));
-    super::suporte::selecionar(&mut a);
+    let (mut a, comercio) = abrir_bau(bau_guardado(), bau, inicial(100));
+    selecionar_com_guarda(&mut a);
 
     enviar(&mut a, &frame_parm(Opcode::Deposit, 101));
     assert_eq!(
@@ -104,8 +157,8 @@ fn deposito_e_saque_barram_limite_de_dois_bilhoes_nos_dois_lados() {
         coin: 2_000_000_000 - 10,
         itens: Vec::new(),
     };
-    let (mut a, comercio) = abrir_bau(Vec::new(), bau, inicial(1_000));
-    super::suporte::selecionar(&mut a);
+    let (mut a, comercio) = abrir_bau(bau_guardado(), bau, inicial(1_000));
+    selecionar_com_guarda(&mut a);
 
     enviar(&mut a, &frame_parm(Opcode::Deposit, 11));
     assert_eq!(
@@ -124,8 +177,8 @@ fn deposito_e_saque_barram_limite_de_dois_bilhoes_nos_dois_lados() {
         coin: 1_000,
         itens: Vec::new(),
     };
-    let (mut b, comercio) = abrir_bau(Vec::new(), bau, inicial(2_000_000_000 - 10));
-    super::suporte::selecionar(&mut b);
+    let (mut b, comercio) = abrir_bau(bau_guardado(), bau, inicial(2_000_000_000 - 10));
+    selecionar_com_guarda(&mut b);
     enviar(&mut b, &frame_parm(Opcode::Withdraw, 11));
     assert_eq!(
         ler_painel(&mut b),
@@ -146,8 +199,8 @@ fn falha_de_persistencia_da_moeda_silencia_e_preserva_estado() {
         coin: 200_000,
         itens: Vec::new(),
     };
-    let (mut a, comercio) = abrir_bau(Vec::new(), bau, inicial(500_000));
-    super::suporte::selecionar(&mut a);
+    let (mut a, comercio) = abrir_bau(bau_guardado(), bau, inicial(500_000));
+    selecionar_com_guarda(&mut a);
 
     comercio.falhar_moeda_uma_vez(StoreError::Unavailable { retryable: false });
     enviar(&mut a, &frame_parm(Opcode::Deposit, 10_000));
@@ -171,8 +224,8 @@ fn deposito_recarrega_moeda_do_personagem_depois_de_conflito() {
         coin: 200_000,
         itens: Vec::new(),
     };
-    let (mut a, comercio) = abrir_bau(Vec::new(), bau, inicial(500_000));
-    super::suporte::selecionar(&mut a);
+    let (mut a, comercio) = abrir_bau(bau_guardado(), bau, inicial(500_000));
+    selecionar_com_guarda(&mut a);
     let mut fresco: PersonagemResumo = inicial(500_000);
     fresco.coin = 300_000;
     comercio.definir_personagem_recarregado(fresco);

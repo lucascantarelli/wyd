@@ -4,10 +4,11 @@ use std::sync::Mutex;
 use super::*;
 use crate::porta::checkpoint::RelatorioCheckpoint;
 use wyd_core::modelo::atributos::Entidade;
+use wyd_core::modelo::id::AccountId;
 use wyd_core::modelo::mundo::Mundo;
 use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::sessao::{CharacterSnapshot, SessionSnapshot};
-use wyd_core::porta::core_repository::InvariantViolation;
+use wyd_core::porta::core_repository::{InvariantViolation, StoreError};
 use wyd_core::porta::persistencia::{ErroPersistencia, FalhaDePersistencia};
 
 #[derive(Default)]
