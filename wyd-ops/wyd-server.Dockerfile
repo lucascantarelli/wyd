@@ -9,7 +9,7 @@
 #
 #   docker build -f wyd-ops/wyd-server.Dockerfile -t wyd/server:dev .
 
-FROM rust:1.100-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS build
+FROM rust:1.100-slim-bookworm@sha256:47145dcd375f5f2a29b245a79009b5a341c6001cf42e9bff5f5e5ab9f4abf16a AS build
 WORKDIR /src
 # O workspace da raiz lista todos os membros, então o build precisa do `Cargo.toml` da raiz,
 # do `Cargo.lock` e do manifesto de cada membro. Duas camadas:
@@ -70,7 +70,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked -p wyd-server \
  && cp /src/target/release/wyd-server /usr/local/bin/wyd-server
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS runtime
 
 # A base pinada por digest ainda não traz os pacotes que o Debian já publicou com
 # correção; o upgrade aplica o que existe no arquivo, e o scan de CVE do CI (action

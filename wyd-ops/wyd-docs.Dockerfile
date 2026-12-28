@@ -15,7 +15,7 @@
 # --- estágio 0: dependências e fontes para o gate --------------------------
 # Alvo usado pelo serviço `gate` no Compose: contém ferramentas e fontes, sem montar o site.
 # Índice multi-arquitetura fixado por digest; Dependabot Docker atualiza a referência.
-FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gate
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS gate
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     UV_LINK_MODE=copy
@@ -55,7 +55,7 @@ RUN uv run --frozen wyd-ops docs build --root /app \
 
 # --- estágio 2: runtime -----------------------------------------------------
 # Só o site estático, sem pip, sem fontes e sem cache de build.
-FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runtime
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runtime
 
 # A base pinada por digest ainda não traz os pacotes que o Debian já publicou com
 # correção; o dist-upgrade aplica o que existe no arquivo (inclusive dependências
