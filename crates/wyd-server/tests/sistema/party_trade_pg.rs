@@ -310,7 +310,7 @@ fn instalar_falha_de_troca_apos_primeiro<'a>(
         .expect("alvo do gatilho de troca");
         sqlx::query(
             "CREATE FUNCTION public.troca_falha_apos_primeiro() RETURNS trigger
-             LANGUAGE plpgsql AS $$
+             LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
              DECLARE alvo record;
              BEGIN
                SELECT * INTO alvo FROM public.troca_falha_apos_primeiro_alvo LIMIT 1;

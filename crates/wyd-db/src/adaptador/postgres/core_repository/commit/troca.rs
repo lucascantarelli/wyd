@@ -106,7 +106,6 @@ async fn aplicar_em(
         if linhas != 1 {
             return Err(StoreError::VersionConflict);
         }
-        let _ = travado;
     }
     Ok(())
 }

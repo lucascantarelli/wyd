@@ -2731,7 +2731,7 @@ preço-base/override e transação atômica; `merchant=2` abre o baú da conta c
   1.983/1.983; os 8 aliases fora da tabela ficam de fora. Fica como asset do servidor (mesmo padrão de
   `crates/wyd-server/assets/basemob/`, recuperado de `4a53d027` para as 4 classes) e o `sha256` é validado
   contra `content.npc_template` ao carregar. O schema não muda nesta rodada.
-- `content.npc_definition`: 6.111 linhas (6.100 do insumo + 11 `custom` 6301–6311 do Campo de Treinamento),
+- `content.npc_definition`: 6.113 linhas em 2026-12-30 (6.100 do insumo + 11 `custom` 6301–6311 do Campo de Treinamento + 2 `custom` do Arch 6312–6313 pela `0043`),
   6.099 com `generator_index`; 549 NPCs com loja (`merchant` 1: 81 NPCs/1.090 linhas; `merchant` 19: 8/192).
   Os treinadores do Campo de Treinamento são `merchant` 36/40/41 (NPCs 6301–6303) e o chefe 6304 é `merchant`
   100: não são loja, e o diálogo/quest deles entra na frente 5. Os demais códigos de `merchant` sem handler
@@ -3633,3 +3633,52 @@ OpenWYD usa `CurrentScore.Level >= 299` (nível 300 no banco). O **400** é o re
 `planejamento-0.1.0/wyd/sistemas/quests.md` §5 ("Mortal 400" na criação) foi corrigida para
 **Mortal 300+**. A regra `NIVEL_MINIMO_ARCH = 300` e os testes de fronteira 299/300 não
 mudaram.
+
+---
+
+## 49. Fluxo Mortal→Arch — estado consolidado (2026-12-30, `V`/`H`/`P`)
+
+**Dono do registro:** este `lacunas.md` (fluxo do servidor). O DDL é de
+`crates/wyd-db/migrations/0043_character_arch.sql`; a regra pura é de
+`crates/wyd-core/src/dominio/arch.rs`; o consumo gravado é de
+`crates/wyd-core/src/dominio/arch_consumo.rs`; a transação é de
+`crates/wyd-db/src/adaptador/postgres/core_repository/commit/arch.rs`; o handler CPSock é de
+`crates/wyd-server/src/adaptador/entrada/cpsock/selecao/quest/arch.rs`.
+
+**Decisão da migration `0043` (`V`):** duas linhas vivas com o mesmo nome e a mesma conta
+(Mortal na vaga 0, Arch na vaga 1) ligadas por `arch_of_id`, com FK `ON DELETE NO ACTION`.
+A unicidade do nome fica em dois índices parciais: `ux_character_nome` para o Mortal
+(`arch_of_id IS NULL AND (deleted_at IS NULL OR tem_arch_vivo)`) e `ux_character_nome_arch`
+para o Arch vivo. O gatilho `BEFORE` `trg_character_arch_vinculo` exige mesmo nome e conta do
+Mortal vinculado e bloqueia mudança de nome/conta do Mortal com Arch vivo; o gatilho `AFTER`
+`trg_character_arch_flag` mantém `tem_arch_vivo` e só reage a `arch_of_id`, `deleted_at`,
+`account_id`, `name` e `DELETE`. O `down` restaura o índice único antigo e faz soft-delete do
+Arch vivo que colide com Mortal vivo; o vínculo `arch_of_id` não é reconstruído por um `up`
+posterior. A migration está aplicada em `wyd_test` e o ciclo `up → down → up` da série passa
+no alvo `reversibilidade` (4/4, RC=0) em transação com `ROLLBACK` sobre a base local preparada,
+sem criar nem esvaziar base.
+
+**Consumo real emprestado na transação (`V`):** as duas quests consomem os objetivos da
+mochila/equipamento (`1741` + `1740`; `1744..=1751`) em `character_item_consumir`, e a criação
+consome Pedra da Imortalidade (`1742`) e Sephirot (`1760..=1763`) em
+`character_item_deletar_retornando`, tudo na mesma transação que grava quest, Arch e `version`.
+A transação devolve o consumo que ela realmente efetivou: `concluir_quest_arch` retorna
+`Vec<ConsumoDeArch>` e `criar_arch` retorna `CriacaoDeArchGravada { arch_id, consumo }`, com
+`esperado` (item do slot antes) e `resultado` (item gravado depois ou `None`) lidos da linha
+travada. O handler empresta esse retorno — não o snapshot lido antes da transação — para montar
+`SendItem` e atualizar a cena (`arch_consumo.rs`), sem segunda leitura; falha no meio desfaz
+consumo, Arch e `version` juntos (coberto por `arch_extra_pg` com rollback forçado).
+
+**Aberto (`H`/`P`):**
+- **Captura 7662 (`H`):** a captura A1 cobre só handshake/login; o roteamento de `_MSG_Quest`,
+  o valor de `confirm`, os textos dos NPCs e o formato dos frames de quest/Arch vêm do cliente
+  7662 e da referência OpenWYD, sem captura real que os confirme.
+- **GOLD de quest (`H`):** a recompensa em ouro não é modelada; não há coluna/saldo de GOLD em
+  `game.character`.
+- **Progressão do Arch além da ficha base (`H`):** a cópia/sincronização de skills e atributos
+  com o Mortal segue sem decisão (alternativas em `planejamento-0.1.0/wyd/classes.md` §4), e o
+  `+8` atributo/nível e o bônus do nível 370 não são aplicados.
+- **Página da migration (`V`, 2026-12-30):** `planejamento-0.1.0/wyd-db/migrations/0043_character_arch.md`
+  escrita contra o `.sql` real; a página da `0042` também foi escrita e a lista/checklist estão em 43
+  migrations (`SCHEMA_VERSION=43`). A fila de segundas leituras e os guias das capturas `H` foram
+  preparados em `wyd-client/docs/planos/programa-de-captura.md` §8–§9 e `guias-de-captura.md` §21.

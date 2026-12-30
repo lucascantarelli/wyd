@@ -1,3 +1,4 @@
+import subprocess
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -257,6 +258,15 @@ def test_rede_obter_faz_queda_do_loopback_para_ip_do_wsl() -> None:
     assert resposta.dados == DADOS_PORTAL
     with pytest.raises(RuntimeError, match="recusada"):
         RedeFallback().obter(URL_REMOTA)
+
+
+def test_ipv4_wsl_trata_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    def estourar(*_args: object, **_kwargs: object) -> None:
+        raise subprocess.TimeoutExpired(cmd="wsl.exe", timeout=3.0)
+
+    monkeypatch.setattr("wyd_automacao.adaptadores.rede.subprocess.run", estourar)
+
+    assert RedeSistema()._ipv4_wsl() is None
 
 
 def test_launcher_validar_exige_windows(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -574,7 +574,7 @@ e transação atômica no servidor).
 em 89 NPCs** pertencem a `merchant IN (1,19)` (merchant 1: 1.090 linhas/81 NPCs; merchant 19: 192/8),
 15 dessas linhas não têm item no catálogo e 325 apontam para item com `base_price = 0`. As outras
 5.422 linhas (460 NPCs) são de `merchant` 0/64/16/6/4/10/128/96/13/100/113/97/111 e não são lojas.
-- `content.npc_definition`: 6.111 linhas (6.100 do insumo `origin/main` + 11 `custom` 6301–6311),
+- `content.npc_definition`: 6.113 linhas em 2026-12-30 (6.100 do insumo `origin/main` + 11 `custom` 6301–6311 do Campo + 2 `custom` do Arch 6312–6313 pela `0043`),
 6.099 com `generator_index`, 5.558 com `merchant = 0`, 553 com `merchant <> 0` (89 com 1, 8 com 19).
 - `content.item_catalog`: 3.220 linhas; 816 com `base_price = 0`. `game.item_price`: 0 linhas.
 - Insumo: `content.content_source` registra `seed_npc_definition.up.sql` com 6.100 linhas e
@@ -595,7 +595,7 @@ eventos.
 **Consequência para a análise do OpenWYD:** ele é a melhor referência de **conteúdo e semântica**
 (lojas por `Carry[]`/27 slots, preço global, sem estoque, NPCs/monstros/geradores em
 `npc_definition` com receita de spawn), e o nosso `content.npc_definition`/`npc_shop_item` já tem a
-mesma forma normalizada com 6.111 definições e 6.099 geradores. Não é base para copiar tabelas: o
+mesma forma normalizada com 6.113 definições e 6.099 geradores. Não é base para copiar tabelas: o
 modelo nosso fica; a única divergência de desenho é `game.item_price` por NPC, que esta decisão
 manda convergir para preço global por item na próxima migração.
 
@@ -898,7 +898,7 @@ em `planejamento-0.1.0/wyd-db/docs/proposta-decisoes-mapas.md`; execução em §
 | `crates/wyd-db/seeds/` (7 arquivos) | `conteudo.sql` grava **1** `INSERT` em `content.map_definition` (1 linha) e **1** `INSERT` em `content.teleport_route` (2 linhas); 0 nos outros 6 arquivos | outros mapas/rotas fora do recorte; sem arquivo novo de seed |
 | `content.content_version` | **8** (nota `seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente 7662`) | — versão fechada; próximos datasets incrementam |
 | `content.region` | **52 linhas** com `name`, `x1`, `y1`, `x2`, `y2`; **sem coluna `map_id`** | vínculo região↔mapa (`map_definition.region_id` é anulável) |
-| `content.npc_definition` | **6.111 linhas**, todas com `map_id = 0` (único valor distinto); linha do mapa `0` já existe em `content.map_definition`; `pos_x` entre 2 e 4.000, `pos_y` entre 5 e 4.079, nenhuma acima de 4.095 | `map_id` por NPC/cidade/área; hoje todos compartilham o mesmo `map_id = 0` |
+| `content.npc_definition` | **6.113 linhas** em 2026-12-30 (eram 6.111 na medição de 2026-12-22; +2 NPCs custom do Arch da `0043`), todas com `map_id = 0` (único valor distinto); linha do mapa `0` já existe em `content.map_definition`; `pos_x` entre 2 e 4.000, `pos_y` entre 5 e 4.079, nenhuma acima de 4.095 | `map_id` por NPC/cidade/área; hoje todos compartilham o mesmo `map_id = 0` |
 | `content.world_item_seed` | **0 linhas** no banco; `content_source` declara **49** linhas de `origin/main:internal/migrations/seed_world_item_seed.up.sql`, mas **não há `INSERT`** de `world_item_seed` em `crates/wyd-db/seeds/` (causa em §10.5) | os 49 itens de chão e seus `map_id` (a tabela tem `map_id` NOT NULL e único por posição) |
 | `content.quest_step` | **4 linhas** (`campo_de_treinamento`, passos 1–4, `objective = collect`), todas com `map_id`, `pos_x` e `pos_y` nulos | `map_id` e coordenada quando o passo tiver lugar |
 | `game.city` | **4 linhas** (`armia`, `azran`, `erion`, `noatun`), todas com `map_id` nulo; sem coluna `region_id` | `map_id` de cada cidade |
@@ -975,7 +975,7 @@ cidades e a coluna de mapa em `game.character` seguem sem vínculo/medição.
 
 **Decisão do dono (2026-12-21, `V`):** **opção A — cliente 7662 medido** — com recorte mínimo e
 ordem conteúdo→servidor: o lote que antecede `ReqTeleport`/teleporte no servidor grava em
-`content.map_definition` **`map_id = 0`** (o único presente nos 6.111 `npc_definition` e no ponto
+`content.map_definition` **`map_id = 0`** (o único presente nos 6.113 `npc_definition` e no ponto
 inicial `2096/2096`) mais o `map_id` de destino medido, e em `content.teleport_route` o par
 recíproco **Armia↔Noatun** (duas linhas) com IDs e coordenadas medidos no cliente 7662; as
 coordenadas OpenWYD `(2116,2100) ↔ (1044,1724)` são só pista `H`. Nome, sinalizadores, `region_id`
@@ -1042,7 +1042,7 @@ procedência e a contagem da fonte, não a contagem carregada.
   cabeçalho removido, não ao `conteudo.sql` atual.
 - **`content_source` não é contagem carregada:** a mesma diferença aparece em `npc_template`
   (declara 1.991, tabela tem 1.983, por 8 aliases de blob) e `npc_definition` (declara 6.100,
-  tabela tem 6.111, com os 11 do Campo de Treinamento de `0027`).
+  tabela tem 6.113, com os 11 do Campo de Treinamento de `0027` e os 2 custom do Arch de `0043`).
 
 **Leitura (`V`):** o catálogo mínimo de mapas deixou de faltar em 2026-12-22 (`content.map_definition`
 tem a linha `map_id = 0`), mas os 49 `world_item_seed` seguem fora: a origem histórica não tem
@@ -1086,7 +1086,7 @@ de §4 do pedido:
   `cliente=7662` presentes;
 - `from_map_id`/`to_map_id` existentes em `map_definition.tsv`; `region_id` vazio ou existente em
   `content.region` (**52 linhas**, `V`); `npc_id` vazio ou existente em `content.npc_definition`
-  (**6.111 linhas**, `V`); `req_item_index` vazio ou existente em `content.item_catalog` (**3.220
+  (**6.113 linhas**, `V` em 2026-12-30); `req_item_index` vazio ou existente em `content.item_catalog` (**3.220
   linhas**, `V`);
 - faixas e unicidade do DDL de `0019`: `map_id >= 0`, `name` de 1 a 64 caracteres após `btrim`,
   coordenadas `0..32767`, `coin >= 0`, `req_level >= 1`, `map_id` único, chave natural da rota única

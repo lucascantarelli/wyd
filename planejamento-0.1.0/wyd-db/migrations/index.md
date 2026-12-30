@@ -56,6 +56,9 @@ não descreve a numeração anterior.
 | `0038_market_listing_vendedor_criado.sql` | [0038 — índice do vendedor](0038_market_listing_vendedor_criado.md) |
 | `0039_channel_handoff.sql` | [0039 — consumo durável da troca de canal](0039_channel_handoff.md) |
 | `0040_character_last_city.sql` | [0040 — última cidade do personagem](0040_character_last_city.md) |
+| `0041_character_kill_streaks.sql` | [0041 — streaks PvP no chaos](0041_character_kill_streaks.md) |
+| `0042_level_item_claim.sql` | [0042 — prêmio de nível entregue uma vez](0042_level_item_claim.md) |
+| `0043_character_arch.sql` | [0043 — vínculo Mortal ↔ Arch](0043_character_arch.md) |
 
 ## 2. Páginas regeradas em 2026-12-14
 

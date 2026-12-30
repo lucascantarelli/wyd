@@ -89,7 +89,7 @@ Valores de senha e PIN de desenvolvimento são variáveis (`WYD_SEED_STAFF_PASSW
 | série completa | `cargo test -p wyd-db --test contrato` | `SCHEMA_VERSION` e topo da série |
 | aplicação e ledger | `cargo test -p wyd-db --test sistema` | aplicação em PostgreSQL 17 e estado do ledger |
 | ida e volta | `cargo test -p wyd-db --test reversibilidade` | `up → down → up` em banco separado |
-| seeds | `cargo test -p wyd-db --test sistema` (`seeds_pg`) | contagens reconciliadas: 3.220 itens, 154 skills, 52 regiões, 6.111 NPCs, 6.704 `npc_shop_item`, 159 `level_item` |
+| seeds | `cargo test -p wyd-db --test sistema` (`seeds_pg`) | contagens reconciliadas: 3.220 itens, 154 skills, 52 regiões, 6.113 NPCs, 6.704 `npc_shop_item`, 159 `level_item` |
 | auditoria executável | `crates/wyd-db/scripts/auditoria.sql` | ledger em 39, 110 tabelas, FKs validadas, PK em toda tabela, grants e contagens |
 | cobertura de consultas | `crates/wyd-db/scripts/explain_cobertura.py` | 67 leituras distintas, 0 falhas de `PREPARE`/`EXPLAIN` |
 | deploy local | pendente (`P`) | não há alvo `make` nem script para validar volume novo + 39 migrations + sete seeds com admin e portal no ar; `make docker-deploy-local` apenas constrói, sobe o `db` e roda o `db-init` |

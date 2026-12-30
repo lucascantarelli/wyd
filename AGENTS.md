@@ -55,7 +55,7 @@ depois de verificada na fonte nova.
 | `wyd-admin` | API interna com 11 rotas de ação, 3 utilitárias, autenticação, idempotência e testes PostgreSQL |
 | `wyd-portal` | Next.js com 19 páginas e 22 rotas de API; domínio em `src/dominio/`, casos de uso em `src/aplicacao/`, adaptadores em `src/adaptadores/`, sessão/argon2/TOTP em `src/auth/` e composição em `src/bootstrap/`; o SQL vive no gateway `wyd-admin` |
 | Código Rust | workspace Cargo único na raiz (`ADR-OPS-0001`): 10 pacotes em `crates/` (`wyd-db`, `wyd-admin`, `wyd-server`, `wyd-net`, `wyd-core`, `wyd-sim`, `wyd-bots`, `wyd-protocol`, `wyd-launcher`, `wyd-launcher-ui`), mais a CLI `wyd-captura` em `wyd-client/tools/`, e um `Cargo.lock`; `rust-toolchain.toml` e `Makefile` na raiz |
-| `wyd-client` | CLI de captura `wyd-captura` em `wyd-client/tools/` (membro do workspace, 58 testes verdes em 2026-12-26 (54 unitários, 2 de integração e 2 da guarda de 300 linhas), com `contas` gerando/conferindo `contas.seed`/`contas.dev` a partir do `.env`, suporte a duas sessões ECAP em loopbacks distintos e cliente TCP de controle com prazos e erro tipificado); os arquivos do cliente ficam fora do repositório; captura A1 pendente de execução e segunda leitura |
+| `wyd-client` | CLI de captura `wyd-captura` em `wyd-client/tools/` (membro do workspace, 58 testes verdes em 2026-12-26 (54 unitários, 2 de integração e 2 da guarda de 300 linhas), com `contas` gerando/conferindo `contas.seed`/`contas.dev` a partir do `.env`, suporte a duas sessões ECAP em loopbacks distintos e cliente TCP de controle com prazos e erro tipificado); os arquivos do cliente ficam fora do repositório; o `captura executar` da automação cobre `F-login` (recusa), `F-cena`, `F-movimento`, `F-habilidades` e `F-guilda`; capturas de 2026-12-30 em `D:\WYD\capture` (9 completas, 0 aceitas) prontas para segunda leitura, com índice em `D:\WYD\capture\LEIAME.md` |
 | CI | `.github/workflows/ci.yml` executa código, banco, documentação, segurança, portal e imagem; `pages.yml` publica o site em `develop`; `code-stable.yml` sinaliza `stable`; `images.yml` verifica frescor de digest; `release.yml` e `issue-status.yml` são runs próprios. O detalhe vigente é de `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` |
 | Imagem e Compose | GHCR público `ghcr.io/lucascantarelli/wyd-docs` com `:SHA`, `:develop` e `:latest`; Compose com `docker-compose.yml`, `docker-compose.override.yml` e `docker-compose.monitoring.yml`; rollback por tag com `TAG=<sha> docker compose up -d --no-build`. Runtime nginx definitivo e produção seguem pendentes |
 
@@ -291,6 +291,16 @@ escopo.
   fim de build, teste ou captura, apague o resíduo (diretório `target/`, temporários, dumps, logs e
   binários de diagnóstico) antes de encerrar a tarefa; resíduo que sobra é limpo na hora, não no fim
   do dia.
+- **WSL: execute dentro da distro.** Rode comando Linux direto no shell do WSL quando a sessão
+  tiver terminal dentro da distro; `wsl.exe` é só para quem está num terminal do Windows. Nesse
+  caso, use uma chamada por script em vez de muitos comandos avulsos:
+  `wsl.exe -d archlinux --cd /home/lucas/repositorios/wyd -- bash -lc 'bash /mnt/d/wyd-build/tmp/<script>.sh'`,
+  com o script em `D:` (sem CRLF), sem `cd ... &&` empilhado e sem aspas aninhadas; o código de
+  retorno é o do comando Linux. Serviço que escuta em `127.0.0.1` no WSL aparece em `localhost` no
+  Windows pelo encaminhamento padrão (`wslrelay`); porta já ocupada por ele (ex.: `8281`) exige
+  outro IP de loopback no lado Windows (`127.0.0.2:8281` no ECAP). A imagem da distro mora em
+  `D:\wsl\archlinux`; `wsl --shutdown` com o workspace aberto em `\\wsl.localhost` reinicia a
+  distro na hora.
 - **Limites de ambiente.** Alvos que exigem cluster sem papéis (`provision_pg`) são registrados como
   bloqueio/condição de ambiente; não altere o banco de desenvolvimento nem o CI para contornar.
   `reversibilidade_pg` roda em transação com `ROLLBACK` na base local preparada, sem recriar base.

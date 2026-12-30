@@ -276,6 +276,20 @@ uv run wyd-automacao visibilidade validar --client-dir-a D:\client-a --client-di
 uv run wyd-automacao guarda vigiar
 ```
 
+Captura automatica no mundo (comandos do pacote, sem script avulso):
+
+```bash
+uv run wyd-automacao captura executar --scenario F-movimento --sessao <id> \
+  --client-dir D:\wyd-client\client --capture-root D:\WYD\capture \
+  --conta admin --slot 0 --log-servidor D:\WYD\logs\server-canal-1.log
+```
+
+Executa login, entrada no mundo, a acao do cenario, `handshake_end`, `stop`, `verify` e `restore` e grava
+`capture.wydcap`/`ficha.md`/`resumo.json`. Cenarios com roteiro: `F-login` (use
+`--credencial-invalida` para a recusa), `F-cena` (porta pelo portal), `F-movimento` (passos pela rota),
+`F-habilidades` e `F-guilda` (evidencia negativa). Endpoints por `WYD_CAPTURE_LISTEN`, `WYD_CAPTURE_PEER`,
+`WYD_CAPTURE_HEALTH_URL` e `WYD_ENV_FILE` (arquivo `.env` acessivel ao processo Windows).
+
 Instalacao no Windows (wheel gerado com `uv build`):
 
 ```powershell

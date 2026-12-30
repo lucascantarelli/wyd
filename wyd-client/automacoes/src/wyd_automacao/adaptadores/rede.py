@@ -91,8 +91,9 @@ class RedeSistema:
                 check=False,
                 encoding="utf-8",
                 errors="replace",
+                timeout=3.0,
             )
-        except OSError:
+        except (OSError, subprocess.TimeoutExpired):
             return None
         if resultado.returncode != 0:
             return None

@@ -90,9 +90,13 @@ class _BackendJanelaWin32:
         )
         presos: list[int] = []
         for tid in (frente_tid, alvo_tid):
-            if tid and tid != atual and tid not in presos:
-                if user32.AttachThreadInput(atual, tid, True):
-                    presos.append(tid)
+            if (
+                tid
+                and tid != atual
+                and tid not in presos
+                and user32.AttachThreadInput(atual, tid, True)
+            ):
+                presos.append(tid)
         try:
             self._gui.BringWindowToTop(handle)
             self._gui.SetForegroundWindow(handle)

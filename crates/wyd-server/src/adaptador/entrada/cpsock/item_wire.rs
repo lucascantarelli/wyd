@@ -55,7 +55,8 @@ pub(super) fn item_para_wire(item: ItemResumo, slot: usize, classe: i16) -> Stru
     if slot == 0 {
         if let Some(classe) = basemob::classe_do_codigo(classe) {
             let rosto = basemob::BaseMob::rosto_da_classe(classe);
-            if item.index == rosto.index {
+            let rosto_evoluido = basemob::BaseMob::rosto_da_classe_evoluida(classe);
+            if item.index == rosto.index || item.index == rosto_evoluido.index {
                 return StructItem {
                     index: item.index,
                     effect: rosto.effects,

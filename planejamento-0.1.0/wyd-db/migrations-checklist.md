@@ -105,6 +105,11 @@ seis linhas de §2 passam a `concluída`. A aceitação editorial de cada págin
 §1.1/§1.2 definem. O `0020` não teve o `.sql` alterado; a página foi atualizada para as contagens
 medidas (6.100 NPCs no `0020`, 6.111 na série com os 11 do `0027`).
 
+**Atualização de 2026-12-30:** a `0043` acrescentou 2 NPCs custom do Arch (6312 Oráculo,
+6313 Rei); `content.npc_definition` fecha em **6.113** linhas e `content_version` em **9**.
+As medições datadas abaixo (2026-12-07/2026-12-08) preservam o valor da época (6.111 e
+`content_version = 7`).
+
 **Política de `grade`/`unique`/nome (2026-12-03):** `LCLI-06` fechou; a decisão está no cabeçalho do
 `0017` e em `planejamento-0.1.0/wyd-client/docs/specs/formato-itemlist-e-itemname.md` §2.9, §3.4 e §4,
 com as citações `Basedef.h:1185`, `Basedef.cpp:1548/1701/3254/5741`, `CMob.cpp:831-840`,
@@ -153,6 +158,8 @@ não foi copiado para a página.
 | 40 | `0039_channel_handoff.md` | 1 | `concluída` | — (2026-12-17: `game.channel_handoff` para consumo durável/atômico do digest do token de troca de canal; página escrita contra o `.sql` real) |
 | 41 | `0040_character_last_city.md` | 0 | `concluída` | — (2026-12-23: `last_city SMALLINT NULL CHECK 0..4` em `game.character`, decisão `D1=A`; página escrita contra o `.sql` real) |
 | 42 | `0041_character_kill_streaks.md` | 0 | `concluída` | — (2026-12-28: `cur_kill`/`tot_kill` em `game.character_chaos` para streaks PvP do `G-03`, `SCHEMA_VERSION=41`; página escrita contra o `.sql` real) |
+| 43 | `0042_level_item_claim.md` | 1 | `concluída` | — (2026-12-30: `game.level_item_claim` para entrega única do prêmio de nível e `GRANT INSERT` em `ops.delivery_queue` ao `wyd_game`, `SCHEMA_VERSION=42`; página escrita contra o `.sql` real) |
+| 44 | `0043_character_arch.md` | 0 | `concluída` | — (2026-12-30: `arch_of_id`/`tem_arch_vivo`, índices parciais de nome e gatilhos do vínculo Mortal↔Arch, `SCHEMA_VERSION=43`; página escrita contra o `.sql` real) |
 
 ### 2.1 Série renumerada em 2026-12-12 (`B3`)
 
@@ -160,7 +167,7 @@ não foi copiado para a página.
 `27` (= `0016-seed-taxonomy`, `0017-seed-item-catalog`, `0018-seed-skill-catalog`, `0020-seed-world`,
 `0023-seed-rules` e `0027-seed-quests-events`) descreviam `.sql` e páginas que não existem mais: `B3`
 removeu os seis seeds da série em 2026-12-12 e o dado passou a `crates/wyd-db/seeds/conteudo.sql`. A
-lista viva de 41 arquivos é a de `crates/wyd-db/migrations/` e a de [`migrations/index.md`](migrations/index.md).
+lista viva de 43 arquivos é a de `crates/wyd-db/migrations/` e a de [`migrations/index.md`](migrations/index.md).
 
 `B3` removeu os seis arquivos de seed da série e renumerou os 33 restantes para `0001`–`0033`. Os nomes
 das linhas acima são os da numeração anterior; os arquivos vivos são os de `crates/wyd-db/migrations/`.

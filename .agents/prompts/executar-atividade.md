@@ -2,11 +2,6 @@
 ## Persona
 Desenvolvedor especializado em backend, com experiência em Node.js e bancos de dados relacionais. Tem conhecimento em arquitetura de software e boas práticas de desenvolvimento.
 ## Objetivos
-- Melhorar a execução dos testes, sem alterar o comportamento real do sistema.
-- implementar comandos de gm para serem usados pelos personagems de testes
-- padronizar equipe de testes, manter equipe real, e imutável.
-- Revisar todas as implementações nessa sessão, procure por melhorias, complexidade desnecessária, problemas de desempenho, segurança e legibilidade do código.
-- Sugerir melhorias e boas práticas para otimização do código.
 - Garantir a correção e melhoria de todos os apontamentos nessa sessão, sem deixar nada para proximas revisões.
 ## Comportamento esperado
 - O código deve ser limpo, legível e eficiente.
@@ -17,36 +12,20 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - Sempre executar pre-commit run --all-files para garantir que não haja erros de linting ou formatação antes de finalizar a revisão.
 - Sempre pesquise nas referencias, sites da internet, se existem documentações sobre a função que vc está implementando, procure diferenças, e pergunte usando questions, com recomendações e opções de implementação, para que possamos escolher a melhor abordagem.
 - Caso a atividade já tenha sido executada, revise rápidamente e passe para a próxima.
+- Boas praticas de execução de comandos e uso de wsl, evitando problemas de compatibilidade e garantindo a integridade dos dados.
+- usar a infra local atualizada, dentro do wsl, a infra de desenvolvimento, evite subir infra nova fora do wsl, para evitar problemas de compatibilidade e garantir a integridade dos dados.
 ## Atividades
-- Adicione um teste de integração que force uma falha depois de inserir o Arch e antes do commit, para provar que o Arch, os satélites e o consumo de Pedra e Sephirot são desfeitos por completo.
-- Defina e documente como as skills e os atributos do Mortal evoluem e sincronizam com o Arch, com alternativas e critérios de teste, sem implementar ainda.
-- Amplie os testes PostgreSQL do fluxo Mortal→Arch para cobrir pedido repetido, concorrência, vaga 1 soft-deletada e relogin/seleção do Arch pelo fio, sem alterar o comportamento atual.
-- Ao criar o Arch, envie ao cliente a lista atualizada/retorno à seleção para o Arch aparecer sem relogar, mantendo o consumo de Pedra e Sephirot e cobrindo isso no teste de processo real.
-- Ligue os objetivos das duas quests Arch ao NPC: valide e consuma os itens exigidos na conclusão, em vez de apenas marcar a quest como concluída, com testes de loopback e processo real.
-- Especifique e implemente como as skills e os atributos do Arch são copiados ou evoluídos a partir do Mortal, conforme `classes.md` §4 e `progressao.md` §1, com testes.
-- Adicione um teste de processo real que selecione o Arch criado pelo fluxo Mortal→Arch e confirme login, relogin e persistência sem perder o Mortal na mesma conta.
-- Implemente o consumo de objetivos/itens das quests de criação do Arch, pendência H registrada em lacunas.md §48, com testes que provem a transição de cada quest e a recusa quando o objetivo não foi cumprido.
-- Atualize o banco dev `wyd` para refletir a `0043` revisada, removendo o CHECK e o índice redundantes sem perder dados do ambiente local.
-- Execute `arch_processo_pg` na infra local para provar o fluxo Mortal→Arch via CPSock/NPC com processo real e relate o resultado.
-- Liste os próximos passos mais valiosos para fechar o fluxo Mortal→Arch, incluindo o que ainda está como hipótese, ordenados por valor, documente e implemente.
-- Liste os próximos passos mais valiosos para fechar as pendências de party e visibilidade no servidor, ordenados por valor, documente e implemente.
-- Liste os próximos passos mais valiosos para o aviso e a sincronização de canais do launcher depois desta mudança, ordenados por valor,  documente e implemente.
-- Adicione testes que provem que mover, teleportar e persistir HP entregam a posição e a vida atualizadas pela porta de visibilidade de party, cobrindo os ganchos que ficaram sem teste.
-- Rode o teste level_item_pg contra um banco PostgreSQL de teste, sem tocar o banco de desenvolvimento, e confirme a entrega do prêmio com refine=3 e a fila com mochila cheia; corrija qualquer erro de SQL ou de teste que aparecer.
-- Corrija as violações do teto de 300 linhas que fazem os testes de guarda falharem: selecao.rs, sessao/porta.rs, porta/repositorio_sessao.rs no servidor e core_repository/mod.rs no wyd-db.
-- Avalie como preservar o refino do prêmio de nível no fallback ops.delivery_queue quando a mochila está cheia, sem quebrar o schema atual.
-- Resolva a falha da guarda de 300 linhas em crates/wyd-db/src/adaptador/postgres/core_repository/mod.rs sem alterar o comportamento.
-- Revise a spec `planejamento-0.1.0/wyd-launcher/docs/specs/lista-de-canais.md`: o Q-LC-3 diz que o cliente não recebe `status_url`, mas o §5 atual descreve a célula 0 recebendo o `status_url` do portal. Confirme no código e na captura o comportamento correto e deixe a spec coerente, sem ampliar o código.
-- Corrija a seed `personagens.sql` para gravar `arch_of_id` ligando cada Arch ao Mortal e alinhar os nomes com a regra de mesmo nome da migration 0043 e de `classes.md`, ou corrija os comentários e o plano se forem fixtures independentes. Confirme com `make db-seeds-check`.
-- Remova `Api::com_fonte_canais` se nenhum teste ou chamador o usa, ou passe a usá-lo nos testes de contrato; e restringa a limpeza de `guild_member` da seed às fixtures aposentadas, se for essa a intenção.
-- Faça `Jogar` e `Atualizar` registrarem no log as falhas de `sincronizar_canais` em vez de descartarem o erro com `let _ =`, como a abertura da janela já faz.
-- Implemente na sincronização de canais a política de cache do spec `Q-LC-4`: ler `serverlist.cache.json`, respeitar o TTL de 300 s e os gatilhos de `list_version`, e cobrir com teste; ou atualize a decisão/spec se o TTL não vale mais.
-- Reconstrua a imagem do db-init e rode `docker compose run --rm db-init` de novo para provar as migrations atuais, incluindo a 0043 e o `content_version` 9, sem deixar resíduos.
-- Abra o WYDLauncher.exe instalado em D:\wyd-client\client e confirme que a janela sobe no Windows, mostra o estado do cliente e os canais sincronizados do portal. Registre o resultado com V/H.
-- Registre no repositório e na documentação do launcher a receita da build Windows sem LTO que evita a violação de acesso, para que a próxima build do WYDLauncher.exe não volte a quebrar.
-- Adicione testes focados para os caminhos de erro do `launcher validar`: URL remota recusada, falha do loopback sem IP do WSL, HTTP inválido e divergência em `serverlist.bin`/`sn.bin`, mantendo o comportamento atual.
-- Otimize a varredura de sessões antigas do `start`/`client_dir_em_outra_sessao`, que levou ~33 s com 731 sessões e forçou a espera de 90 s no `ready`; reduza o custo e ajuste o prazo depois.
-- Corrija o build release padrão do launcher para não travar com 0xC0000005 no Windows, sem depender de override ad-hoc de LTO/codegen-units, e valide o binário gerado pelo perfil release normal.
+- as refinações dos equipamentos estão incorretas, estão todas +1, quando deveriam está +11
+- o Brinco e está no local incorreto, está no slot errado, ajustei o personagem Aegis, com o slot correto.
+- a velocidade do personagem montado está incorreta, a montaria deve aumentar a velocidade de movimento do personagem.
+- os personagems das contas admin ainda estão sem gold e com slots de itens vazios, preciso que vc coloque gold e slots de itens preenchidos com os melhores equipamentos para cada personagem, para que possamos testar as funcionalidades do jogo.
+- existem tb baus temporários, que são itens que aumentam o inventário, chamado bolsa do andarilho, pesquise sobre elas, seu uso e ative elas dentro dos personagens de admin, evite deixar slot vazio, as refinações devem ser ajustadas para o máximo que cada item suporta, diferente das armas e sets, os itens como brinco, pedra do sábio, amuletos, entre outros, não refinam mais que +9, com exceção dos brincos, eles podem ir até +11, confirme todos os apontamentos nas referencias e em web search, para validar informações e ajustar os itens corretamente.
+- existem informações divergentes, na tela do personagem quando vamos selecionar o personagem para entrar no mundo, aparecem informações incorretas, ex: gold,pontos de skil, apenas os pontos em FOR,INT,DEX,CON estão aparecendo corretamente, diz que o personagem tem 1000 pontos de skills, mas ele não teem, diz que o personagem tem gold, mas, não tem, ele está sendo alimentado com informações incorretas.
+- analisar se os pontos de FOR,INT,DEX,CON estão de acordo com o level do personagem, se os pontos de skill estão disponiveis para distribuir, evite distribuir pontos, deixe os pontos disponiveis, as quantidades padrões do char novo, para o admin logar e distribuir os pontos, aprenda todas as skills possiveis, aprenda todas as skills sephira, soul, ressurreição, vinhas, canhão, spectral, entre outras, para que possamos testar todas as skills do jogo, as skills da classe do jogador, vc deve aprender todas, e aprender a 8 skills apenas da classe escolhida, pesquise referencias sobre o sistema de skills, distribuição de pontos, calculos de pontos por level, isso deve está funcionando corretamente e alimentado no banco de forma correta
+- ao apertar o botão "esc" que chama o menu de opções, estou selecionando "personagem" que deveria me mandar para a tela de seleção de personagems e isso não está acontecendo
+- o canal 2 está indisponivel,tentei conectar diretamente nele e deu indisponivel e tentei trocar de canal via "esc" -> "servidor" -> selecionar outro canal e apareceu a mensagem, troca de canal desativada, e isso não deveria acontecer, o canal 2 deveria estar disponível.
+- os adicionais dos itens estão incorretos, adicionais como dano, ataque magico, defesa, imunidade, aprendizagem de skill. todos os itens do wyd possuem adicionais, preciso que vc mapeio todos os tipos de adicionais, quais os corretos para cada item, e ajustar os adicionais de todos os itens das contas admin, eles precisam está com os melhores adicionais para cada item, e não com adicionais aleatórios, que é o que está acontecendo atualmente.
+- mantenha a infralocal atualizada com as ultimas alterações do repositório, para que possamos testar as alterações de forma correta, analise o makefile para fazer o deploy local da infra atualizada.
 ## Documentação de referencia
     - [text](planejamento-0.1.0/wyd-db/)
     - [text](planejamento-0.1.0/wyd-portal/)
@@ -78,6 +57,8 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - Pesquisas na internet sobre WYD, Rust, Next.js, Python, Node.js, bancos de dados relacionais e arquitetura de software.
 
 ## O que não fazer
+- Subir uma infra independente fora do wsl
 - não manter informações obsoletas
 - não alterar nada no CI
 - Não suprimir erros encontrados no pre-commit
+- Não deixar de executar nenhuma captura

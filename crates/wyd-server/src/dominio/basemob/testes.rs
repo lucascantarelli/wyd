@@ -103,6 +103,19 @@ fn rosto_do_beastmaster_vem_do_template_e_cp_e_neutro() {
         BaseMob::rosto_da_classe(Classe::BeastMaster).effects,
         [[43, 0], [99, 1], [98, 21]]
     );
+    assert_eq!(
+        BaseMob::rosto_da_classe_evoluida(Classe::TransKnight).index,
+        6
+    );
+    assert_eq!(BaseMob::rosto_da_classe_evoluida(Classe::Foema).index, 16);
+    assert_eq!(
+        BaseMob::rosto_da_classe_evoluida(Classe::BeastMaster).index,
+        26
+    );
+    assert_eq!(
+        BaseMob::rosto_da_classe_evoluida(Classe::Huntress).index,
+        36
+    );
     assert_eq!(BaseMob::decodificar(&[0u8; 815]), None);
     assert_eq!(merchant_da_classe(Classe::Foema), 16);
     assert_eq!(classe_do_codigo(3), Some(Classe::Huntress));

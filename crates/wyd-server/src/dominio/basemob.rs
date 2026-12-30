@@ -258,6 +258,15 @@ impl BaseMob {
     pub fn rosto_da_classe(classe: Classe) -> ItemBaseMob {
         Self::da_classe(classe).equip[0]
     }
+
+    /// Rosto evoluído para Arch/Celestial (`MortalFace + 5 + Class`, `classes.md` §4):
+    /// TK 6, Foema 16, BeastMaster 26 e Huntress 36.
+    #[must_use]
+    pub fn rosto_da_classe_evoluida(classe: Classe) -> ItemBaseMob {
+        let mut rosto = Self::rosto_da_classe(classe);
+        rosto.index = rosto.index.saturating_add(5);
+        rosto
+    }
 }
 
 /// Converte o código 0–3 do cliente para a classe jogável.

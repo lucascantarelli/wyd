@@ -49,8 +49,8 @@ class _BackendEntradaWin32:
     def posicionar_cursor(self, x: int, y: int) -> None:
         largura = self._api.GetSystemMetrics(self._const.SM_CXSCREEN)
         altura = self._api.GetSystemMetrics(self._const.SM_CYSCREEN)
-        absoluto_x = int(round(x * 65535 / max(1, largura - 1)))
-        absoluto_y = int(round(y * 65535 / max(1, altura - 1)))
+        absoluto_x = round(x * 65535 / max(1, largura - 1))
+        absoluto_y = round(y * 65535 / max(1, altura - 1))
         self._api.mouse_event(
             self._const.MOUSEEVENTF_MOVE | self._const.MOUSEEVENTF_ABSOLUTE,
             absoluto_x,

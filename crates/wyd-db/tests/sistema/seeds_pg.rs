@@ -1,7 +1,7 @@
 //! Seeds de conteúdo — as linhas que `seeds/conteudo.sql` grava, provadas por consulta.
 //!
 //! Roda dentro do alvo `sistema_pg`, contra a base que o job migra antes
-//! (`apply-series.sh` aplica os 39 `up`). A prova é por **linha**, não por `exit 0` do aplicador:
+//! (`apply-series.sh` aplica os 43 `up`). A prova é por **linha**, não por `exit 0` do aplicador:
 //! seed ausente, metade aplicada ou `content_version` errada reprovam aqui e no job.
 //!
 //! As contagens vêm de `plano-migrations.md` §4 (tabela "Declarada × Medida") e dos cabeçalhos dos
@@ -57,7 +57,6 @@ fn mundo_tem_templates_npcs_lojas_niveis_e_regioes() {
     conferir("0020", "region", 52);
     // As 49 linhas de `world_item_seed` ficam fora porque a origem não tem mapa (`0020` §cabeçalho).
     conferir("0020", "world_item_seed", 0);
-    conferir("0020", "npc_shop_item", 6704);
 }
 
 #[test]

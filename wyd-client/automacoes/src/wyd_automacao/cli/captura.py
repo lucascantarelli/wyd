@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+from contextlib import suppress
 from pathlib import Path
 from typing import Annotated
 
@@ -12,14 +14,31 @@ import typer
 from wyd_automacao.adaptadores.arquivo import ArquivosSistema
 from wyd_automacao.adaptadores.captura import CapturaCliSistema
 from wyd_automacao.adaptadores.config import ambiente
+from wyd_automacao.adaptadores.config.credenciais import (
+    CredenciaisAdminSistema,
+    CredenciaisAmbienteSistema,
+)
+from wyd_automacao.adaptadores.guarda import GuardaSistema
+from wyd_automacao.adaptadores.log_servidor import CAMINHO_PADRAO as LOG_SERVIDOR_PADRAO
+from wyd_automacao.adaptadores.log_servidor import LogServidorSistema
 from wyd_automacao.adaptadores.processo import ProcessosSistema
 from wyd_automacao.adaptadores.relay_sistema import ControleRelaySistema
 from wyd_automacao.adaptadores.relogio import RelogioSistema
 from wyd_automacao.adaptadores.trava import TravaArquivo, TravaOcupadaError
+from wyd_automacao.adaptadores.windows.entrada import EntradaWindows
+from wyd_automacao.adaptadores.windows.janela import JanelaWindows
+from wyd_automacao.adaptadores.windows.processo import ProcessosWindows
+from wyd_automacao.adaptadores.windows.tela_mss import TelaMss
+from wyd_automacao.aplicacao.fluxo_captura import (
+    DependenciasCapturaMundo,
+    executar_fluxo_captura,
+)
 from wyd_automacao.aplicacao.recuperacao import Recuperador
 from wyd_automacao.aplicacao.recuperacao_sessao import RecuperadorSessao
 from wyd_automacao.aplicacao.status import ARQUIVOS_DE_ESTADO, consultar_status_captura
+from wyd_automacao.cli.execucao import adquirir_trava_execucao
 from wyd_automacao.dominio.estado import interpretar_estado_execucao
+from wyd_automacao.dominio.roteiro_captura import cenario_por_nome
 
 app = typer.Typer(
     name="captura",
@@ -307,3 +326,144 @@ def recuperar(
         )
     if falhou:
         raise typer.Exit(code=1)
+
+
+@app.command("executar")
+def executar(
+    scenario: Annotated[str, typer.Option("--scenario", help="Cenario com roteiro automatico")],
+    sessao: Annotated[str, typer.Option("--sessao", help="ID da sessao de captura")],
+    client_dir: Annotated[
+        Path | None, typer.Option("--client-dir", help="Diretorio do cliente 7662")
+    ] = None,
+    capture_root: Annotated[
+        Path | None, typer.Option("--capture-root", help="Raiz das sessoes de captura")
+    ] = None,
+    evidencias_dir: Annotated[
+        Path | None, typer.Option("--evidencias-dir", help="Diretorio de evidencias")
+    ] = None,
+    log_servidor: Annotated[
+        str, typer.Option("--log-servidor", help="Log do servidor local")
+    ] = LOG_SERVIDOR_PADRAO,
+    listen: Annotated[
+        str | None, typer.Option("--listen", help="Escuta do ECAP (WYD_CAPTURE_LISTEN)")
+    ] = None,
+    peer: Annotated[
+        str | None, typer.Option("--peer", help="Canal real (WYD_CAPTURE_PEER)")
+    ] = None,
+    health_url: Annotated[
+        str | None, typer.Option("--health-url", help="Health do canal (WYD_CAPTURE_HEALTH_URL)")
+    ] = None,
+    canal: Annotated[int, typer.Option("--canal", help="Canal 1 ou 2")] = 1,
+    slot: Annotated[int, typer.Option("--slot", help="Vaga do personagem (0..3)")] = 0,
+    conta: Annotated[
+        str, typer.Option("--conta", help="admin (WYD_ADMIN_ACCOUNTS) ou player (.env)")
+    ] = "admin",
+    credencial_invalida: Annotated[
+        bool,
+        typer.Option("--credencial-invalida", help="Envia senha sintetica invalida (recusa)"),
+    ] = False,
+    operador: Annotated[str, typer.Option("--operador", help="Operador na ficha")] = (
+        "Automacao Dev"
+    ),
+    env_file: Annotated[
+        Path | None, typer.Option("--env-file", help="Arquivo .env alternativo")
+    ] = None,
+    sem_salvar_evidencias: Annotated[
+        bool, typer.Option("--sem-salvar-evidencias", help="Nao salva PNGs de evidencia")
+    ] = False,
+    json_saida: Annotated[bool, typer.Option("--json", help="Saida legivel por maquina")] = False,
+) -> None:
+    """Executa um cenario de captura no cliente real, do login ao encerramento."""
+    if os.name != "nt":
+        typer.echo("captura executar exige Windows (adaptadores reais)", err=True)
+        raise typer.Exit(code=1)
+    try:
+        cenario = cenario_por_nome(scenario)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", sessao):
+        raise typer.BadParameter("sessao invalida")
+    if canal not in (1, 2):
+        raise typer.BadParameter("canal deve ser 1 ou 2")
+    if slot not in (0, 1, 2, 3):
+        raise typer.BadParameter("slot deve ser 0..3")
+    if conta not in ("admin", "player"):
+        raise typer.BadParameter("conta deve ser admin ou player")
+    relogio = RelogioSistema()
+    arquivos = ArquivosSistema()
+    efetivo_client = client_dir or ambiente.client_dir_padrao()
+    efetivo_capture = capture_root or ambiente.capture_root_padrao()
+    ev = evidencias_dir or (ambiente.evidencias_root() / sessao)
+    efetivo_listen = listen or os.environ.get("WYD_CAPTURE_LISTEN") or "127.0.0.2:8281"
+    efetivo_peer = peer or os.environ.get("WYD_CAPTURE_PEER") or "127.0.0.1:8281"
+    efetivo_health = (
+        health_url
+        or os.environ.get("WYD_CAPTURE_HEALTH_URL")
+        or "http://127.0.0.1:7101/health"
+    )
+    credenciais = CredenciaisAmbienteSistema(env_file=env_file).obter()
+    admin = (
+        CredenciaisAdminSistema(env_file=env_file).obter_b() if conta == "admin" else None
+    )
+    trava = adquirir_trava_execucao(json_saida=json_saida)
+    guarda = GuardaSistema()
+    deps = DependenciasCapturaMundo(
+        sessao_id=sessao,
+        cenario=cenario,
+        client_dir=efetivo_client,
+        capture_root=efetivo_capture,
+        bin_dir=ambiente.bin_dir_padrao(),
+        logs_dir=ambiente.logs_root(),
+        originais_dir=ambiente.originais_root(),
+        evidencias_dir=ev,
+        credenciais_admin=admin,
+        operador=operador,
+        listen=efetivo_listen,
+        peer=efetivo_peer,
+        canal=canal,
+        slot=slot,
+        credencial_invalida=credencial_invalida,
+        salvar_evidencias=not sem_salvar_evidencias,
+    )
+    cred_efetiva = admin if admin is not None else credenciais
+    try:
+        guarda.iniciar(
+            session_id=sessao,
+            capture_root=efetivo_capture,
+            client_dir=efetivo_client,
+            bin_dir=ambiente.bin_dir_padrao(),
+        )
+        resultado = executar_fluxo_captura(
+            deps=deps,
+            captura=CapturaCliSistema(health_url=efetivo_health),
+            credenciais=cred_efetiva,
+            log_canal=LogServidorSistema(caminho=log_servidor),
+            processos=ProcessosWindows(),
+            janela=JanelaWindows(),
+            entrada=EntradaWindows(relogio=relogio),
+            tela=TelaMss(),
+            arquivos=arquivos,
+            relogio=relogio,
+        )
+    finally:
+        with suppress(Exception):
+            guarda.parar(sessao)
+        trava.liberar()
+    if json_saida:
+        typer.echo(
+            json.dumps(
+                {
+                    "ok": resultado.ok,
+                    "codigo_saida": resultado.codigo_saida,
+                    "evidencias": str(resultado.evidencias),
+                    "resumo": resultado.resumo,
+                },
+                ensure_ascii=True,
+                sort_keys=True,
+            )
+        )
+    else:
+        for linha in resultado.linhas:
+            typer.echo(linha)
+    if resultado.codigo_saida != 0:
+        raise typer.Exit(code=resultado.codigo_saida)

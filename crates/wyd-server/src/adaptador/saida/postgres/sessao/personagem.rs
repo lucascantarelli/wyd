@@ -57,12 +57,15 @@ pub(super) fn banco_de(novo: &NovoPersonagem) -> PersonagemNovo {
 }
 
 /// Arch nasce com a ficha da classe do Sephirot, mas sem equipamento visível:
-/// conserva só o rosto (slot 0) e o kill mark (slot 79).
+/// conserva só o rosto evoluído (slot 0) e o kill mark (slot 79).
 pub(super) fn banco_de_arch(novo: &NovoPersonagem) -> PersonagemNovo {
     let mut banco = banco_de(novo);
     banco
         .itens
         .retain(|item| item.slot == 0 || item.slot == SLOT_KILL_MARK);
+    if let Some(rosto) = banco.itens.iter_mut().find(|item| item.slot == 0) {
+        rosto.item_index += 5;
+    }
     banco
 }
 
@@ -110,7 +113,7 @@ mod testes {
         };
         let banco = banco_de_arch(&novo);
         assert_eq!(banco.itens.len(), 2);
-        assert_eq!((banco.itens[0].slot, banco.itens[0].item_index), (0, 11));
+        assert_eq!((banco.itens[0].slot, banco.itens[0].item_index), (0, 16));
         assert_eq!((banco.itens[1].slot, banco.itens[1].item_index), (79, 547));
     }
 

@@ -4,10 +4,10 @@
 > Público: operador da captura, QA da segunda leitura e `wyd-protocol`
 > Dono: equipe do `wyd-client` (guias); a matriz e a ordem são de [`programa-de-captura.md`](programa-de-captura.md); o procedimento de A1 é de [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md); os princípios são de [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md)
 > Base: ensaio a seco executado em 2026-12-04 nesta máquina; `endpoint-de-captura.md`; `lacunas.md` `LCLI-03`
-> Revisado em: 2026-12-21 (seção 19.6: capturas reais de 2026-12-20/21 medidas; nenhuma aceita)
+> Revisado em: 2026-12-30 (seção 21: guias das capturas `H` de 2026-12-27 a 2026-12-30; nenhuma aceita)
 
-**Estado:** proposto (2026-12-04; revisado em 2026-12-21) — guias escritos e o caminho automático
-**provado em ensaio**; capturas reais executadas em 2026-12-20/21, mas **0 aceitas** (falta segunda
+**Estado:** proposto (2026-12-04; revisado em 2026-12-30) — guias escritos e o caminho automático
+**provado em ensaio**; capturas reais executadas em 2026-12-30 (9 completas em `D:\WYD\capture`, 0 aceitas; falta segunda
 leitura independente). O ensaio usou cliente sintético e está registrado em §19 com a saída real. A
 primeira execução real do cliente 7662 ocorreu em 2026-12-19 e ficou como registro incompleto (§19.5);
 em 2026-12-20/21 foram obtidas 4 capturas completas (`F-login`, `F-personagem`, `F-cena` e `A1`; §19.6 e
@@ -40,14 +40,19 @@ seleção de servidor, antes de `stop`; sem ela, o aceite de `complete=true` é 
 ## 2. Preparo comum
 
 ```powershell
-$raiz = "$env:LOCALAPPDATA\WYD\capture"          # fora do worktree
-$cli  = "wyd-client\tools\target\debug\wyd-captura.exe"
-$ecap = "crates\wyd-server\target\debug\wyd-capture-endpoint.exe"
+$raiz = "D:\WYD\capture"                       # fora do worktree
+$cli  = "D:\WYD\bin\wyd-captura.exe"
+$ecap = "D:\WYD\bin\wyd-capture-endpoint.exe"
 
 cargo build --manifest-path crates/wyd-server/Cargo.toml --bin wyd-capture-endpoint --bin wyd-peer-a1
 cargo build --manifest-path wyd-client/tools/Cargo.toml
 netstat -ano | findstr :8281                     # precisa voltar vazio
 ```
+
+No Windows com o WSL ativo, `127.0.0.1:8281` pode estar ocupado pelo encaminhamento de porta do WSL
+(`wslrelay`); nesse caso o ECAP sobe em outro loopback (`--listen 127.0.0.2:8281`, como faz o
+`login fluxo` com `WYD_CAPTURE_LISTEN`). No WSL, o `server-canal-1` escuta em `0.0.0.0:8281` e o ECAP
+fala com ele pelo IP do `eth0` (`WYD_CAPTURE_PEER=<ip>:8281`).
 
 Checklist antes de cada sessão: build 7662 presente; porta 8281 livre; `$raiz` com espaço; operador e QA
 designados e **diferentes**; cliente fechado; chat limpo; conta e personagem sintéticos. Cada sessão usa
@@ -64,6 +69,14 @@ Todo cenário começa com `start` e termina com `mark handshake_end` (§1), as m
 ```
 
 Sem `ready` citando `127.0.0.1:8281`, **pare**: o cliente não tem para onde discar.
+
+**Automação:** `wyd-automacao captura executar --scenario <cenário> --sessao <id> --conta admin --slot 0`
+executa login, entrada, ação, `handshake_end`, `stop`, `verify` e `restore` para `F-login` (com
+`--credencial-invalida` para a recusa), `F-cena`, `F-movimento`, `F-habilidades`, `F-guilda` e, como
+captura base de login+cena, os cenários em aberto (`F-combate`, `F-inventario`, `F-comercio`,
+`F-quest`, `F-chat`, `F-cidade`, `F-treino`, `F-regeneracao`, `F-gm`, `F-arch`, `F-pvp`); a ação de
+mundo desses últimos ainda exige operador no cliente. O operador confere o `resumo.json` e preenche a
+ficha.
 
 ## 3. `build` — ler a identidade do binário
 
@@ -256,6 +269,12 @@ mapa **se a tela exibir**. Nome de mapa não é garantido como rótulo: a ficha 
 **Aceite:** golden da família `cena-e-mundo` com o carregamento e as entidades visíveis — o T7 do
 `roteiro-teste-manual.md` usa print amplo com coordenada e os NPCs do Campo como observáveis.
 
+**Medido em 2026-12-30 (`V`):** a sessão `captura-cena-2026-12-30-03` carregou a cena em Armia
+(`cena-carregada`) e chegou ao portal (`2118,2100`), mas os três cliques no portal geraram
+`teleporte_recusado motivo=rota_ausente` no servidor: o seed atual só tem rotas `0→0`. `mapa-trocado`
+não foi observado naquela sessão. A sessão `captura-cena-2026-12-30-10`, após a rota `0↔0` entrar no
+seed, repetiu o fluxo e registrou `mapa-trocado` (Armia → Noatum), com segunda leitura `concorda`.
+
 ## 11. `F-movimento` — andar, correr, colisão e teleporte
 
 **Pré-requisito:** `F-cena`.
@@ -347,8 +366,9 @@ conferir ouro e item antes/depois. Vender só se a janela oferecer a ação, mar
 o literal. O T14 do `roteiro-teste-manual.md` fixa o observável da compra (`ShopList`/`Buy`, débito de
 ouro, recusa sem ouro) e registra que a UI da loja no 7662 ainda é pendência (`DIV-09`).
 
-**Limite provado:** troca jogador↔jogador não é capturável hoje: o layout de 156 B × 154 B está sem
-captura (`CLIENT-10`) e trade/party/guilda não estão implementados (`roteiro-teste-manual.md` §4). O
+**Limite provado:** a troca jogador↔jogador ainda não tem handler de fio (`MSG_Trade`) nem captura do
+layout de 156 B × 154 B (`CLIENT-10`); o domínio/sessão e a persistência atômica foram implementados em
+2026-12-29 (`lacunas.md` §48), mas não há passo executável no cliente até o handler CPSock existir. O
 suporte a dois clientes no ECAP/CLI foi implementado em 2026-12-17: cada sessão usa seu próprio diretório
 de cliente (`--client-dir`) — a CLI recusa o mesmo `--client-dir` em duas sessões abertas ou um diretório já adaptado, para o backup não gravar `serverlist.bin` apontando para loopback — e uma escuta de loopback distinta (`127.0.0.1:8281` e `127.0.0.2:8281`),
 com `serverlist.bin` próprio; `--listen` continua exigindo a porta fixa 8281 e cada processo ECAP aceita
@@ -417,7 +437,9 @@ texto literal. Para o sussurro, o alvo do `/w` é um único token (sem espaço):
 nome não tenha espaço (por exemplo `Aprendiz` ou `Guardião`), não `[GM] Artur`.
 
 **Limite provado:** o servidor trata `MessageChat` (`0x0333`) e `MessageWhisper` (`0x0334`), segundo a
-tabela de `referência do cliente 7662`; party não está implementada (`roteiro-teste-manual.md` §4). O
+tabela de `referência do cliente 7662`; o domínio/sessão de party foi implementado em 2026-12-29
+(`lacunas.md` §48), mas o handler de fio `MSG_Party*` segue pendente, então não há passo executável no
+cliente. O
 ECAP/CLI passaram a suportar duas sessões simultâneas em 2026-12-17 e, em 2026-12-18, o adaptador
 ganhou `--dois-canais` (canal 1 `127.0.0.1`, canal 2 `127.0.0.2`) e o `bootstrap/contas` passou a
 criar todas as contas declaradas em `WYD_SERVER_ACCOUNTS_SEED`; o sussurro pode ser capturado com
@@ -581,7 +603,154 @@ segunda leitura independente e anonimização aprovada.
 - não afirmam byte, encoding ou `KeyWord` — isso é conclusão do `wyd-protocol` após o golden;
 - não prometem que cada tela do cliente 7662 tem o rótulo descrito: o operador registra o literal na
   ficha e o guia não inventa conclusão;
-- não tratam skill, trade, drop no chão, party/guilda e teleporte como capturáveis: a referência os
-  classifica como sem caminho no cliente (`roteiro-teste-manual.md` §0 e §4), e os guias registram a
-  limitação em vez de passo inventado;
+- não tratam skill, drop no chão, trade/party sem handler de fio e guilda como capturáveis: a referência
+  os classifica como sem caminho no cliente (`roteiro-teste-manual.md` §0 e §4), e os guias registram a
+  limitação em vez de passo inventado; os cenários `H` das implementações recentes estão na §21;
 - não cobrem os fluxos internos `game ↔ db` (`0.8.0`), que são golden de servidor.
+
+## 21. Capturas `H` das implementações de 2026-12-27 a 2026-12-30
+
+Todos os cenários abaixo usam o preparo comum (§2), um `--session-id` novo, `mark handshake_end`
+na saída da seleção de servidor, `stop`, `verify` e `restore`; cada um registra `complete=true` no fio
+mas **não** promove `H` para `V` sem segunda leitura independente e anonimização aprovada. A matriz e
+a ordem estão em [`programa-de-captura.md`](programa-de-captura.md) §9.
+
+### 21.1 `F-cidade` — NPCs, loja e baú
+
+**Pré-requisito:** `F-inventario`; servidor com os seeds atuais (`content.npc_definition` 6.113,
+`content.npc_shop_item` 6.704) e o mapa 0 carregado; personagem em Armia com ouro e um item barato na
+mochila. Nenhum NPC precisa de passo extra: eles nascem pelo mapa 0.
+
+**Passos automáticos:** `start --scenario F-cidade`; `stop`, `verify`, `restore`.
+
+**Passos do operador:** entrar em Armia e confirmar os NPCs visíveis na cena (marcar `npc-visivel` e
+copiar o nome literal de um deles). Aproximar-se de um lojista `merchant=1` e abrir a loja; marcar
+`loja-aberta` quando a lista aparecer. Comprar um item barato e marcar `compra`; conferir ouro e item
+antes/depois. Abrir a venda, vender um item permitido e marcar `venda`. Abrir o baú (`merchant=2`),
+conferir `UpdateCargoCoin`/itens, mover um item e uma quantia de moeda (depositar/sacar) e marcar
+`bau-aberto`/`bau-movido`. Se a UI de loja não abrir, registrar o comportamento observado como
+`DIV-09` em vez de concluir layout. Em outra sessão, repetir a compra com ouro insuficiente e
+registrar a recusa.
+
+**Saída esperada:** `complete=true`; ficha com os literais de NPC, loja, baú, preços e ouro
+antes/depois; bruto com `CreateMob` dos NPCs, `ShopList`, `Buy`, `Sell`, `UpdateEtc`, `SendItem` e os
+frames do baú.
+
+**Aceite:** golden da família `comercio` para a compra/venda e evidência de NPC/baú nas famílias
+próprias; os `H` de `lacunas.md` §45.2 (layout de loja, ordem `Buy`/`UpdateEtc`/`SendItem`, baú) só
+fecham após a segunda leitura.
+
+### 21.2 `F-treino` — Campo de Treinamento
+
+**Pré-requisito:** `F-cidade`; personagem Aprendiz no Campo de Treinamento; dialogar com os NPCs
+`merchant` 36/40/41 e o chefe `merchant` 100 (IDs 6301–6311 do seed).
+
+**Passos automáticos:** `start --scenario F-treino`; `stop`, `verify`, `restore`.
+
+**Passos do operador:** falar com o treinador inicial, copiar o literal da oferta e marcar
+`treino-oferta`; aceitar a etapa e marcar `quest-aceita`; matar o alvo, pegar a prova e entregar ao
+treinador marcando `progresso` e `quest-concluida` ao receber a recompensa. Se um `merchant` não
+responder, registrar `sem interação` e o código exibido, sem forçar passo. O texto do cliente é a
+evidência; não copiar o do guia.
+
+**Saída esperada:** `complete=true`; ficha com literais, contador de etapa e o estado de
+`character_quest.step`/`progress` conferido no banco como segunda leitura.
+
+**Aceite:** golden da família `quest-e-eventos` cobrindo aceitar, progredir e concluir; os `H` de
+`lacunas.md` §45 (diálogo/quest dos treinadores e chefe) fecham com a segunda leitura.
+
+### 21.3 `F-regeneracao` — HP/MP, poções e familiares
+
+**Pré-requisito:** `F-combate`; personagem com HP/MP feridos, poções 400–409 e um familiar Imp 753,
+Nyerds 769 ou Griupan 1726 no inventário/equipamento; aguardar `PotionDelay` (100 ms) entre usos.
+
+**Passos automáticos:** `start --scenario F-regeneracao`; `stop`, `verify`, `restore`.
+
+**Passos do operador:** sofrer dano e observar a regeneração natural de HP/MP (marcar `regen-hp` e
+`regen-mp` quando os valores da tela mudarem e copiar os números). Usar uma poção e marcar
+`pocao-usada`, conferindo o consumo do slot e o novo valor; repetir dentro do delay e registrar se a
+poção foi apenas reenviada. Equipar o familiar e provocar a morte com o Nyerds (`familiar-nyerds`)
+registrando se a vítima ficou em cena com HP cheio; com Imp/Griupan, morrer e registrar o consumo da
+carga (`familiar-morte`).
+
+**Saída esperada:** `complete=true`; ficha com valores de HP/MP, nome do item/familiar e o que a tela
+mostrou; bruto com `SetHpMp`, `UpdateScore`, `SendItem` e `RemoveMob` (ou ausência de `DEATH` no
+Nyerds).
+
+**Aceite:** evidência dos `H` de `lacunas.md` §47 (valores de tela, `Emotion`/`SendEquip`, Nyerds) com
+segunda leitura; a regra de domínio já está em `V` por testes.
+
+### 21.4 `F-gm` — sussurro GM e `MessagePanel`
+
+**Pré-requisito:** `F-cena`; servidor com `WYD_SERVER_GM_COMMANDS=1`; conta com
+`game.account.role IN ('moderator','admin')` (contas oficiais `admin1`..`admin5` do seed); segundo
+cliente ou personagem alvo para observar o efeito e o painel.
+
+**Passos automáticos:** `start --scenario F-gm`; `stop`, `verify`, `restore`.
+
+**Passos do operador:** mandar sussurro ao alvo `gm` (ou `/GM`) com `+heal` e conferir o HP restaurado
+(`gm-heal`); `+notice <texto>` e conferir o `MessagePanel` no cliente (`gm-aviso`); `+teleport x y`
+para um ponto válido e conferir a cena (`gm-teleporte`); `+set level <n>` e `+item <index> <qtd>`
+conferindo painel/mochila (`gm-set`, `gm-item`); `+save` e confirmar persistência após relogin. Em
+sessão separada, mandar o mesmo comando com flag desligada ou conta sem papel e registrar a recusa
+(`gm-recusado`). Não copiar texto livre de auditoria nem segredo.
+
+**Saída esperada:** `complete=true`; ficha com comando, alvo, valores antes/depois e o texto exibido;
+bruto com `MessageWhisper`, `MessagePanel`, `UpdateScore`, `SendItem` e `Action` do teleporte.
+
+**Aceite:** golden da família `ui-e-chat`/`cena-e-mundo` para o sussurro GM e o painel; os `H` de
+`lacunas.md` §48 fecham com a segunda leitura.
+
+### 21.5 `F-arch` — Mortal → Arch
+
+**Pré-requisito:** `F-treino`; personagem Mortal com os itens de objetivo (`1741`+`1740` para a
+quest 1; `1744..=1751` para a quest 2) e os itens de criação (Pedra da Imortalidade `1742` e Sephirot
+`1760..=1763`), com espaço na mochila; NPCs Oráculo (`merchant=131`) e Rei (`merchant=132`), IDs
+custom 6312/6313, no seed; vaga 1 livre na conta do Mortal.
+
+**Passos automáticos:** `start --scenario F-arch`; `stop`, `verify`, `restore`.
+
+**Passos do operador:** falar com o Oráculo, copiar o literal da oferta e marcar
+`arch-quest1-oferta`; aceitar e concluir a quest 1 com os itens, marcando `arch-quest1-concluida` e
+conferindo o consumo. Falar de novo, aceitar/concluir a quest 2 (`arch-quest2-oferta`,
+`arch-quest2-concluida`). Falar com o Rei, pedir a criação (`confirm!=0`), marcar `arch-criado` ao
+ver a confirmação e `arch-na-lista` quando o Arch aparecer na seleção sem novo login (refresh de
+`CNFNewCharacter`). Registrar o nome e a classe do Sephirot escolhido. Em sessão separada, repetir a
+conclusão sem os itens e registrar a fala `quest_sem_itens` (`arch-recusa`).
+
+**Saída esperada:** `complete=true`; ficha com literais, itens consumidos e nome/classe do Arch; bruto
+com `_MSG_Quest`, `MessageChat` pelo `mob_id`, `SendItem` do consumo e `CNFNewCharacter`; banco com
+`arch_of_id`, `tem_arch_vivo` e `version` como segunda leitura.
+
+**Aceite:** evidência dos `H` de `lacunas.md` §49 (roteamento de `_MSG_Quest`, valor de `confirm`,
+textos dos NPCs, frames de quest/Arch, GOLD de quest) com segunda leitura; a progressão além da ficha
+base continua fora até decisão.
+
+### 21.6 `F-pvp` — Arena_PvP, morte e `Restart`
+
+**Pré-requisito:** `F-combate`; dois clientes em canais/loopbacks distintos (`roteiro-manual-de-captura-a1.md`
+§12), personagens com PK/Guilty conforme a regra a observar; usar o respawn oficial `(2096,2096)` e,
+com GM, `+teleport 2135 2147` ou `+teleport 2123 2144` para a arena; servidor com PvP habilitado e,
+se necessário, a flag GM.
+
+**Passos automáticos:** `start --scenario F-pvp`; `stop`, `verify`, `restore`.
+
+**Passos do operador:** aproximar os dois personagens da `Arena_PvP` de Armia, atacar e observar dano
+(`pvp-ataque`); matar o alvo e registrar a tela de morte e o `RemoveMob` (`pvp-morte`); reiniciar e
+conferir a penalidade de chaos/EXP e o spawn (`pvp-restart`); repetir fora da arena para registrar a
+recusa/regra de cidade (`pvp-cidade`). Copiar os números exibidos e o instante; não inferir fórmula.
+
+**Saída esperada:** `complete=true`; ficha com coordenadas, números visíveis e resultado; bruto com
+`Attack`, `RemoveMob`, `Restart`, `Action Effect=1` e atualizações de score/chaos.
+
+**Aceite:** evidência dos `H` de `lacunas.md` §46 (gatilho real no cliente, layout/valores da morte,
+zona PvP de cidade/arena) com segunda leitura; `SameClan`/`Guilty`/guerra/capa e faixas da RF-PVP-002
+seguem fora até implementação.
+
+### 21.7 Bloqueados sem passo executável
+
+`F-troca` e `F-party` não têm guia executável: o domínio/sessão e a persistência existem, mas o handler
+de fio de `MSG_Trade`/`MSG_Party*` não foi implementado (`lacunas.md` §48). Abrir esses cenários só
+depois do handler e da captura/layout `H`; guilda continua sem handler. Montaria, refino, `SameClan`,
+`Guilty`, guerra e a progressão do Arch além da ficha base também não têm caminho no servidor/cliente e
+não entram nesta rodada.

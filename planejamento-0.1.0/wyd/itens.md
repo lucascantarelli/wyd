@@ -141,6 +141,18 @@ Mytril 137–143 (FOR 113–118, INT 198–206); Teia 134–143 (FOR 114–119, 
 O nosso `level_item` confirma a progressão real do 7662 por faixa — Malha 29–49, Dourada
 84–104, Anã 119–139, Embutida 159–199, e as linhas (M) citadas. **Use o dado, não o guia.**
 
+### O que **não** é o set Arch (medido no cliente 7662, 2026-12-30)
+
+- **`132`–`136` (`Elmo/Armadura/Calça/Luva/Bota_de_Archie`)** não são o set Arch: são 5 peças
+  com elmo, `mesh 7`, classe 4 (todas), nível 0, preço 0, só `ef_class`/`ef_grid`, sem loja,
+  recompensa, `level_item`, drop ou equipamento de monstro no banco.
+- O **set Arch** é o set E de **4 peças sem elmo**, um por classe: `Flamejante` (`1221`–`1224`,
+  TK), `Guardiã` (`1356`–`1359`, Foema), `Dríade` (`1515`–`1518`, BM) e `Rake` (`1656`–`1659`,
+  Huntress), nível 264–276, `ef_mobtype 112`.
+- **`3500`–`3507` (`Cythera_*`)** é a linha de Cythera por qualidade do Arch (Ongame: Prateada
+  356–380, Dourada 381–390, Mística 400), armadura de Celestial com `ef_ac`/`ef_savemana`, não
+  elmo. O Arch **não usa elmo**: o slot 1 fica vazio.
+
 ### Adicionais "tops" que o jogador procura
 
 | Peça | Adicionais valorizados |

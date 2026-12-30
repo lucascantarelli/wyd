@@ -6,8 +6,9 @@
 > responsabilidade nominal por direitos (`LCLI-05`), com distribuição congelada. `LCLI-02` foi aprovada
 > e executada em 2026-11-25. Em **2026-12-16** `LCLI-03` fechou como decisão de escopo/registro junto
 > com `LPRT-03`/`LPRT-06`, com o fluxo CPSock de seleção/entrada em cena provado no e2e com PostgreSQL
-> real; as capturas reais foram executadas em 2026-12-20/21 (`registro-do-cliente.md` §7.3), mas a
-> segunda leitura independente e o golden seguem pendentes.
+> real; as sessões de 2026-12-20/21 foram perdidas na limpeza do disco e a execução recomeçou em
+> 2026-12-30 em `D:\WYD\capture` com 9 sessões completas prontas para segunda leitura (0 aceitas;
+> `docs/planos/programa-de-captura.md` §8), mas a segunda leitura independente e o golden seguem pendentes.
 > Em **2026-12-04** o dono declarou o uso do cliente 7662 autorizado, sem pedido formal; `LCLI-05`
 > fechou como decisão de uso, **não** como evidência documental do titular, e a distribuição de
 > conteúdo continua congelada.

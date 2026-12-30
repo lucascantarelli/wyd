@@ -180,6 +180,15 @@ fn provar_canal(
     assert_eq!(cnf.sel.coin[0], 1_000_000_000, "{rotulo}");
     assert_eq!(cnf.sel.equip[0][0].index, 1, "{rotulo}: rosto no slot 0");
     assert_eq!(cnf.sel.equip[0][1].index, 3801, "{rotulo}: elmo no slot 1");
+    assert_eq!(
+        cnf.sel.equip[0][14].index, 3988,
+        "{rotulo}: Klazedale(30dias) temporaria no Mortal"
+    );
+    assert_eq!(
+        (cnf.sel.equip[1][1].index, cnf.sel.equip[1][14].index),
+        (0, 3990),
+        "{rotulo}: Arch sem elmo no slot 1 e com montaria no slot 14"
+    );
     assert_eq!(cnf.sel.score[0].level, 400, "{rotulo}");
 
     if let Some(pin) = pin {

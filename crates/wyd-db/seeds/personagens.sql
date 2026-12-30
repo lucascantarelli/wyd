@@ -204,26 +204,98 @@ SELECT sp.character_id, 0
   FROM seed_personagem sp WHERE sp.character_id IS NOT NULL
 ON CONFLICT (character_id) DO NOTHING;
 
--- 6. Equipamento máximo: set Mortal Le (3801..3805), arma grau 8 por classe,
--- acessório, capa, refino 15, Ancient e gema 4/10 nos slots 1..6, 11 e 15.
+-- 6. Equipamento por classe e tier (classes.md §4, itens.md, quests.md Cythera):
+--   * Mortal: set Le da classe com elmo (Mortal 3801..3805, Templário 3821..3825,
+--     Corvo 3841..3845, Legionário 3861..3865), arma E/Anct grau 8 por classe
+--     (TK físico usa 2 Asa_Draconiana(Anct) em 6 e 7);
+--   * Arch: slot 1 vazio (Arch não usa elmo; 132..136 de Archie não são o set Arch e
+--     3502 Cythera Mística é armadura de Celestial, não elmo), set E de 4 peças sem elmo
+--     (Flamejante 1221..1224, Guardiã 1356..1359, Dríade 1515..1518, Rake 1656..1659),
+--     arma Arch Anct (Caliburn 2734 em 6 e 7 no TK; Thrasytes 2898 nas demais) e rosto evoluído (+5);
+--   * refino no teto permitido: +11 em set/armas/capa e +10 no Brinco_de_Athena (591);
+--     Ancient + gema 4/10 no set e nas armas.
+--   * Montaria no slot 14 (pos 0x4000): Klazedale(30dias) 3988 só no Mortal de admin1
+--     (ordem 1; temporária, loja de Perzen_Mistico junto de Esfera_da_Sorte(M)); o Arch
+--     não herda item do Mortal. Demais personagens: 3991 Dragão_Vermelho em Foema/BM e
+--     3990 Tigre_de_Fogo em TK/Huntress — escolha provisória H, não validada por dano/dano mágico.
 -- Mochila: todas as montarias e consumíveis para teste.
+-- Limpa o equipamento anterior dos personagens oficiais para não sobrar peça fora do
+-- conjunto atual (ex.: slot 7 antigo de classe sem segunda arma).
+DELETE FROM game.character_item i
+ USING seed_personagem sp
+ WHERE i.character_id = sp.character_id AND sp.character_id IS NOT NULL
+   AND i.slot BETWEEN 0 AND 15;
+
 INSERT INTO game.character_item
     (character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value)
 SELECT sp.character_id, v.slot,
        CASE v.slot
          WHEN 0 THEN CASE sp.class WHEN 0 THEN 1 WHEN 1 THEN 11 WHEN 2 THEN 21 ELSE 31 END
-         WHEN 1 THEN 3801
-         WHEN 2 THEN 3802
-         WHEN 3 THEN 3803
-         WHEN 4 THEN 3804
-         WHEN 5 THEN 3805
-         WHEN 6 THEN CASE sp.class
-                       WHEN 0 THEN 2730
-                       WHEN 1 THEN 3728
-                       WHEN 2 THEN 2610
+                    + CASE WHEN sp.tier = 'arch' THEN 5 ELSE 0 END
+         WHEN 1 THEN CASE
+                       WHEN sp.class = 0 THEN 3801
+                       WHEN sp.class = 1 THEN 3821
+                       WHEN sp.class = 2 THEN 3841
+                       ELSE 3861
+                     END
+         WHEN 2 THEN CASE
+                       WHEN sp.class = 0 AND sp.tier = 'arch' THEN 1221
+                       WHEN sp.class = 0 THEN 3802
+                       WHEN sp.class = 1 AND sp.tier = 'arch' THEN 1356
+                       WHEN sp.class = 1 THEN 3822
+                       WHEN sp.class = 2 AND sp.tier = 'arch' THEN 1515
+                       WHEN sp.class = 2 THEN 3842
+                       WHEN sp.tier = 'arch' THEN 1656
+                       ELSE 3862
+                     END
+         WHEN 3 THEN CASE
+                       WHEN sp.class = 0 AND sp.tier = 'arch' THEN 1222
+                       WHEN sp.class = 0 THEN 3803
+                       WHEN sp.class = 1 AND sp.tier = 'arch' THEN 1357
+                       WHEN sp.class = 1 THEN 3823
+                       WHEN sp.class = 2 AND sp.tier = 'arch' THEN 1516
+                       WHEN sp.class = 2 THEN 3843
+                       WHEN sp.tier = 'arch' THEN 1657
+                       ELSE 3863
+                     END
+         WHEN 4 THEN CASE
+                       WHEN sp.class = 0 AND sp.tier = 'arch' THEN 1223
+                       WHEN sp.class = 0 THEN 3804
+                       WHEN sp.class = 1 AND sp.tier = 'arch' THEN 1358
+                       WHEN sp.class = 1 THEN 3824
+                       WHEN sp.class = 2 AND sp.tier = 'arch' THEN 1517
+                       WHEN sp.class = 2 THEN 3844
+                       WHEN sp.tier = 'arch' THEN 1658
+                       ELSE 3864
+                     END
+         WHEN 5 THEN CASE
+                       WHEN sp.class = 0 AND sp.tier = 'arch' THEN 1224
+                       WHEN sp.class = 0 THEN 3805
+                       WHEN sp.class = 1 AND sp.tier = 'arch' THEN 1359
+                       WHEN sp.class = 1 THEN 3825
+                       WHEN sp.class = 2 AND sp.tier = 'arch' THEN 1518
+                       WHEN sp.class = 2 THEN 3845
+                       WHEN sp.tier = 'arch' THEN 1659
+                       ELSE 3865
+                     END
+         WHEN 6 THEN CASE
+                       WHEN sp.tier = 'arch' THEN CASE WHEN sp.class = 0 THEN 2734 ELSE 2898 END
+                       WHEN sp.class = 0 THEN 3604
+                       WHEN sp.class = 1 THEN 3728
+                       WHEN sp.class = 2 THEN 3764
                        ELSE 3624
                      END
-         WHEN 11 THEN 570
+         WHEN 7 THEN CASE
+                       WHEN sp.class = 0 AND sp.tier = 'arch' THEN 2734
+                       ELSE 3604
+                     END
+         WHEN 11 THEN 591
+         WHEN 14 THEN CASE
+                        WHEN sp.login = (SELECT login FROM seed_staff WHERE ordem = 1)
+                             AND sp.slot = 0 THEN 3988
+                        WHEN sp.class IN (1, 2) THEN 3991
+                        ELSE 3990
+                      END
          WHEN 15 THEN 1771
          WHEN 16 THEN 2961
          WHEN 17 THEN 2960
@@ -247,24 +319,42 @@ SELECT sp.character_id, v.slot,
          ELSE 0
        END,
        CASE WHEN v.slot IN (30, 31, 32, 33, 34) THEN 120 ELSE 1 END,
-       CASE WHEN v.slot BETWEEN 1 AND 6 OR v.slot IN (11, 15) THEN 15 ELSE 0 END,
-       CASE WHEN v.slot BETWEEN 1 AND 6 OR v.slot IN (11, 15) THEN TRUE ELSE FALSE END,
-       CASE WHEN v.slot BETWEEN 1 AND 6 OR v.slot IN (11, 15) THEN 4 ELSE 0 END,
-       CASE WHEN v.slot BETWEEN 1 AND 6 OR v.slot IN (11, 15) THEN 10 ELSE 0 END
+       CASE
+         WHEN v.slot = 15 OR (v.slot BETWEEN 1 AND 7 AND NOT (sp.tier = 'arch' AND v.slot = 1))
+           THEN 11
+         WHEN v.slot = 11 THEN 10
+         ELSE 0
+       END,
+       CASE WHEN v.slot BETWEEN 1 AND 7 AND NOT (sp.tier = 'arch' AND v.slot = 1)
+            THEN TRUE ELSE FALSE END,
+       CASE WHEN v.slot BETWEEN 1 AND 7 AND NOT (sp.tier = 'arch' AND v.slot = 1)
+            THEN 4 ELSE 0 END,
+       CASE WHEN v.slot BETWEEN 1 AND 7 AND NOT (sp.tier = 'arch' AND v.slot = 1)
+            THEN 10 ELSE 0 END
   FROM seed_personagem sp
   CROSS JOIN (VALUES
-    (0::SMALLINT), (1), (2), (3), (4), (5), (6), (11::SMALLINT), (15::SMALLINT),
+    (0::SMALLINT), (1), (2), (3), (4), (5), (6), (7), (11::SMALLINT), (14::SMALLINT), (15::SMALLINT),
     (16::SMALLINT), (17), (18), (19), (20), (21), (22), (23), (24), (25),
     (26), (27), (28), (29), (30), (31), (32), (33), (34)
   ) AS v(slot)
  WHERE sp.character_id IS NOT NULL
-ON CONFLICT (character_id, slot) DO NOTHING;
+   AND NOT (v.slot = 7 AND sp.class <> 0)
+   AND NOT (v.slot = 1 AND sp.tier = 'arch')
+ON CONFLICT (character_id, slot) DO UPDATE SET
+    item_index = EXCLUDED.item_index,
+    qty = EXCLUDED.qty,
+    refine = EXCLUDED.refine,
+    ancient = EXCLUDED.ancient,
+    gem_effect = EXCLUDED.gem_effect,
+    gem_value = EXCLUDED.gem_value;
 
 INSERT INTO game.refine_pity (character_id, slot, pity)
 SELECT sp.character_id, v.slot, 3::SMALLINT
   FROM seed_personagem sp
-  CROSS JOIN (VALUES (1::SMALLINT),(2),(3),(4),(5),(6),(11),(15)) AS v(slot)
+  CROSS JOIN (VALUES (1::SMALLINT),(2),(3),(4),(5),(6),(7),(11),(15)) AS v(slot)
  WHERE sp.character_id IS NOT NULL
+   AND NOT (v.slot = 7 AND sp.class <> 0)
+   AND NOT (v.slot = 1 AND sp.tier = 'arch')
 ON CONFLICT (character_id, slot) DO NOTHING;
 
 -- 7. Baú oficial: consumíveis e montarias extras.
