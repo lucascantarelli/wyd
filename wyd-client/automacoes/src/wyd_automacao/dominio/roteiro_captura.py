@@ -16,9 +16,27 @@ class CenarioCaptura:
     nome: str
     acoes: tuple[str, ...]
     descricao: str
+    capturar_painel: bool = False
 
 
 CENARIOS: dict[str, CenarioCaptura] = {
+    "F-selecao": CenarioCaptura(
+        nome="F-selecao",
+        acoes=(),
+        descricao="login, painel de personagem com gold/pontos/atributos e entrada no mundo",
+        capturar_painel=True,
+    ),
+    "F-esc": CenarioCaptura(
+        nome="F-esc",
+        acoes=("esc_personagem",),
+        descricao="entra no mundo, abre ESC -> Personagem e verifica retorno a selecao",
+        capturar_painel=True,
+    ),
+    "F-servidor": CenarioCaptura(
+        nome="F-servidor",
+        acoes=("esc_servidor",),
+        descricao="entra no mundo, abre ESC -> Servidor e captura a tela",
+    ),
     "F-cena": CenarioCaptura(
         nome="F-cena",
         acoes=("teleporte",),
@@ -101,7 +119,12 @@ CENARIOS: dict[str, CenarioCaptura] = {
     ),
 }
 
-ACOES_CONHECIDAS: tuple[str, ...] = ("teleporte", "mover")
+ACOES_CONHECIDAS: tuple[str, ...] = (
+    "teleporte",
+    "mover",
+    "esc_personagem",
+    "esc_servidor",
+)
 
 
 def cenario_por_nome(nome: str) -> CenarioCaptura:

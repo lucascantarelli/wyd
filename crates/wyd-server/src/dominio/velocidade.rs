@@ -8,6 +8,19 @@
 const VELOCIDADE_MINIMA: u8 = 1;
 /// Maior passo permitido pela referência (`BASE_GetSpeed`).
 const VELOCIDADE_MAXIMA: u8 = 6;
+/// Passo com montaria equipada: a referência Go (`item.go:2560-2586`) usa os
+/// degraus 2 sem bônus, 4 com botas e 6 com montaria, sempre limitado a 6.
+pub const VELOCIDADE_MONTADO: u8 = 6;
+
+/// Aplica o degrau de montaria ao byte `attack_run` sem alterar o nibble alto.
+#[must_use]
+pub const fn attack_run_com_montaria(attack_run: u8, montado: bool) -> u8 {
+    if montado {
+        (attack_run & 0xF0) | VELOCIDADE_MONTADO
+    } else {
+        attack_run
+    }
+}
 
 /// Velocidade autoritativa de um personagem a partir do byte `attack_run`.
 ///
@@ -44,6 +57,14 @@ mod testes {
         assert_eq!(velocidade_base(0x5F), 6);
         assert_eq!(velocidade_base(0x10), 1, "nibble baixo 0 vira 1");
         assert_eq!(velocidade_base(u8::MAX), 6);
+    }
+
+    #[test]
+    fn montaria_sobe_o_passo_para_seis() {
+        assert_eq!(attack_run_com_montaria(0x52, false), 0x52);
+        assert_eq!(attack_run_com_montaria(0x52, true), 0x56);
+        assert_eq!(velocidade_base(attack_run_com_montaria(0x52, true)), 6);
+        assert_eq!(attack_run_com_montaria(0x10, true), 0x16);
     }
 
     #[test]

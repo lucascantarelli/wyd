@@ -3682,3 +3682,50 @@ consumo, Arch e `version` juntos (coberto por `arch_extra_pg` com rollback forç
   escrita contra o `.sql` real; a página da `0042` também foi escrita e a lista/checklist estão em 43
   migrations (`SCHEMA_VERSION=43`). A fila de segundas leituras e os guias das capturas `H` foram
   preparados em `wyd-client/docs/planos/programa-de-captura.md` §8–§9 e `guias-de-captura.md` §21.
+
+---
+
+## 50. Ajustes de seed, itens, montaria, canais e logout (2026-12-30, `V`/`H`/`P`)
+
+**Dono do registro:** este `lacunas.md` (servidor/seed). O seed é de
+`crates/wyd-db/seeds/personagens.sql`, `staff.sql` e `dev.sql`; a regra de adicionais é de
+`crates/wyd-core/src/modelo/adicionais.rs`; o fio do item é de
+`crates/wyd-server/src/adaptador/entrada/cpsock/item_wire.rs`; a velocidade é de
+`crates/wyd-server/src/dominio/velocidade.rs`; o logout é de
+`crates/wyd-server/src/adaptador/entrada/cpsock/logout.rs`.
+
+**Verificado (`V`):**
+- **Refino e Brinco:** equipamento dos 10 personagens seed com refino +11 em set/armas/capa/brinco,
+  +9 nos acessórios 9–12 e 0 em Nyerdes/montaria; `591` Brinco_de_Athena no slot 8 (acessório),
+  slot 11 com `1738` Amuleto dos Amantes; slots 9, 10 e 12–15 preenchidos; `refine_pity` nos slots
+  1–8 e 15.
+- **Mochila e Bolsa do Andarilho:** mochila 16–79 completa (montarias/ovos, consumíveis, segundo
+  conjunto, acessórios, materiais, gemas e kill mark `547`); `3467` Bolsa_do_Andarilho no slot 35.
+  O item existe no cliente/ItemList e no catálogo, mas não há mecânica de expansão de inventário no
+  cliente 7662 nem no servidor (`Carry[64]` fixo) — a ativação real fica **`H`**.
+- **Gold e seleção:** `character.coin = 1e9`, `account_wallet.coin = 1e9`; `character_special = 0`
+  nas quatro posições (o `1000` antigo era a origem provável dos "1000 pontos de skill" na
+  seleção); atributos base = template `BaseMob`; `score_bonus = (nível-1)×5` e
+  `skill_bonus = (nível-1)×3`, sem pontos gastos.
+- **Skills:** `character_skill` só com skills universais + classe do personagem; `learned_skill_mask`
+  calculado pelos índices aprendidos; `character_learned_skill` completo (255) para as quatro
+  páginas.
+- **Adicionais:** códigos `EF` 2/3/4/26/42/45/46/54/60 em `character_item.flags` (dois pares) para
+  cada peça; `item_wire` envia `EF_SANC` + adicionais em slots livres; gema não vira mais `ef_hp`.
+- **Montaria:** montaria no `equip[14]` eleva `attack_run` ao nibble 6 (`0x52` → `0x56`), na seleção
+  e no mundo, conforme `item.go:2560-2586` da referência OpenWYD.
+- **ESC → personagem:** `_MSG_CharacterLogout` `0x0215` responde `_MSG_CNFCharacterLogout`
+  `0x0116` header-only e encerra a conexão, liberando a sessão para voltar à seleção.
+- **Canal 1/2 e troca:** Compose publica o canal 1 em `172.25.163.142:8281` (TCP+UDP, mais
+  `127.0.0.1:8281`) e o canal 2 em `172.25.163.143:8281` (TCP+UDP) → `8282`; o seed aponta
+  status/canal 1 para `.142` e canal 2 para `.143`, e `WYD_SERVER_CROSSOVER_KEY`
+  local não é vazia (valor fora de docs/log/chat), habilitando `/srv`. `make docker-deploy-local`
+  agora sobe todos os serviços com `docker compose up -d --wait` após o `db-init`.
+
+**Hipóteses abertas (`H`/`P`):**
+- Mecânica de expansão de inventário da Bolsa do Andarilho (`3467`) não existe no código; o item
+  fica apenas no inventário até prova de uso/implementação.
+- Adicional "aprendizagem de skill" (`ef_bonus` 55 candidato) e codificação de fio da gema seguem
+  sem prova local; não são enviados no `STRUCT_ITEM`.
+- Tela de seleção do cliente 7662 não foi capturada com o gold/skills corrigidos; a correção de
+  `character_special`/bonus precisa de confirmação visual no cliente real (`P`).

@@ -57,8 +57,8 @@ ON CONFLICT (login_fold) DO UPDATE SET
     status = EXCLUDED.status;
 
 INSERT INTO game.account_wallet (account_id, coin)
-SELECT a.id, 1000000
+SELECT a.id, 1000000000
   FROM game.account a
   JOIN portal.person p ON p.id = a.person_id
  WHERE p.email_fold = lower(:'admin_email')
-ON CONFLICT (account_id) DO NOTHING;
+ON CONFLICT (account_id) DO UPDATE SET coin = EXCLUDED.coin;

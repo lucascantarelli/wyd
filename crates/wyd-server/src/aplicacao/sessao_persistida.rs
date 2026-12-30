@@ -268,6 +268,8 @@ mod testes;
 #[cfg(test)]
 mod testes_arch;
 #[cfg(test)]
+mod testes_arch_repo;
+#[cfg(test)]
 mod testes_limpeza;
 #[cfg(test)]
 mod testes_social;

@@ -1,6 +1,8 @@
 use super::resposta;
 use super::resposta_score::update_score_de;
-use super::resposta_selecao::{cnf_personagem, corpo_cnf, create_mob, selchar_de_personagens};
+use super::resposta_selecao::{
+    cnf_personagem, corpo_cnf, create_mob, score_corrente, selchar_de_personagens,
+};
 use super::testes_selecao::personagem;
 use crate::dominio::basemob::PK_NEUTRAL;
 use wyd_core::modelo::personagem::ItemResumo;
@@ -263,6 +265,28 @@ fn cnf_nao_duplica_atalhos_no_cabecalho() {
     let cnf = cnf_personagem(&p, 0, 33).expect("cnf");
     assert_eq!(cnf.short_skill, [255; 16]);
     assert_eq!(cnf.mob.skill_bar, [1, 5, 8, 12]);
+}
+
+#[test]
+fn montaria_no_slot_14_aumenta_attack_run_na_selecao_e_no_mundo() {
+    let mut com = personagem(0, "Cavaleiro", 10);
+    com.class = 0;
+    com.level = 400;
+    com.current_score.attack_run = 0x52;
+    com.equip[14] = ItemResumo {
+        index: 3988,
+        qty: 1,
+        ..ItemResumo::VAZIO
+    };
+    let mut sem = personagem(0, "Cavaleiro", 10);
+    sem.class = 0;
+    sem.current_score.attack_run = 0x52;
+    assert_eq!(score_corrente(&sem).attack_run, 0x52);
+    assert_eq!(score_corrente(&com).attack_run, 0x56);
+    let cnf = cnf_personagem(&com, 0, 7).expect("cnf");
+    assert_eq!(cnf.mob.current_score.attack_run, 0x56);
+    let mob = create_mob(&com, 7).expect("create mob");
+    assert_eq!(mob.attack_run, 0x56);
 }
 
 #[test]

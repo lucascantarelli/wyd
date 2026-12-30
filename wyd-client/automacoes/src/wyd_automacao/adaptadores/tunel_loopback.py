@@ -21,39 +21,52 @@ def _host_loopback(host: str) -> bool:
 class TunelLoopback:
     """Escuta em `127.0.0.1:<porta efemera>` e encaminha conexoes ao peer remoto."""
 
-    def __init__(self, host: str, port: int) -> None:
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        *,
+        escuta_host: str = "127.0.0.1",
+        escuta_porta: int = 0,
+    ) -> None:
         self._destino = (host.strip("[]"), port)
         self._parar = threading.Event()
         self._servidor = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._servidor.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self._servidor.bind(("127.0.0.1", 0))
+        self._servidor.bind((escuta_host, escuta_porta))
         self._servidor.listen(8)
         self._servidor.settimeout(0.2)
-        self._porta = int(self._servidor.getsockname()[1])
+        self._endereco = self._servidor.getsockname()
         self._thread = threading.Thread(target=self._aceitar, daemon=True)
         self._thread.start()
 
     @property
     def endereco(self) -> str:
         """Endereco loopback que o ECAP recebe como `--peer`."""
-        return f"127.0.0.1:{self._porta}"
+        return f"{self._endereco[0]}:{self._endereco[1]}"
 
     def _aceitar(self) -> None:
         while not self._parar.is_set():
             try:
-                cliente, _ = self._servidor.accept()
+                cliente, endereco = self._servidor.accept()
             except TimeoutError:
                 continue
             except OSError:
                 break
+            print(
+                f"[tunel] accept escuta={self._endereco} origem={endereco} destino={self._destino}",
+                flush=True,
+            )
             threading.Thread(target=self._encaminhar, args=(cliente,), daemon=True).start()
 
     def _encaminhar(self, cliente: socket.socket) -> None:
         try:
             peer = socket.create_connection(self._destino, timeout=10.0)
-        except OSError:
+        except OSError as erro:
+            print(f"[tunel] falha destino={self._destino} erro={erro}", flush=True)
             cliente.close()
             return
+        print(f"[tunel] conectado destino={self._destino}", flush=True)
         peer.settimeout(None)
         cliente.settimeout(None)
         with cliente, peer:

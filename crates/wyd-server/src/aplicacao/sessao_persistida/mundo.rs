@@ -180,10 +180,14 @@ impl SessoesDoCanal {
                 .entrar(sessao, conta, personagem, posicao_de_entrada(&resumo))
                 .map_err(ErroSessaoPersistida::Mundo)?;
             presenca.registrar_ultima_cidade(sessao, resumo.last_city);
+            let attack_run = crate::dominio::velocidade::attack_run_com_montaria(
+                resumo.current_score.attack_run,
+                resumo.equip[14].index > 0,
+            );
             self.attack_runs
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .insert(sessao, resumo.current_score.attack_run);
+                .insert(sessao, attack_run);
         }
         Ok(Some(resumo))
     }

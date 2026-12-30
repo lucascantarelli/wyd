@@ -11,8 +11,14 @@
 > Revisado em: 2026-12-30
 
 **Estado:** proposto. O catálogo abaixo foi medido no cliente e no banco local. O sistema de jogo
-(montar, status, durabilidade) segue a spec `G-13`, sem implementação de fio; os valores de dano e
-dano mágico por montaria **não** existem em nenhum arquivo local e ficam como **`H`**.
+(montar, status, durabilidade) segue a spec `G-13`; os valores de dano e dano mágico por montaria
+**não** existem em nenhum arquivo local e ficam como **`H`**.
+
+**Velocidade (`V`, 2026-12-30):** com montaria no `equip[14]`, o nibble baixo do `attack_run`
+passa a `6` (ex.: `0x52` → `0x56`), o teto da referência OpenWYD `item.go:2560-2586` (montaria 6,
+limite 1..6); o nibble alto é preservado. A regra está em `dominio/velocidade.rs`
+(`VELOCIDADE_MONTADO = 6`, `attack_run_com_montaria`), é aplicada na seleção
+(`resposta_selecao.rs`) e no mundo (`sessao_persistida/mundo.rs`).
 
 ## 1. O que existe no cliente e no banco
 

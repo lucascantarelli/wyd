@@ -2,7 +2,9 @@
 
 use std::io::{ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::relatorio;
@@ -137,18 +139,31 @@ pub(super) fn retransmitir(
     let peer_fim = peer.try_clone()?;
     let c2 = cliente.try_clone()?;
     let p2 = peer.try_clone()?;
+    let parar = Arc::new(AtomicBool::new(false));
+    let parar_c2s = Arc::clone(&parar);
+    let parar_s2c = Arc::clone(&parar);
     let tx2 = tx.clone();
-    let bomba_c2s = std::thread::spawn(move || bombear(c2, p2, DIR_C2S, tx2));
+    let bomba_c2s = std::thread::spawn(move || bombear(c2, p2, DIR_C2S, tx2, parar_c2s));
     let tx3 = tx.clone();
-    let bomba_s2c = std::thread::spawn(move || bombear(peer, cliente, DIR_S2C, tx3));
+    let bomba_s2c = std::thread::spawn(move || bombear(peer, cliente, DIR_S2C, tx3, parar_s2c));
     drop(tx);
 
     let resultado = laco_de_retransmissao(&rx, controle, eventos, ctx, max_sessao, max_ocioso);
 
     // Fecha os dois lados antes do `END`: o cliente e o peer veem EOF, e um peer local encerra na
     // hora em vez de esperar a ociosidade. Os joins valem também para o caminho de erro do laço.
-    let _ = cliente_fim.shutdown(std::net::Shutdown::Both);
+    // No `peer_eof`, o cliente WYD ignora `FD_CLOSE` e só fecha o socket quando `recv` falha;
+    // por isso o lado cliente sai com RST (linger 0) em vez de FIN.
+    let peer_eof = resultado
+        .as_ref()
+        .is_ok_and(|desfecho| desfecho.motivo == "peer_eof");
+    if peer_eof {
+        let _ = socket2::SockRef::from(&cliente_fim).set_linger(Some(Duration::ZERO));
+    } else {
+        let _ = cliente_fim.shutdown(std::net::Shutdown::Both);
+    }
     let _ = peer_fim.shutdown(std::net::Shutdown::Both);
+    parar.store(true, Ordering::Relaxed);
     let _ = bomba_c2s.join();
     let _ = bomba_s2c.join();
     resultado
@@ -249,11 +264,18 @@ fn tratar_comando_no_proxy(
     Ok(false)
 }
 
-fn bombear(mut origem: TcpStream, mut destino: TcpStream, dir: u8, tx: Sender<Bruto>) {
+fn bombear(
+    mut origem: TcpStream,
+    mut destino: TcpStream,
+    dir: u8,
+    tx: Sender<Bruto>,
+    parar: Arc<AtomicBool>,
+) {
+    let _ = origem.set_read_timeout(Some(Duration::from_millis(100)));
     let mut buf = [0u8; 4096];
     loop {
         match origem.read(&mut buf) {
-            Ok(0) | Err(_) => break,
+            Ok(0) => break,
             Ok(n) => {
                 let _ = tx.send(Bruto::Dado(dir, buf[..n].to_vec()));
                 if destino.write_all(&buf[..n]).is_err() {
@@ -261,8 +283,17 @@ fn bombear(mut origem: TcpStream, mut destino: TcpStream, dir: u8, tx: Sender<Br
                 }
                 let _ = destino.flush();
             }
+            Err(e)
+                if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+                    && !parar.load(Ordering::Relaxed) => {}
+            Err(_) => break,
+        }
+        if parar.load(Ordering::Relaxed) {
+            break;
         }
     }
     let _ = tx.send(Bruto::Eof(dir));
-    let _ = destino.shutdown(std::net::Shutdown::Write);
+    if dir == DIR_C2S {
+        let _ = destino.shutdown(std::net::Shutdown::Write);
+    }
 }

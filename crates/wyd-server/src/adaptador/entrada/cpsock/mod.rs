@@ -25,6 +25,7 @@ mod gm;
 mod item_wire;
 mod leitura;
 mod listener;
+mod logout;
 mod personagem;
 mod pin;
 mod rede;

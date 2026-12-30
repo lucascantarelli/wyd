@@ -4,19 +4,20 @@
 --
 -- Grupo 1 = uma instalação; canal 0 é a linha de status do `serv00.htm`, canal 1 é o
 -- normal e canal 2 é o verde/novato (papel do processo, não rótulo que o cliente desenha).
--- Hosts de dev, todos loopback distintos: .1 = status do grupo, .2 = canal 1, .3 = canal 2.
+-- Hosts de dev no eth0 do WSL: .142 = status/canal 1, .143 = canal 2. O cliente 7662
+-- disca 8281 fixo nos dois hosts; o override publica o canal 2 em .143:8281→8282.
 -- Forma herdada de `deprecated/crates/wyd-db/migrations/0029`, `0040` e `0041`, sem copiar
 -- hash, segredo ou endereço de produção.
 
 INSERT INTO game.server_channel
     (group_id, channel, host, status_url, enabled, max_players, maintenance, role, note)
 VALUES
-    (1, 0, '127.0.0.1', 'http://127.0.0.1/serv00.htm', TRUE, NULL, NULL, NULL,
-     'status do grupo 1: 127.0.0.1:80'),
-    (1, 1, '127.0.0.1', '', TRUE, 1000, FALSE, 'normal',
-     'canal normal: 127.0.0.1:8281, 1000 sessões, sem manutenção'),
-    (1, 2, '127.0.0.2', '', TRUE, 1000, FALSE, 'verde',
-     'canal verde (novato): 127.0.0.2:8281, 1000 sessões, sem manutenção')
+    (1, 0, '172.25.163.142', 'http://172.25.163.142/serv00.htm', TRUE, NULL, NULL, NULL,
+     'status do grupo 1: 172.25.163.142:80'),
+    (1, 1, '172.25.163.142', '', TRUE, 1000, FALSE, 'normal',
+     'canal normal: 172.25.163.142:8281, 1000 sessões, sem manutenção'),
+    (1, 2, '172.25.163.143', '', TRUE, 1000, FALSE, 'verde',
+     'canal verde (novato): 172.25.163.143:8281, 1000 sessões, sem manutenção')
 -- `db-init` roda este arquivo em volume existente: host/status precisam convergir,
 -- não ficar presos ao valor antigo. O resto da linha (lotação/manutenção) não é
 -- sobrescrito por um `db-init`.

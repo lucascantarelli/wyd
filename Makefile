@@ -208,3 +208,4 @@ docker-deploy-local:
 	@$(DOCKER) compose build
 	@$(DOCKER) compose up -d --wait db
 	@$(DOCKER) compose run --rm db-init
+	@$(DOCKER) compose up -d --wait

@@ -3,6 +3,7 @@
 //! O modelo guarda identidade, posição, componentes e o mundo determinístico. Regra de
 //! classe, combate, skill, missão, cena e IA vive em [`crate::dominio`].
 
+pub mod adicionais;
 pub mod atributos;
 pub mod bau;
 pub mod comercio;

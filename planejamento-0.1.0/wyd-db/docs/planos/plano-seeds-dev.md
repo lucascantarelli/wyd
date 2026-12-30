@@ -81,23 +81,26 @@ vagas 2 e 3 ficam **vazias** para `CreateCharacter` e progressão. A conta de de
 | `admin4` | `Artemis` (Huntress, 400) | `ArtemisArch` (Huntress, 400) | `survival` + `capture` |
 | `admin5` | `Hercules` (TK, 400) | `HerculesArch` (TK, 400) | `special_magic` + `trade` |
 
-As cinco contas cobrem as quatro classes; os Archs recebem todas as linhagens do catálogo habilitado
-e **todos** os personagens recebem todas as skills habilitadas de `content.skill_catalog`, com
-`learned_skill_mask = 4294967295` e as quatro páginas `character_learned_skill` completas (`255`).
+As cinco contas cobrem as quatro classes; os Archs recebem todas as linhagens do catálogo habilitado.
+Cada personagem aprende todas as skills universais (`class_slug IS NULL`: Sephira, alma, ressurreição,
+vinhas, canhão, spectral etc.) + **todas** as skills da própria classe (TK 19, Foema 20, BeastMaster 20,
+Huntress 13); skills de outras classes não são aprendidas. `learned_skill_mask` é a máscara dos índices
+realmente aprendidos (`1 << (skill_index % 24)`), não mais `4294967295`; as quatro páginas
+`character_learned_skill` ficam completas (`255`) para liberar o aprendizado da classe.
 
 | Tabela | Linhas | Dado e vínculo |
 |---|---:|---|
-| `game.character` | 10 | `tier` `mortal` (vaga 0) e `arch` (vaga 1), nível 400, `exp = 4000000000`, `coin = 1000000000`, `content_version = max(id)`, `magic = 1000` em Foema/BM |
-| `game.character_scores` | 10 | base = corrente, `attack_run = 82`, `direction = 204`, `chaos_rate = 75`, atributos por classe |
+| `game.character` | 10 | `tier` `mortal` (vaga 0) e `arch` (vaga 1), nível 400, `exp = 4000000000`, `coin = 1000000000`, `content_version = max(id)`, `magic = 1000` em Foema/BM; `score_bonus = (nível-1)×5 = 1995`, `skill_bonus = (nível-1)×3 = 1197` e `special_bonus = 0` (pontos disponíveis, sem gasto) |
+| `game.character_scores` | 10 | base = corrente, `attack_run = 82`, `direction = 204`, `chaos_rate = 75`, atributos base do template `BaseMob` por classe (FOR/INT/DEX/CON: TK `8/4/7/6`, Foema `5/8/5/5`, BM `6/6/9/5`, Huntress `8/9/13/6`) |
 | `game.character_status` | 10 | HP/MP máximos e cheios (`60000/25000` TK, `25000/60000` Foema, `40000/45000` BM, `35000/40000` Huntress), `pvp_points = 500`, `regen = 10`, resistências `50` |
-| `game.character_special` / `character_short_skill` | 10 + 10 | especiais `1000`; atalhos pelas skills da classe |
-| `game.character_skill` | 10 × catálogo habilitado | `mastery = 300` em toda skill habilitada (cobre todas as linhagens, evocações e transformações) |
+| `game.character_special` / `character_short_skill` | 10 + 10 | especiais `0` (o `1000` antigo virava pontos de skill falsos na seleção); atalhos pelas skills da classe |
+| `game.character_skill` | 1002 | universais + classe do personagem (TK 101, Foema 102, BM 102, Huntress 95); `mastery = 300` |
 | `game.character_learned_skill` | 40 | quatro categorias por personagem, máscara `255` |
 | `game.character_lineage` | 10 + 1 por Arch | linhagem principal em todos; Arch recebe as demais linhagens do catálogo |
 | `game.character_affect` | 3 + 2 × 4 | efeitos `1`/`2` em todos os mortais; efeito expirado (`3`) em `Aegis` |
 | `game.character_chaos` | 10 | `cp = 0` |
-| `game.character_item` | 289 | Mortal: rosto da classe (1/11/21/31), set Le com elmo (Mortal `3801`–`3805`, Templário `3821`–`3825`, Corvo `3841`–`3845`, Legionário `3861`–`3865`), arma E/Anct grau 8 (`3604` ×2 em 6 e 7 para TK, `3728`, `3764`, `3624`), `591` Brinco_de_Athena e `1771` capa; Arch: rosto evoluído (+5 → 6/16/26/36), slot 1 vazio (Arch não usa elmo; `132`–`136` de Archie não são o set Arch e `3502` Cythera Mística é armadura de Celestial, não elmo), set E de 4 peças sem elmo (Flamejante `1221`–`1224`, Guardiã `1356`–`1359`, Dríade `1515`–`1518`, Rake `1656`–`1659`), arma Arch Anct (`2734` Caliburn em 6 e 7 no TK, `2898` Thrasytes nas demais), `591` e `1771`; refino +11 em set/armas/capa e +10 no `591`, Ancient e gema `4/10` no set/armas; montaria no slot 14: `3988` Klazedale(30dias) só no Mortal de `admin1` (temporária, loja de `Perzen_Mistico` junto de `Esfera_da_Sorte(M)`; o Arch não herda item do Mortal), `3991` Dragão_Vermelho em Foema/BeastMaster e `3990` Tigre_de_Fogo em TK/Huntress — escolha provisória **`H`** até validar dano e dano mágico por montaria, não é a melhor montaria comprovada; mochila 16–29 com todas as montarias/ovos (`2961`, `2960`, `2328`–`2316`) e 30–34 com consumíveis (`401`/`405`/`428`/`4130`/`4144`, `qty = 120` nos consumíveis) |
-| `game.refine_pity` | 10 × 8 | `pity = 3` em cada slot refinável (1–6, 11, 15) |
+| `game.character_item` | 789 | slots 0–15 preenchidos (Arch sem elmo no slot 1): rosto, set Le/Arch, armas, `591` Brinco_de_Athena no **slot 8** (acessório), `570` Amuleto Arcano no 9, `604` Orb Sagrada no 10, `1738` Amuleto dos Amantes no 11, `508` Medalha da Guilda no 12, `769` Nyerdes no 13, montaria no 14 e `1771` Capa dos Campeões no 15; refino +11 em set/armas/capa/brinco, +9 nos acessórios 9–12, 0 em Nyerdes/montaria; Ancient e gema `4/10` no set/armas; adicionais em `flags` (dois pares `EF_*`); mochila 16–79 completa: montarias/ovos 16–29, consumíveis 30–34, `3467` Bolsa_do_Andarilho no 35, segundo conjunto 36–42, acessórios/recursos 43–49, materiais/gemas/poções/pedras 50–78 e kill mark `547` no 79; montaria `3988` Klazedale(30dias) só no Mortal de `admin1`, `3991` Dragão_Vermelho em Foema/BM e `3990` Tigre_de_Fogo em TK/Huntress — escolha provisória **`H`** |
+| `game.refine_pity` | 79 | `pity = 3` em cada slot refinável (1–8 e 15, sem o slot 1 do Arch e sem o 7 fora do TK) |
 | `game.vault_item` | 5 × 4 | duas pilhas de consumível e duas montarias por conta |
 | `game.guild` | 3 | `[GM] Staff`, `Guardiões`, `Mercadores` (sem membros, para relação de guerra) |
 | `game.guild_member` | 10 | mortais em `[GM] Staff` (um `leader`), Arch em `Guardiões` |

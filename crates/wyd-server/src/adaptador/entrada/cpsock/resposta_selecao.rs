@@ -18,6 +18,7 @@ use crate::dominio::cidade::posicao_de_entrada;
 use crate::dominio::encodacao::{preencher_nome, preencher_nome_truncado, ErroCp1252};
 use crate::dominio::personagem::{NOME_CAMPO_BYTES, NOME_MAX_BYTES};
 use crate::dominio::renascimento::pk_point_de_cp;
+use crate::dominio::velocidade::attack_run_com_montaria;
 
 fn falha_cp1252(erro: ErroCp1252) -> Erro {
     Erro::Frame(format!("CP1252: {erro}"))
@@ -99,6 +100,7 @@ pub(super) fn score_corrente(personagem: &PersonagemResumo) -> StructScore {
     score.max_mp = personagem.mp_max;
     score.hp = personagem.hp;
     score.mp = personagem.mp;
+    score.attack_run = attack_run_com_montaria(score.attack_run, personagem.equip[14].index > 0);
     score
 }
 

@@ -166,6 +166,16 @@ O nosso `level_item` confirma a progressão real do 7662 por faixa — Malha 29�
 **D**, mas é vocabulário consistente com `EF_*` do catálogo. Serve para o portal exibir
 "item bom" sem inventar score.
 
+**Como o servidor envia (`V`/`H`, 2026-12-30):** `game.character_item.flags` (i32) empacota dois
+adicionais em pares `(efeito, valor)` — bits 0–7 efeito A, 8–15 valor A, 16–23 efeito B, 24–31
+valor B — com `modelo::adicionais` (`EMPACOTAR`/`DESEMPACOTAR`). O `item_wire` monta `STRUCT_ITEM`
+com `EF_AMOUNT` (pilha), `EF_SANC` (`refine`) e os adicionais em slots livres. Códigos `EF`
+confirmados no `ItemList.bin`: `2` dano, `3` defesa (AC), `4` HP, `26` velocidade de ataque,
+`42` crítico, `45` HP add, `46` MP add, `54` resistência a todos, `60` ataque mágico. **Não há
+código provado para "aprendizagem de skill"** (`ef_bonus` 55 não confirmado): fica `H` e não é
+enviado. `gem_effect`/`gem_value` (0–4) são código de gema, **não** `EF_*`; o servidor não envia
+mais `[4, 10]` como `ef_hp +10` (a gema continua persistida até a codificação de fio ser provada).
+
 ---
 
 ## 5. Categorias no banco (`item_kind`)

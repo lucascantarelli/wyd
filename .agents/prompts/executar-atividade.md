@@ -15,17 +15,16 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - Boas praticas de execução de comandos e uso de wsl, evitando problemas de compatibilidade e garantindo a integridade dos dados.
 - usar a infra local atualizada, dentro do wsl, a infra de desenvolvimento, evite subir infra nova fora do wsl, para evitar problemas de compatibilidade e garantir a integridade dos dados.
 ## Atividades
-- as refinações dos equipamentos estão incorretas, estão todas +1, quando deveriam está +11
-- o Brinco e está no local incorreto, está no slot errado, ajustei o personagem Aegis, com o slot correto.
-- a velocidade do personagem montado está incorreta, a montaria deve aumentar a velocidade de movimento do personagem.
-- os personagems das contas admin ainda estão sem gold e com slots de itens vazios, preciso que vc coloque gold e slots de itens preenchidos com os melhores equipamentos para cada personagem, para que possamos testar as funcionalidades do jogo.
-- existem tb baus temporários, que são itens que aumentam o inventário, chamado bolsa do andarilho, pesquise sobre elas, seu uso e ative elas dentro dos personagens de admin, evite deixar slot vazio, as refinações devem ser ajustadas para o máximo que cada item suporta, diferente das armas e sets, os itens como brinco, pedra do sábio, amuletos, entre outros, não refinam mais que +9, com exceção dos brincos, eles podem ir até +11, confirme todos os apontamentos nas referencias e em web search, para validar informações e ajustar os itens corretamente.
-- existem informações divergentes, na tela do personagem quando vamos selecionar o personagem para entrar no mundo, aparecem informações incorretas, ex: gold,pontos de skil, apenas os pontos em FOR,INT,DEX,CON estão aparecendo corretamente, diz que o personagem tem 1000 pontos de skills, mas ele não teem, diz que o personagem tem gold, mas, não tem, ele está sendo alimentado com informações incorretas.
-- analisar se os pontos de FOR,INT,DEX,CON estão de acordo com o level do personagem, se os pontos de skill estão disponiveis para distribuir, evite distribuir pontos, deixe os pontos disponiveis, as quantidades padrões do char novo, para o admin logar e distribuir os pontos, aprenda todas as skills possiveis, aprenda todas as skills sephira, soul, ressurreição, vinhas, canhão, spectral, entre outras, para que possamos testar todas as skills do jogo, as skills da classe do jogador, vc deve aprender todas, e aprender a 8 skills apenas da classe escolhida, pesquise referencias sobre o sistema de skills, distribuição de pontos, calculos de pontos por level, isso deve está funcionando corretamente e alimentado no banco de forma correta
-- ao apertar o botão "esc" que chama o menu de opções, estou selecionando "personagem" que deveria me mandar para a tela de seleção de personagems e isso não está acontecendo
-- o canal 2 está indisponivel,tentei conectar diretamente nele e deu indisponivel e tentei trocar de canal via "esc" -> "servidor" -> selecionar outro canal e apareceu a mensagem, troca de canal desativada, e isso não deveria acontecer, o canal 2 deveria estar disponível.
-- os adicionais dos itens estão incorretos, adicionais como dano, ataque magico, defesa, imunidade, aprendizagem de skill. todos os itens do wyd possuem adicionais, preciso que vc mapeio todos os tipos de adicionais, quais os corretos para cada item, e ajustar os adicionais de todos os itens das contas admin, eles precisam está com os melhores adicionais para cada item, e não com adicionais aleatórios, que é o que está acontecendo atualmente.
-- mantenha a infralocal atualizada com as ultimas alterações do repositório, para que possamos testar as alterações de forma correta, analise o makefile para fazer o deploy local da infra atualizada.
+- sobre esse problema da troca de canal, o jogador está no canal 1 e selecina a mudança paara o canal 2
+- creio que deveria ser enviado um pacote, exatamente igual ao pacote conectar, enviado da tela de char para entrar no mundo
+- esse pacote deve ser enviado para o canal 2, e o servidor deve responder com um pacote de confirmação, para que o cliente possa entrar no canal 2
+- fechar as conexões anteriores abertas.
+- refresh no cliente, caso precise
+- ao entrar no canal, o jogador não é informado sobre a cidadania, geralmente é mostrado ao jogador a mensagem voce não é cidadão deste canal, e caso o jogador seja, aparece a mensagem voce é cidadão do canal.
+- analise se as propostas são viáveis e válidas, reveja o problema com novos olhos
+- Rode o fluxo real do cliente 7662 com a infra local após a correção e confirme que ele muda para o canal 2 sem deslogar, aparece no mundo na última cidade e registre as evidências.
+- Remova todo o diagnóstico temporário de `fluxo_captura.py` (`_debug_mem_troca`, chamadas `mem_esc`/`mem_fim`, `netstat`, `tasklist` e imports associados) e deixe o código final limpo para o fluxo real.
+- pelo que notei no compotamento real dos testes, é como se, para o cliente, canal 1 e canal 2 fossem a mesma coisa, mas, na realidade, canal 1 e canal 2 são mundos diferentes, com respawns diferentes, regras diferentes, só com o mesmo banco, os personagens devem ser capazes de transitar entre os 2 canais
 ## Documentação de referencia
     - [text](planejamento-0.1.0/wyd-db/)
     - [text](planejamento-0.1.0/wyd-portal/)

@@ -58,6 +58,18 @@ pub(super) fn responder_falha_selecao(escritor: &Escritor, key_word: u8) -> Resu
     )
 }
 
+/// `_MSG_CNFCharacterLogout` (`0x0116`) header-only de 12 B: aceite do
+/// `_MSG_CharacterLogout` (`0x0215`) que devolve o cliente à seleção de personagem.
+pub(super) fn responder_logout(escritor: &Escritor, key_word: u8) -> Result<(), Erro> {
+    responder(
+        escritor,
+        key_word,
+        Opcode::CNFCharacterLogout,
+        ID_RESPOSTA_SIMPLES,
+        &[],
+    )
+}
+
 /// `_MSG_AccountSecure` (`0x0FDE`) header-only de 12 B: aceite do PIN.
 pub(super) fn responder_account_secure(escritor: &Escritor, key_word: u8) -> Result<(), Erro> {
     responder(

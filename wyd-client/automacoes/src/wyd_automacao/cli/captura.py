@@ -27,6 +27,7 @@ from wyd_automacao.adaptadores.relogio import RelogioSistema
 from wyd_automacao.adaptadores.trava import TravaArquivo, TravaOcupadaError
 from wyd_automacao.adaptadores.windows.entrada import EntradaWindows
 from wyd_automacao.adaptadores.windows.janela import JanelaWindows
+from wyd_automacao.adaptadores.windows.ocr_winrt import OcrWinRt
 from wyd_automacao.adaptadores.windows.processo import ProcessosWindows
 from wyd_automacao.adaptadores.windows.tela_mss import TelaMss
 from wyd_automacao.aplicacao.fluxo_captura import (
@@ -344,11 +345,17 @@ def executar(
     log_servidor: Annotated[
         str, typer.Option("--log-servidor", help="Log do servidor local")
     ] = LOG_SERVIDOR_PADRAO,
+    log_servidor_canal2: Annotated[
+        str | None, typer.Option("--log-servidor-canal2", help="Log do canal 2 (troca)")
+    ] = None,
     listen: Annotated[
         str | None, typer.Option("--listen", help="Escuta do ECAP (WYD_CAPTURE_LISTEN)")
     ] = None,
     peer: Annotated[
         str | None, typer.Option("--peer", help="Canal real (WYD_CAPTURE_PEER)")
+    ] = None,
+    peer_canal2: Annotated[
+        str | None, typer.Option("--peer-canal2", help="Canal real de destino (troca)")
     ] = None,
     health_url: Annotated[
         str | None, typer.Option("--health-url", help="Health do canal (WYD_CAPTURE_HEALTH_URL)")
@@ -396,15 +403,12 @@ def executar(
     ev = evidencias_dir or (ambiente.evidencias_root() / sessao)
     efetivo_listen = listen or os.environ.get("WYD_CAPTURE_LISTEN") or "127.0.0.2:8281"
     efetivo_peer = peer or os.environ.get("WYD_CAPTURE_PEER") or "127.0.0.1:8281"
+    efetivo_peer_canal2 = peer_canal2 or os.environ.get("WYD_CAPTURE_PEER_CANAL2") or ""
     efetivo_health = (
-        health_url
-        or os.environ.get("WYD_CAPTURE_HEALTH_URL")
-        or "http://127.0.0.1:7101/health"
+        health_url or os.environ.get("WYD_CAPTURE_HEALTH_URL") or "http://127.0.0.1:7101/health"
     )
     credenciais = CredenciaisAmbienteSistema(env_file=env_file).obter()
-    admin = (
-        CredenciaisAdminSistema(env_file=env_file).obter_b() if conta == "admin" else None
-    )
+    admin = CredenciaisAdminSistema(env_file=env_file).obter_b() if conta == "admin" else None
     trava = adquirir_trava_execucao(json_saida=json_saida)
     guarda = GuardaSistema()
     deps = DependenciasCapturaMundo(
@@ -420,6 +424,7 @@ def executar(
         operador=operador,
         listen=efetivo_listen,
         peer=efetivo_peer,
+        peer_canal2=efetivo_peer_canal2,
         canal=canal,
         slot=slot,
         credencial_invalida=credencial_invalida,
@@ -438,12 +443,16 @@ def executar(
             captura=CapturaCliSistema(health_url=efetivo_health),
             credenciais=cred_efetiva,
             log_canal=LogServidorSistema(caminho=log_servidor),
+            log_canal2=(
+                LogServidorSistema(caminho=log_servidor_canal2) if log_servidor_canal2 else None
+            ),
             processos=ProcessosWindows(),
             janela=JanelaWindows(),
             entrada=EntradaWindows(relogio=relogio),
             tela=TelaMss(),
             arquivos=arquivos,
             relogio=relogio,
+            ocr=OcrWinRt(),
         )
     finally:
         with suppress(Exception):

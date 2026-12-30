@@ -38,6 +38,7 @@ password-hash.workspace = true
 rustls.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+socket2.workspace = true
 sqlx.workspace = true
 # Listener de controle administrativo sobre mTLS (ADR-OPS-0022).
 tokio-rustls.workspace = true

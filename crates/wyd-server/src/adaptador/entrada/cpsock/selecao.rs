@@ -125,6 +125,9 @@ fn selecionar(
         super::cidade::tratar(aberta, &pedido);
         return Ok(());
     }
+    if super::logout::eh_pedido_logout(&pedido) {
+        return super::logout::tratar(&escritor, aberta, &pedido, *slot_em_cena, encerrar);
+    }
     if opcode == Some(Opcode::MessageWhisper) {
         return troca::atender_srv(
             &escritor,

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from wyd_automacao.aplicacao.launcher import ProcessoJanela, abrir_jogo, iniciar_launcher
-from wyd_automacao.aplicacao.leitura_ocr import ler_layout_pin
+from wyd_automacao.aplicacao.leitura_ocr import ler_layout_pin, ler_regiao_ocr
 from wyd_automacao.aplicacao.restauracao import RestauradorCliente
 from wyd_automacao.aplicacao.sessao_captura import (
     TEMPO_STOP_INICIAL_S,
@@ -44,6 +44,7 @@ from wyd_automacao.portas.arquivo import Arquivos
 from wyd_automacao.portas.captura import Captura
 from wyd_automacao.portas.entrada import Entrada
 from wyd_automacao.portas.janela import Janela
+from wyd_automacao.portas.ocr import Ocr
 from wyd_automacao.portas.processo import Processos
 from wyd_automacao.portas.relogio import Relogio
 from wyd_automacao.portas.tela import Tela
@@ -71,6 +72,7 @@ class ResultadoEntradaCanal:
     sessao_servidor: int
     personagem: int
     linha_em_cena: str
+    selecao_ocr: str = ""
 
 
 def caminho_seguro_evidencia(ev_dir: Path, nome: str) -> Path:
@@ -431,9 +433,12 @@ def entrar_personagem(
     ev_dir: Path,
     salvar: bool,
     ler_log: Callable[[], tuple[str, ...]],
+    capturar_painel: bool = False,
+    ocr: Ocr | None = None,
 ) -> ResultadoEntradaCanal:
     """Reproduz `EntrarPersonagemVis`: slot, Conectar e espera `result=em_cena`."""
     cron = RelogioMedido(relogio)
+    selecao_ocr = ""
     cursor = len(ler_log())
     padrao = rf"result=em_cena sessao=(\d+) conta=\d+ personagem=(\d+) slot={slot}(?:\s|$)"
     linha = ""
@@ -441,6 +446,32 @@ def entrar_personagem(
         focar(janela, cron, handle)
         clicar_cliente(janela, entrada, handle, modelo_x, 404)
         cron.dormir(1.0)
+        if capturar_painel and ocr is not None:
+            salvar_tela(
+                tela=tela,
+                janela=janela,
+                relogio=cron,
+                handle=handle,
+                ev_dir=ev_dir,
+                nome="04-painel-personagem",
+                salvar=salvar,
+                arquivos=arquivos,
+            )
+            try:
+                leitura = ler_regiao_ocr(
+                    tela=tela,
+                    ocr=ocr,
+                    janela=janela,
+                    arquivos=arquivos,
+                    handle=handle,
+                    regiao="painel_personagem",
+                    temp_dir=ev_dir,
+                    evidencias_dir=ev_dir if salvar else None,
+                    nome_evidencia="painel-personagem",
+                )
+                selecao_ocr = leitura.texto
+            except Exception:
+                selecao_ocr = ""
         clicar_cliente(janela, entrada, handle, *C_PAINEL_CONECTAR)
         espera = esperar_log(
             ler_log=ler_log,
@@ -480,7 +511,7 @@ def entrar_personagem(
         arquivos=arquivos,
     )
     captura.marcar(sessao, "cena-carregada", bin_dir=bin_dir)
-    return ResultadoEntradaCanal(sessao_servidor, personagem, linha)
+    return ResultadoEntradaCanal(sessao_servidor, personagem, linha, selecao_ocr)
 
 
 def fechar_cliente_individual(
