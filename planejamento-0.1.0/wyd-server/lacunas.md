@@ -3487,3 +3487,149 @@ as três faixas de chaos da RF-PVP-002 (limiares e efeito em drop/tempo) não es
 implementadas porque a referência não as implementa; (4) layout/ordem/valores
 da morte no cliente 7662 seguem `H` até a captura real; o restante de `G-03` (captura 7662,
 `SameClan`/`Guilty`/guerra/capa e faixas da RF-PVP-002) e `MobKilled` continuam pendentes.
+
+## 47. Regeneração de HP/MP, poções, familiares e macro (2026-12-28, `V` unidade/loopback; `H` 7662)
+
+**Regeneração natural (`V` referência Go/C++; `H` 7662):** o legado (`ProcessSecMinTimer.cpp`,
+`mobai.go`/`hpmp.go`) mantém `ReqHp`/`ReqMp` por sessão, roda 10 ticks de 1 s e cresce o alvo em
+`Level+30` (nível do banco é 1-based; o legado usa nível−1) a cada 10º tick; cada tick aplica até
+2000 do alvo (`ApplyHp`/`ApplyMp`) e o crescimento e a aplicação acontecem no mesmo tick. Morto
+(`HP <= 0`) não regenera. Dano reduz `ReqHp` com piso no `HP`; custo de skill reduz `ReqMp` (skill 22
+zera `ReqMp` em Go `combat.go:758`). HP alterado gera `UpdateScore` ao próprio e aos visíveis; só MP
+alterado gera `SetHpMp` ao próprio; a persistência usa o checkpoint de HP/MP (`SaveCharacterHP`/`MP`).
+O domínio puro está em `crates/wyd-server/src/dominio/vida.rs` e o tick em
+`visibilidade/vida_regen.rs` + `cpsock/regeneracao.rs` (`processar_regeneracao`, thread de 1 s fora de
+teste).
+
+**Poções 400–409 (`V` seed antigo/loopback):** valores atuais vêm do seed antigo (HP 50/200/300/400/
+500; MP 50/200/300/400/500). `PotionDelay=100ms`; o uso soma no `ReqHp`/`ReqMp` limitado ao máximo
+(HP só se `HP > 0`), consome 1 unidade/limpa o slot, responde `SendItem` + `SetHpMp`; dentro do delay
+reenvia `SendItem` sem consumir. A persistência é feita via `CharacterRewardSave.items`
+(`CarryItemChange`) **antes** de aplicar a poção; `CommitUncertain` devolve `Erro::Persistencia`.
+Handler em `selecao/item.rs` (`Opcode::UseItem`).
+
+**Familiares Imp 753 / Nyerds 769 / Griupan 1726 (`V` referência/loopback; `H` 7662):** Imp (753) e
+Griupan (1726) já eram itens de morte no respawn (`Equip[13]`, carga em `EF_SANC`/`refine`): cada
+morte consome uma carga e limpa o slot ao zerar, persistido com `CharacterRewardSave.equip`. O Nyerds
+(769) salva a vítima do golpe mortal: consome carga de `Equip[13]`/limpa o slot, restaura
+`HP=MaxHp` e `req_hp=MaxHp`, mantém a vítima em cena (não entra em `mortos` nem envia
+`RemoveMob::DEATH`), persiste `equip` na mesma transação e enfileira `SendItem(Equip,13)` +
+`UpdateScore`. O protocolo 7662 não tem `Emotion`/`SendEquip`; o envio imediato ao cliente e a
+classificação de zona (C++ só ignora 753/1726/769 em RvR/GTorre/Castle) seguem `H`/fora desta fatia.
+A referência **não tem ataque/IA de familiar**: eles são itens passivos/reativos de `Equip[13]`.
+
+**Lacunas nomeadas:** (1) **refino** não está implementado no servidor; `_MSG_UseItem.cpp` também tem
+refino (incluindo Nyerds 769 com cap +9 em `refine.go`/C++:802) — registrar como lacuna aberta;
+(2) **macro/auto-ataque** não existe no servidor nem na referência: o cliente inicia o ataque e o
+handler `Attack`/`AttackOne`/`AttackTwo`/skill já existe, não há laço servidor de macro; (3) captura
+7662 real de poção/regeneração/Nyerds (`Emotion`/`SendEquip`/valores de tela) e o E2E completo
+portal → launcher → cliente real continuam `H`; o fluxo portal → admin → conta de jogo está em
+`wyd-portal/tests/e2e/fronteira-papel.mjs` (`V` 2026-12-28 verde contra `wyd_test`, após corrigir
+`Content-Length` no cliente HTTP do portal), o login CPSock com conta do banco em
+`crates/wyd-server/tests/e2e/login_com_dsn.rs` e a automação do cliente em
+`wyd-client/automacoes/`, mas não há um caso único encadeado nem cliente real executado nesta rodada.
+
+**Testes desta fatia (`V`):** 5 unitários em `dominio::vida::tests` (tabela 400–409, poção em morto e
+no máximo, dano com piso, regeneração com crescimento/teto) e 3 em
+`dominio::renascimento::testes::item_morte` (753/1726, 769, save de equip sem EXP); 4 loopbacks em
+`testes_visibilidade/vida` e `vida_familiares` (`useitem_consum...` com delay e persistência,
+regeneração natural com `UpdateScore` próprio/vista, regeneração só de MP com `SetHpMp`, Nyerds 769
+sem `RemoveMob::DEATH` e com `SaveCharacterReward.equip`). A guarda de 300 linhas obrigou a dividir
+módulos novos (`vida_regen.rs`, `sessao.rs`, `ataque_nyerds.rs`, `regeneracao.rs`, `aceite.rs`) e
+testes em `vida_apoio.rs`/`vida_familiares.rs`/`cena_selecao.rs`. `cargo clippy -p wyd-server
+--all-targets -- -D warnings` e `cargo fmt --all -- --check` verdes; prova completa da rodada em
+`testes-analise.md` §14.
+
+
+---
+
+## 48. Comandos de GM por sussurro e equipe oficial de testes (2026-12-29, `V`/`P`)
+
+**Implementado (`V`):**
+- **Protocolo:** `MessageWhisper` ao alvo `gm` (ou `/GM`) com texto iniciado por `+`, como nas
+  referências WYD legadas. Nenhum comportamento normal do jogo muda com a flag desligada.
+- **Gate:** feature flag `gm-commands` ligada por `WYD_SERVER_GM_COMMANDS=1` (também `true`,
+  `on`, `yes`) + `game.account.role IN ('moderator', 'admin')` na conta do personagem em cena.
+  Produção fica desligada por padrão; auditoria em log `result=gm_comando`/`result=gm_recusado`
+  com sessão, conta, comando e resultado, sem segredo nem texto livre da mensagem.
+- **Comandos:** `+teleport x y` (`+tp`, `+trn`), `+goto nome`, `+set campo valor`
+  (`level`, `exp`, `coin`, `hp`, `mp`, `magic`, `learned`, `skillbonus`, `scorebonus`,
+  `specialbonus`, `critical`, `savemana`, `str`, `int`, `dex`, `con`, `ac`, `damage`,
+  `attackrun`, `cp`, `special1..4`), `+item index [qty]` (`+give`), `+heal`, `+notice texto`,
+  `+save`.
+- **Persistência e cena:** cada ajuste é gravado na transação de `game.character`/status/scores/
+  special/chaos/item via `AdaptadorCore::aplicar_gm`; a cena recebe `UpdateScore`, `SendItem`,
+  `MessagePanel` e o teleporte responde `Action` de viagem, com validação de slot e limites.
+- **Equipe oficial:** `seeds/personagens.sql` foi redesenhado para as contas de
+  `WYD_ADMIN_ACCOUNTS` (`admin1`..`admin5`): vaga 0 Mortal 400 completo, vaga 1 Arch 400 completo
+  com todas as skills/linhagens do catálogo, montarias e consumíveis; vagas 2 e 3 vazias. `teste01`
+  fica sem personagens (`Aprendiz`/`Cavaleiro`/`Feiticeira`/`Caçadora` por soft-delete).
+  `staff.sql` cria as contas oficiais com `role = 'moderator'`. `admin.sql` e `mercado.sql`
+  passaram a referenciar os novos personagens; `login_com_dsn.rs` usa a conta oficial com senha por
+  ambiente (`WYD_E2E_ADMIN_PASSWORD`/`WYD_ADMIN_ACCOUNTS_PASSWORD`, vaga 0 `Aegis`).
+- **Armia:** o respawn oficial `(2096, 2096)` já está fixado em `dominio/cidade.rs` e nos
+  testes de `Restart`/entrada em cena; o teste de PvP deve teleportar do respawn oficial para o
+  local de teste com `+teleport 2135 2147` (ou `+teleport 2123 2144`).
+- **Evidência desta rodada:** `cargo test -p wyd-server --lib dominio::gm` — 4/4;
+  `cargo check -p wyd-server --all-targets` — sem erros; `make db-seeds-check`
+  (`wyd-ops/scripts/ci/seeds-aceite.sh`) — `OK`, 7 consultas em 0 e contagens estáveis na segunda
+  execução com os novos seeds.
+
+**Pendências declaradas (`P`, sem fingir fechamento):**
+- Os comandos extras do conjunto de referência (`kick`, `mute`, `snoop`, `allsummon`, `create`,
+  `set` de outros alvos) e os testes de fio completos do handler (flag desligada, conta sem papel,
+  `teleport`/`+set` em loopback) ainda não têm cobertura de integração nesta rodada; o parser e a
+  compilação estão verdes. Captura com o cliente 7662 real do sussurro GM e do `MessagePanel`
+  segue `H` (sem cliente real disponível).
+- `party` (`G-04`) e `trade` (`G-06`): regra pura, estado de sessão, fluxo de convite/aceite/saída
+  e liderança, ofertas/duas confirmações/cancelamento e transferência atômica de itens/ouro no
+  PostgreSQL foram implementados e testados (`party_trade` no core, `testes_social` e
+  `party_trade_pg` no servidor; rateio de EXP em equipe no abate com total conservado e alcance
+  de cena). O vínculo de party já atualiza o chat e o drop/EXP por membro elegível foi ligado ao
+  abate. O fio real de `MSG_Trade` e `MSG_Party*` continua pendente da captura A1 (`H`), assim como
+  o pacote de vida/posição no mini-mapa; guilda (criação/convite/guerra), primeira quest
+  individual/equipe seguem pendentes, enquanto os fluxos de level-up já estão cobertos pela fatia
+  de `content.level_item` + fila de entrega.
+- Montaria (equipar/montar/desmontar) segue pendente de implementação no servidor. O fluxo
+  oficial Mortal→Arch foi implementado (`wyd-core::dominio::arch`,
+  `SessoesDoCanal::{concluir_quest_arch,criar_arch}`, transação PostgreSQL e migration 0043 com
+  `arch_of_id`): quests `a_procura_da_vida_eterna` e `um_novo_comeco`, Pedra da Imortalidade
+  (1742), Sephirot (1760..1763), Arch na vaga 1 com nome e classe do Sephirot. O fluxo está
+  ligado ao CPSock/NPC por `_MSG_Quest`: Oráculo (`merchant=131`) oferece e conclui as duas
+  quests e Rei (`merchant=132`) cria o Arch; `confirm=0` responde fala/oferta e `confirm!=0`
+  conclui/cria, com `MessageChat` pelo `mob_id`, `SendItem` ao consumir Pedra/Sephirot e
+  `SessoesDoCanal::estado_de_arch`; NPCs custom `6312`/`6313` entraram em `conteudo.sql`.
+  Cobertura: `dominio::arch_npc` (3), loopback `arch_quest` (2), processo real
+  `arch_processo_pg` (1) e regressão de quest/CPSock (6 + 145).
+- **Consumo de objetivos e refresh (2026-12-29, `V`):** as duas quests agora exigem e consomem
+  itens da mochila/equipamento na transação de conclusão (`character_item_consumir` e
+  `planejar_conclusao_quest_arch`); Quest 1 consome `1741` + `1740` e Quest 2 consome `1744..=1751`
+  (8 pedras Sephira), com `content.quest_step` no seed (`conteudo.sql`, 10 passos) e recusa tipada
+  `ObjetivoNaoCumprido`. Oferta (`confirm=0`) valida só pré-requisitos; conclusão (`confirm!=0`)
+  valida e consome, com fala `quest_sem_itens` em `arch_dialogo.tsv` (13 chaves). A criação do Arch
+  envia `SendItem` do consumo e reenvia `CNFNewCharacter` com a lista atualizada de personagens
+  (`sessoes.listar_personagens`), permitindo selecionar o Arch sem novo login. GOLD de quest não é
+  modelado (`H`, sem coluna/saldo em `game.character`).
+- **Evidência PostgreSQL (2026-12-29, `V`):** `wyd_test` foi reconstruído pelo `db-init` (43
+  migrations, `content_version` 9, 3 quests, 10 `quest_step`); `cargo test -p wyd-server --features
+  pg --test sistema arch` passou 6/6 (`arch_pg`, `arch_extra_pg` com rollback forçado, vaga 1
+  soft-deletada e concorrência, e `arch_processo_pg`) e `level_item_pg` passou 3/3 (entrega de
+  prêmio, mochila cheia com fila e refino 3). `cargo test -p wyd-core --test unidade arch` 3/3,
+  `cargo test -p wyd-server --lib arch` 8/8, `cargo test -p wyd-db --test guarda` 3/3 e
+  `cargo test -p wyd-server --test contrato` 21/21 verdes.
+- **Refino na fila de entrega (`H`):** o fallback `ops.delivery_queue` registra apenas a avaliação;
+  persistir refino exige coluna aditiva futura (`item_refine smallint NOT NULL DEFAULT 0`), não
+  implementada nesta rodada. Skills/atributos do Arch e bônus de nível 370 seguem o estado
+  documentado em `planejamento-0.1.0/wyd/classes.md` §4 e `progressao.md` §1 (`H` para regras de
+  progressão além da ficha base).
+- **Pendências de captura (`H`):** a captura A1 só cobre handshake/login; roteamento/`confirm` e
+  textos dos NPCs vêm do cliente 7662 e da referência OpenWYD.
+
+**Decisão de nível do Arch (2026-12-29, `V`):** o nível mínimo do Mortal para criar o Arch é
+**300**. `planejamento-0.1.0/wyd/classes.md` §4 e `planejamento-0.1.0/wyd/progressao.md` §1
+confirmam 300 como mínimo de criação (dois guias de 2009; dossiê §2.1/D-3); a referência
+OpenWYD usa `CurrentScore.Level >= 299` (nível 300 no banco). O **400** é o requisito do
+**Celestial** e a recomendação para maximizar pontos. A divergência de
+`planejamento-0.1.0/wyd/sistemas/quests.md` §5 ("Mortal 400" na criação) foi corrigida para
+**Mortal 300+**. A regra `NIVEL_MINIMO_ARCH = 300` e os testes de fronteira 299/300 não
+mudaram.

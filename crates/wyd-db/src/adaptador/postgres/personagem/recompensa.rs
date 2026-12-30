@@ -12,6 +12,10 @@ pub(crate) struct CharacterRewardRow {
     pub(crate) level: i32,
     pub(crate) exp: i64,
     pub(crate) coin: i64,
+    pub(crate) class: i16,
+    pub(crate) base_str: i16,
+    pub(crate) base_int: i16,
+    pub(crate) base_dex: i16,
 }
 
 /// Trava a linha do personagem e devolve conta, exclusão, nível, EXP e moeda.
@@ -20,10 +24,15 @@ pub(crate) async fn character_reward_lock(
     character_id: i64,
 ) -> Result<Option<CharacterRewardRow>, sqlx::Error> {
     let found = sqlx::query(
-        "SELECT account_id, (deleted_at IS NOT NULL) AS deleted, level, exp, coin
-           FROM game.character
-          WHERE id = $1
-          FOR UPDATE",
+        "SELECT c.account_id, (c.deleted_at IS NOT NULL) AS deleted, c.level, c.exp, c.coin,
+                c.class,
+                COALESCE(s.base_str, 0)::smallint AS base_str,
+                COALESCE(s.base_int, 0)::smallint AS base_int,
+                COALESCE(s.base_dex, 0)::smallint AS base_dex
+           FROM game.character c
+           LEFT JOIN game.character_scores s ON s.character_id = c.id
+          WHERE c.id = $1
+          FOR UPDATE OF c",
     )
     .bind(character_id)
     .fetch_optional(&mut *conn)
@@ -36,6 +45,10 @@ pub(crate) async fn character_reward_lock(
                 level: linha.try_get("level")?,
                 exp: linha.try_get("exp")?,
                 coin: linha.try_get("coin")?,
+                class: linha.try_get("class")?,
+                base_str: linha.try_get("base_str")?,
+                base_int: linha.try_get("base_int")?,
+                base_dex: linha.try_get("base_dex")?,
             })
         })
         .transpose()

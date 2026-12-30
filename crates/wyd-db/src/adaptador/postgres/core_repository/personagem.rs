@@ -1,9 +1,9 @@
 //! Criação e exclusão transacional de personagem no PostgreSQL.
 //!
 //! O servidor valida slot, classe e nome em domínio puro antes de chamar o
-//! adaptador; aqui ficam o `INSERT` de `game.character`, todos os satélites
-//! 1:1, o inventário inicial completo em `game.character_item` e o soft-delete
-//! com liberação da sessão viva. Nenhum SQLSTATE ou linha sai daqui.
+//! adaptador; aqui ficam a transação de criação/exclusão, o soft-delete com
+//! liberação da sessão viva e a leitura da lista atualizada da conta. Nenhum
+//! SQLSTATE ou linha sai daqui.
 
 use sqlx::PgPool;
 use wyd_core::modelo::id::AccountId;
@@ -11,6 +11,7 @@ use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::porta::core_repository::{InvariantViolation, StoreError};
 
 use super::erros::{confirmar_commit, map_erro_sql};
+use super::insercao::{inserir_personagem, inserir_satelites_e_itens};
 use crate::adaptador::postgres::personagem;
 
 /// Linha inicial de `game.character_item`.
@@ -112,125 +113,8 @@ pub(super) async fn criar(
 ) -> Result<Vec<PersonagemResumo>, StoreError> {
     let account_id = conta_i64(conta)?;
     let mut tx = pool.begin().await.map_err(|erro| map_erro_sql(&erro))?;
-    let content_version: i16 =
-        sqlx::query_scalar("SELECT id FROM content.content_version ORDER BY id LIMIT 1")
-            .fetch_optional(&mut *tx)
-            .await
-            .map_err(|erro| map_erro_sql(&erro))?
-            .ok_or(StoreError::InvariantViolation(InvariantViolation::Other))?;
-
-    let character_id: i64 = sqlx::query_scalar(
-        "INSERT INTO game.character \
-            (account_id, slot, name, class, level, exp, coin, magic, \
-             learned_skill_mask, score_bonus, special_bonus, skill_bonus, \
-             critical, save_mana, recall_x, recall_y, content_version, pos_x, pos_y) \
-         VALUES ($1, $2, $3, $4, 1, 0, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) \
-         RETURNING id",
-    )
-    .bind(account_id)
-    .bind(novo.slot)
-    .bind(&novo.nome)
-    .bind(novo.classe)
-    .bind(novo.coin)
-    .bind(novo.magic)
-    .bind(novo.learned_skill_mask)
-    .bind(novo.score_bonus)
-    .bind(novo.special_bonus)
-    .bind(novo.skill_bonus)
-    .bind(novo.critical)
-    .bind(novo.save_mana)
-    .bind(novo.recall_x)
-    .bind(novo.recall_y)
-    .bind(content_version)
-    .bind(novo.pos_x)
-    .bind(novo.pos_y)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|erro| map_erro_sql(&erro))?;
-
-    sqlx::query(
-        "INSERT INTO game.character_status \
-            (character_id, hp, mp, hp_max, mp_max, regen_hp, regen_mp, \
-             resist_fire, resist_ice, resist_thunder, resist_magic) \
-         VALUES ($1, $2, $3, $2, $3, $4, $5, $6, $7, $8, $9)",
-    )
-    .bind(character_id)
-    .bind(novo.hp_max)
-    .bind(novo.mp_max)
-    .bind(novo.regen_hp)
-    .bind(novo.regen_mp)
-    .bind(novo.resist[0])
-    .bind(novo.resist[1])
-    .bind(novo.resist[2])
-    .bind(novo.resist[3])
-    .execute(&mut *tx)
-    .await
-    .map_err(|erro| map_erro_sql(&erro))?;
-
-    sqlx::query(
-        "INSERT INTO game.character_scores \
-            (character_id, base_ac, base_damage, base_attack_run, base_direction, \
-             base_chaos_rate, base_str, base_int, base_dex, base_con, \
-             current_ac, current_damage, current_attack_run, current_direction, \
-             current_chaos_rate, current_str, current_int, current_dex, current_con) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, \
-                 $2, $3, $4, $5, $6, $7, $8, $9, $10)",
-    )
-    .bind(character_id)
-    .bind(novo.ac)
-    .bind(novo.damage)
-    .bind(novo.attack_run)
-    .bind(novo.direction)
-    .bind(novo.chaos_rate)
-    .bind(novo.forca)
-    .bind(novo.inteligencia)
-    .bind(novo.destreza)
-    .bind(novo.constituicao)
-    .execute(&mut *tx)
-    .await
-    .map_err(|erro| map_erro_sql(&erro))?;
-
-    sqlx::query(
-        "INSERT INTO game.character_special \
-            (character_id, special_1, special_2, special_3, special_4) \
-         VALUES ($1, $2, $3, $4, $5)",
-    )
-    .bind(character_id)
-    .bind(novo.special[0])
-    .bind(novo.special[1])
-    .bind(novo.special[2])
-    .bind(novo.special[3])
-    .execute(&mut *tx)
-    .await
-    .map_err(|erro| map_erro_sql(&erro))?;
-
-    sqlx::query(
-        "INSERT INTO game.character_short_skill \
-            (character_id, slot_1, slot_2, slot_3, slot_4) \
-         VALUES ($1, $2, $3, $4, $5)",
-    )
-    .bind(character_id)
-    .bind(novo.short_skill[0])
-    .bind(novo.short_skill[1])
-    .bind(novo.short_skill[2])
-    .bind(novo.short_skill[3])
-    .execute(&mut *tx)
-    .await
-    .map_err(|erro| map_erro_sql(&erro))?;
-
-    for item in &novo.itens {
-        sqlx::query(
-            "INSERT INTO game.character_item (character_id, slot, item_index, qty) \
-             VALUES ($1, $2, $3, $4)",
-        )
-        .bind(character_id)
-        .bind(item.slot)
-        .bind(item.item_index)
-        .bind(item.qty)
-        .execute(&mut *tx)
-        .await
-        .map_err(|erro| map_erro_sql(&erro))?;
-    }
+    let character_id = inserir_personagem(&mut tx, account_id, novo, None).await?;
+    inserir_satelites_e_itens(&mut tx, character_id, novo).await?;
 
     let personagens = personagem::personagens_por_conta(&mut tx, account_id)
         .await

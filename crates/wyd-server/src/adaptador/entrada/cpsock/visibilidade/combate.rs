@@ -8,16 +8,21 @@ use super::combate_alvos::{
 use super::combate_chaos::aplicar_chaos_nas_mortes;
 use super::combate_golpes::{resolver_alvos, Golpes, ResultadoDosGolpes};
 use super::combate_tipos::{
-    motivo_de_recusa, DadosDeAtaque, RelatoDeAtaque, ResultadoDeAtaqueNaCena,
+    motivo_de_recusa, DadosDeAtaque, RecompensaDeMembro, RelatoDeAtaque, ResultadoDeAtaqueNaCena,
 };
 use super::entrega;
+use super::equipe_exp::acumular_em;
 use super::mobs;
 use super::CentralDeCena;
+use std::collections::HashMap;
 use wyd_core::dominio::combate::{
     caster_de_personagem, custo_de_skill, double_critical, pronto_para_atacar, validar_habilidade,
     AttackRules, GeradorMsvc,
 };
+
+use wyd_core::dominio::exp_equipe::{distribuir_exp, MembroDaEquipe, ParametrosDeRateio};
 use wyd_core::modelo::id::SessionId;
+use wyd_core::modelo::recompensa::CharacterRewardSave;
 
 /// Alcance padrão do corpo a corpo em tiles (Chebyshev); `H` até a captura.
 pub(super) const ALCANCE_ATAQUE_TILES: u32 = 2;
@@ -98,11 +103,6 @@ impl CentralDeCena {
                 &mut progresso_cliente,
             );
         }
-        let req_mp_rastreador = if dados.usar_skill {
-            (personagem.mp - custo_mp).max(0)
-        } else {
-            personagem.mp
-        };
         let resultado = resolver_alvos(
             &mut mapa,
             &mut mobs,
@@ -139,33 +139,105 @@ impl CentralDeCena {
             sessoes_mortas,
             abatidos,
             mut atingidos,
+            nyerds_salvos,
             ..
         } = resultado;
-        let Some(atacante) = mapa.get_mut(&sessao) else {
-            return ResultadoDeAtaqueNaCena::Recusado("sem_cena");
+        let (hp, mp, mp_antes, req_mp) = {
+            let Some(atacante) = mapa.get_mut(&sessao) else {
+                return ResultadoDeAtaqueNaCena::Recusado("sem_cena");
+            };
+            atacante.ultimo_ataque_ms = Some(agora_ms);
+            if !dados.usar_skill {
+                atacante.progresso_critico = progresso_servidor;
+            }
+            let (hp_antes, mp_antes) = (atacante.personagem.hp, atacante.personagem.mp);
+            aplicar_efeitos_de_skill(&mut atacante.personagem, habilidade, custo_mp);
+            let (hp, mp) = (atacante.personagem.hp, atacante.personagem.mp);
+            if mp != mp_antes {
+                let gasto = (mp_antes - mp).max(0);
+                atacante.req_mp = atacante.req_mp.saturating_sub(gasto).max(mp);
+            }
+            let req_mp = i16::try_from(atacante.req_mp).unwrap_or(i16::MAX);
+            if hp != hp_antes {
+                registrar_atingido(&mut atingidos, sessao, &atacante.personagem, hp);
+            }
+            (hp, mp, mp_antes, req_mp)
         };
-        atacante.ultimo_ataque_ms = Some(agora_ms);
-        if !dados.usar_skill {
-            atacante.progresso_critico = progresso_servidor;
-        }
-        let (hp_antes, mp_antes) = (atacante.personagem.hp, atacante.personagem.mp);
-        aplicar_efeitos_de_skill(&mut atacante.personagem, habilidade, custo_mp);
-        let (hp, mp) = (atacante.personagem.hp, atacante.personagem.mp);
-        if hp != hp_antes {
-            registrar_atingido(&mut atingidos, sessao, &atacante.personagem, hp);
-        }
         let mut recompensa = None;
+        let mut recompensas_equipe: HashMap<SessionId, CharacterRewardSave> = HashMap::new();
         for abate in &abatidos {
-            if let Some(nova) = mobs::conceder(
-                &mut atacante.personagem,
-                &abate.mob,
-                &mut rng,
-                &self.catalogo,
-            ) {
-                mobs::acumular(&mut recompensa, nova);
+            let Some(atacante_ref) = mapa.get(&sessao) else {
+                break;
+            };
+            let exp_total = mobs::exp_base(&atacante_ref.personagem, &abate.mob);
+            let nivel_matador = atacante_ref.personagem.level;
+            let mut ids = dados.party.clone();
+            if !ids.contains(&sessao) {
+                ids.push(sessao);
+            }
+            let membros: Vec<MembroDaEquipe> = ids
+                .into_iter()
+                .filter_map(|id| {
+                    mapa.get(&id).map(|item| MembroDaEquipe {
+                        sessao: id,
+                        nivel: item.personagem.level,
+                        posicao: item.posicao,
+                        vivo: item.personagem.hp > 0,
+                    })
+                })
+                .collect();
+            let cotas = distribuir_exp(
+                exp_total,
+                &membros,
+                abate.mob.posicao,
+                nivel_matador,
+                ParametrosDeRateio::default(),
+            );
+            let cota_matador = cotas
+                .iter()
+                .find(|(membro, _)| *membro == sessao)
+                .map_or(0, |(_, cota)| *cota);
+            if let Some(atacante) = mapa.get_mut(&sessao) {
+                if let Some(nova) = mobs::conceder_com_exp(
+                    &mut atacante.personagem,
+                    &abate.mob,
+                    cota_matador,
+                    &mut rng,
+                    &self.catalogo,
+                ) {
+                    mobs::acumular(&mut recompensa, nova);
+                }
+            }
+            for (membro, cota) in cotas {
+                if membro == sessao {
+                    continue;
+                }
+                let Some(item) = mapa.get_mut(&membro) else {
+                    continue;
+                };
+                if let Some(nova) = mobs::conceder_com_exp(
+                    &mut item.personagem,
+                    &abate.mob,
+                    cota,
+                    &mut rng,
+                    &self.catalogo,
+                ) {
+                    acumular_em(&mut recompensas_equipe, membro, nova);
+                }
             }
         }
-        let exp = atacante.personagem.exp;
+        let exp = mapa.get(&sessao).map_or(0, |item| item.personagem.exp);
+        let recompensas_de_equipe: Vec<RecompensaDeMembro> = recompensas_equipe
+            .into_iter()
+            .filter_map(|(id, save)| {
+                mapa.get(&id).map(|item| RecompensaDeMembro {
+                    sessao: id,
+                    conta: item.personagem.account_id,
+                    personagem: item.personagem.character_id,
+                    save,
+                })
+            })
+            .collect();
         let chaos_vitimas =
             aplicar_chaos_nas_mortes(&mut mapa, sessao, &sessoes_mortas, &mut recompensa);
         let morto_em = self.agora_segundos();
@@ -203,13 +275,15 @@ impl CentralDeCena {
                 progresso_servidor
             },
             critico_duplo,
-            req_mp: i16::try_from(req_mp_rastreador).unwrap_or(i16::MAX),
+            req_mp,
             acertos,
             mortos,
             fora_de_alcance,
             fora_da_vista,
             recompensa,
+            recompensas_de_equipe,
             chaos_vitimas,
+            nyerds_salvos,
         }))
     }
 }

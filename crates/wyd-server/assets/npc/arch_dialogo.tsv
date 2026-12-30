@@ -1,0 +1,16 @@
+# H: captura A1 só cobre handshake/login; textos das quests Arch derivados do
+# cliente 7662 (QuestContents2/QuestMessage/strdef) e do fluxo OpenWYD.
+# Chave e texto separados por tab; texto em CP1252, até 128 bytes.
+quest1_oferta	Junte as Pedras da Imortalidade de Fênix e Unicórnio e entregue-as para o Oráculo.
+quest1_conclusao	Quest finalizada. Procure o Oráculo para Um novo começo.
+quest2_oferta	Junte os 8 elementos de Sephira mais o GOLD necessário e vá para o Mestre de Skill de Armia.
+quest2_conclusao	Espero que a glória do Sephira esteja sempre com você!
+quest_finalizada	Quest finalizada.
+nivel_insuficiente	Disposto a seguir o caminho da vida eterna? Evolua antes seu nível.
+nao_mortal	Somente Mortal pode seguir o caminho do Arch.
+arch_oferta	Deseja criar o Arch com a Pedra da Imortalidade e Sephirot?
+arch_sucesso	Você criou o Arch. Que a glória de Sephira esteja com você.
+arch_sem_vaga	Não há espaço para o Arch. Exclua um personagem.
+arch_sem_itens	Equipe a Pedra da Imortalidade e o Sephirot para criar o Arch.
+arch_quest_pendente	Conclua as quests oficiais para criar o Arch.
+quest_sem_itens	Traga os itens exigidos pela quest para concluí-la.

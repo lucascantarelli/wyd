@@ -28,6 +28,7 @@ impl MensagemDeErro {
             ErroApi::ManifestoInvalido { .. } => "manifesto-invalido",
             ErroApi::Http(_) => "http",
             ErroApi::Patch(_) => "patch",
+            ErroApi::Canais(_) => "canais",
         };
         let texto = erro.to_string();
         let registro_jogo = match erro {

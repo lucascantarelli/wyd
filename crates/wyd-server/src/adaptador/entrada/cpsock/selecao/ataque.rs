@@ -23,7 +23,8 @@ use super::super::teleporte::agora_ms;
 use super::super::visibilidade::{CentralDeCena, DadosDeAtaque, ResultadoDeAtaqueNaCena};
 use super::super::Erro;
 use super::ataque_apoio::{
-    persistir_chaos_e_acks, responder_recompensa, resposta_recusada, u16_coordenada,
+    persistir_chaos_e_acks, persistir_recompensas_de_equipe, responder_recompensa,
+    resposta_recusada, u16_coordenada, RecompensaVisivel,
 };
 use super::client_id;
 
@@ -58,6 +59,7 @@ fn tratar_decodificado<const N: usize>(
         progresso: ataque.progress,
         semente,
         permite_proc: N > 1,
+        party: sessoes.membros_da_party(sessao),
     };
     let relato = match cena.atacar(sessao, agora, &alvos, &dados) {
         ResultadoDeAtaqueNaCena::Recusado(motivo) => {
@@ -98,6 +100,13 @@ fn tratar_decodificado<const N: usize>(
             ataque_incerto = Some(erro);
         }
     }
+    if let Some(erro) =
+        super::ataque_nyerds::persistir(sessoes, cena, sessao, &relato.nyerds_salvos)
+    {
+        if ataque_incerto.is_none() {
+            ataque_incerto = Some(erro);
+        }
+    }
     if let Some(erro) = ataque_incerto {
         return Err(Erro::Persistencia(format!("ataque incerto: {erro}")));
     }
@@ -126,11 +135,22 @@ fn tratar_decodificado<const N: usize>(
         }
     }
     let mut resumo_atualizado = None;
+    let mut itens_nivel = Vec::new();
     if let Some(save) = relato.recompensa.as_ref() {
         if let Some(resumo) = cena.personagem_da_sessao(sessao) {
             match sessoes.persistir_recompensa(sessao, aberta.account_id, resumo.character_id, save)
             {
-                Ok(()) => resumo_atualizado = Some(resumo),
+                Ok(()) => {
+                    itens_nivel = super::ataque_apoio::sincronizar_premios_de_nivel(
+                        sessoes,
+                        cena,
+                        sessao,
+                        aberta.account_id,
+                        &resumo,
+                        save,
+                    );
+                    resumo_atualizado = Some(resumo);
+                }
                 Err(erro) => {
                     log(
                         "warn",
@@ -150,6 +170,9 @@ fn tratar_decodificado<const N: usize>(
                 }
             }
         }
+    }
+    if let Some(erro) = persistir_recompensas_de_equipe(sessoes, cena, sessao, &relato) {
+        return Err(Erro::Persistencia(format!("ataque incerto: {erro}")));
     }
     let mut resposta = ataque;
     resposta.current_hp = relato.hp;
@@ -179,15 +202,16 @@ fn tratar_decodificado<const N: usize>(
         resposta::responder_payload_com_tick(escritor, pedido.key_word, morto, 0, &remove)?;
     }
     if let (Some(resumo), Some(save)) = (resumo_atualizado.as_ref(), relato.recompensa.as_ref()) {
-        responder_recompensa(
+        responder_recompensa(RecompensaVisivel {
             escritor,
-            pedido.key_word,
+            key_word: pedido.key_word,
             sessao,
             sessao_id,
             resumo,
             save,
+            itens_nivel: &itens_nivel,
             cena,
-        )?;
+        })?;
     }
     log(
         "info",

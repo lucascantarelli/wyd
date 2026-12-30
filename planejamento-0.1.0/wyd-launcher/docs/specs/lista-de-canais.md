@@ -4,9 +4,9 @@
 > Público: desenvolvimento do launcher, `wyd-portal` (fonte da lista), `wyd-server` (presença), QA
 > Dono: equipe do `wyd-launcher`; **aceite do byte é do dono do sistema**
 > Base: `docs/proposta-decisoes-launcher.md` (`Q-LCH-2` = A); `lacunas.md` `LLCH-02`; `docs/specs/requisitos.md` `RF-LCH-005`; `docs/planos/reorganizacao-em-camadas.md`; `crates/wyd-db/migrations/0007_game_session.sql`; `crates/wyd-db/migrations/0023_views.sql`
-> Revisado em: 2026-12-16
+> Revisado em: 2026-12-29
 
-**Estado:** proposta de byte (2026-12-02) com implementação F2/L1 existente (2026-12-15): `Q-LC-1`/`Q-LC-2` aguardam captura do cliente; `Q-LC-3`/`Q-LC-4` decididas em 2026-12-06. O byte da célula 0 e a porta do host ainda são **proposta do autor desta página, não decisão do dono**; não bloqueiam `L1`–`L6`.
+**Estado:** proposta de byte (2026-12-02) com implementação F2/L1 existente (2026-12-15) e fluxo de sync de canais existente (2026-12-29, `V`): `Q-LC-1`/`Q-LC-2` aguardam captura do cliente; `Q-LC-3` segue decidida em 2026-12-06 e `Q-LC-4` foi atualizada em 2026-12-29 (sync grava somente `serverlist.bin` e `sn.bin`, sem `serverlist.cache.json`). O byte da célula 0 e a porta do host ainda são **proposta do autor desta página, não decisão do dono**; não bloqueiam `L1`–`L6`.
 
 **Autor da proposta:** agente, a pedido do dono, em 2026-12-02. **Quem aceita:** dono do
 `wyd-launcher`. Tudo o que é escolha de byte está marcado como **proposta** (§2–§5) e numerado
@@ -17,14 +17,17 @@ decisão do dono fecha está em §6, com o impacto declarado.
 `sn.bin` (fachada `serverlist.rs`), e desde 2026-12-15 a `L1` fixa o encoder igual ao golden byte a byte e as recusas de tamanho,
 endereço (≤ 63 B), grupo/canal fora da grade, slot fora de 1..10, nome > 8 B e servidor ausente
 (`tests/contrato/serverlist_golden.rs`, `tests/integracao/serverlist_integracao.rs`). O código atual
-valida comprimento e coordenadas; as regras de conteúdo de `E9` (vazio/ASCII/duplicado), a escrita
-atômica `E4` e o fluxo de cache/portal de §5 não estão aplicados. A célula 0 recebe texto/URL na
-fixture dourada (`0 0 http://status.teste/serv00.htm`); a proposta `E5` de 1 byte de estado não está
-aplicada e aguarda `Q-LC-1`/`Q-LC-2` por captura. A fase e o critério de saída estão em
-`docs/planos/reorganizacao-em-camadas.md`. A revisão da `U6` da janela (2026-12-16) confirma que a
-UI **não** implementa lista de canais nem inventa código/porta: `web/` não lê canal, `src/` só chama
-`wyd_launcher::api` e `Q-LC-1`/`Q-LC-2` seguem aguardando captura do cliente; nenhum campo `E5`/`E8`
-foi alterado e a UI permanece só com estado/configuração/jogar.
+valida comprimento e coordenadas, e o fluxo de canais em
+`crates/wyd-launcher/src/aplicacao/sincronizar_canais.rs` aplica as regras de conteúdo de `E9` e a
+escrita atômica por arquivo de `E4` (`V`, 2026-12-29). Esse fluxo consulta `/api/canais` e grava
+**somente** `serverlist.bin` e `sn.bin`; não grava `serverlist.cache.json` nem `serverlist.txt`
+(`V`, 2026-12-29). A fonte HTTP está em `adaptador/http/canais.rs`, a porta em `porta/canais.rs` e a
+API fina em `api/canais.rs`; a janela chama o sync ao abrir, em Jogar, em Atualizar e no modo
+`--sincronizar-canais`, e a UI mostra os canais lidos de `serverlist.bin`/`sn.bin`
+(`crates/wyd-launcher-ui/src/main.rs`, `estado.rs`, `web/tela.js`; `V`, 2026-12-29). A célula 0 recebe
+texto/URL na fixture dourada (`0 0 http://status.teste/serv00.htm`); a proposta `E5` de 1 byte de
+estado não está aplicada e aguarda `Q-LC-1`/`Q-LC-2` por captura. A fase e o critério de saída estão
+em `docs/planos/reorganizacao-em-camadas.md`.
 
 ## 1. O que já está decidido
 
@@ -43,6 +46,10 @@ Estes fatos não são propostos por esta página; ela os transcreve e aponta o d
 A decisão `Q-LCH-2` fixou **fonte** e **dimensões**; ela mesma lista a página
 `docs/specs/lista-de-canais.md` como custo ainda não pago e **não** fixa o byte. É essa lacuna que esta
 página propõe fechar.
+
+O "cache local" de F1/F6 é atendido pela última lista boa já gravada em `serverlist.bin`/`sn.bin`:
+em falha da consulta, o sync preserva esses arquivos. Não existe arquivo de cache separado
+(`serverlist.cache.json`) nem outro sidecar (`V`, 2026-12-29; `Q-LC-4` em §6).
 
 ## 2. Forma do arquivo — proposta
 
@@ -102,20 +109,27 @@ encontra:
 Host repetido em canais diferentes **é permitido** (o mesmo servidor pode aparecer em mais de um
 grupo); a unicidade é por chave `(group_id, channel)`.
 
-## 5. Fluxo do launcher — proposta
+## 5. Fluxo do launcher — implementado no sync (`V`, 2026-12-29)
 
-1. Lê a última lista boa do cache local; se não houver, começa vazia.
-2. Consulta o portal/publicação; se a consulta falhar, mantém a última lista boa e **não** reescreve o
-   `serverlist.bin`.
+1. Consulta `GET /api/canais` do portal.
+2. Se a consulta falhar, preserva `serverlist.bin` e `sn.bin` atuais e informa o erro; não lê cache em
+   sidecar nem reescreve os arquivos com lista velha.
 3. Valida a lista inteira pelas regras de `E9`.
-4. Deriva o estado de cada grupo (§3) e monta os 7040 bytes em memória.
-5. Escreve por temporário + `rename` (`E4`).
-6. Sem lista e sem cache: escreve os 7040 bytes zero (`E3`).
+4. Monta o `serverlist.bin` (7040 bytes) e o `sn.bin` dos grupos ativos; a célula 0 recebe o
+   `status_url` do portal (a proposta `E5` de 1 byte de estado ainda não está aplicada; `Q-LC-1`).
+5. Escreve cada arquivo por temporário + `rename` (`E4`), somente quando o conteúdo muda.
+6. Lista vazia: grava `serverlist.bin` de 7040 bytes zero (`E3`).
 
-A política de **quando** atualizar está fixada em `Q-LC-4` (§6): TTL de 300 s; atualização no start,
-no vencimento do TTL, no botão **Atualizar** e quando o `list_version` do portal muda. O launcher tem o
-gerador do formato (`serverlist.rs`), mas ainda não tem o fluxo de cache/consulta ao portal; a regra não
-está mais em aberto.
+O launcher grava **somente** `serverlist.bin` e `sn.bin`; não grava `serverlist.cache.json` nem
+`serverlist.txt`. O `list_version` do portal fica apenas no relatório de sync e no log, e não controla
+cache nem gatilho. A política de **quando** atualizar está em `Q-LC-4` (§6): abertura da janela, Jogar,
+Atualizar e `--sincronizar-canais`, sem TTL.
+
+**Exceção da captura ECAP (`V`, 2026-12-29):** quando o fluxo real de captura inicia o launcher, a
+automação passa `WYD_LAUNCHER_SEM_CANAIS=1` ao processo do launcher. Nesse modo o launcher não
+consulta nem grava `serverlist.bin`/`sn.bin`, porque o `wyd-captura start --adapter serverlist-7662`
+é o dono temporário da lista de loopback e guarda os originais para restauração. Fora desse modo, a
+política normal de `Q-LC-4` continua valendo e `launcher validar` segue sincronizando com o portal.
 
 ## 6. O que continua aberto
 
@@ -124,11 +138,13 @@ está mais em aberto.
 | `Q-LC-1` | O cliente lê a célula 0 como **código** ou como **texto**? Ele exibe os 10 grupos ou só os que têm host? | [captura do cliente](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) (variantes `V1`–`V5`; **decisão de 2026-12-06: B — captura nova**, sem exceção de referência) | `E5` continua proposta até a ficha datada; a implementação atual grava o endereço textual na célula 0 (fixture dourada), então o significado exibido pelo cliente não está provado |
 | `Q-LC-2` | O cliente precisa de **porta** junto do host? Se sim, qual e de onde vem? | [captura do cliente](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) (`P1`/`P2`; **decisão de 2026-12-06: B — captura nova**) | enquanto aberta, a proposta `E8` grava só o host; o código atual grava o endereço recebido e um cliente que exija porta não conecta |
 | `Q-LC-3` | O `status_url` (≤ 32 caracteres, `F3`) vai para o cliente ou é só do launcher/portal? | **decisão de 2026-12-06: A — só launcher/portal** | o cliente **não** recebe `status_url`; nenhuma célula nova e o formato não muda |
-| `Q-LC-4` | Qual é a política de atualização do cache (TTL, gatilho, versão da lista)? | **decisão de 2026-12-06: A** — TTL de 300 s; gatilho no start, no TTL, no botão **Atualizar** e na mudança de `list_version`; versão em `serverlist.cache.json` (sidecar), não no binário | a política está fixada; `E3`/§5 não escrevem lista velha sem registro |
+| `Q-LC-4` | Qual é a política de atualização da lista (gatilho, versão e cache)? | **decisão atualizada em 2026-12-29 (revisão do dono):** sem cache em sidecar e sem TTL; o launcher consulta o portal na abertura da janela, no Jogar, no Atualizar e em `--sincronizar-canais`, e grava somente `serverlist.bin` e `sn.bin`; `list_version` fica só no relatório/log; falha preserva os arquivos atuais e aparece no log/avisos; durante captura ECAP a automação usa `WYD_LAUNCHER_SEM_CANAIS=1` e o sync é preservado (§5, `V`, 2026-12-29) | a decisão de 2026-12-06 (TTL 300 s e `serverlist.cache.json`) fica superada; `E3`/`E4` continuam valendo |
 
-**Superação (2026-12-06):** a formulação anterior que deixava Q-LC-1/Q-LC-2 em aberto ("captura **ou**
-aceite do risco") e a que dizia que a política de cache não era desta página ficam **superadas** pela
-decisão B (captura nova) e pela decisão A (TTL/gatilho/versão) desta data.
+**Superação (2026-12-06 e 2026-12-29):** a formulação anterior que deixava Q-LC-1/Q-LC-2 em aberto
+("captura **ou** aceite do risco") e a que dizia que a política de cache não era desta página ficam
+**superadas** pela decisão B (captura nova) e pela decisão A (TTL/gatilho/versão) de 2026-12-06. A
+política de cache de 2026-12-06 A (TTL 300 s + `serverlist.cache.json`) foi superada pela revisão do
+dono em 2026-12-29: o sync grava só `serverlist.bin` e `sn.bin`, sem sidecar.
 
 O [procedimento de captura](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) existe e
 está `proposto` (2026-12-02), sem execução. **Decisão de 2026-12-06: B — captura nova.** A opção A
@@ -138,17 +154,47 @@ datada continuam sendo o caminho de fechamento.
 **Regra de aceite com dúvida aberta:** esta página só vira `aceito` quando `Q-LC-1`/`Q-LC-2` fecharem
 por captura datada (`E5`/`E8` valem como `P` até lá); a opção de aceitar o risco foi recusada em
 2026-12-06. Sem a ficha, ela fica `proposto` quanto ao byte. A implementação da F2 já existe e a `L1`
-(2026-12-15) fixou seus testes. **Verificação 2026-12-17 (`V`):** a pendência não é só de aceite do byte —
-`Q-LC-4` fixou a política (TTL 300 s, gatilhos e `serverlist.cache.json`), mas o fluxo §5 de
-consulta/cache ao portal não existe, o portal não tem rota pública de canais (22 rotas de API, só
-`/api/admin/canais`) e `E1`–`E9` seguem proposta até o aceite do dono e a captura datada de `Q-LC-1`/`Q-LC-2`.
-`Q-LC-3`/`Q-LC-4` foram respondidas em 2026-12-06 (A/A) e a política não está mais em aberto.
+(2026-12-15) fixou seus testes. **Verificação 2026-12-29 (`V`):** o fluxo §5 de consulta ao portal e
+escrita de `serverlist.bin`/`sn.bin` existe em `crates/wyd-launcher/src/aplicacao/sincronizar_canais.rs`
+e não grava `serverlist.cache.json`; a rota pública `/api/canais` existe no portal
+(`wyd-portal/src/app/api/canais/route.ts`). `E1`–`E9` seguem proposta até o aceite do dono e a captura
+datada de `Q-LC-1`/`Q-LC-2`. `Q-LC-3` (2026-12-06 A) e `Q-LC-4` (atualizada em 2026-12-29) estão
+respondidas. **Prova real no Windows/cliente 7662 em 2026-12-29 (`V`):**
+`wyd-automacao launcher validar --client-dir D:\wyd-client\client --canais-url http://127.0.0.1:3000/api/canais --json`
+abriu o `WYDLauncher.exe`, usou `http://172.25.163.142:3000/api/canais` na queda do loopback,
+sincronizou 2 canais em 1 grupo com o `list_version` do portal, mudou `serverlist.bin` de
+`d835aef985d7256683f5370a526bf783c72a611cccb62eba714e483370e8cec0` para
+`30548513beab3ddfc10b40160bd4304dfc3b96c57154b917167cb74851935c0a`, manteve `sn.bin`
+(`6ab77fae68f77b29d53f1375c6eaeabe85728b21b8a8f0013d0bf99513cd047a`) e `Config.bin`
+(`b33f86a14960eb0c9d671b7390cb6caf5026703a05e5afd9845fb68992694e47`) inalterados; evidência em
+`%LOCALAPPDATA%\WYD\automacoes\evidencias\launcher-canais-20261229-160209` (fora do repositório).
+O comando fica em `wyd-client/automacoes/src/wyd_automacao/cli/launcher.py` e o teste de regressão em
+`wyd-client/automacoes/tests/unidade/test_launcher_canais.py`.
+
+**Prova real do fluxo de login com captura ECAP em 2026-12-29 (`V`):**
+`wyd-automacao login fluxo --ate personagens --client-dir D:\wyd-client\client --json` contra o
+Compose local (`WYD_CAPTURE_HEALTH_URL=http://172.25.163.142/health`,
+`WYD_CAPTURE_PEER=172.25.163.142:8281`) e `WYDLauncher.exe` reconstruído
+(`43c58d5c4faf0776eab53ed6d9f7e6055787e7a44cb3e5714e976bdff3215838`) terminou com `ok=true`,
+etapa `personagens`, ficha completa (13 registros, `164 B` C2S/`2020 B` S2C),
+`cliente_restaurado=true`, `arquivos_originais=true` e `processos_limpos=true`. O ECAP adaptou
+`serverlist.bin` de `d835aef9...` para `1bc70a86...`; o launcher registrou
+`canais: sincronização preservada para a captura (WYD_LAUNCHER_SEM_CANAIS)` e
+`jogar: cliente iniciado PID 23588`, sem sobrescrever a lista com `/api/canais`; o servidor local
+respondeu `event=pin result=ok account=teste01 mode=conferido change=0` e
+`event=login result=aceito account=teste01`. Ao final, `serverlist.bin` voltou a `d835aef9...`,
+`sn.bin` permaneceu `6ab77fae...` e `Config.bin` permaneceu `b33f86a1...`; evidência em
+`%LOCALAPPDATA%\WYD\automacoes\evidencias\fluxo-login-20261229-172839` e sessão em
+`%LOCALAPPDATA%\WYD\automacoes\sessoes\auto-login-20261229-172839`. Para o `peer` remoto do WSL
+(o ECAP exige loopback), a automação abre um túnel TCP loopback efêmero no próprio processo do
+fluxo; o `start` do ECAP pode levar dezenas de segundos com muitas sessões antigas, por isso a
+espera de `ready` na automação é de 90 s.
 
 ## 7. DoD de aceite desta página
 
 - [ ] o dono aceita ou corrige **cada** escolha `E1`–`E9`, com a correção escrita nesta página
 - [ ] `Q-LC-1` e `Q-LC-2` fechadas por [captura](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) com ficha datada — **decisão de 2026-12-06: B**; a opção A (referência de 2026-11-08) foi recusada
-- [ ] `Q-LC-3` e `Q-LC-4` respondidas — **decisão de 2026-12-06: A/A** (só launcher/portal; TTL 300 s + gatilho + `list_version`)
+- [ ] `Q-LC-3` e `Q-LC-4` respondidas — **decisão de 2026-12-06: A/A** (só launcher/portal; TTL 300 s + gatilho + `list_version`); **revisão de 2026-12-29:** `Q-LC-4` sem sidecar/TTL, sync grava só `serverlist.bin` e `sn.bin`
 - [x] a fixture byte-exata do `serverlist.bin` citada em
       `crates/wyd-launcher/tests/fixtures/serverlist/golden-7662.bin` (7040 B, gerada por
       gerador de referência do legado (`serverlist.mjs`, fora da árvore); L1 confere decoder e encoder byte a byte)
@@ -156,7 +202,7 @@ consulta/cache ao portal não existe, o portal não tem rota pública de canais 
 
 ## 8. Prova planejada para a fatia F2
 
-Estes são os cenários propostos para a fatia F2; a biblioteca já cobre parte deles (ver "Código existente"), e os que dependem das regras `E5`/`E9` ou do fluxo/cache seguem `P`.
+Estes são os cenários propostos para a fatia F2; a biblioteca já cobre parte deles (ver "Código existente"), e os que dependem das regras `E5`/`E9` seguem `P`. O fluxo de sync e a sobrescrita de `serverlist.bin`/`sn.bin` têm cobertura em `crates/wyd-launcher/tests/integracao/canais.rs` (`V`, 2026-12-29).
 
 | Cenário | Entrada | Resultado esperado | Marca |
 |---|---|---|---|
@@ -177,7 +223,7 @@ que a biblioteca mostra tela.
 - Não decide o **`itemlist`**, o download do patch, a rota/BFF do portal nem a tela do launcher.
 - Não afirma compatibilidade com o cliente: não há captura do binário aberto em lista de servidores
   (`H`, `Q-LC-1`/`Q-LC-2`).
-- Fixa TTL, gatilho e versão da lista em `Q-LC-4` (TTL 300 s; `list_version` em sidecar); não fixa o layout além de `E1`–`E9`.
+- Fixa a política de sincronização em `Q-LC-4` (sem sidecar/TTL; consulta na abertura/Jogar/Atualizar/`--sincronizar-canais`; `list_version` só no relatório/log); não fixa o layout além de `E1`–`E9`.
 - Não substitui `docs/specs/manifesto-e-patch.md`: o patch e a lista de canais são arquivos distintos,
   com donos distintos e nenhum byte em comum.
 

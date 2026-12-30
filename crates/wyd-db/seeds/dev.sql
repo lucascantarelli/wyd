@@ -11,12 +11,12 @@
 INSERT INTO game.server_channel
     (group_id, channel, host, status_url, enabled, max_players, maintenance, role, note)
 VALUES
-    (1, 0, '127.0.0.1', 'http://127.0.0.1:7101/serv00.htm', TRUE, NULL, NULL, NULL,
-     'status do grupo 1: .1:7101'),
-    (1, 1, '127.0.0.2', '', TRUE, 1000, FALSE, 'normal',
-     'canal normal: .2:7101, 1000 sessões, sem manutenção'),
-    (1, 2, '127.0.0.3', '', TRUE, 1000, FALSE, 'verde',
-     'canal verde (novato): .3:7102, 1000 sessões, sem manutenção')
+    (1, 0, '127.0.0.1', 'http://127.0.0.1/serv00.htm', TRUE, NULL, NULL, NULL,
+     'status do grupo 1: 127.0.0.1:80'),
+    (1, 1, '127.0.0.1', '', TRUE, 1000, FALSE, 'normal',
+     'canal normal: 127.0.0.1:8281, 1000 sessões, sem manutenção'),
+    (1, 2, '127.0.0.2', '', TRUE, 1000, FALSE, 'verde',
+     'canal verde (novato): 127.0.0.2:8281, 1000 sessões, sem manutenção')
 -- `db-init` roda este arquivo em volume existente: host/status precisam convergir,
 -- não ficar presos ao valor antigo. O resto da linha (lotação/manutenção) não é
 -- sobrescrito por um `db-init`.

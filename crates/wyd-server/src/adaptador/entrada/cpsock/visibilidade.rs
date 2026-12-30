@@ -9,6 +9,7 @@
 //! confirmação da própria fila (assim como `registrar`), com teto por quadro em thread por destino.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use wyd_core::modelo::id::SessionId;
@@ -23,6 +24,7 @@ use crate::dominio::npc::NpcPronto;
 use crate::dominio::visibilidade::na_vista;
 use crate::infra::metricas_operacoes::MetricasDeOperacoes;
 use crate::infra::relogio::RelogioDeParedeSistema;
+use crate::porta::mundo::CenaDePersonagens;
 use crate::porta::relogio::RelogioDeParede;
 use entrega::mob_normal;
 
@@ -33,16 +35,23 @@ mod combate_golpes;
 mod combate_tipos;
 mod consultas;
 mod entrega;
+mod equipe_exp;
 mod fila;
+mod gm;
 mod mobs;
 mod multicast;
 mod npcs;
 mod renascimento;
+mod sessao;
 #[cfg(test)]
 mod testes_apoio;
+mod vida;
+mod vida_regen;
 
 pub(super) use combate_tipos::{DadosDeAtaque, RelatoDeAtaque, ResultadoDeAtaqueNaCena};
 pub(in crate::adaptador::entrada::cpsock) use renascimento::{Morto, RetiradaDoMorto};
+pub(crate) use sessao::GuardaDeCena;
+pub(crate) use vida::{DecisaoDeUso, NyerdsSalvo, RecusaDeUso};
 
 struct SessaoEmCena {
     fila: fila::FilaDeSaida,
@@ -52,6 +61,9 @@ struct SessaoEmCena {
     visiveis: HashSet<SessionId>,
     ultimo_ataque_ms: Option<u64>,
     progresso_critico: u16,
+    req_hp: i32,
+    req_mp: i32,
+    ultimo_uso_pocao_ms: Option<u64>,
 }
 
 /// Sessões em cena registradas no processo do canal.
@@ -65,42 +77,13 @@ pub(super) struct CentralDeCena {
     catalogo: Arc<CatalogoDeLoja>,
     operacoes: Arc<MetricasDeOperacoes>,
     relogio: Arc<dyn RelogioDeParede>,
+    tick_regen: AtomicU64,
     #[cfg(test)]
     espera_hp0: Mutex<Option<std::sync::mpsc::Sender<SessionId>>>,
     #[cfg(test)]
     espera_renovacao: Mutex<Option<std::sync::mpsc::Sender<SessionId>>>,
     #[cfg(test)]
     observacao_ataque: Mutex<Option<std::sync::mpsc::Sender<SessionId>>>,
-}
-
-/// Remove a sessão do registro ao fim da conexão.
-pub(super) struct GuardaDeCena<'a> {
-    central: &'a CentralDeCena,
-    sessao: SessionId,
-}
-
-impl Drop for GuardaDeCena<'_> {
-    fn drop(&mut self) {
-        self.central.operacoes.esquecer_sessao(self.sessao.get());
-        let aviso = {
-            let mut mapa = self.central.trancar();
-            let em_cena = mapa.remove(&self.sessao).is_some();
-            self.central.esquecer_morto(self.sessao);
-            if !em_cena {
-                return;
-            }
-            let mut alvos = Vec::new();
-            for item in mapa.values_mut() {
-                if item.visiveis.remove(&self.sessao) {
-                    alvos.push(item.fila.clone());
-                }
-            }
-            (!alvos.is_empty()).then(|| entrega::anunciar_saida(self.sessao, alvos))
-        };
-        if let Some(aviso) = aviso {
-            entrega::emitir(vec![aviso]);
-        }
-    }
 }
 
 impl CentralDeCena {
@@ -142,6 +125,7 @@ impl CentralDeCena {
             catalogo,
             operacoes,
             relogio: Arc::new(RelogioDeParedeSistema),
+            tick_regen: AtomicU64::new(0),
             #[cfg(test)]
             espera_hp0: Mutex::new(None),
             #[cfg(test)]
@@ -160,6 +144,10 @@ impl CentralDeCena {
 
     pub(super) fn agora_segundos(&self) -> i64 {
         self.relogio.agora_segundos()
+    }
+
+    pub(super) fn agora_milissegundos(&self) -> u64 {
+        self.relogio.agora_milissegundos()
     }
 
     /// Cópia do personagem em cena para validar uma troca antes de persistir.
@@ -203,10 +191,7 @@ impl CentralDeCena {
     }
 
     pub(super) fn guardar(&self, sessao: SessionId) -> GuardaDeCena<'_> {
-        GuardaDeCena {
-            central: self,
-            sessao,
-        }
+        GuardaDeCena::nova(self, sessao)
     }
     pub(super) fn registrar(
         &self,
@@ -215,6 +200,7 @@ impl CentralDeCena {
         personagem: PersonagemResumo,
     ) {
         let posicao = posicao_de_entrada(&personagem);
+        let (req_hp, req_mp) = (personagem.hp, personagem.mp);
         let fila = fila::FilaDeSaida::nova(sessao, escritor.clone());
         let mut mapa = self.trancar();
         self.esquecer_morto(sessao);
@@ -255,6 +241,9 @@ impl CentralDeCena {
                 visiveis,
                 ultimo_ataque_ms: None,
                 progresso_critico: 0,
+                req_hp,
+                req_mp,
+                ultimo_uso_pocao_ms: None,
             },
         );
         let mut avisos = vec![entrega::anunciar_pk_info_proprio(sessao, &fila)];
@@ -288,5 +277,11 @@ impl CentralDeCena {
         F: FnOnce() -> Result<(), super::Erro>,
     {
         multicast::mover(self, sessao, action, tick, escrever_resposta)
+    }
+}
+
+impl CenaDePersonagens for CentralDeCena {
+    fn sincronizar_personagem(&self, sessao: SessionId, resumo: &PersonagemResumo) {
+        self.sincronizar_inventario(sessao, resumo);
     }
 }

@@ -1,17 +1,22 @@
 //! Execução da `UnitOfWork` em uma única transação PostgreSQL.
 
+mod arch;
 mod bau;
 mod comercio;
+mod gm;
 mod operacoes;
 mod posicao;
 mod quest;
 mod recompensa;
+mod troca;
 mod vida;
 
 use super::erros::{confirmar_commit, map_erro_sql};
 use super::mapeamento::sessao_para_snapshot;
 use crate::adaptador::postgres::sessao;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
+use wyd_core::modelo::gm::GmAjuste;
+use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::sessao::{CommitReceipt, SessionSnapshot, UnitOfWork};
 use wyd_core::porta::core_repository::{InvariantViolation, StoreError};
 
@@ -35,7 +40,51 @@ pub(super) async fn executar(
     Ok(recibo)
 }
 
-async fn abrir(pool: &PgPool) -> Result<Transaction<'_, Postgres>, StoreError> {
+pub(super) async fn aplicar_troca(
+    pool: &PgPool,
+    troca: wyd_core::modelo::troca::TrocaEntrePersonagens,
+) -> Result<(), StoreError> {
+    troca::aplicar(pool, troca).await
+}
+
+pub(super) async fn aplicar_gm(
+    pool: &PgPool,
+    sessao: SessionId,
+    conta: AccountId,
+    personagem: CharacterId,
+    ajuste: &GmAjuste,
+) -> Result<(), StoreError> {
+    gm::aplicar(pool, sessao, conta, personagem, ajuste).await
+}
+
+pub(super) async fn estado_de_arch(
+    pool: &PgPool,
+    character_id: CharacterId,
+) -> Result<Option<wyd_core::dominio::arch::EstadoDeArch>, StoreError> {
+    arch::estado_de_arch(pool, character_id).await
+}
+
+pub(super) async fn concluir_quest_arch(
+    pool: &PgPool,
+    sessao: SessionId,
+    conta: AccountId,
+    personagem: CharacterId,
+    quest: wyd_core::dominio::arch::QuestArch,
+) -> Result<Vec<wyd_core::dominio::arch::ConsumoDeArch>, StoreError> {
+    arch::concluir_quest_arch(pool, sessao, conta, personagem, quest).await
+}
+
+pub(super) async fn criar_arch(
+    pool: &PgPool,
+    sessao: SessionId,
+    conta: AccountId,
+    mortal: CharacterId,
+    novo: &super::PersonagemNovo,
+) -> Result<wyd_core::dominio::arch::CriacaoDeArchGravada, StoreError> {
+    arch::criar_arch(pool, sessao, conta, mortal, novo).await
+}
+
+pub(super) async fn abrir(pool: &PgPool) -> Result<Transaction<'_, Postgres>, StoreError> {
     let mut tx = pool.begin().await.map_err(|e| map_erro_sql(&e))?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
         .execute(&mut *tx)

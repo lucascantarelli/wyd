@@ -122,8 +122,14 @@ class ProcessosComJanela(ProcessosComEncerrar):
         super().__init__()
         self._janela = janela
 
-    def iniciar(self, executavel: Path, diretorio: Path) -> int:
-        pid = super().iniciar(executavel, diretorio)
+    def iniciar(
+        self,
+        executavel: Path,
+        diretorio: Path,
+        *,
+        ambiente: dict[str, str] | None = None,
+    ) -> int:
+        pid = super().iniciar(executavel, diretorio, ambiente=ambiente)
         self._janela.principais[pid] = 9000 + pid
         return pid
 
@@ -609,9 +615,15 @@ def test_suite_real_falha_ao_preparar_contexto_para_processo(
     suite = montada.suite
 
     def iniciar_falha(
-        *, processos: object, janela: object, arquivos: object, relogio: object, client_dir: Path
+        *,
+        processos: object,
+        janela: object,
+        arquivos: object,
+        relogio: object,
+        client_dir: Path,
+        sem_sincronizar_canais: bool = False,
     ) -> object:
-        _ = (processos, janela, arquivos, relogio, client_dir)
+        _ = (processos, janela, arquivos, relogio, client_dir, sem_sincronizar_canais)
         raise RuntimeError("launcher falhou")
 
     monkeypatch.setattr(

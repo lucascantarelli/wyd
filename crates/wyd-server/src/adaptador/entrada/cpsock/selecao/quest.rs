@@ -8,6 +8,7 @@
 //! `H` até a captura 7662: `SendScore`, `SendAffect` e `UpdateCarry` não têm
 //! payload no protocolo/adaptador atual e ficam sem envio.
 
+use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::sorteio::Sorteio;
 use wyd_protocol::payload::{Quest, WirePayload};
 
@@ -26,6 +27,8 @@ use super::super::Erro;
 use super::client_id;
 
 mod apoio;
+mod arch;
+mod arch_consumo;
 use apoio::{
     aplicar_na_cena, erro_persistencia, mudancas_para_persistencia, na_vista_do_npc, recusar,
     responder_mudancas, semente,
@@ -38,6 +41,7 @@ pub(crate) fn tratar(
     slot_em_cena: Option<i16>,
     pedido: &Pedido,
     cena: Option<&CentralDeCena>,
+    personagens: &mut Vec<PersonagemResumo>,
 ) -> Result<(), Erro> {
     let (Some(aberta), Some(sessoes), Some(cena)) = (aberta, sessoes, cena) else {
         log(
@@ -84,6 +88,25 @@ pub(crate) fn tratar(
         );
         return Ok(());
     };
+    if crate::dominio::arch_npc::funcao_do_npc(&npc).is_some() {
+        if !na_vista_do_npc(cena, sessao, &npc) {
+            return Ok(());
+        }
+        let Some(personagem) = cena.personagem_da_sessao(sessao) else {
+            recusar(sessao.get(), "personagem_ausente");
+            return Ok(());
+        };
+        let contexto = arch::Contexto {
+            escritor,
+            sessoes,
+            aberta,
+            cena,
+            pedido,
+            npc: &npc,
+            personagem: &personagem,
+        };
+        return arch::tratar(contexto, personagens, target, corpo.confirm);
+    }
     let Some(estagio) = quest::estagio_do_npc(&npc) else {
         log(
             "info",

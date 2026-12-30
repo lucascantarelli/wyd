@@ -44,6 +44,24 @@ def test_iniciar_launcher_encontra_janela_e_foca(tmp_path: Path) -> None:
     assert relogio.dormidas == [1.6, 0.2]
 
 
+def test_iniciar_launcher_preserva_canais_do_ecap(tmp_path: Path) -> None:
+    executavel = tmp_path / "WYDLauncher.exe"
+    executavel.write_bytes(b"launcher")
+    processos = ProcessosFalsos()
+    janela = JanelaFalsa()
+    janela.principais[101] = 10
+    resultado = iniciar_launcher(
+        processos=processos,
+        janela=janela,
+        arquivos=ArquivosSistema(),
+        relogio=RelogioFalso(),
+        client_dir=tmp_path,
+        sem_sincronizar_canais=True,
+    )
+    assert resultado == ProcessoJanela(pid=101, handle=10)
+    assert processos.ambientes_iniciados == [(executavel, {"WYD_LAUNCHER_SEM_CANAIS": "1"})]
+
+
 def test_iniciar_launcher_falha_sem_executavel(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="launcher nao encontrado"):
         iniciar_launcher(

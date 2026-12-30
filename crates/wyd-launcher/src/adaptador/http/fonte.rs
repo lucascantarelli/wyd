@@ -154,7 +154,7 @@ impl Fonte for FonteHttp {
 }
 
 /// `https` sempre; `http` só para loopback, onde o teste e o espelho local vivem.
-fn url_permitida(url: &str) -> bool {
+pub(super) fn url_permitida(url: &str) -> bool {
     let Ok(parsed) = reqwest::Url::parse(url) else {
         return false;
     };

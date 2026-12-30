@@ -294,6 +294,7 @@ class SuiteLoginReal:
                 arquivos=self._arquivos,
                 relogio=self._relogio,
                 client_dir=self._client_dir,
+                sem_sincronizar_canais=True,
             )
             wyd = abrir_jogo(
                 processos=self._processos,

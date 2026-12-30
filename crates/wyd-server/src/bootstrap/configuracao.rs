@@ -4,7 +4,7 @@ use std::env;
 use std::process::ExitCode;
 
 use crate::adaptador::entrada::http::saude;
-use crate::dominio::canal::{Canal, FeatureFlags};
+use crate::dominio::canal::{Canal, FeatureFlags, FEATURE_GM_COMMANDS};
 use crate::dominio::canal_regras::PapelDoCanal;
 
 /// Bind do login CPSock e arquivo de contas, cada um com o seu padrão de desenvolvimento.
@@ -49,9 +49,21 @@ pub(super) fn canal_do_ambiente() -> Result<Canal, ExitCode> {
     })
 }
 
-/// Feature flags do processo, lidas de `WYD_SERVER_FEATURES`.
+/// Feature flags do processo, lidas de `WYD_SERVER_FEATURES` e de
+/// `WYD_SERVER_GM_COMMANDS` (`1`/`true`/`on` liga a flag de teste `gm-commands`).
 pub(super) fn flags_do_ambiente() -> FeatureFlags {
-    let raw = env::var("WYD_SERVER_FEATURES").unwrap_or_default();
+    let mut raw = env::var("WYD_SERVER_FEATURES").unwrap_or_default();
+    if env::var("WYD_SERVER_GM_COMMANDS").is_ok_and(|valor| {
+        matches!(
+            valor.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "on" | "yes"
+        )
+    }) {
+        if !raw.trim().is_empty() {
+            raw.push(',');
+        }
+        raw.push_str(FEATURE_GM_COMMANDS);
+    }
     FeatureFlags::de_texto(&raw)
 }
 

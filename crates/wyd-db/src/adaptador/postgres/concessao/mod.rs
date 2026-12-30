@@ -76,6 +76,7 @@ pub(crate) async fn apply_effect(
                     slot,
                     *item_index,
                     *qty,
+                    0,
                 )
                 .await
                 .map_err(unavailable)?

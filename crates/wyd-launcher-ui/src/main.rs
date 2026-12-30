@@ -32,6 +32,8 @@
 //! - `--dir <pasta>`: pasta do jogo (padrão: a pasta deste executável);
 //! - `--exe <nome>`: executável dentro da pasta (padrão `WYD.exe`);
 //! - `--check`: imprime o estado e sai com `0`/`1` (integridade divergente reprova);
+//! - `--sincronizar-canais`: consulta o portal, atualiza `serverlist.bin`/`sn.bin`
+//!   na pasta e sai com `0`/`1` (usado por scripts de operação e pelo launcher ao abrir);
 //! - `--executar-cliente-ajustado <programa> <pasta> <n> [argumentos]`: modo auxiliar interno
 //!   do botão Jogar para o cliente 7662 (aplica o ajuste de render target durante a execução,
 //!   imprime o PID do cliente e restaura o `WYD.exe` original quando ele termina).
@@ -44,7 +46,9 @@ use std::path::PathBuf;
 
 use wyd_launcher_ui::adaptador::caminho::{registrar_log, resolver_exe, resolver_pasta};
 use wyd_launcher_ui::adaptador::tauri as janela;
-use wyd_launcher_ui::comandos::verificar::{estado_do_dir, resultado_check};
+use wyd_launcher_ui::comandos::verificar::{
+    estado_do_dir, resultado_check, sincronizar_canais_na_abertura, AvisoCanais,
+};
 use wyd_launcher_ui::estado::EstadoDaTela;
 
 fn main() {
@@ -75,6 +79,23 @@ fn main() {
     }
     let dir = resolver_pasta(&args);
     let exe = resolver_exe(&args);
+    let api = wyd_launcher_ui::api_local();
+
+    if args.iter().any(|a| a == "--sincronizar-canais") {
+        match api.sincronizar_canais(&dir) {
+            Ok(relatorio) => {
+                println!(
+                    "canais: {} canal(is) em {} grupo(s) ({}) alterado={}",
+                    relatorio.canais, relatorio.grupos, relatorio.list_version, relatorio.alterado
+                );
+                std::process::exit(0);
+            }
+            Err(erro) => {
+                eprintln!("canais: {erro}");
+                std::process::exit(1);
+            }
+        }
+    }
 
     if args.iter().any(|a| a == "--check") {
         let estado = estado_do_dir(&dir, &exe);
@@ -87,11 +108,16 @@ fn main() {
         registrar_log(&dir, &format!("recuperação do WYD.exe adiada: {erro}"));
     }
 
+    // Atualiza `serverlist.bin`/`sn.bin` com os canais publicados pelo portal antes de
+    // mostrar a janela; falha de sincronização fica no log e nos avisos do estado.
+    let aviso_canais = sincronizar_canais_na_abertura(&api, &dir);
+
     // Nome próprio: `estado` é o comando registrado no `generate_handler!`.
     let app_estado = std::sync::Mutex::new(EstadoDaTela::carregando(dir, exe));
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(app_estado)
+        .manage(AvisoCanais::novo(aviso_canais))
         .invoke_handler(tauri::generate_handler![
             janela::estado,
             janela::salvar,

@@ -43,7 +43,7 @@ fn personagem_com_chaves(nivel: i32, chaves: &[(usize, i16)]) -> PersonagemResum
     inicial
 }
 
-fn frame_quest(target: u16, confirm: i32) -> Vec<u8> {
+pub(super) fn frame_quest(target: u16, confirm: i32) -> Vec<u8> {
     let pedido = Quest {
         npc_index: i32::from(target),
         confirm,
@@ -72,7 +72,7 @@ fn texto_cp1252(bytes: &[u8]) -> String {
     decodificar_cp1252(&bytes[..fim]).expect("CP1252")
 }
 
-fn ler_fala_quest(stream: &mut TcpStream, id: u16) -> String {
+pub(super) fn ler_fala_quest(stream: &mut TcpStream, id: u16) -> String {
     texto_cp1252(&ler_fala(stream, id))
 }
 
@@ -80,7 +80,7 @@ fn ler_painel_quest(stream: &mut TcpStream) -> String {
     texto_cp1252(&ler_painel(stream))
 }
 
-fn indice_do_item(pacote: &SendItem) -> i16 {
+pub(super) fn indice_do_item(pacote: &SendItem) -> i16 {
     i16::from_le_bytes([pacote.item[0], pacote.item[1]])
 }
 

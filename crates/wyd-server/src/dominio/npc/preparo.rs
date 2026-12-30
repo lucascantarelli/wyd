@@ -24,6 +24,7 @@ use super::{ConteudoNpc, ErroNpc, NpcPronto, CHAOS_RATE_NEUTRO, LADO_DO_MAPA, MA
 pub fn preparar_do_mapa(conteudo: &ConteudoNpc, mapa: i16) -> Result<Vec<NpcPronto>, ErroNpc> {
     loja::validar_dialogos()?;
     super::super::quest::validar_dialogos()?;
+    super::super::arch_npc::validar()?;
     let manifesto = Manifesto::embutido()?;
     let mut templates = HashMap::with_capacity(conteudo.templates.len());
     for template in &conteudo.templates {

@@ -91,6 +91,21 @@ pub(super) async fn salvar_recompensa(
     if let Some(chaos) = &save.chaos {
         gravar_chaos(conn, cid, chaos).await?;
     }
+    personagem::entregar_premios_de_nivel(
+        conn,
+        personagem::PedidoDePremio {
+            character_id: cid,
+            account_id: linha.account_id,
+            class_id: linha.class,
+            level_expected: save.level_expected,
+            level_after: save.level_after,
+            forca: linha.base_str,
+            inteligencia: linha.base_int,
+            destreza: linha.base_dex,
+        },
+    )
+    .await
+    .map_err(|e| map_erro_sql(&e))?;
     let alteradas = personagem::character_reward_update(
         conn,
         cid,
@@ -107,7 +122,7 @@ pub(super) async fn salvar_recompensa(
     Ok(sid)
 }
 
-async fn gravar_mudanca_de_item(
+pub(super) async fn gravar_mudanca_de_item(
     conn: &mut PgConnection,
     cid: i64,
     slot: i16,

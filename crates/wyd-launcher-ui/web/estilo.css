@@ -118,6 +118,9 @@ input[type="range"] { accent-color: var(--ouro); }
 .atualizacao progress { flex: 1; min-width: 160px; height: 8px; accent-color: var(--ouro); }
 .atualizacao .pasta { flex-basis: 100%; }
 .etiqueta { border-radius: 999px; padding: 3px 10px; border: 1px solid var(--linha); color: var(--fraco); }
+.canais-lista { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; }
+.canais-lista li { padding: 8px 11px; border: 1px solid var(--linha); border-radius: 9px; background: var(--painel-2); }
+.canais-lista li.aviso { background: transparent; border-style: dashed; color: var(--fraco); }
 .etiqueta.ok { color: var(--ok); border-color: rgba(76, 175, 125, .45); }
 .etiqueta.erro { color: var(--erro); border-color: rgba(217, 83, 79, .45); }
 

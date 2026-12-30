@@ -23,7 +23,8 @@ mod item_de_morte;
 mod respawn;
 pub use chaos::{calcular_chaos_pvp, cp_de_pk_point, AlteracaoDeChaos, CUR_KILL_MAX, TOT_KILL_MAX};
 pub use item_de_morte::{
-    aplicar_item_de_morte, mudanca_do_item_de_morte, ITENS_DE_MORTE, SLOT_ITEM_DE_MORTE,
+    aplicar_item_de_morte, mudanca_do_item_de_morte, mudanca_do_nyerds, ITEM_NYERDS,
+    ITENS_DE_MORTE, SLOT_ITEM_DE_MORTE,
 };
 pub use respawn::{respawn_automatico_vencido, RESPAWN_AUTOMATICO_SEGUNDOS};
 

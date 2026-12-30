@@ -13,7 +13,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 
 use wyd_core::modelo::id::SessionId;
-use wyd_protocol::payload::{Action, CreateMob, PKInfo, RemoveMob};
+use wyd_protocol::payload::{Action, CreateMob, PKInfo, RemoveMob, SendItem, SetHpMp, UpdateScore};
 
 use super::super::conexao::Escritor;
 use super::super::despacho::PRAZO_DESPACHO;
@@ -23,8 +23,29 @@ use super::super::servidor::log;
 pub(super) enum Quadro {
     Criar(CreateMob),
     PkInfo(u16),
-    Remover { id: u16, tipo: i32 },
-    Acao { id: u16, tick: u32, action: Action },
+    Remover {
+        id: u16,
+        tipo: i32,
+    },
+    Acao {
+        id: u16,
+        tick: u32,
+        action: Action,
+    },
+    SendItem {
+        id: u16,
+        inv_type: u16,
+        slot: u16,
+        item: [u8; 8],
+    },
+    UpdateScore {
+        id: u16,
+        score: UpdateScore,
+    },
+    HpMp {
+        id: u16,
+        payload: SetHpMp,
+    },
 }
 
 pub(super) struct Portao {
@@ -166,6 +187,29 @@ fn escrever(escritor: &Escritor, quadro: Quadro) -> Result<(), super::super::Err
         ),
         Quadro::Acao { id, tick, action } => {
             resposta::escrever_payload_com_tick(escritor, key_word, id, tick, &action, limite)
+        }
+        Quadro::SendItem {
+            id,
+            inv_type,
+            slot,
+            item,
+        } => resposta::escrever_payload_com_tick(
+            escritor,
+            key_word,
+            id,
+            0,
+            &SendItem {
+                inv_type,
+                slot,
+                item,
+            },
+            limite,
+        ),
+        Quadro::UpdateScore { id, score } => {
+            resposta::escrever_payload_com_tick(escritor, key_word, id, 0, &score, limite)
+        }
+        Quadro::HpMp { id, payload } => {
+            resposta::escrever_payload_com_tick(escritor, key_word, id, 0, &payload, limite)
         }
     }
 }

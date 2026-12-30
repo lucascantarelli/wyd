@@ -21,13 +21,13 @@ class Captura(Protocol):
         bin_dir: Path,
         logs_dir: Path,
         operator: str = "Automacao Dev",
-        listen: str = "127.0.0.1:8281",
-        peer: str = "127.0.0.1:18281",
+        listen: str | None = None,
+        peer: str | None = None,
         dois_canais: bool = False,
         sem_cliente_secs: int = 600,
         max_sessao_secs: int = 1800,
         ocioso_secs: int = 300,
-        espera_ready_s: float = 20.0,
+        espera_ready_s: float | None = None,
     ) -> SessaoCaptura: ...
 
     def marcar(self, sessao: SessaoCaptura, nome: str, *, bin_dir: Path) -> None: ...

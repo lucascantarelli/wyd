@@ -381,11 +381,9 @@ fn preparar_configuracao_le_grava_e_guarda_backup_pela_porta() {
         preparar_configuracao::ler(raiz, &arquivo),
         Err(ConfigError::Ausente(_))
     ));
-    let (padrao, motivo) = preparar_configuracao::ler_ou_padrao(raiz, &arquivo);
-    assert_eq!(padrao, ConfigJogo::padrao());
-    assert!(motivo.unwrap_or_default().contains("ainda não existe"));
 
-    let mut cfg = ConfigJogo::padrao();
+    let mut cfg =
+        ConfigJogo::com_valores([7, 2, 20, 20, -1, 49, 2, 1, 1, 1, 0, 0, 0, 1]).expect("fixture");
     cfg.definir_som(70).expect("som");
     let primeiro = preparar_configuracao::salvar(raiz, &cfg, &arquivo).expect("salva");
     assert!(primeiro.changed);
@@ -423,10 +421,8 @@ fn preparar_configuracao_le_grava_e_guarda_backup_pela_porta() {
         preparar_configuracao::ler(raiz, &arquivo),
         Err(ConfigError::Io(_))
     ));
-    let (padrao, motivo) = preparar_configuracao::ler_ou_padrao(raiz, &arquivo);
-    assert_eq!(padrao, ConfigJogo::padrao());
-    assert!(motivo.unwrap_or_default().contains("recusado"));
-    let mut outro = ConfigJogo::padrao();
+    let mut outro =
+        ConfigJogo::com_valores([7, 2, 20, 20, -1, 49, 2, 1, 1, 1, 0, 0, 0, 1]).expect("fixture");
     outro.definir_som(33).expect("som");
     assert!(matches!(
         preparar_configuracao::salvar(raiz, &outro, &arquivo),
@@ -440,16 +436,17 @@ fn preparar_configuracao_le_grava_e_guarda_backup_pela_porta() {
 }
 
 #[test]
-fn preparar_configuracao_corrompida_cai_no_padrao_com_motivo() {
+fn preparar_configuracao_corrompida_e_recusada_sem_fallback() {
     let raiz = Path::new("/raiz");
     let arquivo = ArquivoMemoria::default();
     arquivo.guardar_path(
         &raiz.join(preparar_configuracao::FILE_NAME),
         &[0xff, 0x00, 0x01],
     );
-    let (cfg, motivo) = preparar_configuracao::ler_ou_padrao(raiz, &arquivo);
-    assert_eq!(cfg, ConfigJogo::padrao());
-    assert!(motivo.unwrap_or_default().contains("recusado"));
+    assert!(matches!(
+        preparar_configuracao::ler(raiz, &arquivo),
+        Err(ConfigError::Tamanho(3))
+    ));
 }
 
 #[test]

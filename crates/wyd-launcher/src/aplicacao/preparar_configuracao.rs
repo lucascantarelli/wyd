@@ -1,8 +1,9 @@
 //! Caso de uso de leitura e gravação do `Config.bin` sobre a porta de arquivo.
 //!
 //! O modelo, a tabela de modos e a validação de faixa ficam em
-//! [`crate::modelo::configuracao`]. Aqui fica a política de fallback e a gravação atômica com
-//! `.bak`; o acesso ao disco entra por [`Arquivo`].
+//! [`crate::modelo::configuracao`]. Aqui ficam a leitura sem fallback e a gravação atômica com
+//! `.bak`; o acesso ao disco entra por [`Arquivo`]. O launcher não inventa configuração: o
+//! `Config.bin` do cliente é a fonte de verdade.
 
 use std::path::{Path, PathBuf};
 
@@ -34,27 +35,6 @@ pub fn ler(dir: &Path, arquivo: &dyn Arquivo) -> Result<ConfigJogo, ConfigError>
         Err(e) => return Err(ConfigError::Io(e)),
     };
     ConfigJogo::parse(&bytes)
-}
-
-/// Lê a config do jogo ou devolve a padrão quando o arquivo ainda não existe.
-///
-/// A janela abre com alguma configuração mesmo em instalação nova; o motivo do fallback volta
-/// junto para aparecer no rodapé.
-pub fn ler_ou_padrao(dir: &Path, arquivo: &dyn Arquivo) -> (ConfigJogo, Option<String>) {
-    match ler(dir, arquivo) {
-        Ok(cfg) => (cfg, None),
-        Err(ConfigError::Ausente(caminho)) => (
-            ConfigJogo::padrao(),
-            Some(format!(
-                "Config.bin ainda não existe ({}); usando o padrão",
-                caminho.display()
-            )),
-        ),
-        Err(e) => (
-            ConfigJogo::padrao(),
-            Some(format!("Config.bin recusado: {e}")),
-        ),
-    }
 }
 
 /// Grava `<dir>/Config.bin` de forma atômica, com `.bak` do anterior, pela porta de arquivo.

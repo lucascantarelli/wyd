@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Protocol
 
@@ -9,7 +10,13 @@ from typing import Protocol
 class Processos(Protocol):
     """Consulta, inicio e encerramento de processos por PID ou nome."""
 
-    def iniciar(self, executavel: Path, diretorio: Path) -> int: ...
+    def iniciar(
+        self,
+        executavel: Path,
+        diretorio: Path,
+        *,
+        ambiente: Mapping[str, str] | None = None,
+    ) -> int: ...
 
     def vivo(self, pid: int) -> bool: ...
 

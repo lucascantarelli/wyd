@@ -1,32 +1,20 @@
 //! Implementação de [`RepositorioSessao`] do repositório de teste com clientes em cena.
 
+use wyd_core::dominio::arch::{ConsumoDeArch, CriacaoDeArchGravada, EstadoDeArch, QuestArch};
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
 use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
 use wyd_core::porta::core_repository::StoreError;
 
-use super::super::super::testes_selecao::personagem;
-use super::recarga::aplicar_recompensa;
+use super::recarga::{aplicar_premio_de_nivel, aplicar_recompensa};
+use super::sessao_apoio::{listar_personagens, sessao_confere, snapshot};
 use super::RepoClientes;
+use crate::dominio::personagem::NovoPersonagem;
 use crate::dominio::quest::EstadoDaQuest;
 use crate::porta::bau::{MoedaDoBau, MovimentoDoBau};
 use crate::porta::quest::AlteracaoDeQuest;
 use crate::porta::repositorio_sessao::{RepositorioSessao, TrocaDePersonagem};
-
-fn snapshot(conta: AccountId, sessao: SessionId) -> SessionSnapshot {
-    SessionSnapshot {
-        session_id: sessao,
-        account_id: conta,
-        character_id: None,
-        group_id: 1,
-        channel: 1,
-        client_version: 7662,
-        opened_at_ms: 1,
-        released_at_ms: None,
-        released_reason: None,
-    }
-}
 
 impl RepositorioSessao for RepoClientes {
     fn conta_por_login(&self, login: &str) -> Result<Option<AccountId>, StoreError> {
@@ -67,9 +55,11 @@ impl RepositorioSessao for RepoClientes {
     }
 
     fn carregar_sessao(&self, sessao: SessionId) -> Result<Option<SessionSnapshot>, StoreError> {
-        Ok(self
-            .por_sessao(sessao)
-            .map(|cliente| snapshot(AccountId::novo(cliente.conta), sessao)))
+        Ok(self.por_sessao(sessao).map(|cliente| {
+            let mut sessao = snapshot(AccountId::novo(cliente.conta), sessao);
+            sessao.character_id = Some(CharacterId::novo(cliente.personagem));
+            sessao
+        }))
     }
 
     fn carregar_personagem(
@@ -81,56 +71,7 @@ impl RepositorioSessao for RepoClientes {
     }
 
     fn listar_personagens(&self, conta: AccountId) -> Result<Vec<PersonagemResumo>, StoreError> {
-        let Some(cliente) = self.por_conta(conta) else {
-            return Ok(Vec::new());
-        };
-        if let Some(recarregado) = self.comercio.personagem_recarregado() {
-            return Ok(vec![recarregado]);
-        }
-        if let Some(inicial) = self.iniciais.get(&conta.get()) {
-            let mut escolhido = inicial.clone();
-            escolhido.account_id = conta;
-            if let Some(persistido) = self
-                .comercio
-                .personagem_persistido(escolhido.character_id.get())
-            {
-                return Ok(vec![persistido]);
-            }
-            return Ok(vec![escolhido]);
-        }
-        let mut escolhido = personagem(3, cliente.nome, cliente.personagem);
-        escolhido.account_id = conta;
-        escolhido.pos_x = cliente.pos_x;
-        escolhido.pos_y = cliente.pos_y;
-        if self.divergir {
-            let mut listagens = self.listagens.lock().expect("listagens");
-            let contagem = listagens.entry(conta.get()).or_insert(0);
-            *contagem += 1;
-            if *contagem == 1 {
-                escolhido.name = format!("{}V", cliente.nome);
-                escolhido.level = 1;
-                escolhido.exp = 0;
-                escolhido.coin = 0;
-                escolhido.hp = 1;
-                escolhido.mp = 1;
-                escolhido.hp_max = 1;
-                escolhido.mp_max = 1;
-                escolhido.current_score.level = 1;
-                escolhido.current_score.hp = 1;
-                escolhido.current_score.max_hp = 1;
-                escolhido.equip[0].index = 0;
-                escolhido.equip[1].index = 0;
-                escolhido.pos_x = 100;
-                escolhido.pos_y = 100;
-            }
-        }
-        if let Some(persistido) = self
-            .comercio
-            .personagem_persistido(escolhido.character_id.get())
-        {
-            return Ok(vec![persistido]);
-        }
-        Ok(vec![escolhido])
+        listar_personagens(self, conta)
     }
 
     fn salvar_hp(
@@ -199,8 +140,14 @@ impl RepositorioSessao for RepoClientes {
         if let Some(erro) = self.comercio.falha.lock().expect("falha").take() {
             return Err(erro);
         }
+        let premio = self.comercio.premio_de_nivel();
         self.atualizar_personagem(conta, personagem, |item| {
             aplicar_recompensa(item, &save);
+            if save.level_after > save.level_expected {
+                if let Some(premio) = premio {
+                    aplicar_premio_de_nivel(item, premio);
+                }
+            }
         });
         self.comercio.aplicar_recompensa(save)
     }
@@ -271,5 +218,42 @@ impl RepositorioSessao for RepoClientes {
         alteracao: AlteracaoDeQuest,
     ) -> Result<(), StoreError> {
         self.comercio.aplicar_quest(alteracao)
+    }
+
+    fn estado_de_arch(&self, personagem: CharacterId) -> Result<Option<EstadoDeArch>, StoreError> {
+        if !self
+            .clientes
+            .iter()
+            .any(|cliente| cliente.personagem == personagem.get())
+        {
+            return Ok(None);
+        }
+        self.comercio.estado_de_arch()
+    }
+
+    fn concluir_quest_arch(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        quest: QuestArch,
+    ) -> Result<Vec<ConsumoDeArch>, StoreError> {
+        if !sessao_confere(self, sessao, conta, personagem) {
+            return Err(StoreError::VersionConflict);
+        }
+        self.comercio.concluir_quest_arch(quest)
+    }
+
+    fn criar_arch(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        mortal: CharacterId,
+        novo: NovoPersonagem,
+    ) -> Result<CriacaoDeArchGravada, StoreError> {
+        if !sessao_confere(self, sessao, conta, mortal) {
+            return Err(StoreError::VersionConflict);
+        }
+        self.comercio.criar_arch(novo)
     }
 }

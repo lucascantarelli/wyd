@@ -119,8 +119,8 @@ fn renascer(
     revivido.pos_y = i16_coordenada(reinicio.destino.y);
     revivido.last_city = None;
     responder_update_score(&escritor, key_word, id_cliente, &revivido)?;
-    // `SetReqHp`/`SetReqMp` mantêm o alvo de pedido no piso do HP/MP atual; sem alvo de
-    // poção modelado (`H`), o piso é o próprio valor restaurado/preservado.
+    // `SetReqHp`/`SetReqMp` mantêm o alvo de pedido no piso do HP/MP atual; a
+    // regeneração natural e as poções crescem o alvo a partir daqui.
     let hpmp = SetHpMp {
         hp,
         mp: revivido.mp,

@@ -9,8 +9,8 @@
 //! provada por `runner_pg`. Separação textual também mantém este alvo independente de `Slug`.
 //!
 //! O container vem de `WYD_DB_TEST_CONTAINER` e precisa estar **vazio**, com os papéis de
-//! `db/roles.sql` criados. O ciclo é: aplica os 39 `up`; grava dado real em duas tabelas; aplica os
-//! 39 `down` em ordem decrescente; confere que os quatro schemas sumiram; reaplica os 39 `up` e
+//! `db/roles.sql` criados. O ciclo é: aplica os 43 `up`; grava dado real em duas tabelas; aplica os
+//! 43 `down` em ordem decrescente; confere que os quatro schemas sumiram; reaplica os 43 `up` e
 //! compara o inventário de objetos com o do primeiro `up`, que tem de ser idêntico.
 
 #[path = "../comum/mod.rs"]
@@ -239,4 +239,115 @@ INSERT INTO content.game_system (slug, name) VALUES ('reversibilidade', 'Reversi
         depois_do_segundo_up, depois_do_primeiro_up,
         "o segundo `up` tem de reproduzir o schema do primeiro"
     );
+
+    // Deixa o banco vazio para os outros testes do alvo que usam PostgreSQL.
+    aplicar(&reverso, false);
+    let fim = ok(&format!(
+        "SELECT count(*) FROM pg_namespace WHERE nspname IN ({ESQUEMAS})"
+    ));
+    assert_eq!(fim, "0", "o ciclo tem de deixar os quatro schemas ausentes");
+}
+
+/// O `down` da `0043` com um Mortal e um Arch vivos na mesma conta e com o mesmo nome:
+/// o vínculo `arch_of_id` é descartado, mas o registro do Arch não se perde; ele recebe
+/// `deleted_at` para o índice antigo `ux_character_nome` voltar a ser único entre vivos.
+#[test]
+fn down_0043_soft_deleta_arch_vivo_que_colide_com_mortal() {
+    let arquivos = serie();
+    let ordem: Vec<&Arquivo> = arquivos.iter().collect();
+
+    let inicial = ok(&format!(
+        "SELECT count(*) FROM pg_namespace WHERE nspname IN ({ESQUEMAS})"
+    ));
+    assert_eq!(
+        inicial, "0",
+        "o banco precisa começar vazio para este teste"
+    );
+
+    aplicar(&ordem, true);
+    ok(r#"
+INSERT INTO content.content_version (id, version) VALUES (1, 43);
+INSERT INTO portal.person (email, password_hash)
+    VALUES ('down0043@test.local',
+            '$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ');
+INSERT INTO game.account (person_id, slot, login, password_hash)
+SELECT p.id, 1, 'down0043',
+       '$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ'
+  FROM portal.person p WHERE p.email_fold = 'down0043@test.local';
+INSERT INTO game.character
+    (account_id, slot, name, tier, level, exp, coin, magic, learned_skill_mask, content_version)
+SELECT a.id, 0, 'Compartilhado', 'mortal', 400, 4000000000, 1000000000, 0, 0, 1
+  FROM game.account a JOIN portal.person p ON p.id = a.person_id
+ WHERE p.email_fold = 'down0043@test.local';
+INSERT INTO game.character
+    (account_id, slot, name, tier, level, exp, coin, magic, learned_skill_mask,
+     content_version, arch_of_id)
+SELECT m.account_id, 1, m.name, 'arch', m.level, m.exp, m.coin, 0, 0, 1, m.id
+  FROM game.character m
+ WHERE m.name_fold = 'compartilhado' AND m.deleted_at IS NULL;
+"#);
+    assert_eq!(
+        ok("SELECT count(*) FROM game.character WHERE deleted_at IS NULL AND name_fold = 'compartilhado'"),
+        "2",
+        "o cenário precisa começar com Mortal e Arch vivos"
+    );
+    assert_eq!(
+        ok("SELECT count(DISTINCT account_id) FROM game.character WHERE deleted_at IS NULL AND name_fold = 'compartilhado'"),
+        "1",
+        "o Mortal e o Arch vivos precisam estar na mesma conta"
+    );
+
+    let m43 = arquivos
+        .iter()
+        .find(|arquivo| arquivo.versao == 43)
+        .expect("migration 0043");
+    ok(&m43.down);
+
+    assert_eq!(
+        ok("SELECT count(*) FROM game.character"),
+        "2",
+        "o `down` não pode apagar o registro do Arch"
+    );
+    assert_eq!(
+        ok("SELECT slot || ':' || tier FROM game.character WHERE deleted_at IS NULL"),
+        "0:mortal",
+        "só o Mortal pode continuar vivo"
+    );
+    assert_eq!(
+        ok("SELECT slot || ':' || tier || ':' || (deleted_at IS NOT NULL)::text || ':' || name FROM game.character WHERE tier = 'arch'"),
+        "1:arch:true:Compartilhado",
+        "o Arch vira soft-delete e preserva nome e dados"
+    );
+    assert_eq!(
+        ok("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'game' AND table_name = 'character' AND column_name = 'arch_of_id'"),
+        "0",
+        "o `down` precisa remover a coluna de vínculo"
+    );
+    assert_eq!(
+        ok("SELECT to_regclass('game.ux_character_nome') IS NOT NULL AND to_regclass('game.ux_character_nome_arch') IS NULL"),
+        "t",
+        "o `down` precisa restaurar o índice único antigo e remover o índice dos Arch"
+    );
+    assert_eq!(
+        ok("SELECT count(*) FROM pg_trigger WHERE tgname IN ('trg_character_arch_vinculo', 'trg_character_arch_flag')"),
+        "0",
+        "o `down` precisa remover os gatilhos do vínculo Mortal/Arch"
+    );
+    assert_eq!(
+        ok("SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'game' AND p.proname IN ('fn_character_arch_vinculo', 'fn_character_arch_flag')"),
+        "0",
+        "o `down` precisa remover as funções dos gatilhos do vínculo Mortal/Arch"
+    );
+    assert_eq!(
+        ok("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'game' AND table_name = 'character' AND column_name = 'tem_arch_vivo'"),
+        "0",
+        "o `down` precisa remover a coluna de reserva de nome"
+    );
+
+    let restantes: Vec<&Arquivo> = arquivos.iter().rev().filter(|a| a.versao != 43).collect();
+    aplicar(&restantes, false);
+    let fim = ok(&format!(
+        "SELECT count(*) FROM pg_namespace WHERE nspname IN ({ESQUEMAS})"
+    ));
+    assert_eq!(fim, "0", "o teste tem de deixar os quatro schemas ausentes");
 }

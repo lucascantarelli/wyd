@@ -3,8 +3,9 @@
 //! O modelo, a tabela de modos e a validação de faixa moram em
 //! [`crate::modelo::configuracao`]; o caso de uso mora em
 //! [`crate::aplicacao::preparar_configuracao`] e recebe a porta
-//! [`crate::porta::arquivo::Arquivo`]. Esta fachada mantém as assinaturas históricas [`ler`],
-//! [`ler_ou_padrao`] e [`salvar`] com o adaptador [`ArquivoLocal`].
+//! [`crate::porta::arquivo::Arquivo`]. Esta fachada mantém as assinaturas históricas [`ler`] e
+//! [`salvar`] com o adaptador [`ArquivoLocal`]. Não há configuração padrão: `Config.bin` é a
+//! fonte de verdade do cliente.
 
 use std::path::Path;
 
@@ -12,21 +13,11 @@ use crate::adaptador::arquivo::ArquivoLocal;
 use crate::aplicacao::preparar_configuracao as caso;
 
 pub use crate::aplicacao::preparar_configuracao::{Gravacao, FILE_NAME};
-pub use crate::modelo::configuracao::{
-    ConfigError, ConfigJogo, ModoVideo, MODOS, TAMANHO, VERSAO_PADRAO,
-};
+pub use crate::modelo::configuracao::{ConfigError, ConfigJogo, ModoVideo, MODOS, TAMANHO};
 
 /// Lê `<dir>/Config.bin`.
 pub fn ler(dir: &Path) -> Result<ConfigJogo, ConfigError> {
     caso::ler(dir, &ArquivoLocal)
-}
-
-/// Lê a config do jogo ou devolve a padrão quando o arquivo ainda não existe.
-///
-/// A janela abre com alguma configuração mesmo em instalação nova; o motivo do fallback volta
-/// junto para aparecer no rodapé.
-pub fn ler_ou_padrao(dir: &Path) -> (ConfigJogo, Option<String>) {
-    caso::ler_ou_padrao(dir, &ArquivoLocal)
 }
 
 /// Grava `<dir>/Config.bin` de forma atômica, com `.bak` do anterior.
@@ -62,11 +53,9 @@ mod tests {
     }
 
     #[test]
-    fn ler_sem_arquivo_devolve_padrao_com_motivo() {
+    fn ler_sem_arquivo_recusa_sem_fallback() {
         let dir = tmpdir("sem-arquivo");
-        let (cfg, motivo) = ler_ou_padrao(&dir);
-        assert_eq!(cfg, ConfigJogo::padrao());
-        assert!(motivo.unwrap_or_default().contains("ainda não existe"));
+        assert!(matches!(ler(&dir), Err(ConfigError::Ausente(_))));
         fs::remove_dir_all(&dir).ok();
     }
 
@@ -113,9 +102,7 @@ mod tests {
     fn arquivo_ilegivel_nao_vira_panico() {
         let dir = tmpdir("lixo");
         fs::write(dir.join(FILE_NAME), [0xff, 0x00, 0x01]).expect("escreve");
-        let (cfg, motivo) = ler_ou_padrao(&dir);
-        assert_eq!(cfg, ConfigJogo::padrao());
-        assert!(motivo.unwrap_or_default().contains("recusado"));
+        assert!(matches!(ler(&dir), Err(ConfigError::Tamanho(_))));
         fs::remove_dir_all(&dir).ok();
     }
 

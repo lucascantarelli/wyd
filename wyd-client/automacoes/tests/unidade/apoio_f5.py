@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from wyd_automacao.dominio.pin_tela import GLIFOS_PIN
@@ -147,10 +147,18 @@ class ProcessosFalsos:
     def __init__(self) -> None:
         self.por_nome: dict[str, list[int]] = {}
         self.iniciados: list[tuple[Path, Path]] = []
+        self.ambientes_iniciados: list[tuple[Path, Mapping[str, str] | None]] = []
         self.proximo_pid = 101
 
-    def iniciar(self, executavel: Path, diretorio: Path) -> int:
+    def iniciar(
+        self,
+        executavel: Path,
+        diretorio: Path,
+        *,
+        ambiente: Mapping[str, str] | None = None,
+    ) -> int:
         self.iniciados.append((executavel, diretorio))
+        self.ambientes_iniciados.append((executavel, ambiente))
         pid = self.proximo_pid
         self.proximo_pid += 1
         self.por_nome.setdefault(executavel.stem, []).append(pid)

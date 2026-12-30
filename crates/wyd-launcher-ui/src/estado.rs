@@ -55,6 +55,19 @@ pub struct IntegridadeDto {
     pub arquivos: usize,
 }
 
+/// Um canal conectável lido da pasta do cliente.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CanalDto {
+    /// Grupo (1..9).
+    pub grupo: usize,
+    /// Canal (1..10).
+    pub canal: usize,
+    /// Host puro gravado no `serverlist.bin`.
+    pub endereco: String,
+    /// Nome do grupo em `sn.bin`.
+    pub servidor: String,
+}
+
 /// Tudo que a página estática precisa para se desenhar.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct EstadoDto {
@@ -64,15 +77,17 @@ pub struct EstadoDto {
     pub executavel: String,
     /// `true` quando o executável existe na pasta.
     pub executavel_presente: bool,
-    /// Configuração efetiva (ou padrão com aviso).
-    pub config: ConfigDto,
+    /// Configuração lida do `Config.bin`; ausente quando o arquivo não existe ou é recusado.
+    pub config: Option<ConfigDto>,
     /// Tabela de modos de vídeo do cliente.
     pub modos: Vec<ModoDto>,
     /// Resultado da conferência do manifesto.
     pub integridade: IntegridadeDto,
-    /// Avisos de fallback da configuração (arquivo ausente ou recusado). O estado da
-    /// integridade já vai em [`IntegridadeDto::detalhe`] e não é repetido aqui.
+    /// Avisos sobre o `Config.bin` (arquivo ausente ou recusado), sem config sintetizada. O
+    /// estado da integridade já vai em [`IntegridadeDto::detalhe`] e não é repetido aqui.
     pub avisos: Vec<String>,
+    /// Canais conectáveis gravados em `serverlist.bin`/`sn.bin`.
+    pub canais: Vec<CanalDto>,
 }
 
 /// Estado explícito da tela, com pasta e executável que valem para os comandos.
@@ -96,7 +111,7 @@ pub enum EstadoDaTela {
         /// Nome do executável dentro da pasta.
         exe: String,
         /// Estado serializável devolvido à página.
-        estado: EstadoDto,
+        estado: Box<EstadoDto>,
     },
 }
 
@@ -163,7 +178,7 @@ impl EstadoDaTela {
     #[must_use]
     pub fn estado(&self) -> Option<&EstadoDto> {
         match self {
-            Self::Pronta { estado, .. } => Some(estado),
+            Self::Pronta { estado, .. } => Some(estado.as_ref()),
             Self::Carregando { .. } => None,
         }
     }
@@ -174,7 +189,11 @@ impl EstadoDaTela {
             Self::Carregando { dir, exe } => (dir.clone(), exe.clone()),
             Self::Pronta { .. } => return Err(TransicaoInvalida::ConcluirForaDeCarregamento),
         };
-        *self = Self::Pronta { dir, exe, estado };
+        *self = Self::Pronta {
+            dir,
+            exe,
+            estado: Box::new(estado),
+        };
         Ok(())
     }
 
@@ -235,7 +254,7 @@ pub fn estado_dto(estado: api::Estado) -> EstadoDto {
         pasta: estado.pasta,
         executavel: estado.executavel,
         executavel_presente: estado.executavel_presente,
-        config: config_dto(&estado.config),
+        config: estado.config.as_ref().map(config_dto),
         modos: estado
             .modos
             .into_iter()
@@ -249,5 +268,15 @@ pub fn estado_dto(estado: api::Estado) -> EstadoDto {
             .collect(),
         integridade: integridade_dto(&estado.integridade),
         avisos: estado.avisos,
+        canais: estado
+            .canais
+            .into_iter()
+            .map(|canal| CanalDto {
+                grupo: canal.grupo,
+                canal: canal.canal,
+                endereco: canal.endereco,
+                servidor: canal.servidor,
+            })
+            .collect(),
     }
 }

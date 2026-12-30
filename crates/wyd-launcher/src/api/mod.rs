@@ -7,6 +7,7 @@
 //! processo e fonte do patch.
 
 mod atualizacao;
+mod canais;
 mod configuracao;
 mod erro;
 mod estado;
@@ -20,15 +21,18 @@ use crate::adaptador::arquivo::ArquivoLocal;
 use crate::adaptador::processo::ProcessoLocal;
 use crate::dominio::assinatura::ler_chaves;
 use crate::porta::arquivo::Arquivo;
+use crate::porta::canais::FonteCanais;
 use crate::porta::processo::Processo;
 
 pub use crate::adaptador::http::Progresso;
 pub use crate::aplicacao::abrir_jogo::{JogoError, EXE_PADRAO};
 pub use crate::aplicacao::preparar_configuracao::Gravacao;
+pub use crate::aplicacao::sincronizar_canais::RelatorioCanais;
 pub use crate::dominio::assinatura::PublicKey;
 pub use crate::modelo::manifesto::Manifest;
 pub use crate::modelo::patch::Aplicado;
 pub use atualizacao::{FabricaFonte, PlanoAtualizacao};
+pub use canais::CanalEstado;
 pub use configuracao::EntradaConfig;
 pub use erro::ErroApi;
 pub use estado::{Integridade, ManifestoLocal, SituacaoIntegridade};
@@ -36,6 +40,22 @@ pub use jogo::JogoAberto;
 pub use tela::{ConfigEstado, Estado, ModoEstado};
 
 use atualizacao::FabricaHttp;
+
+/// URL padrão da lista pública de canais do portal local.
+pub const URL_CANAIS_PADRAO: &str = "http://127.0.0.1:3000/api/canais";
+
+fn url_canais_do_ambiente() -> String {
+    std::env::var("WYD_LAUNCHER_CANAIS_URL")
+        .ok()
+        .filter(|url| !url.trim().is_empty())
+        .unwrap_or_else(|| URL_CANAIS_PADRAO.to_string())
+}
+
+fn sem_canais_do_ambiente() -> bool {
+    std::env::var("WYD_LAUNCHER_SEM_CANAIS")
+        .ok()
+        .is_some_and(|valor| matches!(valor.trim().to_ascii_lowercase().as_str(), "1" | "true"))
+}
 
 /// Ponto de entrada da janela no núcleo do launcher.
 ///
@@ -46,6 +66,9 @@ pub struct Api {
     pub(crate) arquivo: Box<dyn Arquivo>,
     pub(crate) processo: Box<dyn Processo>,
     pub(crate) fonte: Box<dyn FabricaFonte>,
+    pub(crate) fonte_canais: Option<Box<dyn FonteCanais>>,
+    pub(crate) canais_url: String,
+    pub(crate) sincronizar_canais_ativo: bool,
     pub(crate) chaves: Vec<PublicKey>,
 }
 
@@ -61,6 +84,9 @@ impl Api {
                     .unwrap_or_default(),
             ),
             fonte: Box::new(FabricaHttp),
+            fonte_canais: None,
+            canais_url: url_canais_do_ambiente(),
+            sincronizar_canais_ativo: !sem_canais_do_ambiente(),
             chaves: chaves.into_iter().collect(),
         }
     }
@@ -89,8 +115,39 @@ impl Api {
             arquivo,
             processo,
             fonte,
+            fonte_canais: None,
+            canais_url: URL_CANAIS_PADRAO.to_string(),
+            sincronizar_canais_ativo: true,
             chaves,
         }
+    }
+
+    /// Substitui a fonte HTTP de canais e a URL consultada — usado por testes de contrato.
+    #[must_use]
+    pub fn com_fonte_canais(
+        mut self,
+        fonte_canais: Box<dyn FonteCanais>,
+        url: impl Into<String>,
+    ) -> Self {
+        self.fonte_canais = Some(fonte_canais);
+        self.canais_url = url.into();
+        self
+    }
+
+    /// Desliga a sincronização de canais nesta instância.
+    ///
+    /// O fluxo de captura usa isto (por `WYD_LAUNCHER_SEM_CANAIS=1`) para preservar o
+    /// `serverlist.bin`/`sn.bin` adaptados pelo ECAP; os testes usam o método direto.
+    #[must_use]
+    pub fn sem_sincronizacao_canais(mut self) -> Self {
+        self.sincronizar_canais_ativo = false;
+        self
+    }
+
+    /// Informa se esta instância sincroniza canais ao abrir e no Jogar.
+    #[must_use]
+    pub fn sincronizacao_canais_ativa(&self) -> bool {
+        self.sincronizar_canais_ativo
     }
 }
 

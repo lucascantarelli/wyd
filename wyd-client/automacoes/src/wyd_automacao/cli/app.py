@@ -11,6 +11,7 @@ from rich import print as rich_print
 from wyd_automacao import __version__
 from wyd_automacao.cli.captura import app as captura_app
 from wyd_automacao.cli.guarda import app as guarda_app
+from wyd_automacao.cli.launcher import app as launcher_app
 from wyd_automacao.cli.login import app as login_app
 from wyd_automacao.cli.relay import app as relay_app
 from wyd_automacao.cli.restart import app as restart_app
@@ -25,6 +26,7 @@ app = typer.Typer(
 )
 app.add_typer(captura_app, name="captura")
 app.add_typer(guarda_app, name="guarda")
+app.add_typer(launcher_app, name="launcher")
 app.add_typer(relay_app, name="relay")
 app.add_typer(login_app, name="login")
 app.add_typer(restart_app, name="restart")
@@ -49,8 +51,8 @@ def diagnostico(
     else:
         rich_print(f"wyd-automacao {__version__}")
         rich_print(
-            "Automacao completa em Python: login fluxo, login testar, restart validar,"
-            " visibilidade validar, relay, captura, guarda e sombra."
+            "Automacao completa em Python: launcher validar, login fluxo, login testar,"
+            " restart validar, visibilidade validar, relay, captura, guarda e sombra."
         )
 
 

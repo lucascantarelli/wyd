@@ -242,6 +242,7 @@ def executar_fluxo_login(
             arquivos=arquivos,
             relogio=relogio,
             client_dir=deps.client_dir,
+            sem_sincronizar_canais=True,
         )
         salvar_evidencia("01-launcher")
         etapa_atual = "jogo"

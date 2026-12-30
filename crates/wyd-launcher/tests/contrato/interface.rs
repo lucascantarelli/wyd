@@ -16,10 +16,31 @@ use wyd_launcher::api::{
 };
 use wyd_launcher::dominio::assinatura::PublicKey;
 use wyd_launcher::dominio::integridade::sha256_hex;
+use wyd_launcher::modelo::configuracao::ConfigJogo;
 use wyd_launcher::modelo::manifesto::FileEntry;
+use wyd_launcher::porta::canais::{FonteCanais, RespostaCanais};
 use wyd_launcher::porta::fonte_http::Fonte;
 
 use super::aplicacao::{ArquivoMemoria, ProcessoFalso};
+
+const URL_CANAIS_TESTE: &str = "https://canais.invalid/api/canais";
+
+struct FonteCanaisFixa;
+
+impl FonteCanais for FonteCanaisFixa {
+    fn obter(&self, _url: &str) -> io::Result<RespostaCanais> {
+        Ok(RespostaCanais {
+            corpo: r#"{"list_version":"teste","channels":[]}"#.to_string(),
+            url_final: URL_CANAIS_TESTE.to_string(),
+        })
+    }
+}
+
+fn config_bytes() -> Vec<u8> {
+    ConfigJogo::com_valores([7, 2, 20, 20, -1, 49, 2, 1, 1, 1, 0, 0, 0, 1])
+        .expect("fixture")
+        .to_bytes()
+}
 
 struct FonteFalsa {
     arquivos: BTreeMap<String, Vec<u8>>,
@@ -130,6 +151,7 @@ fn api_com(
         Box::new(fabrica),
         chaves,
     )
+    .com_fonte_canais(Box::new(FonteCanaisFixa), URL_CANAIS_TESTE)
 }
 
 #[test]
@@ -259,6 +281,7 @@ fn estado_e_configuracao_passam_pelas_portas_e_tipam_o_erro() {
     let dir = Path::new("/jogo");
     let arquivo = ArquivoMemoria::default();
     arquivo.guardar("/jogo/WYD.exe", b"exe");
+    arquivo.guardar("/jogo/Config.bin", &config_bytes());
     let api = api_com(
         arquivo,
         ProcessoFalso::ok(),
@@ -278,20 +301,14 @@ fn estado_e_configuracao_passam_pelas_portas_e_tipam_o_erro() {
     assert!(!segundo.changed);
     let estado = api.estado(dir, "WYD.exe");
     assert!(estado.avisos.is_empty(), "gravação não pode cair no padrão");
-    assert_eq!(estado.config.modo_video, 9);
-    assert_eq!(estado.config.resolucao, "1280×1024");
-    assert_eq!(
-        (
-            estado.config.som,
-            estado.config.musica,
-            estado.config.brilho
-        ),
-        (10, 20, 30)
-    );
-    assert!(!estado.config.janela);
-    assert!(estado.config.dxt);
-    assert_eq!(estado.config.cursor, 1);
-    assert!(estado.config.camera_giratoria);
+    let config = estado.config.expect("config lida");
+    assert_eq!(config.modo_video, 9);
+    assert_eq!(config.resolucao, "1280×1024");
+    assert_eq!((config.som, config.musica, config.brilho), (10, 20, 30));
+    assert!(!config.janela);
+    assert!(config.dxt);
+    assert_eq!(config.cursor, 1);
+    assert!(config.camera_giratoria);
 
     let mut invalida = entrada.clone();
     invalida.som = 101;
@@ -307,6 +324,7 @@ fn jogar_usa_as_portas_e_devolve_erros_tipados() {
     let dir = Path::new("/jogo");
     let arquivo = ArquivoMemoria::default();
     arquivo.guardar("/jogo/WYD.exe", b"exe");
+    arquivo.guardar("/jogo/Config.bin", &config_bytes());
     let api = api_com(
         arquivo,
         ProcessoFalso::ok(),
@@ -325,7 +343,11 @@ fn jogar_usa_as_portas_e_devolve_erros_tipados() {
     assert!(aberto.configuracao_aplicada);
     assert_eq!(aberto.dir, Path::new("/jogo"));
     let estado = api.estado(dir, "WYD.exe");
-    assert_eq!(estado.config.modo_video, 9, "Jogar gravou o formulário");
+    assert_eq!(
+        estado.config.expect("config").modo_video,
+        9,
+        "Jogar gravou o formulário"
+    );
 
     let arquivo = ArquivoMemoria::default();
     let api = api_com(

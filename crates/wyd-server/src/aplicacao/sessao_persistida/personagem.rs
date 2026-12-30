@@ -4,6 +4,7 @@
 //! encadeia a escrita na porta, que devolve a lista viva atualizada na mesma
 //! transação para responder ao cliente com o `STRUCT_SELCHAR`.
 
+use wyd_core::dominio::party::EstadoDoMembro;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::recompensa::CharacterRewardSave;
@@ -60,6 +61,16 @@ impl SessoesDoCanal {
             carregado.current_score.hp = hp;
             self.persistir_hp(sessao, conta, personagem, hp)?;
         }
+        if let Some(resumo) = resumo.as_ref() {
+            self.party_atualizar_estado(
+                sessao,
+                EstadoDoMembro {
+                    hp: resumo.hp,
+                    hp_max: resumo.hp_max,
+                    posicao: posicao_de_entrada(resumo),
+                },
+            );
+        }
         if let Some(resumo) = resumo.as_ref().filter(|_| self.tem_conversa()) {
             let atributos = self.repositorio.atributos_de_chat(personagem, conta)?;
             let nome = codificar_cp1252(&resumo.name)
@@ -105,9 +116,14 @@ impl SessoesDoCanal {
         personagem: CharacterId,
         hp: i32,
     ) -> Result<(), ErroSessaoPersistida> {
-        self.repositorio
+        let resultado = self
+            .repositorio
             .salvar_hp(sessao, conta, personagem, hp)
-            .map_err(ErroSessaoPersistida::Persistencia)
+            .map_err(ErroSessaoPersistida::Persistencia);
+        if resultado.is_ok() {
+            self.atualizar_vida_visivel(sessao, hp);
+        }
+        resultado
     }
 
     /// Persiste o MP atual do personagem em cena.
@@ -141,6 +157,9 @@ impl SessoesDoCanal {
         personagem: CharacterId,
         save: &CharacterRewardSave,
     ) -> Result<(), ErroSessaoPersistida> {
+        if save.coin_after < save.coin_expected {
+            self.validar_moeda_nao_reservada(sessao, save.coin_after)?;
+        }
         self.repositorio
             .salvar_recompensa(sessao, conta, personagem, save.clone())
             .map_err(ErroSessaoPersistida::Persistencia)

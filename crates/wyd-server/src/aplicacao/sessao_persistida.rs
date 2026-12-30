@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use wyd_core::dominio::combate::CatalogoDeHabilidades;
+use wyd_core::dominio::party::EstadoDoMembro;
 use wyd_core::modelo::id::{CharacterId, SessionId};
 use wyd_core::modelo::sessao::ReleaseReason;
 
@@ -16,20 +17,25 @@ use crate::dominio::canal_regras::PapelDoCanal;
 use crate::dominio::teleporte::PonteDeTeleporte;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
 use crate::porta::conversa::ConversaNoCanal;
-use crate::porta::mundo::PresencaNoMundo;
+use crate::porta::mundo::{CenaDePersonagens, PresencaNoMundo};
+use crate::porta::party::VisibilidadeDeParty;
 use crate::porta::relogio::RelogioDeParede;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
+mod arch;
 mod comercio;
 mod conversa;
 mod erros;
+mod gm;
 mod habilidades;
 mod mundo;
 mod personagem;
 mod quest;
+mod social;
 mod troca;
 
 pub use erros::{ErroSessaoPersistida, SessaoAberta};
+pub use social::ResultadoDaTroca;
 use troca::erro_de_abertura;
 pub use troca::TrocaEmitida;
 
@@ -41,10 +47,16 @@ pub struct SessoesDoCanal {
     checkpoint: Option<Arc<dyn CheckpointDeSessao>>,
     relatorio: Option<Arc<dyn RelatorioDePosicoes>>,
     presenca: Option<Arc<dyn PresencaNoMundo>>,
+    cena: Arc<OnceLock<Arc<dyn CenaDePersonagens>>>,
     conversa: Option<Arc<dyn ConversaNoCanal>>,
+    party: Arc<Mutex<wyd_core::dominio::party::GruposDeParty>>,
+    visibilidade_party: Option<Arc<dyn VisibilidadeDeParty>>,
+    estados_party: Arc<Mutex<HashMap<SessionId, EstadoDoMembro>>>,
+    trocas: Arc<Mutex<wyd_core::dominio::troca::Trocas>>,
     pub(super) ponte_teleporte: PonteDeTeleporte,
     pub(super) chave_troca: Option<Arc<str>>,
     pub(super) papel_sobrescrito: Option<PapelDoCanal>,
+    pub(super) gm_habilitado: bool,
     pub(super) relogio: Option<Arc<dyn RelogioDeParede>>,
     attack_runs: Arc<Mutex<HashMap<SessionId, u8>>>,
     pub(super) habilidades: Arc<OnceLock<CatalogoDeHabilidades>>,
@@ -60,10 +72,16 @@ impl SessoesDoCanal {
             checkpoint: None,
             relatorio: None,
             presenca: None,
+            cena: Arc::new(OnceLock::new()),
             conversa: None,
+            party: Arc::new(Mutex::new(wyd_core::dominio::party::GruposDeParty::novo())),
+            visibilidade_party: None,
+            estados_party: Arc::new(Mutex::new(HashMap::new())),
+            trocas: Arc::new(Mutex::new(wyd_core::dominio::troca::Trocas::novo())),
             ponte_teleporte: PonteDeTeleporte::Desligada,
             chave_troca: None,
             papel_sobrescrito: None,
+            gm_habilitado: false,
             relogio: None,
             attack_runs: Arc::new(Mutex::new(HashMap::new())),
             habilidades: Arc::new(OnceLock::new()),
@@ -85,10 +103,16 @@ impl SessoesDoCanal {
             checkpoint: Some(checkpoint),
             relatorio: None,
             presenca: None,
+            cena: Arc::new(OnceLock::new()),
             conversa: None,
+            party: Arc::new(Mutex::new(wyd_core::dominio::party::GruposDeParty::novo())),
+            visibilidade_party: None,
+            estados_party: Arc::new(Mutex::new(HashMap::new())),
+            trocas: Arc::new(Mutex::new(wyd_core::dominio::troca::Trocas::novo())),
             ponte_teleporte: PonteDeTeleporte::Desligada,
             chave_troca: None,
             papel_sobrescrito: None,
+            gm_habilitado: false,
             relogio: None,
             attack_runs: Arc::new(Mutex::new(HashMap::new())),
             habilidades: Arc::new(OnceLock::new()),
@@ -183,6 +207,7 @@ impl SessoesDoCanal {
             .repositorio
             .liberar_sessao(sessao, motivo)
             .map_err(ErroSessaoPersistida::from);
+        self.desconectar_social(sessao);
         self.sair_da_conversa(sessao);
         self.sair_do_mundo(sessao);
         if let Some(relatorio) = &self.relatorio {
@@ -241,6 +266,14 @@ impl SessoesDoCanal {
 #[cfg(test)]
 mod testes;
 #[cfg(test)]
+mod testes_arch;
+#[cfg(test)]
 mod testes_limpeza;
+#[cfg(test)]
+mod testes_social;
+#[cfg(test)]
+mod testes_social_party;
+#[cfg(test)]
+mod testes_social_troca;
 #[cfg(test)]
 mod testes_teleporte;

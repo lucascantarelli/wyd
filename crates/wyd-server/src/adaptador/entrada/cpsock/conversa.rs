@@ -216,6 +216,14 @@ impl ConversaNoCanal for CentralDeConversa {
         }
     }
 
+    fn atualizar_party(&self, sessao: SessionId, party: Option<u64>) {
+        if let Some(item) = self.trancar().sessoes.get_mut(&sessao) {
+            if let Some(presenca) = &mut item.presenca {
+                presenca.party = party;
+            }
+        }
+    }
+
     fn processar(&self, sessao: SessionId, linha: &[u8]) -> Result<ResultadoDeChat, String> {
         match classificar(linha) {
             MensagemDeChat::Vazia => Ok(ResultadoDeChat::Ignorado(MotivoIgnorado::Vazio)),

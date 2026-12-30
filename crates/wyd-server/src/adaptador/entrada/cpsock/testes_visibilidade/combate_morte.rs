@@ -2,6 +2,7 @@
 //! observador, HP do alvo persistido e remoção do alvo morto da cena.
 
 mod levelup;
+mod premio_nivel;
 
 use std::io::{Read, Write};
 

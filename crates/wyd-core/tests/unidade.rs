@@ -8,6 +8,9 @@
 //! pública exercitada aqui. Quando um cenário precisar de `wyd-server` ou de banco, ele pertence ao
 //! sistema que compõe os dois, não a este crate.
 
+#[path = "unidade/arch.rs"]
+mod arch;
+
 #[path = "unidade/classes.rs"]
 mod classes;
 
@@ -16,6 +19,9 @@ mod combate;
 
 #[path = "unidade/guardas.rs"]
 mod guardas;
+
+#[path = "unidade/party_trade.rs"]
+mod party_trade;
 
 #[path = "unidade/portas.rs"]
 mod portas;

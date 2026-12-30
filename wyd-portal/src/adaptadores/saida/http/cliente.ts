@@ -176,11 +176,24 @@ export function requisitarHttp(
 				config.prazoConexaoMs,
 			);
 			const transporte = alvo.protocol === "https:" ? https : http;
+			const cabecalhos: Record<string, string> = {
+				...(requisicao.headers ?? {}),
+			};
+			if (
+				requisicao.body !== undefined &&
+				!Object.keys(cabecalhos).some(
+					(nome) => nome.toLowerCase() === "content-length",
+				)
+			) {
+				cabecalhos["content-length"] = String(
+					Buffer.byteLength(requisicao.body, "utf8"),
+				);
+			}
 			pedido = transporte.request(
 				alvo,
 				{
 					method: requisicao.method ?? "GET",
-					headers: requisicao.headers,
+					headers: cabecalhos,
 					agent: false,
 					maxHeaderSize: config.limiteCabecalhoBytes,
 				},

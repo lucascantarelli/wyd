@@ -80,6 +80,69 @@ pub(crate) async fn inserir_item_bau(
     .map(|_| ())
 }
 
+/// Consome uma unidade do item no slot (decrementa ou apaga quando chega a zero).
+///
+/// Devolve o item que ocupava o slot e o item gravado depois do consumo (`None`
+/// quando o slot foi apagado); `None` direto quando o item esperado não estava lá.
+pub(crate) async fn character_item_consumir(
+    conn: &mut PgConnection,
+    character_id: i64,
+    slot: i16,
+    item_index: i16,
+) -> Result<Option<(ItemResumo, Option<ItemResumo>)>, sqlx::Error> {
+    let atualizado = sqlx::query(
+        "UPDATE game.character_item
+            SET qty = qty - 1
+          WHERE character_id = $1 AND slot = $2 AND item_index = $3 AND qty > 1
+      RETURNING item_index, qty, refine, ancient, gem_effect, gem_value, flags",
+    )
+    .bind(character_id)
+    .bind(slot)
+    .bind(i32::from(item_index))
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(linha) = atualizado {
+        let resultado = item_de_linha(&linha)?;
+        let esperado = ItemResumo {
+            qty: resultado.qty + 1,
+            ..resultado
+        };
+        return Ok(Some((esperado, Some(resultado))));
+    }
+    let removido = sqlx::query(
+        "DELETE FROM game.character_item
+          WHERE character_id = $1 AND slot = $2 AND item_index = $3 AND qty = 1
+      RETURNING item_index, qty, refine, ancient, gem_effect, gem_value, flags",
+    )
+    .bind(character_id)
+    .bind(slot)
+    .bind(i32::from(item_index))
+    .fetch_optional(&mut *conn)
+    .await?;
+    match removido {
+        Some(linha) => Ok(Some((item_de_linha(&linha)?, None))),
+        None => Ok(None),
+    }
+}
+
+/// Remove o item do slot e devolve o que foi apagado.
+pub(crate) async fn character_item_deletar_retornando(
+    conn: &mut PgConnection,
+    character_id: i64,
+    slot: i16,
+) -> Result<Option<ItemResumo>, sqlx::Error> {
+    let linha = sqlx::query(
+        "DELETE FROM game.character_item
+          WHERE character_id = $1 AND slot = $2
+      RETURNING item_index, qty, refine, ancient, gem_effect, gem_value, flags",
+    )
+    .bind(character_id)
+    .bind(slot)
+    .fetch_optional(&mut *conn)
+    .await?;
+    linha.as_ref().map(item_de_linha).transpose()
+}
+
 /// Atualiza um item existente do personagem gravando todos os campos, inclusive `flags`.
 pub(crate) async fn atualizar_item_personagem(
     conn: &mut PgConnection,

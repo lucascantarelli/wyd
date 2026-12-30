@@ -1,6 +1,5 @@
 use super::erro::ConfigError;
 use super::modos::{ModoVideo, MODOS};
-use super::{PADRAO, VERSAO_PADRAO};
 
 /// Configuração efetiva do cliente, com as 14 posições preservadas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,28 +14,18 @@ pub struct ConfigJogo {
     pub(crate) tem_trailer: bool,
 }
 
-impl Default for ConfigJogo {
-    fn default() -> Self {
-        Self::padrao()
-    }
-}
-
 impl ConfigJogo {
-    /// Configuração padrão do cliente (800×600, som e música em 100, brilho 57).
-    #[must_use]
-    pub fn padrao() -> Self {
-        Self {
-            versao: VERSAO_PADRAO,
-            bruto: PADRAO,
+    /// Reconstrói a partir dos 14 valores crus, validando as faixas do cliente.
+    ///
+    /// Não existe configuração padrão no launcher: quem fornece os valores é o chamador
+    /// (normalmente um fixture); para ler o arquivo real use [`Self::parse`].
+    pub fn com_valores(valores: [i16; 14]) -> Result<Self, ConfigError> {
+        let cfg = Self {
+            versao: 0,
+            bruto: valores,
             trailer: [0, 0],
             tem_trailer: false,
-        }
-    }
-
-    /// Reconstrói a partir dos 14 valores crus, validando as faixas do cliente.
-    pub fn com_valores(valores: [i16; 14]) -> Result<Self, ConfigError> {
-        let mut cfg = Self::padrao();
-        cfg.bruto = valores;
+        };
         cfg.validar()?;
         Ok(cfg)
     }

@@ -13,7 +13,7 @@ pub const TAMANHO_BASE_MOB: usize = 816;
 /// `EF_AMOUNT` (`ItemEffect.h`): quantidade da pilha em `stEffect[0]`.
 pub const EF_AMOUNT: u8 = 61;
 /// `EF_SANC` (`ItemEffect.h`): refino do item em `stEffect`.
-pub const EF_SANC: u8 = 43;
+pub use wyd_core::modelo::nivel_item::EF_SANC;
 /// `EF_GRADE0` (`ItemEffect.h`): grau do chefe no `Equip[0]`.
 pub const EF_GRADE0: u8 = 100;
 /// Item do kill mark (`ProcessDBMessage.cpp`).

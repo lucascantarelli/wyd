@@ -164,3 +164,9 @@ guerra e capa 548/549 ×3.
 As três faixas de chaos da RF-PVP-002 (limiares e efeito em drop/tempo) não estão implementadas
 porque a referência não as implementa; o respawn automático não depende delas. Detalhes e testes em
 `planejamento-0.1.0/wyd-server/lacunas.md` (2026-12-28).
+
+**Familiar Nyerds (769) no golpe mortal (2026-12-28, `V` unidade/loopback; `H` 7662):** o Nyerds
+salva a vítima da morte: consome uma carga de `Equip[13]` (`EF_SANC`/`refine`), restaura
+`HP=MaxHp`/`req_hp=MaxHp`, mantém a vítima em cena e persiste a mudança de equipamento; não há
+`RemoveMob::DEATH`. Detalhes e testes em `planejamento-0.1.0/wyd-server/lacunas.md` §47 e
+`g-14-fadas-e-familiares.md` §7.

@@ -125,11 +125,15 @@ Composição de **pedra secreta** no NPC **Odin** (2 milhões de ouro, **C**):
 
 | Requisito | Detalhe |
 |---|---|
-| Nível | **Mortal 400** |
+| Nível | **Mortal 300+** |
 | Quests | **"A procura da vida eterna"** e **"Um novo começo"** |
 | Itens | **Pedra da Imortalidade**, **Sephirot**, capa **Red ou Blue** |
 
-**CONFIRMADO**. Ao concluir, o jogo cria um **novo personagem** com o mesmo nome.
+**CONFIRMADO** (dois guias de 2009; dossiê §2.1/D-3, citados em `classes.md` §4 e
+`progressao.md` §1). O **400** é o requisito do **Celestial** e a recomendação para maximizar
+pontos, não a criação do Arch; a referência OpenWYD também usa `CurrentScore.Level >= 299`
+(equivalente ao nível 300 no banco). Ao concluir, o jogo cria um **novo personagem** com o
+mesmo nome.
 
 ### Quest dos cristais (Arch 355+)
 

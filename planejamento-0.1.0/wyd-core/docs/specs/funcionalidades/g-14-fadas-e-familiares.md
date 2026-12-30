@@ -67,3 +67,17 @@ de cada tipo e seus bônus vivem no conteúdo.
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-19`)
   e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de slot único, de evolução por EXP e de bônus de drop.
+
+## 7. Implementação dos familiares por item (2026-12-28, `V` unidade/loopback; `H` 7662)
+
+Na referência OpenWYD os familiares **não são companheiros com IA/ataque**: Imp (753), Nyerds (769) e
+Griupan (1726) são itens de `Equip[13]` com carga em `EF_SANC`/`refine`. Imp e Griupan já atuam no
+respawn (`dominio::renascimento::item_de_morte`): cada morte consome uma carga pelo
+`CharacterRewardSave.equip` e limpa o slot ao zerar. O Nyerds (769) atua no golpe mortal: consome a
+carga, restaura `HP=MaxHp`/`req_hp=MaxHp`, mantém a vítima em cena (sem `RemoveMob::DEATH`), persiste
+a mudança de `Equip[13]` e envia `SendItem(Equip,13)` + `UpdateScore`; o cliente 7662 não tem
+`Emotion`/`SendEquip` no protocolo atual (`H`). O refino do familiar (cap +9 do 769 em
+`_MSG_UseItem.cpp`/`refine.go`) ainda não está implementado no servidor — lacuna registrada em
+`planejamento-0.1.0/wyd-server/lacunas.md` §47. Cobertura: `dominio::renascimento::testes::item_morte`
+(753/1726, 769, save de equip) e loopbacks `testes_visibilidade::vida_familiares` /
+`restart::item_morte`; captura real 7662 segue pendente.

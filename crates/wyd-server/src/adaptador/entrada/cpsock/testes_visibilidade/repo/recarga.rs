@@ -1,7 +1,7 @@
 //! Apoio dos testes de persistência e ressincronização do personagem em cena.
 
 use wyd_core::modelo::id::{AccountId, CharacterId};
-use wyd_core::modelo::personagem::PersonagemResumo;
+use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo};
 use wyd_core::modelo::recompensa::CharacterRewardSave;
 
 use super::{ComercioDeTeste, RepoClientes};
@@ -12,6 +12,14 @@ impl ComercioDeTeste {
             .personagem_recarregado
             .lock()
             .expect("personagem_recarregado") = Some(personagem);
+    }
+
+    pub(crate) fn definir_premio_de_nivel(&self, item: ItemResumo) {
+        *self.premio_de_nivel.lock().expect("premio_de_nivel") = Some(item);
+    }
+
+    pub(crate) fn premio_de_nivel(&self) -> Option<ItemResumo> {
+        *self.premio_de_nivel.lock().expect("premio_de_nivel")
     }
 
     pub(crate) fn personagem_recarregado(&self) -> Option<PersonagemResumo> {
@@ -54,6 +62,12 @@ impl RepoClientes {
         mutacao(&mut atual);
         atual.account_id = conta;
         self.comercio.guardar_personagem(atual);
+    }
+}
+
+pub(super) fn aplicar_premio_de_nivel(personagem: &mut PersonagemResumo, premio: ItemResumo) {
+    if let Some(slot) = personagem.carry.iter_mut().find(|slot| slot.index == 0) {
+        *slot = premio;
     }
 }
 

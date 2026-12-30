@@ -246,14 +246,16 @@ pub(crate) async fn character_item_insert(
     slot: i16,
     item_index: i32,
     qty: i32,
+    refine: i16,
 ) -> Result<bool, sqlx::Error> {
     sqlx::query(
-        "INSERT INTO game.character_item (character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags)\n         VALUES ($1, $2, $3, $4, 0, false, 0, 0, 0)\n         ON CONFLICT (character_id, slot) DO NOTHING",
+        "INSERT INTO game.character_item (character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags)\n         VALUES ($1, $2, $3, $4, $5, false, 0, 0, 0)\n         ON CONFLICT (character_id, slot) DO NOTHING",
     )
     .bind(character_id)
     .bind(slot)
     .bind(item_index)
     .bind(qty)
+    .bind(refine)
     .execute(&mut *conn)
     .await
     .map(|resultado| resultado.rows_affected() == 1)

@@ -163,7 +163,7 @@ fn catalogo_vivo_bate_com_a_serie_e_com_as_paginas() {
         problemas.len(),
         problemas.join("\n")
     );
-    assert_eq!(catalogo.len(), 110, "o catálogo deve listar as 110 tabelas");
+    assert_eq!(catalogo.len(), 111, "o catálogo deve listar as 111 tabelas");
 }
 
 #[test]

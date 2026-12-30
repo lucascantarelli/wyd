@@ -13,4 +13,11 @@ pub trait Relogio: Send + Sync + fmt::Debug {
 pub trait RelogioDeParede: Send + Sync {
     /// Segundos desde 1970-01-01 UTC.
     fn agora_segundos(&self) -> i64;
+
+    /// Milissegundos desde 1970-01-01 UTC (janela de atraso de poção).
+    fn agora_milissegundos(&self) -> u64 {
+        u64::try_from(self.agora_segundos())
+            .unwrap_or(0)
+            .saturating_mul(1000)
+    }
 }

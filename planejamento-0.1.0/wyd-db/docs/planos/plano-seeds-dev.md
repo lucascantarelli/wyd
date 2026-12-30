@@ -32,7 +32,7 @@ conteudo.sql  → catálogo, mundo, regras, quests, mapas/rotas (já existe)
 dev.sql       → canal + pessoa/conta de WYD_SERVER_LOGIN_USER (já existe; hashes do .env)
 staff.sql     → 1 pessoa (.env) + N contas admin1..adminN   (já existe; hashes do .env)
 portal.sql    → notícia, banner, guia, launcher, recompensa, donate
-personagens.sql → 10 personagens, atributos, skills, itens, guild
+personagens.sql → 10 personagens oficiais (mortal + Arch por conta admin), atributos, skills, itens, guild
 mercado.sql   → carteira, anúncio, custódia, lance, transação, avaliação
 admin.sql     → fila, idempotência, auditoria, tentativa de login, config
 ```
@@ -65,53 +65,50 @@ Autor de todo conteúdo: a pessoa de `staff.sql` (a mesma para todo o conteúdo)
 Regra de saldo: o crédito de cada conta é sempre maior que o débito, e o saldo do dia é o que
 `market_wallet` de `mercado.sql` usa.
 
-## 4. `personagens.sql` — personagens, atributos, skills e itens
+## 4. `personagens.sql` — equipe oficial de testes
 
-| Grupo | Contas | Personagens | Nível | Papel no teste |
-|---|---|---:|---:|---|
-| Staff | `admin1`–`admin5` | 1 por conta, `slot = 0` | 400, `tier = nightmare` | o pedido de §9.2; nome `[GM] …` |
-| Jogador | `teste01` | 4, `slot = 0..3` | 1, 50, 120, 250 | cobre os quatro espaços e as faixas de nível |
-| Jogador extra | `admin1` (personagem em vaga 1) | 1, `slot = 1` | 60 | prova dois personagens na mesma conta |
+Fonte única da equipe: as contas de `WYD_ADMIN_ACCOUNTS` (1–5 logins em `staff.sql`, papel de
+`game.account.role = 'moderator'`). Cada conta recebe **dois personagens** nas vagas 0 e 1; as
+vagas 2 e 3 ficam **vazias** para `CreateCharacter` e progressão. A conta de desenvolvimento
+(`WYD_SERVER_LOGIN_USER`) fica **sem personagens** (os quatro antigos `Aprendiz`, `Cavaleiro`,
+`Feiticeira` e `Caçadora` são aposentados por soft-delete).
 
-Total: **10 personagens**. Classe por `content.game_class.slug` (`transknight`, `foema`, `huntress`,
-`beastmaster`), com `learned_skill_mask` 32 bits ligados nos GMs, máscara da classe nos demais
-e zero no Aprendiz (personagem inicial sem skills).
+| Conta | Vaga 0 — Mortal | Vaga 1 — Arch | Mix de linhagens do Arch |
+|---|---|---|---|
+| `admin1` | `Aegis` (TK, 400) | `AegisArch` (TK, 400) | `magic_sword` + `faith` |
+| `admin2` | `Sylph` (Foema, 400) | `SylphArch` (Foema, 400) | `black_magic` + `white_magic` |
+| `admin3` | `Fenrir` (BM, 400) | `FenrirArch` (BM, 400) | `nature` + `evocation` |
+| `admin4` | `Artemis` (Huntress, 400) | `ArtemisArch` (Huntress, 400) | `survival` + `capture` |
+| `admin5` | `Hercules` (TK, 400) | `HerculesArch` (TK, 400) | `special_magic` + `trade` |
+
+As cinco contas cobrem as quatro classes; os Archs recebem todas as linhagens do catálogo habilitado
+e **todos** os personagens recebem todas as skills habilitadas de `content.skill_catalog`, com
+`learned_skill_mask = 4294967295` e as quatro páginas `character_learned_skill` completas (`255`).
 
 | Tabela | Linhas | Dado e vínculo |
 |---|---:|---|
-| `game.character` | 10 | `content_version` = `max(id)` de `content.content_version` (a FK aponta para o `id` da linha única); `exp` = limiar cumulativo oficial `g_pNextLevel[level - 1]` (`Basedef.cpp:625`): Aprendiz nível 1 `0`, Cavaleiro 50 `568215`, Feiticeira 120 `14764995`, Caçadora 250 `164046770`, Guardião 60 `1068035`, GMs nível 400 `4000000000` (teto `g_pNextLevel[400]` = `4100000000`); `coin` 1.000.000 nos GMs e 10.000–500.000 nos demais; `recall_x`/`recall_y` e `pos_x`/`pos_y` de um mapa do catálogo (Aprendiz em 2096/2096, como o `BaseMob`); `magic` = `1000` em Foema e BeastMaster (classes 1 e 2) e `0` nas demais classes |
-| `game.character_status` | 10 | `hp_max`/`mp_max` por `BASE_GetHpMp` (`Basedef.cpp:1214`) com a classe, o nível e os atributos do seed: `BaseHP + (Con − BaseCon) × 2 + nível × HP/nível` (idem MP com `Int`); resultados: Aprendiz 83/46, Cavaleiro 270/127, Feiticeira 230/549, Caçadora 749/412, Guardião 170/207, GMs Artur 1554/617, Selene 602/1669, Brutus 680/1023, Diana 1149/622 e Merlin 602/1669; `hp`/`mp` cheios; Aprendiz nível 1 com a ficha do `BaseMob` (HP 83/MP 46, `resist_* = -11`, `regen_* = 0`, `pvp_points = 0`); `pvp_points` variados (0–500) nos demais; `regen_*` e `resist_*` com valor de classe |
-| `game.character_scores` | 10 | `base_*` iguais a `current_*`, como o save grava no primeiro login; todos com `attack_run = 82`, `direction = 204`, `chaos_rate = 75` (template); Aprendiz com a ficha `BaseMob` (AC 4, Damage 5, FOR/INT/DES/CON 8/4/7/6) |
-| `game.character_special` | 10 | quatro especiais com valor > 0 nos GMs; zero só onde o teste pede especial vazio |
-| `game.character_short_skill` | 10 | quatro atalhos com skill da classe (0–255); o Aprendiz fica com 255 nos quatro slots, como a criação CPSock |
-| `game.character_skill` | 164 | uma linha por skill de catálogo da classe dos personagens de teste, com `mastery` coerente com o nível; o Aprendiz não tem linhas |
-| `game.character_learned_skill` | 36 | quatro linhas por personagem de teste (categorias 0–3), com a máscara de páginas conforme o nível; a skill em si fica em `character_skill`; o Aprendiz não tem linhas |
-| `game.character_lineage` | 10 | linhagem de §9.2 nos GMs (`special_magic`, `black_magic`, `nature`, `evocation`, `magic_sword`) |
-| `game.character_affect` | 15 | 1–2 efeitos por personagem, com prazo futuro e um expirado para testar limpeza |
-| `game.character_chaos` | 10 | valor de 0 a 75 (faixa do `CHECK`); GMs com 0, um jogador no topo |
-| `game.character_item` | 130 | 12 itens por mortal e 14 por GM, nos slots reais do cliente (`TMFieldScene.cpp:1627-1733`): 0 rosto (`Equip[0]`: 1/11/21/31), 1 capacete, 2 armadura, 3 calça, 4 luva, 5 bota, 6 arma (`Equip[6]`), 11 brinco (`Brinco_de_Athena`, 591; só GMs, `refine = 10`), 15 capa (572; só GMs, sem refino), 16/17 pilhas 401/406 do `BaseMob` (`qty = 120`), 18/19 itens 4130/4144 do `BaseMob` e 79 kill mark 547 (`Carry[63]`); mortais usam o conjunto inicial por classe (`TK 1103..861`, `FM 1251..816`, `BM 1403..861`, `HT 1553..816`), GMs usam 1225..1229, arma de grau 8 da classe (`2730/2858/2610/2550`), `refine = 11` em capacete..arma (1..6), Ancient e gema (`gem_effect = 1`, `gem_value = 10`) só na arma |
-| `game.vault_item` | 12 | duas pilhas por conta (seis contas), com `qty` > 1 |
-| `game.refine_pity` | 10 | contador por personagem no slot 6 (arma), coerente com o kit; `pity = 3` nos GMs e 0 nos mortais |
-| `game.guild` | 3 | `[GM] Staff`, `Guardiões` e a terceira de fixture, `Mercadores`; o DDL só tem nome, e o mestre é o `leader` de `guild_member` |
-| `game.guild_member` | 8 | os cinco GMs no primeiro, três jogadores no segundo; um `cargo` por linha e um `leader` por guilda |
-| `game.guild_relation` | 2 | aliança entre as duas guildas de dev e guerra contra `Mercadores` |
-| `game.guild_tower` | 1 | o DDL é linha única (`id = 1`); a torre fica com a guilda do staff |
+| `game.character` | 10 | `tier` `mortal` (vaga 0) e `arch` (vaga 1), nível 400, `exp = 4000000000`, `coin = 1000000000`, `content_version = max(id)`, `magic = 1000` em Foema/BM |
+| `game.character_scores` | 10 | base = corrente, `attack_run = 82`, `direction = 204`, `chaos_rate = 75`, atributos por classe |
+| `game.character_status` | 10 | HP/MP máximos e cheios (`60000/25000` TK, `25000/60000` Foema, `40000/45000` BM, `35000/40000` Huntress), `pvp_points = 500`, `regen = 10`, resistências `50` |
+| `game.character_special` / `character_short_skill` | 10 + 10 | especiais `1000`; atalhos pelas skills da classe |
+| `game.character_skill` | 10 × catálogo habilitado | `mastery = 300` em toda skill habilitada (cobre todas as linhagens, evocações e transformações) |
+| `game.character_learned_skill` | 40 | quatro categorias por personagem, máscara `255` |
+| `game.character_lineage` | 10 + 1 por Arch | linhagem principal em todos; Arch recebe as demais linhagens do catálogo |
+| `game.character_affect` | 3 + 2 × 4 | efeitos `1`/`2` em todos os mortais; efeito expirado (`3`) em `Aegis` |
+| `game.character_chaos` | 10 | `cp = 0` |
+| `game.character_item` | 10 × 27 | slots 0–6, 11, 15: rosto por classe, set `Mortal(Le)` 3801–3805, arma grau 8 Anct por classe (`2730`/`3728`/`2610`/`3624`), `570` acessório, `1771` capa; refino 15, Ancient e gema `4/10` nos slots 1–6, 11 e 15; mochila 16–29 com todas as montarias/ovos (`2961`, `2960`, `2328`–`2316`) e 30–34 com consumíveis (`401`/`405`/`428`/`4130`/`4144`, `qty = 120` nos consumíveis) |
+| `game.refine_pity` | 10 × 8 | `pity = 3` em cada slot refinável (1–6, 11, 15) |
+| `game.vault_item` | 5 × 4 | duas pilhas de consumível e duas montarias por conta |
+| `game.guild` | 3 | `[GM] Staff`, `Guardiões`, `Mercadores` (sem membros, para relação de guerra) |
+| `game.guild_member` | 10 | mortais em `[GM] Staff` (um `leader`), Arch em `Guardiões` |
+| `game.guild_relation` / `guild_tower` | 2 / 1 | aliança e guerra; torre da guilda staff |
+| `portal.banner` | — | `home_hero` → `Aegis`, `home_side` → `ArtemisArch` |
 
-O Aprendiz (personagem inicial) espelha a criação CPSock: `learned_skill_mask = 0`, `character_short_skill`
-com `255` nos quatro slots e nenhuma linha em `character_skill`/`character_learned_skill`; assim a barra
-nasce vazia e a janela de skills não mostra skill aprendida. No bloco de skills, o seed também
-converge um banco antigo atualizando `learned_skill_mask` e os atalhos do Aprendiz e apagando as
-linhas dele em `character_skill`/`character_learned_skill`. As seções de personagem de
-`personagens.sql` usam a tabela temporária `seed_personagem` (conta, vaga e nome da linha semeada
-ativa), em vez de casar só por nome: scores, status, especiais/atalhos, skills, linhagem, efeitos,
-caos, itens, piedade de refino, guildas e banner atingem só as linhas semeadas, não um homônimo de
-jogador. Em banco novo essas instruções não mudam valores. Os vínculos de personagem em
-`mercado.sql` (anúncio), `admin.sql` (fila de entrega) e `dev.sql` (reconhecimento da pessoa de
-dev) usam a mesma identidade de conta, vaga e nome ativos: um homônimo de jogador em outra conta ou
-vaga não recebe o anúncio, a entrega nem é confundido com a pessoa de dev.
-
-Regra de item: todo `item_index` existe em `content.item_catalog`; arma e conjunto são os da classe do
-personagem; `refine` respeita `content.refine_rate` e `content.accessory_refine_rule`.
+`teste01` continua existindo (conta de dev e login de ferramentas), sem personagens. O bloco
+converge banco antigo fazendo soft-delete dos nomes antigos `[GM] *`/`Guardião`/`Aprendiz`/
+`Cavaleiro`/`Feiticeira`/`Caçadora` e de resíduos `AutoTeste`/`CriadoCPS` nas contas oficiais, sem
+apagar homônimo de outra conta. `staff.sql` cria `game.account.role = 'moderator'` para as contas
+oficiais, permitindo os comandos de GM de teste (`WYD_SERVER_GM_COMMANDS=1`).
 
 ## 5. `mercado.sql` — anúncio, custódia e transação
 
@@ -185,8 +182,9 @@ consultas em 0 e contagens estáveis na segunda execução`.
 
 1. **Aceite dado em 2026-12-13** — os quatro arquivos estão escritos e o `db-init` os aplica na
    ordem `portal → personagens → mercado → admin` quando `WYD_DB_SEED=1`.
-2. **Personagem extra de `admin1`** — o aceite autorizou. Entra em `personagens.sql` na vaga 1
-de personagem da conta `admin1`; não há segunda conta, porque o DDL limita a 5 contas por pessoa e a
-lista do `.env` ocupa as cinco vagas.
+2. **Equipe oficial (atualizada em 2026-12-29)** — as cinco contas de `WYD_ADMIN_ACCOUNTS`
+   têm vaga 0 Mortal e vaga 1 Arch, ambos completos; não há conta extra porque o DDL limita a 5
+   contas por pessoa e a lista do `.env` ocupa as cinco vagas. A vaga 1 de `admin1` deixou de ser o
+   `Guardião` nível 60.
 3. **Terceira guild de dev** — o aceite autorizou. `Mercadores` é a guild de fixture, sem membro,
    usada só na relação de guerra com a guilda do staff.

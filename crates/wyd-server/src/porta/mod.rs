@@ -12,6 +12,7 @@ pub mod conversa;
 pub mod metricas;
 pub mod mundo;
 pub mod npc;
+pub mod party;
 pub mod prontidao;
 pub mod quest;
 pub mod relogio;

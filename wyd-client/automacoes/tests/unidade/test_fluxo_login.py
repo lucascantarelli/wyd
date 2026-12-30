@@ -176,6 +176,10 @@ def test_fluxo_completo_ate_personagens(tmp_path: Path) -> None:
         ("sessao-1", "resposta"),
     ]
     assert ctx.captura.iniciados[0]["scenario"] == "F-login"
+    assert (
+        ctx.c.client_dir / "WYDLauncher.exe",
+        {"WYD_LAUNCHER_SEM_CANAIS": "1"},
+    ) in ctx.processos.ambientes_iniciados
     assert ctx.entrada.textos == ["conta", "segredo"]
     assert ctx.log.linhas_lista == ["login result=aceito", "event=pin result=ok mode=conferido"]
     evidencias = tmp_path / "evidencias"

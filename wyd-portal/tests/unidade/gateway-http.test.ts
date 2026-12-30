@@ -104,6 +104,28 @@ describe("cliente HTTP de saída do portal", () => {
 		expect(resposta.corpo).toBe("ok");
 	});
 
+	it("envia content-length em bytes UTF-8 com o corpo", async () => {
+		let cabecalho: string | undefined;
+		const url = await subir((req, res) => {
+			cabecalho = req.headers["content-length"];
+			const partes: Buffer[] = [];
+			req.on("data", (parte: Buffer) => partes.push(parte));
+			req.on("end", () => {
+				res.writeHead(200);
+				res.end(Buffer.concat(partes));
+			});
+		});
+		const corpo = "olá";
+		const resposta = await requisitarHttp({
+			url,
+			method: "POST",
+			body: corpo,
+		});
+		expect(cabecalho).toBe(String(Buffer.byteLength(corpo, "utf8")));
+		expect(resposta.status).toBe(200);
+		expect(resposta.corpo).toBe(corpo);
+	});
+
 	it("aceita corpo exatamente no limite e recusa um byte acima", async () => {
 		const url = await subir((req, res) => {
 			res.writeHead(200);

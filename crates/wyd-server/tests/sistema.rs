@@ -50,3 +50,20 @@ mod quest_pg;
 
 #[path = "sistema/restart_pg.rs"]
 mod restart_pg;
+
+#[path = "sistema/gm_pg.rs"]
+mod gm_pg;
+
+#[path = "sistema/level_item_pg.rs"]
+mod level_item_pg;
+
+#[path = "sistema/party_trade_pg.rs"]
+mod party_trade_pg;
+
+#[path = "sistema/arch_extra_pg.rs"]
+mod arch_extra_pg;
+#[path = "sistema/arch_pg.rs"]
+mod arch_pg;
+
+#[path = "sistema/arch_processo_pg.rs"]
+mod arch_processo_pg;

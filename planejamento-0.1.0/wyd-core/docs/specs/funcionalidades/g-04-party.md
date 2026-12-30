@@ -6,8 +6,9 @@
 > Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-09`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
-**Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-09`); sem código.
-O grupo é pré-requisito de guerra e de conteúdo em grupo.
+**Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-09`). Em 2026-12-29
+`RF-PTY-005` entrou contra a porta de domínio, sem payload de fio; o formato do pacote de posição no
+mini-mapa segue `H` até a captura A1. O grupo é pré-requisito de guerra e de conteúdo em grupo.
 
 ## 1. Escopo decidido
 
@@ -69,3 +70,8 @@ captura A1 existir. O convite e o aceite carregam identificadores, não regra.
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-09`)
   e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de dois membros, de transferência de liderança e de rateio de EXP.
+- Prova de 2026-12-29 (`RF-PTY-005`): `EstadoDoMembro`/`GruposDeParty::outros_membros` no
+  `wyd-core` e porta `VisibilidadeDeParty` no `wyd-server`, com os testes
+  `party_visivel_so_para_outros_membros_do_mesmo_grupo`,
+  `entrada_no_party_entrega_vida_e_posicao_so_aos_membros_do_grupo` e
+  `saida_do_party_interrompe_entrega_de_vida_e_posicao`; o fio `MSG_Party*` continua pendente (`H`).

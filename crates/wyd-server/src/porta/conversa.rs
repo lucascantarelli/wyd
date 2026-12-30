@@ -45,6 +45,9 @@ pub trait ConversaNoCanal: Send + Sync {
     /// Atualiza a posição usada no alcance do canal local e do grito.
     fn atualizar_posicao(&self, sessao: SessionId, posicao: Ponto);
 
+    /// Atualiza o vínculo de party da sessão para o canal de chat (`G-04`/`G-05`).
+    fn atualizar_party(&self, _sessao: SessionId, _party: Option<u64>) {}
+
     /// Processa uma linha recebida do cliente sem nunca logar o texto.
     ///
     /// # Errors

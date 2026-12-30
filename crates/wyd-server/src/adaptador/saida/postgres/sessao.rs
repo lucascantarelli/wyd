@@ -14,6 +14,7 @@ use wyd_db::pool::Pool;
 
 mod ambiente;
 mod bau;
+mod gm;
 mod personagem;
 mod porta;
 mod quest;

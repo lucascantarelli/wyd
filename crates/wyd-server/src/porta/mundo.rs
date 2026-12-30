@@ -4,9 +4,17 @@
 //! precisa entrar com o personagem na cena, pedir um passo validado pelo core e sair no release.
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
+use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::posicao::Ponto;
 
 use crate::dominio::teleporte::Teleporte;
+
+/// Atualização do estado do personagem na cena de jogo do canal.
+pub trait CenaDePersonagens: Send + Sync {
+    /// Substitui moeda, equipamento e mochila do personagem em cena pelo estado
+    /// já persistido.
+    fn sincronizar_personagem(&self, sessao: SessionId, resumo: &PersonagemResumo);
+}
 
 /// Presença de uma sessão selecionada no mundo do canal.
 pub trait PresencaNoMundo: Send + Sync {

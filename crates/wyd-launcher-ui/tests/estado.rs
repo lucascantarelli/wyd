@@ -2,8 +2,8 @@
 //!
 //! Exercita a conversão do estado devolvido por `wyd_launcher::api` para os DTOs da página
 //! e as transições explícitas de `EstadoDaTela` sem abrir Tauri. Cobre o caminho válido
-//! (configuração salva reflete no estado), o inválido (arquivo recusado volta ao padrão com
-//! aviso) e as transições recusadas.
+//! (configuração salva reflete no estado), o inválido (arquivo recusado não vira padrão e
+//! gera aviso) e as transições recusadas.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,6 +14,15 @@ use wyd_launcher_ui::api_local;
 use wyd_launcher_ui::estado::{
     estado_dto, ConfigDto, EstadoDaTela, EstadoDto, IntegridadeDto, TransicaoInvalida,
 };
+
+const CONFIG_BASE: [u8; 30] = [
+    0xe1, 0x1d, 0x07, 0x00, 0x02, 0x00, 0x14, 0x00, 0x14, 0x00, 0xff, 0xff, 0x31, 0x00, 0x02, 0x00,
+    0x01, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00,
+];
+
+fn gravar_config(dir: &Path) {
+    fs::write(dir.join("Config.bin"), CONFIG_BASE).expect("Config.bin");
+}
 
 fn tmpdir(tag: &str) -> PathBuf {
     static N: AtomicU64 = AtomicU64::new(0);
@@ -45,7 +54,7 @@ fn dto_teste() -> EstadoDto {
         pasta: "/jogo".to_string(),
         executavel: EXE_PADRAO.to_string(),
         executavel_presente: true,
-        config: ConfigDto {
+        config: Some(ConfigDto {
             modo_video: 9,
             resolucao: "1280×1024".to_string(),
             som: 10,
@@ -55,7 +64,7 @@ fn dto_teste() -> EstadoDto {
             dxt: true,
             cursor: 1,
             camera_giratoria: true,
-        },
+        }),
         modos: Vec::new(),
         integridade: IntegridadeDto {
             estado: "ausente".to_string(),
@@ -63,6 +72,7 @@ fn dto_teste() -> EstadoDto {
             arquivos: 0,
         },
         avisos: Vec::new(),
+        canais: Vec::new(),
     }
 }
 
@@ -178,19 +188,27 @@ fn fluxo_real_recarrega_apos_salvar_e_troca_pasta() {
     let mut tela = EstadoDaTela::carregando(&dir, EXE_PADRAO);
     let inicial = estado_dto(api_local().estado(tela.dir(), tela.exe()));
     tela.concluir(inicial).expect("estado inicial");
-    assert_eq!(
-        tela.estado().expect("pronta").config.modo_video,
-        7,
-        "padrão antes de salvar"
+    assert!(
+        tela.estado().expect("pronta").config.is_none(),
+        "sem Config.bin não há configuração inventada"
     );
 
+    gravar_config(&dir);
     api_local()
         .salvar(&dir, &entrada_teste())
         .expect("salvar no núcleo");
     tela.recarregar().expect("recarregar após salvar");
     let apos_salvar = estado_dto(api_local().estado(tela.dir(), tela.exe()));
     tela.concluir(apos_salvar).expect("estado após salvar");
-    assert_eq!(tela.estado().expect("pronta").config.modo_video, 9);
+    assert_eq!(
+        tela.estado()
+            .expect("pronta")
+            .config
+            .as_ref()
+            .expect("config")
+            .modo_video,
+        9
+    );
     assert!(tela.estado().expect("pronta").executavel_presente);
 
     let outro = tmpdir("fluxo-outro");
@@ -221,6 +239,10 @@ fn pasta_nova_mapeia_padrao_aviso_e_integridade_ausente() {
     assert_eq!(estado.integridade.estado, "ausente");
     assert_eq!(estado.integridade.arquivos, 0);
     assert!(
+        estado.config.is_none(),
+        "o launcher não traz configuração padrão do cliente"
+    );
+    assert!(
         estado
             .avisos
             .iter()
@@ -234,6 +256,7 @@ fn pasta_nova_mapeia_padrao_aviso_e_integridade_ausente() {
 #[test]
 fn estado_valido_reflete_configuracao_salva_e_executavel() {
     let dir = tmpdir("valido");
+    gravar_config(&dir);
     fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
     api_local()
         .salvar(&dir, &entrada_teste())
@@ -243,31 +266,25 @@ fn estado_valido_reflete_configuracao_salva_e_executavel() {
 
     assert!(estado.executavel_presente);
     assert!(estado.avisos.is_empty(), "avisos: {:?}", estado.avisos);
-    assert_eq!(estado.config.modo_video, 9);
-    assert_eq!(estado.config.resolucao, "1280×1024");
-    assert_eq!(
-        (
-            estado.config.som,
-            estado.config.musica,
-            estado.config.brilho
-        ),
-        (10, 20, 30)
-    );
-    assert!(!estado.config.janela);
-    assert!(estado.config.dxt);
-    assert_eq!(estado.config.cursor, 1);
-    assert!(estado.config.camera_giratoria);
+    let config = estado.config.expect("config lida");
+    assert_eq!(config.modo_video, 9);
+    assert_eq!(config.resolucao, "1280×1024");
+    assert_eq!((config.som, config.musica, config.brilho), (10, 20, 30));
+    assert!(!config.janela);
+    assert!(config.dxt);
+    assert_eq!(config.cursor, 1);
+    assert!(config.camera_giratoria);
     fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
-fn estado_invalido_volta_ao_padrao_com_aviso() {
+fn estado_invalido_recusa_sem_fallback_com_aviso() {
     let dir = tmpdir("invalido");
     fs::write(dir.join("Config.bin"), b"curto").expect("config inválida");
 
     let estado = estado_dto(api_local().estado(&dir, EXE_PADRAO));
 
-    assert_eq!(estado.config.modo_video, 7);
+    assert!(estado.config.is_none(), "arquivo inválido não vira padrão");
     assert!(
         estado
             .avisos
@@ -305,6 +322,7 @@ fn integridade_mapeia_situacao_e_detalhe_sem_duplicar_em_avisos() {
 #[test]
 fn dto_serializa_os_campos_que_a_pagina_le() {
     let dir = tmpdir("serializa");
+    gravar_config(&dir);
     let estado = estado_dto(api_local().estado(&dir, EXE_PADRAO));
     let json = serde_json::to_value(&estado).expect("serializar estado");
 
@@ -315,5 +333,34 @@ fn dto_serializa_os_campos_que_a_pagina_le() {
         .as_array()
         .is_some_and(|modos| modos.len() == 11));
     assert!(json["avisos"].as_array().is_some());
+    assert!(json["canais"].as_array().is_some());
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn estado_exibe_canais_gravados_na_pasta_do_cliente() {
+    let dir = tmpdir("canais");
+    let bin = wyd_launcher::serverlist::build(&[wyd_launcher::serverlist::Entrada {
+        grupo: 1,
+        canal: 1,
+        endereco: "127.0.0.1".to_string(),
+    }])
+    .expect("serverlist");
+    let sn = wyd_launcher::serverlist::build_sn(
+        &[1],
+        None,
+        &[(1, "WYD".to_string())].into_iter().collect(),
+    )
+    .expect("sn");
+    fs::write(dir.join("serverlist.bin"), bin).expect("bin");
+    fs::write(dir.join("sn.bin"), sn).expect("sn");
+
+    let estado = estado_dto(api_local().estado(&dir, EXE_PADRAO));
+
+    assert_eq!(estado.canais.len(), 1);
+    assert_eq!(estado.canais[0].grupo, 1);
+    assert_eq!(estado.canais[0].canal, 1);
+    assert_eq!(estado.canais[0].endereco, "127.0.0.1");
+    assert_eq!(estado.canais[0].servidor, "WYD");
     fs::remove_dir_all(&dir).ok();
 }

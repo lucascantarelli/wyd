@@ -21,7 +21,7 @@ personagem — isto é catálogo de conteúdo, não estado de jogador.
 | `class_id` | `SMALLINT` | não | — | classe do personagem; sem FK, ver abaixo |
 | `type_id` | `SMALLINT` | não | — | TYPE do arquivo, com significado registrado abaixo |
 | `item_index` | `INTEGER` | não | — | item entregue (FK) |
-| `extras` | `JSONB` | não | `'[]'` | bloco posicional extra, ainda não decodificado |
+| `extras` | `JSONB` | não | `'[]'` | pares posicionais `(efeito, valor)`; a entrega aplica o refino de `EF_SANC` (`43`), sem ancient/gema no seed |
 
 `type_id` tem significado registrado no DDL: −1 vale independente de classe, 0 independente de pontos,
 1 STR, 2 INT e 3 DEX.

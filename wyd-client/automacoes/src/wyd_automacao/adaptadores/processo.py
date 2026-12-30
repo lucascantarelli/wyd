@@ -7,6 +7,7 @@ import io
 import os
 import signal
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 
 
@@ -27,14 +28,25 @@ class ProcessosSistema:
     def _windows(self) -> bool:
         return os.name == "nt"
 
-    def iniciar(self, executavel: Path, diretorio: Path) -> int:
+    def iniciar(
+        self,
+        executavel: Path,
+        diretorio: Path,
+        *,
+        ambiente: Mapping[str, str] | None = None,
+    ) -> int:
         """Inicia um executavel sem shell e devolve o PID."""
         if not executavel.is_file():
             raise FileNotFoundError(f"executavel nao encontrado: {executavel}")
+        env: dict[str, str] | None = None
+        if ambiente:
+            env = os.environ.copy()
+            env.update(ambiente)
         processo = subprocess.Popen(  # noqa: S603
             [str(executavel)],
             cwd=str(diretorio),
             close_fds=True,
+            env=env,
         )
         return processo.pid
 

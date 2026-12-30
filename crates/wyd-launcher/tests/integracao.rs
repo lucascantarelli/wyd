@@ -13,6 +13,9 @@ mod assinador;
 #[path = "integracao/atualizacao.rs"]
 mod atualizacao;
 
+#[path = "integracao/canais.rs"]
+mod canais;
+
 #[path = "integracao/patch.rs"]
 mod patch;
 

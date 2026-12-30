@@ -9,7 +9,7 @@ use wyd_core::modelo::posicao::Ponto;
 use super::{ErroSessaoPersistida, SessoesDoCanal};
 use crate::dominio::cidade::{posicao_de_entrada, spawn_de_retorno};
 use crate::dominio::teleporte::{destino_da_ponte_dev, PonteDeTeleporte, Teleporte};
-use crate::porta::mundo::PresencaNoMundo;
+use crate::porta::mundo::{CenaDePersonagens, PresencaNoMundo};
 
 impl SessoesDoCanal {
     /// Injeta a presença no mundo usada para criar, mover e remover a entidade da sessão.
@@ -17,6 +17,18 @@ impl SessoesDoCanal {
     pub fn com_mundo(mut self, presenca: Arc<dyn PresencaNoMundo>) -> Self {
         self.presenca = Some(presenca);
         self
+    }
+
+    /// Injeta a cena que recebe moeda e inventário sincronizados após persistência.
+    #[must_use]
+    pub fn com_cena(self, cena: Arc<dyn CenaDePersonagens>) -> Self {
+        let _ = self.cena.set(cena);
+        self
+    }
+
+    /// Registra a cena já compartilhada pelo listener do CPSock.
+    pub(crate) fn definir_cena(&self, cena: Arc<dyn CenaDePersonagens>) {
+        let _ = self.cena.get_or_init(|| cena);
     }
 
     /// Define o estado da ponte dev-only de teleporte (`ReqTeleport`).
@@ -65,6 +77,7 @@ impl SessoesDoCanal {
         let presenca = self.presenca()?;
         let posicao = passo(presenca.as_ref()).map_err(ErroSessaoPersistida::Mundo)?;
         self.atualizar_na_conversa(sessao, posicao);
+        self.atualizar_posicao_visivel(sessao, posicao);
         Ok(posicao)
     }
 
@@ -84,6 +97,7 @@ impl SessoesDoCanal {
             .teleportar(sessao, destino)
             .map_err(ErroSessaoPersistida::Mundo)?;
         self.atualizar_na_conversa(sessao, teleporte.destino);
+        self.atualizar_posicao_visivel(sessao, teleporte.destino);
         Ok(teleporte)
     }
 

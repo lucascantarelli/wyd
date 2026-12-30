@@ -4,6 +4,7 @@
 //! [`crate::adaptador`] e entram por injeção nos casos de uso de [`crate::aplicacao`].
 
 pub mod arquivo;
+pub mod canais;
 pub mod fonte_http;
 pub mod processo;
 pub mod relogio;

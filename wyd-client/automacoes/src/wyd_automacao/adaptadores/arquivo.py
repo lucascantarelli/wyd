@@ -23,6 +23,9 @@ class ArquivosSistema:
     def ler_texto(self, caminho: Path) -> str:
         return caminho.read_text(encoding="utf-8")
 
+    def ler_bytes(self, caminho: Path) -> bytes:
+        return caminho.read_bytes()
+
     def escrever_atomico(self, caminho: Path, texto: str) -> None:
         caminho.parent.mkdir(parents=True, exist_ok=True)
         temporario = caminho.with_name(caminho.name + f".{os.getpid()}.tmp")

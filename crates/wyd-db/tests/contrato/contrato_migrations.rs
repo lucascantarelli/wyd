@@ -675,9 +675,9 @@ fn cap07_tipo_proibido_reprova() {
     );
 }
 
-/// Estado medido da série viva: forma completa e contiguidade de `0001` a `0041`.
+/// Estado medido da série viva: forma completa e contiguidade de `0001` a `0043`.
 ///
-/// Este teste declara `CAP-01` coberto: a série tem 41 arquivos, sem furo nem repetição, e os outros
+/// Este teste declara `CAP-01` coberto: a série tem 43 arquivos, sem furo nem repetição, e os outros
 /// seis invariantes também passam na mesma leitura.
 #[test]
 fn serie_viva_respeita_a_forma_e_a_contiguidade() {
@@ -699,8 +699,8 @@ fn serie_viva_respeita_a_forma_e_a_contiguidade() {
 
     assert_eq!(
         serie.last().map_or(0, |arquivo| arquivo.versao),
-        41,
-        "a série viva deve terminar em 0041"
+        43,
+        "a série viva deve terminar em 0043"
     );
     assert_eq!(
         wyd_db::SCHEMA_VERSION,

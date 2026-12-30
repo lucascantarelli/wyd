@@ -2,12 +2,15 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::dominio::renascimento::{aplicar_item_de_morte, mudanca_do_nyerds};
+use crate::dominio::vida::aplicar_dano_vida;
 use wyd_core::dominio::combate::{
     alvo_de_personagem, resolver_golpe, AttackRules, CasterDeGolpe, DecisaoDeGolpe, GeradorMsvc,
     HabilidadeDeGolpe, PedidoDeGolpe,
 };
 use wyd_core::modelo::id::SessionId;
 use wyd_core::modelo::posicao::Ponto;
+use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_protocol::payload::TargetDamage;
 
 use super::super::selecao::client_id;
@@ -17,6 +20,7 @@ use super::combate_alvos::{
 };
 use super::combate_tipos::AlvoAtingido;
 use super::mobs::MobsEmCena;
+use super::vida::NyerdsSalvo;
 use super::{mobs, SessaoEmCena};
 
 /// Contexto imutável de um ataque já validado.
@@ -43,6 +47,7 @@ pub(super) struct ResultadoDosGolpes {
     pub(super) sessoes_mortas: Vec<SessionId>,
     pub(super) abatidos: Vec<AbateDeMob>,
     pub(super) atingidos: Vec<AlvoAtingido>,
+    pub(super) nyerds_salvos: Vec<NyerdsSalvo>,
     pub(super) resolveu: bool,
 }
 
@@ -62,6 +67,7 @@ pub(super) fn resolver_alvos(
     let mut sessoes_mortas = Vec::new();
     let mut abatidos = Vec::new();
     let mut atingidos = Vec::new();
+    let mut nyerds_salvos = Vec::new();
     let mut resolveu = false;
 
     for (indice, &target_id) in ctx.alvos.iter().enumerate() {
@@ -111,19 +117,38 @@ pub(super) fn resolver_alvos(
                 DecisaoDeGolpe::Golpe(rodada) => {
                     resolveu = true;
                     *critico_duplo |= rodada.critico_duplo;
-                    let vida = i32::try_from(rodada.vida_restante).unwrap_or(i32::MAX);
+                    let mut salvo_por_nyerds = false;
                     if let Some(alvo) = mapa.get_mut(&alvo_sessao) {
                         let antes = alvo.personagem.hp;
-                        alvo.personagem.hp = vida;
-                        alvo.personagem.current_score.hp = vida;
-                        if vida != antes {
-                            registrar_atingido(&mut atingidos, alvo_sessao, &alvo.personagem, vida);
+                        if rodada.morte {
+                            if let Some(salvo) =
+                                salvar_por_nyerds(alvo, alvo_sessao, &mut atingidos)
+                            {
+                                nyerds_salvos.push(salvo);
+                                salvo_por_nyerds = true;
+                            }
+                        }
+                        if !salvo_por_nyerds {
+                            let vida = i32::try_from(rodada.vida_restante).unwrap_or(i32::MAX);
+                            let dano = (antes - vida).max(0);
+                            let (hp, req_hp) = aplicar_dano_vida(antes, alvo.req_hp, dano);
+                            alvo.personagem.hp = hp;
+                            alvo.personagem.current_score.hp = hp;
+                            alvo.req_hp = req_hp;
+                            if hp != antes {
+                                registrar_atingido(
+                                    &mut atingidos,
+                                    alvo_sessao,
+                                    &alvo.personagem,
+                                    hp,
+                                );
+                            }
                         }
                     }
                     if rodada.acertou {
                         acertos += 1;
                     }
-                    if rodada.morte {
+                    if rodada.morte && !salvo_por_nyerds {
                         mortos.push(client_id(alvo_sessao));
                         sessoes_mortas.push(alvo_sessao);
                     }
@@ -189,6 +214,42 @@ pub(super) fn resolver_alvos(
         sessoes_mortas,
         abatidos,
         atingidos,
+        nyerds_salvos,
         resolveu,
     }
+}
+
+/// Nyerds (769) em `Equip[13]`: consome uma carga, cura `HP=MaxHp`, mantém a
+/// sessão em cena e devolve a mudança de equipamento a persistir. `H` no 7662.
+fn salvar_por_nyerds(
+    alvo: &mut SessaoEmCena,
+    alvo_sessao: SessionId,
+    atingidos: &mut Vec<AlvoAtingido>,
+) -> Option<NyerdsSalvo> {
+    let mudanca = mudanca_do_nyerds(&alvo.personagem.equip)?;
+    aplicar_item_de_morte(&mut alvo.personagem.equip, &mudanca);
+    let hp = alvo.personagem.hp_max.max(1);
+    alvo.personagem.hp = hp;
+    alvo.personagem.current_score.hp = hp;
+    alvo.req_hp = hp;
+    registrar_atingido(atingidos, alvo_sessao, &alvo.personagem, hp);
+    let personagem = &alvo.personagem;
+    let save = CharacterRewardSave {
+        exp_expected: personagem.exp,
+        exp_after: personagem.exp,
+        level_expected: personagem.level,
+        level_after: personagem.level,
+        coin_expected: personagem.coin,
+        coin_after: personagem.coin,
+        items: Vec::new(),
+        equip: Some(mudanca.clone()),
+        chaos: None,
+    };
+    Some(NyerdsSalvo {
+        sessao: alvo_sessao,
+        conta: personagem.account_id,
+        personagem: personagem.character_id,
+        item_depois: mudanca.after_item,
+        save,
+    })
 }

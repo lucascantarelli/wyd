@@ -12,7 +12,7 @@ use crate::adaptador::saida::postgres::sessao::{url_do_ambiente, SessaoPostgres}
 use crate::aplicacao::conteudo_npc::{carregar_habilidades, carregar_mapa_com_loja};
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::bootstrap::presenca::PresencaDoCanal;
-use crate::dominio::canal::{Canal, FeatureFlags, FEATURE_TELEPORTE_DEV};
+use crate::dominio::canal::{Canal, FeatureFlags, FEATURE_GM_COMMANDS, FEATURE_TELEPORTE_DEV};
 use crate::dominio::comercio_npc::CatalogoDeLoja;
 use crate::dominio::npc::{NpcPronto, MAPA_ARMIA};
 use crate::dominio::teleporte::PonteDeTeleporte;
@@ -41,7 +41,12 @@ pub(super) fn preparar_persistencia(
     } else {
         PonteDeTeleporte::Desligada
     };
-    let montada = montar_completa(canal, url_do_ambiente().as_deref(), ponte)?;
+    let montada = montar_completa_com_gm(
+        canal,
+        url_do_ambiente().as_deref(),
+        ponte,
+        flags.is_enabled(FEATURE_GM_COMMANDS),
+    )?;
     Ok(PersistenciaDoProcesso {
         motor: montada.motor,
         sessoes: montada.sessoes,
@@ -62,12 +67,13 @@ struct PersistenciaMontada {
 }
 
 /// Monta a persistência e, com DSN, carrega o conteúdo de NPCs do mapa 0 (fail-closed).
-fn montar_completa(
+fn montar_completa_com_gm(
     canal: &Canal,
     url: Option<&str>,
     ponte: PonteDeTeleporte,
+    flags_gm: bool,
 ) -> Result<PersistenciaMontada, String> {
-    let mut montada = montar_persistencia(canal, url, ponte)?;
+    let mut montada = montar_persistencia_com_gm(canal, url, ponte, flags_gm)?;
     let Some(banco) = montada.adaptador.as_ref() else {
         return Ok(montada);
     };
@@ -84,10 +90,29 @@ fn montar_completa(
     Ok(montada)
 }
 
+#[cfg(test)]
 fn montar_persistencia(
     canal: &Canal,
     url: Option<&str>,
     ponte: PonteDeTeleporte,
+) -> Result<PersistenciaMontada, String> {
+    montar_persistencia_com_gm(canal, url, ponte, false)
+}
+
+#[cfg(test)]
+fn montar_completa(
+    canal: &Canal,
+    url: Option<&str>,
+    ponte: PonteDeTeleporte,
+) -> Result<PersistenciaMontada, String> {
+    montar_completa_com_gm(canal, url, ponte, false)
+}
+
+fn montar_persistencia_com_gm(
+    canal: &Canal,
+    url: Option<&str>,
+    ponte: PonteDeTeleporte,
+    flags_gm: bool,
 ) -> Result<PersistenciaMontada, String> {
     let Some(url) = url else {
         return Ok(PersistenciaMontada {
@@ -116,6 +141,7 @@ fn montar_persistencia(
             .com_mundo(presenca)
             .com_conversa(conversa)
             .com_ponte_de_teleporte(ponte)
+            .com_gm_habilitado(flags_gm)
             .com_chave_de_troca(configuracao::chave_de_troca_do_ambiente())
             .com_papel_sobrescrito(configuracao::papel_sobrescrito_do_ambiente())
             .com_relogio(Arc::new(RelogioDeParedeSistema)),

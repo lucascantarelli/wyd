@@ -66,12 +66,24 @@ def iniciar_launcher(
     intervalo_s: float = 0.2,
     espera_janela_s: float = 1.6,
     pids_anteriores: tuple[int, ...] = (),
+    sem_sincronizar_canais: bool = False,
 ) -> ProcessoJanela:
-    """Inicia `WYDLauncher.exe` e espera a janela com prazo de 20 s."""
+    """Inicia `WYDLauncher.exe` e espera a janela com prazo de 20 s.
+
+    Com `sem_sincronizar_canais=True`, o launcher herda `WYD_LAUNCHER_SEM_CANAIS=1` e nao
+    sobrescreve `serverlist.bin`/`sn.bin` adaptados pelo ECAP.
+    """
     executavel = client_dir / "WYDLauncher.exe"
     if not arquivos.existe(executavel):
         raise RuntimeError(f"launcher nao encontrado: {executavel}")
-    processos.iniciar(executavel, client_dir)
+    if sem_sincronizar_canais:
+        processos.iniciar(
+            executavel,
+            client_dir,
+            ambiente={"WYD_LAUNCHER_SEM_CANAIS": "1"},
+        )
+    else:
+        processos.iniciar(executavel, client_dir)
     cron = RelogioMedido(relogio)
     encontrado: ProcessoJanela | None = None
     while True:
@@ -122,7 +134,7 @@ def abrir_jogo(
         cron.dormir(intervalo_poll_s)
     if encontrado is None:
         raise RuntimeError("processo nao apareceu: WYD")
-    _fechar_launcher(processos=processos, janela=janela, relogio=cron, launcher=launcher)
+    fechar_launcher(processos=processos, janela=janela, relogio=cron, launcher=launcher)
 
     inicio_carga = cron.decorrido
     pronto_desde: float | None = None
@@ -146,7 +158,7 @@ def abrir_jogo(
     return encontrado
 
 
-def _fechar_launcher(
+def fechar_launcher(
     *,
     processos: Processos,
     janela: Janela,

@@ -206,6 +206,71 @@ def test_captura_iniciar_exige_cli_ecap_e_servidor(
         )
 
 
+def test_captura_iniciar_le_enderecos_da_infra_do_ambiente(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    c = cenario_captura(tmp_path)
+    monkeypatch.setenv("WYD_CAPTURE_HEALTH_URL", "http://127.0.0.1:7101/health")
+    monkeypatch.setenv("WYD_CAPTURE_LISTEN", "127.0.0.1:8281")
+    monkeypatch.setenv("WYD_CAPTURE_PEER", "127.0.0.1:8281")
+    servico = CapturaCliSistema()
+    assert servico._health_url == "http://127.0.0.1:7101/health"
+    monkeypatch.setattr(servico, "_health_ok", lambda: True)
+    criados: list[PopenFalso] = []
+    session_dir = c.capture_root / "sessao-env"
+
+    def popen(comando: list[str], **kwargs: Any) -> PopenFalso:
+        processo = PopenFalso(comando, session_dir=session_dir, **kwargs)
+        criados.append(processo)
+        return processo
+
+    monkeypatch.setattr(captura_mod.subprocess, "Popen", popen)
+    servico.iniciar(
+        session_id="sessao-env",
+        scenario="F-login",
+        client_dir=c.client_dir,
+        capture_root=c.capture_root,
+        bin_dir=c.bin_dir,
+        logs_dir=c.logs_dir,
+    )
+    comando = criados[0].comando
+    assert comando[comando.index("--listen") + 1] == "127.0.0.1:8281"
+    assert comando[comando.index("--peer") + 1] == "127.0.0.1:8281"
+
+
+def test_captura_iniciar_cria_tunel_loopback_para_peer_remoto(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    c = cenario_captura(tmp_path)
+    monkeypatch.setenv("WYD_CAPTURE_PEER", "192.0.2.10:8281")
+    servico = CapturaCliSistema()
+    monkeypatch.setattr(servico, "_health_ok", lambda: True)
+    criados: list[PopenFalso] = []
+    session_dir = c.capture_root / "sessao-tunel"
+
+    def popen(comando: list[str], **kwargs: Any) -> PopenFalso:
+        processo = PopenFalso(comando, session_dir=session_dir, **kwargs)
+        criados.append(processo)
+        return processo
+
+    monkeypatch.setattr(captura_mod.subprocess, "Popen", popen)
+    sessao = servico.iniciar(
+        session_id="sessao-tunel",
+        scenario="F-login",
+        client_dir=c.client_dir,
+        capture_root=c.capture_root,
+        bin_dir=c.bin_dir,
+        logs_dir=c.logs_dir,
+    )
+    comando = criados[0].comando
+    peer = comando[comando.index("--peer") + 1]
+    assert peer.startswith("127.0.0.1:")
+    assert peer != "127.0.0.1:8281"
+    assert "sessao-tunel" in servico._tunels
+    servico.finalizar_inicio(sessao)
+    assert "sessao-tunel" not in servico._tunels
+
+
 def test_captura_iniciar_espera_ready_e_guarda_processo(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -308,7 +373,7 @@ def test_captura_iniciar_sem_ready_no_prazo(
         "Popen",
         lambda comando, **kwargs: PopenFalso(comando, ready=False, **kwargs),
     )
-    with pytest.raises(RuntimeError, match="sessao nao ficou ready em 20s: sessao-1"):
+    with pytest.raises(RuntimeError, match="sessao nao ficou ready em 0s: sessao-1"):
         servico.iniciar(
             session_id="sessao-1",
             scenario="F-login",

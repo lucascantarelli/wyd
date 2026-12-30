@@ -27,6 +27,8 @@ pub const FEATURE_CONTROL: &str = "control";
 pub const FEATURE_DELIVERY: &str = "delivery";
 /// Flag dev-only da ponte de teleporte de duas rotas (`ReqTeleport`/`Action Effect=1`).
 pub const FEATURE_TELEPORTE_DEV: &str = "teleporte-dev";
+/// Flag de teste dos comandos de GM por sussurro (`WYD_SERVER_GM_COMMANDS=1`).
+pub const FEATURE_GM_COMMANDS: &str = super::gm::FEATURE_GM_COMMANDS;
 
 /// Flags ligadas por padrão.
 const DEFAULT_ENABLED: &[&str] = &[

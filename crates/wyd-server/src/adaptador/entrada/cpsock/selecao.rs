@@ -6,7 +6,6 @@
 //! Cada conexão processa um frame por vez na própria thread; não há trava extra
 //! por sessão.
 
-use wyd_core::modelo::id::SessionId;
 use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_protocol::payload::CharacterLogin;
 use wyd_protocol::wire::opcode::Opcode;
@@ -15,7 +14,7 @@ use crate::aplicacao::sessao_persistida::{SessaoAberta, SessoesDoCanal};
 use crate::dominio::cidade::posicao_de_entrada;
 use crate::porta::contas::FonteContas;
 
-use super::conexao::{Conexao, Escritor};
+use super::conexao::Conexao;
 use super::conversa as conversa_do_cpsock;
 use super::resposta;
 use super::servidor::log;
@@ -23,35 +22,21 @@ use super::troca;
 use super::visibilidade::CentralDeCena;
 use super::Erro;
 
+mod apoio;
+use apoio::recusar;
+pub(super) use apoio::{client_id, i16_coordenada};
 mod ataque;
 mod ataque_apoio;
+mod ataque_nyerds;
 pub(super) mod bau;
 pub(super) mod comercio;
+mod item;
 mod loja;
 mod movimento;
 mod quest;
 mod resync;
 pub(super) use movimento::tratar_action;
 pub(super) use resync::{recarregar_apos_conflito, registrar_tentativa};
-
-pub(super) fn client_id(session_id: SessionId) -> u16 {
-    let valor = (session_id.get() & 0x7fff) as u16;
-    if valor == 0 {
-        1
-    } else {
-        valor
-    }
-}
-
-fn recusar(escritor: &Escritor, key_word: u8, motivo: &str) -> Result<(), Erro> {
-    let mensagem = format!("result=selecao_recusada motivo={motivo}");
-    log("warn", "login", &mensagem);
-    resposta::responder_falha_selecao(escritor, key_word)
-}
-
-pub(super) fn i16_coordenada(valor: i32) -> i16 {
-    i16::try_from(valor).unwrap_or(if valor < 0 { i16::MIN } else { i16::MAX })
-}
 
 fn selecionar(
     conexao: &mut Conexao,
@@ -114,10 +99,21 @@ fn selecionar(
         return loja::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
     }
     if opcode == Some(Opcode::Quest) {
-        return quest::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
+        return quest::tratar(
+            &escritor,
+            sessoes,
+            aberta,
+            *slot_em_cena,
+            &pedido,
+            cena,
+            personagens,
+        );
     }
     if matches!(opcode, Some(Opcode::Buy | Opcode::Sell)) {
         return comercio::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
+    }
+    if opcode == Some(Opcode::UseItem) {
+        return item::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
     }
     if matches!(
         opcode,
@@ -130,7 +126,15 @@ fn selecionar(
         return Ok(());
     }
     if opcode == Some(Opcode::MessageWhisper) {
-        return troca::atender_srv(&escritor, sessoes, aberta, &pedido, *slot_em_cena, encerrar);
+        return troca::atender_srv(
+            &escritor,
+            sessoes,
+            aberta,
+            &pedido,
+            *slot_em_cena,
+            cena,
+            encerrar,
+        );
     }
     if opcode != Some(Opcode::CharacterLogin) {
         let tamanho = pedido.pacote.len();

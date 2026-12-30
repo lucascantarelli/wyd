@@ -2,10 +2,12 @@
 
 use std::sync::Mutex;
 
-use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
+use wyd_core::dominio::arch::{EstadoDeArch, QuestArch};
+use wyd_core::modelo::personagem::{BauDeConta, ItemBau, ItemResumo, PersonagemResumo};
 use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_core::porta::core_repository::StoreError;
 
+use crate::dominio::personagem::NovoPersonagem;
 use crate::dominio::quest::{EstadoDaQuest, Progresso};
 use crate::porta::bau::{LocalDeItem, MoedaDoBau, MovimentoDoBau};
 use crate::porta::quest::AlteracaoDeQuest;
@@ -15,7 +17,7 @@ mod servidores;
 pub(crate) use servidores::{
     servidor_com_dois_clientes_com_npcs, servidor_com_dois_clientes_com_npcs_e_bau,
     servidor_com_dois_clientes_com_npcs_e_bau_e_personagem,
-    servidor_com_dois_clientes_com_npcs_e_comercio,
+    servidor_com_dois_clientes_com_npcs_e_comercio, servidor_com_equipe_e_comercio,
 };
 
 #[derive(Default)]
@@ -37,8 +39,13 @@ pub(crate) struct ComercioDeTeste {
     pub(crate) estado_quest: Mutex<EstadoDaQuest>,
     pub(crate) alteracoes_quest: Mutex<Vec<AlteracaoDeQuest>>,
     pub(crate) falha_quest: Mutex<Option<StoreError>>,
+    pub(crate) estado_arch: Mutex<Option<EstadoDeArch>>,
+    pub(crate) quests_arch: Mutex<Vec<QuestArch>>,
+    pub(crate) arch_criado: Mutex<Option<NovoPersonagem>>,
+    pub(crate) falha_arch: Mutex<Option<StoreError>>,
     pub(crate) recompensas: Mutex<Vec<CharacterRewardSave>>,
     pub(crate) persistidos: Mutex<Vec<PersonagemResumo>>,
+    pub(crate) premio_de_nivel: Mutex<Option<ItemResumo>>,
 }
 
 impl ComercioDeTeste {

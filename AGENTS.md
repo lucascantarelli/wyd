@@ -267,6 +267,34 @@ escopo.
   agente lê a seção e aplica; não recria o critério aqui.
 - Dado de teste tem factory, sem id mágico, `sleep` como sincronização ou estado global entre testes
   (centralização em §4 do mesmo plano). O dono da estratégia de `wyd-db` é `docs/guia-teste/`.
+- **Banco local.** Todo teste que usa PostgreSQL roda no PostgreSQL local já atualizado (Compose
+  `db`, base `wyd` ou cópia local no mesmo servidor para alvos destrutivos), com DSNs exportados do
+  `.env` por variável de ambiente (`WYD_DB_TEST_URL`/`WYD_DB_TEST_DSN`, `WYD_ADMIN_TEST_URL`,
+  `WYD_DB_URL_ADMIN`, `WYD_SERVER_TEST_URL`, `DATABASE_URL`). Não suba ambiente descartável para
+  provar o fluxo local, não aponte `down/up`/`TRUNCATE` para o `wyd` de desenvolvimento e nunca copie
+  DSN ou senha para comando, documento, log ou relatório. Testes de processo do `wyd-admin` e E2E
+  portal→admin rodam seriais (`RUST_TEST_THREADS=1`) e com `WYD_SERVER_CONTROL_URLS` fora do
+  ambiente quando herdado inválido; o E2E real do portal usa a base local separada (`wyd_test`).
+- **Infra local é a infra de teste.** Use o Compose/banco local já disponível (`docker compose ps`
+  mostra os serviços saudáveis, banco `wyd`, portal em `127.0.0.1:3000` e canais em `7101`/`8281`);
+  não suba servidor, relay, base ou contêiner temporário para provar fluxo.
+- **Fluxo real sempre pela automação.** Teste de fluxo do cliente 7662, captura, relay, restart,
+  visibilidade e login roda pelos comandos `wyd-automacao` em `wyd-client/automacoes/` (CLI do
+  pacote, não script avulso, PowerShell/Python solto ou `WYDLauncher.exe` chamado à mão). Se faltar
+  suporte na automação para o fluxo ou para a infra local, implemente o recurso na própria
+  automação e documente o comando; não contorne com script temporário.
+- **Disco local: use a unidade D:.** Arquivo de build, teste, log, captura e diagnóstico mora em
+  `D:`, que tem espaço sobrando; a unidade `C:` guarda o sistema e a imagem do WSL e não pode encher.
+  No WSL, `~/.cargo/config.toml` aponta `target-dir` para `/mnt/d/wyd-build/target` e `TMPDIR` para
+  `/mnt/d/wyd-build/tmp`; no Windows, `D:\WYD` e `D:\wyd-client` já são o padrão. Nada de build,
+  log, dump ou executável de diagnóstico em `C:`, em `%TEMP%` do Windows ou em `/tmp` do WSL. Ao
+  fim de build, teste ou captura, apague o resíduo (diretório `target/`, temporários, dumps, logs e
+  binários de diagnóstico) antes de encerrar a tarefa; resíduo que sobra é limpo na hora, não no fim
+  do dia.
+- **Limites de ambiente.** Alvos que exigem cluster sem papéis (`provision_pg`) ou base vazia
+  (`reversibilidade_pg`) são registrados como bloqueio/condição de ambiente; não altere o banco
+  de desenvolvimento nem o CI para contornar. Teste que exige cliente 7662 real só conta como executado
+  com evidência do cliente; o que não rodou é listado.
 
 ---
 

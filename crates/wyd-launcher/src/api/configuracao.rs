@@ -40,11 +40,11 @@ pub struct EntradaConfig {
 impl Api {
     /// Aplica os oito campos do formulário ao `Config.bin` pelo adaptador de arquivo.
     ///
-    /// A leitura preserva os bytes fora do formulário e cai no padrão quando o arquivo não
-    /// existe ou é recusado; cada `definir_*` valida a faixa antes de gravar. Devolve o
-    /// relatório de gravação (`changed = false` quando o conteúdo era idêntico).
+    /// O arquivo existente é a fonte de verdade: ausente ou recusado vira erro, sem config
+    /// sintetizada. A leitura preserva os bytes fora do formulário; cada `definir_*` valida a
+    /// faixa antes de gravar. Devolve o relatório (`changed = false` quando era idêntico).
     pub fn salvar(&self, dir: &Path, entrada: &EntradaConfig) -> Result<Gravacao, ErroApi> {
-        let (mut cfg, _) = preparar_configuracao::ler_ou_padrao(dir, self.arquivo.as_ref());
+        let mut cfg = preparar_configuracao::ler(dir, self.arquivo.as_ref())?;
         cfg.definir_modo_video(entrada.modo_video)?;
         cfg.definir_som(entrada.som)?;
         cfg.definir_musica(entrada.musica)?;

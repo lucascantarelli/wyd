@@ -8,15 +8,19 @@ use tauri_plugin_dialog::DialogExt;
 use wyd_launcher::api::{self, Api, EntradaConfig};
 
 use crate::api_local;
-use crate::comandos::abrir_jogo::jogar_em_com;
+use crate::comandos::abrir_jogo::jogar_em_com_aviso;
+use crate::comandos::verificar::AvisoCanais;
 use crate::comandos::{atualizar, configurar, escolher_pasta, verificar};
 use crate::estado::{EstadoDaTela, EstadoDto};
 
 /// Lê o estado da pasta, recarrega a tela e conclui o `EstadoDaTela`.
 #[tauri::command]
-pub fn estado(estado: State<'_, Mutex<EstadoDaTela>>) -> Result<EstadoDto, String> {
+pub fn estado(
+    estado: State<'_, Mutex<EstadoDaTela>>,
+    aviso: State<'_, AvisoCanais>,
+) -> Result<EstadoDto, String> {
     let mut tela = estado.lock().unwrap();
-    verificar::estado_em(&mut tela)
+    verificar::estado_em_com_aviso(&mut tela, aviso.texto().as_deref())
 }
 
 /// Aplica o formulário no `Config.bin` da pasta atual pelo núcleo.
@@ -38,10 +42,11 @@ pub fn salvar(
 pub fn jogar(
     janela: tauri::WebviewWindow,
     estado: State<'_, Mutex<EstadoDaTela>>,
+    aviso: State<'_, AvisoCanais>,
     entrada: Option<EntradaConfig>,
 ) -> Result<String, String> {
     let tela = estado.lock().unwrap().clone();
-    jogar_fechando(&tela, entrada.as_ref(), || {
+    jogar_fechando_com_aviso(&api_local(), &tela, entrada.as_ref(), Some(&*aviso), || {
         let _ = janela.close();
     })
 }
@@ -63,7 +68,18 @@ pub fn jogar_fechando_com(
     entrada: Option<&EntradaConfig>,
     fechar: impl FnOnce(),
 ) -> Result<String, String> {
-    let resposta = jogar_em_com(api, tela.dir(), tela.exe(), entrada)?;
+    jogar_fechando_com_aviso(api, tela, entrada, None, fechar)
+}
+
+/// Corpo testável de [`jogar_fechando`] com o aviso de canais compartilhado.
+pub fn jogar_fechando_com_aviso(
+    api: &Api,
+    tela: &EstadoDaTela,
+    entrada: Option<&EntradaConfig>,
+    aviso: Option<&AvisoCanais>,
+    fechar: impl FnOnce(),
+) -> Result<String, String> {
+    let resposta = jogar_em_com_aviso(api, tela.dir(), tela.exe(), entrada, aviso)?;
     fechar();
     Ok(resposta)
 }
@@ -106,9 +122,10 @@ fn atualizar_em(app: &tauri::AppHandle) -> Result<String, String> {
         let e = estado.lock().unwrap();
         e.dir().to_path_buf()
     };
+    let aviso = app.state::<AvisoCanais>();
     let api = api_local();
     let janela = app.clone();
-    atualizar::atualizar_em_com(&api, &dir, move |progresso| {
+    atualizar::atualizar_em_com_aviso(&api, &dir, Some(&*aviso), move |progresso| {
         // A página pode estar fechando; falha de emissão não interrompe o patch.
         let _ = janela.emit("patch-progresso", ProgressoDto::from(progresso));
     })
@@ -119,6 +136,7 @@ fn atualizar_em(app: &tauri::AppHandle) -> Result<String, String> {
 pub fn escolher_pasta(
     app: tauri::AppHandle,
     estado: State<'_, Mutex<EstadoDaTela>>,
+    aviso: State<'_, AvisoCanais>,
 ) -> Result<EstadoDto, String> {
     let escolhido = app.dialog().file().blocking_pick_folder();
     let pasta = match escolhido {
@@ -126,5 +144,5 @@ pub fn escolher_pasta(
         None => None,
     };
     let mut tela = estado.lock().unwrap();
-    escolher_pasta::escolher_pasta_em(&mut tela, pasta)
+    escolher_pasta::escolher_pasta_em_com_aviso(&mut tela, pasta, Some(&*aviso))
 }

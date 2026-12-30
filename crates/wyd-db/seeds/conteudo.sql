@@ -18898,13 +18898,25 @@ INSERT INTO content.accessory_refine_rule (kind, recipe, step_from, step_to, rat
 ('necklace', 'torvald', 14, 15, 500, 'keep', NULL, 0, 10000000, NULL, 'Amunra Crystal', 1);
 
 INSERT INTO content.quest (code, name, kind, min_level, class_code, repeatable, cooldown_seconds, requires, description) VALUES
-('campo_de_treinamento', 'Campo de Treinamento', 'main', 1, NULL, false, 0, '{}'::text[], 'Quatro treinadores, tres portoes e o Guerreiro Orc. Limite de nivel 1 a 35.');
+('campo_de_treinamento', 'Campo de Treinamento', 'main', 1, NULL, false, 0, '{}'::text[], 'Quatro treinadores, tres portoes e o Guerreiro Orc. Limite de nivel 1 a 35.'),
+('a_procura_da_vida_eterna', 'A procura da vida eterna', 'main', 300, NULL, false, 0, '{}'::text[], 'Primeiro pre-requisito de criacao do Arch: Mortal nivel 300+.'),
+('um_novo_comeco', 'Um novo começo', 'main', 300, NULL, false, 0, '{a_procura_da_vida_eterna}'::text[], 'Segundo pre-requisito de criacao do Arch; exige A procura da vida eterna.');
 
 INSERT INTO content.quest_step (quest_code, step, objective, target_id, count, map_id, pos_x, pos_y, description) VALUES
 ('campo_de_treinamento', 1, 'collect', 451, 1, NULL, NULL, NULL, 'Entregar a Chave da Primeira Porta ao primeiro treinador'),
 ('campo_de_treinamento', 2, 'collect', 452, 1, NULL, NULL, NULL, 'Entregar a Chave da Segunda Porta ao segundo treinador'),
 ('campo_de_treinamento', 3, 'collect', 453, 1, NULL, NULL, NULL, 'Entregar a Chave da Ultima Porta ao terceiro treinador'),
-('campo_de_treinamento', 4, 'collect', 524, 1, NULL, NULL, NULL, 'Entregar o Emblema Orc ao Chefe de Treino');
+('campo_de_treinamento', 4, 'collect', 524, 1, NULL, NULL, NULL, 'Entregar o Emblema Orc ao Chefe de Treino'),
+('a_procura_da_vida_eterna', 1, 'collect', 1741, 1, NULL, NULL, NULL, 'Alma da Fênix'),
+('a_procura_da_vida_eterna', 2, 'collect', 1740, 1, NULL, NULL, NULL, 'Alma do Unicórnio'),
+('um_novo_comeco', 1, 'collect', 1744, 1, NULL, NULL, NULL, 'Pedra da Inteligência'),
+('um_novo_comeco', 2, 'collect', 1745, 1, NULL, NULL, NULL, 'Elemento de Sephira 2'),
+('um_novo_comeco', 3, 'collect', 1746, 1, NULL, NULL, NULL, 'Elemento de Sephira 3'),
+('um_novo_comeco', 4, 'collect', 1747, 1, NULL, NULL, NULL, 'Elemento de Sephira 4'),
+('um_novo_comeco', 5, 'collect', 1748, 1, NULL, NULL, NULL, 'Elemento de Sephira 5'),
+('um_novo_comeco', 6, 'collect', 1749, 1, NULL, NULL, NULL, 'Elemento de Sephira 6'),
+('um_novo_comeco', 7, 'collect', 1750, 1, NULL, NULL, NULL, 'Elemento de Sephira 7'),
+('um_novo_comeco', 8, 'collect', 1751, 1, NULL, NULL, NULL, 'Pedra do Reino');
 
 INSERT INTO content.quest_reward (quest_code, kind, item_index, amount) VALUES
 ('campo_de_treinamento', 'item', 481, 1),
@@ -18936,7 +18948,9 @@ INSERT INTO content.npc_definition (id, slug, template_name, display_name, enabl
 (6308, 'campo_giant_crill', 'GiantCrill', 'Giant Crill', true, 0, 2146, 1997, 0, 0, 'custom', NULL, '', 0, 0, 0, 1, 0, '{}'::jsonb),
 (6309, 'campo_orc_sniper', 'OrcSniper', 'Orc Sniper', true, 0, 2078, 1971, 0, 0, 'custom', NULL, '', 0, 0, 0, 1, 0, '{}'::jsonb),
 (6310, 'campo_orc_warrior', 'OrcWarrior', 'Guerreiro Orc', true, 0, 2135, 1948, 0, 0, 'custom', NULL, '', 0, 0, 0, 1, 0, '{}'::jsonb),
-(6311, 'campo_sephira_9', 'Refinacoes', 'Sephira +9', true, 0, 2133, 2040, 0, 0, 'custom', NULL, '', 0, 0, 0, 1, 0, '{}'::jsonb);
+(6311, 'campo_sephira_9', 'Refinacoes', 'Sephira +9', true, 0, 2133, 2040, 0, 0, 'custom', NULL, '', 0, 0, 0, 1, 0, '{}'::jsonb),
+(6312, 'arch_oraculo', 'Oraculo_Negro', 'Oráculo', true, 0, 2114, 2104, 0, 131, 'custom', NULL, '', 0, 0, 0, 1, 0, '{}'::jsonb),
+(6313, 'arch_rei', 'King_Harabard', 'Rei de Armia', true, 0, 2116, 2108, 0, 132, 'custom', NULL, '', 0, 0, 0, 1, 0, '{}'::jsonb);
 
 -- Mapas e rotas — recorte mínimo medido no cliente 7662 (2026-12-22).
 -- Fonte do nome: client/UI/UIString.txt (sha256 1906ca236025755a7647ce1fa42c1cce037c5d060ad443272e2514fa03d7e2cd,
@@ -18955,7 +18969,7 @@ INSERT INTO content.teleport_route (from_map_id, from_x, from_y, to_map_id, to_x
 
 -- Fecha a versão de conteúdo da série; esta linha pertence ao bloco `up` corrente.
 INSERT INTO content.content_version (id, version, note)
-VALUES (1, 8, 'seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente 7662')
+VALUES (1, 9, 'seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente 7662; quests oficiais do Arch')
 ON CONFLICT (id) DO UPDATE SET
     version = EXCLUDED.version,
     note = EXCLUDED.note,

@@ -6,5 +6,7 @@
 
 pub mod abrir_jogo;
 pub mod aplicar_atualizacao;
+mod enderecos_locais;
 pub mod preparar_configuracao;
+pub mod sincronizar_canais;
 pub mod verificar_manifesto;

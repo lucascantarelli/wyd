@@ -143,8 +143,8 @@ fn compose_configura_dois_canais_com_contas_e_healthcheck_real() {
         );
     }
     for trecho in [
-        "127.0.0.1:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}/udp",
-        "127.0.0.1:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}/udp",
+        "0.0.0.0:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}/udp",
+        "0.0.0.0:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}/udp",
     ] {
         assert!(
             override_.contains(trecho),
@@ -162,9 +162,9 @@ fn compose_configura_dois_canais_com_contas_e_healthcheck_real() {
 fn override_publica_status_na_porta_80_e_alias_do_cliente_7662() {
     let override_ = ler("docker-compose.override.yml");
     for trecho in [
-        "127.0.0.1:${WYD_SERVER_STATUS_PORT:-80}:${WYD_SERVER_CANAL1_PORT:-7101}",
-        "127.0.0.2:8281:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}",
-        "127.0.0.2:8281:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}/udp",
+        "0.0.0.0:${WYD_SERVER_STATUS_PORT:-80}:${WYD_SERVER_CANAL1_PORT:-7101}",
+        "0.0.0.0:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}",
+        "0.0.0.0:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}/udp",
     ] {
         assert!(
             override_.contains(trecho),

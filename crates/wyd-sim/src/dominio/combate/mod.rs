@@ -14,12 +14,14 @@
 
 mod critico;
 mod dano;
+mod dano_golpe;
+mod dano_skill;
 mod habilidade;
 
 pub use critico::{double_critical, GeradorMsvc};
-pub use dano::{
-    base_damage, base_skill_damage, mana_spent, parry_rate, resolve_parry, skill_base_damage,
-    skill_resist_scale, MAX_DAMAGE,
+pub use dano::{base_damage, base_skill_damage, MAX_DAMAGE};
+pub use dano_skill::{
+    mana_spent, parry_rate, resolve_parry, skill_base_damage, skill_resist_scale,
 };
 pub use habilidade::HabilidadeDeGolpe;
 

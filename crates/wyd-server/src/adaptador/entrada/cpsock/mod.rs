@@ -13,6 +13,7 @@
 //! `medicoes-lnet-01-lbot-03.md`): teto por IP × shard, taxa por conexão e timeouts de
 //! handshake/ociosidade, com recusa tipada e contadores no `/metrics`.
 
+mod aceite;
 mod acoes;
 mod chat;
 mod cidade;
@@ -20,12 +21,14 @@ mod conexao;
 mod controle;
 mod conversa;
 mod despacho;
+mod gm;
 mod item_wire;
 mod leitura;
 mod listener;
 mod personagem;
 mod pin;
 mod rede;
+mod regeneracao;
 mod resposta;
 mod resposta_bau;
 mod resposta_comercio;

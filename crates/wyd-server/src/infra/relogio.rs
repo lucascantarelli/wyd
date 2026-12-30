@@ -15,4 +15,11 @@ impl RelogioDeParede for RelogioDeParedeSistema {
             .map(|duracao| i64::try_from(duracao.as_secs()).unwrap_or(i64::MAX))
             .unwrap_or(0)
     }
+
+    fn agora_milissegundos(&self) -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duracao| u64::try_from(duracao.as_millis()).unwrap_or(u64::MAX))
+            .unwrap_or(0)
+    }
 }

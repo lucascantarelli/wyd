@@ -26,6 +26,31 @@ pub(crate) async fn free_item_slot(
     .await
 }
 
+/// Primeiro slot livre da mochila no intervalo `[inicio, fim]`, ou `None` quando todos
+/// estão ocupados.
+pub(crate) async fn free_backpack_slot(
+    conn: &mut PgConnection,
+    character_id: i64,
+    inicio: i32,
+    fim: i32,
+) -> Result<Option<i16>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT s::smallint
+           FROM generate_series($2::integer, $3::integer) AS s
+          WHERE NOT EXISTS (
+                SELECT 1 FROM game.character_item i
+                 WHERE i.character_id = $1 AND i.slot = s
+          )
+          ORDER BY s
+          LIMIT 1",
+    )
+    .bind(character_id)
+    .bind(inicio)
+    .bind(fim)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
 /// Estado e bloqueio da conta de destino.
 pub(crate) async fn account_destination(
     conn: &mut PgConnection,

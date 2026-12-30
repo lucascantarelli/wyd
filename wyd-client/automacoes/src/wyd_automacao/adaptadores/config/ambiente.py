@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 PIDFILE_RELAY_PADRAO = Path("/tmp/relay-restart.pid")  # noqa: S108 - contrato legado
+URL_CANAIS_PADRAO = "http://127.0.0.1:3000/api/canais"
 
 
 def _local_appdata() -> Path:
@@ -32,6 +33,13 @@ def bin_dir_padrao() -> Path:
     if override:
         return Path(override)
     return _local_appdata() / "WYD" / "bin" / "captura-2026-12-20"
+
+
+def launcher_canais_url_padrao() -> str:
+    override = os.environ.get("WYD_LAUNCHER_CANAIS_URL")
+    if override and override.strip():
+        return override.strip()
+    return URL_CANAIS_PADRAO
 
 
 def client_dir_padrao() -> Path:

@@ -269,7 +269,7 @@ e testes sintéticos mais um teste `#[ignore]` contra os `.wyt` reais do cliente
 
 ## 6. Registro da decisão
 
-**`Q-LCH-1`–`Q-LCH-4` foram respondidas; nenhuma lacuna continua aberta; o núcleo do launcher foi implementado até a L6 em 2026-12-15 (`V`, 2026-12-17), enquanto instalador/updater (`LLCH-04`, bloqueado por Windows/NSIS e pelo fluxo de release do `wyd-ops`) e o byte/cache de canais (`Q-LC-1`/`Q-LC-2`/`Q-LC-4`) seguem pendentes.** A pauta em `../../checklist-aceite-donos.md` registra a ordem formato → assinatura →
+**`Q-LCH-1`–`Q-LCH-4` foram respondidas; nenhuma lacuna continua aberta; o núcleo do launcher foi implementado até a L6 em 2026-12-15 (`V`, 2026-12-17), enquanto instalador/updater (`LLCH-04`, bloqueado por Windows/NSIS e pelo fluxo de release do `wyd-ops`) e o byte de canais (`Q-LC-1`/`Q-LC-2`) segue pendente; `Q-LC-4` foi atualizada em 2026-12-29 para sync sem `serverlist.cache.json`, gravando somente `serverlist.bin` e `sn.bin` (`docs/specs/lista-de-canais.md` §6).** A pauta em `../../checklist-aceite-donos.md` registra a ordem formato → assinatura →
 pacote, que era dependente nessa sequência; a recomendação não muda.
 
 | Pergunta | Lacuna | Resposta |

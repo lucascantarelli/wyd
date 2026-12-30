@@ -21,6 +21,9 @@ impl SessoesDoCanal {
         personagem: CharacterId,
         troca: TrocaDePersonagem,
     ) -> Result<(), ErroSessaoPersistida> {
+        if troca.moeda_resultante < troca.moeda_esperada {
+            self.validar_moeda_nao_reservada(sessao, troca.moeda_resultante)?;
+        }
         self.repositorio
             .aplicar_comercio(sessao, conta, personagem, troca)
             .map_err(ErroSessaoPersistida::Persistencia)
@@ -101,6 +104,9 @@ impl SessoesDoCanal {
         personagem: CharacterId,
         moeda: MoedaDoBau,
     ) -> Result<(), ErroSessaoPersistida> {
+        if moeda.moeda_personagem_resultante < moeda.moeda_personagem_esperada {
+            self.validar_moeda_nao_reservada(sessao, moeda.moeda_personagem_resultante)?;
+        }
         self.repositorio
             .aplicar_moeda_do_bau(sessao, conta, personagem, moeda)
             .map_err(ErroSessaoPersistida::Persistencia)

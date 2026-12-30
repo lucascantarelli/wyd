@@ -20,11 +20,13 @@ use crate::dominio::canal::Canal;
 use crate::dominio::teleporte::PonteDeTeleporte;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
+mod arch;
 mod clientes;
 mod combate;
 mod comercio;
 mod recarga;
 mod sessao;
+mod sessao_apoio;
 
 use clientes::{ClienteDeTeste, CINCO, DOIS};
 pub(super) use combate::{
@@ -127,7 +129,8 @@ impl PortaoDeHp {
 pub(super) use comercio::{
     servidor_com_dois_clientes_com_npcs, servidor_com_dois_clientes_com_npcs_e_bau,
     servidor_com_dois_clientes_com_npcs_e_bau_e_personagem,
-    servidor_com_dois_clientes_com_npcs_e_comercio, ComercioDeTeste,
+    servidor_com_dois_clientes_com_npcs_e_comercio, servidor_com_equipe_e_comercio,
+    ComercioDeTeste,
 };
 
 struct RepoClientes {

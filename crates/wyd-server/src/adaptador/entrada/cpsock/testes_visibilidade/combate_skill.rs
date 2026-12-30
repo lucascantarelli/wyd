@@ -187,7 +187,7 @@ fn exterminar_22_zera_o_mp_do_conjurador() {
     enviar_skill_one(&mut a, 22, 821);
     let resposta = ler_resposta_attack_one(&mut a, 821);
     assert_eq!(resposta.current_mp, 0);
-    assert_eq!(resposta.req_mp, 500);
+    assert_eq!(resposta.req_mp, 0, "skill 22 zera ReqMp (combat.go:758)");
     assert!(resposta.dam[0].damage > 0);
 }
 

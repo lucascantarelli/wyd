@@ -12,8 +12,9 @@
 -- nunca guarda senha, PIN nem hash.
 --
 -- Papel: `portal.person.role` aceita só `member`, `moderator` e `admin` (`ck_person_role`); staff
--- entra como `admin`. A conta de jogo usa `role = 'player'`, porque `game.account.role` tem o mesmo
--- vocabulário e o staff joga como jogador (`proposta-auditoria-do-banco.md` §12, linhas 4 e 12).
+-- entra como `admin`. As contas oficiais de teste usam `game.account.role = 'moderator'`: além de
+-- jogar, podem executar os comandos de GM de teste (`+comando` por sussurro ao alvo `gm`) quando a
+-- flag `WYD_SERVER_GM_COMMANDS=1` está ligada.
 --
 -- Idempotente: pessoa pelo e-mail normalizado e conta pelo login; a segunda execução
 -- atualiza a senha e o PIN em vez de inserir linha.
@@ -44,7 +45,7 @@ WITH contas AS (
 )
 INSERT INTO game.account (person_id, slot, login, password_hash, pin_hash, role, status)
 SELECT p.id, c.slot, c.login, :'accounts_password_hash', :'accounts_pin_hash',
-       'player', 'active'
+       'moderator', 'active'
   FROM contas c
   JOIN portal.person p ON p.email_fold = lower(:'admin_email')
 ON CONFLICT (login_fold) DO UPDATE SET

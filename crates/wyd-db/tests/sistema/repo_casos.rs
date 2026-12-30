@@ -954,6 +954,128 @@ fn cap38_p95_da_leitura_de_personagem() {
     });
 }
 
+/// 0043: sob concorrência em REPEATABLE READ, o índice único físico continua
+/// impedindo um Mortal de outro dono de usar o nome reservado pelo Arch vivo.
+///
+/// A transação A cria o Arch vinculado a um Mortal soft-deletado e segura a
+/// transação aberta. A transação B (REPEATABLE READ, snapshot anterior ao
+/// commit de A) tenta criar um Mortal com o mesmo nome; ela espera o índice
+/// único e falha após o commit de A, mesmo sem enxergar a linha criada por A.
+#[test]
+fn arch_0043_unicidade_mantida_sob_concorrencia_em_repeatable_read() {
+    executar(async {
+        let pool = comum_pool().await;
+        let a = novo_personagem(&pool).await;
+        let nome: String = sqlx::query_scalar("SELECT name FROM game.character WHERE id = $1")
+            .bind(a.character_id)
+            .fetch_one(&pool)
+            .await
+            .expect("nome do Mortal A");
+        sqlx::query("UPDATE game.character SET deleted_at = now() WHERE id = $1")
+            .bind(a.character_id)
+            .execute(&pool)
+            .await
+            .expect("soft-deletar Mortal A");
+
+        let marca = tag();
+        let person_b: i64 = sqlx::query_scalar(
+            "INSERT INTO portal.person (email, password_hash) VALUES ($1, $2) RETURNING id",
+        )
+        .bind(format!("{marca}b@test.local"))
+        .bind(HASH)
+        .fetch_one(&pool)
+        .await
+        .expect("pessoa B");
+        let conta_b: i64 = sqlx::query_scalar(
+            "INSERT INTO game.account (person_id, slot, login, password_hash)
+             VALUES ($1, 1, $2, $3) RETURNING id",
+        )
+        .bind(person_b)
+        .bind(format!("r{marca}b"))
+        .bind(HASH)
+        .fetch_one(&pool)
+        .await
+        .expect("conta B");
+
+        let mut tx_a = pool.begin().await.expect("abrir transação A");
+        sqlx::query(
+            "INSERT INTO game.character
+                 (account_id, slot, name, tier, level, exp, content_version, arch_of_id)
+             VALUES ($1, 1, $2, 'arch', 1, 0, 1, $3)",
+        )
+        .bind(a.account_id)
+        .bind(&nome)
+        .bind(a.character_id)
+        .execute(&mut *tx_a)
+        .await
+        .expect("criar Arch A vinculado ao Mortal soft-deletado");
+
+        let pool_b = pool.clone();
+        let nome_b = nome.clone();
+        let tarefa = tokio::spawn(async move {
+            let mut tx_b = pool_b.begin().await.expect("abrir transação B");
+            sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                .execute(&mut *tx_b)
+                .await
+                .expect("isolar B em REPEATABLE READ");
+            let resultado = sqlx::query(
+                "INSERT INTO game.character (account_id, slot, name, content_version)
+                 VALUES ($1, 0, $2, 1)",
+            )
+            .bind(conta_b)
+            .bind(&nome_b)
+            .execute(&mut *tx_b)
+            .await;
+            match resultado {
+                Ok(_) => {
+                    tx_b.commit().await.expect("commit de B");
+                    Ok(())
+                }
+                Err(erro) => {
+                    let _ = tx_b.rollback().await;
+                    Err(erro)
+                }
+            }
+        });
+
+        let mut bloqueado = false;
+        for _ in 0..5_000 {
+            let esperando: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM pg_locks
+                  WHERE NOT granted AND pid <> pg_backend_pid()",
+            )
+            .fetch_one(&mut *tx_a)
+            .await
+            .expect("consultar espera do insert concorrente");
+            if esperando > 0 {
+                bloqueado = true;
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+        assert!(
+            bloqueado,
+            "a transação B deveria esperar o índice único reservado por A"
+        );
+        tx_a.commit().await.expect("commit de A");
+
+        let resultado = tarefa.await.expect("juntar tarefa da transação B");
+        assert!(
+            resultado.is_err(),
+            "a transação B não pode gravar o nome reservado pelo Arch de A"
+        );
+        let vivos: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM game.character
+              WHERE name_fold = lower($1) AND deleted_at IS NULL",
+        )
+        .bind(&nome)
+        .fetch_one(&pool)
+        .await
+        .expect("contar linhas vivas");
+        assert_eq!(vivos, 1, "o nome deve ter uma única linha viva");
+    });
+}
+
 /// Extrai o `boot_us` da linha JSON da sonda, sem depender de crate de JSON no alvo.
 fn boot_us(linha: &str) -> u64 {
     linha

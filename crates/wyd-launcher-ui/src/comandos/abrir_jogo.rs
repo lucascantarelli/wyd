@@ -2,11 +2,11 @@
 
 use std::path::Path;
 
-use wyd_launcher::api::{Api, EntradaConfig};
+use wyd_launcher::api::{Api, EntradaConfig, ErroApi};
 
 use crate::adaptador::caminho::registrar_log;
 use crate::api_local;
-use crate::comandos::verificar::logar_integridade;
+use crate::comandos::verificar::{logar_integridade, AvisoCanais};
 use crate::erro::MensagemDeErro;
 use crate::estado::EstadoDaTela;
 
@@ -26,10 +26,24 @@ pub fn jogar_em_com(
     exe: &str,
     entrada: Option<&EntradaConfig>,
 ) -> Result<String, String> {
+    jogar_em_com_aviso(api, dir, exe, entrada, None)
+}
+
+/// Corpo do Jogar com o aviso de canais compartilhado; um sync que conclui limpa o aviso.
+pub fn jogar_em_com_aviso(
+    api: &Api,
+    dir: &Path,
+    exe: &str,
+    entrada: Option<&EntradaConfig>,
+    aviso: Option<&AvisoCanais>,
+) -> Result<String, String> {
     match api.jogar_com_observador(dir, exe, entrada, |conferencia| {
         logar_integridade(dir, conferencia);
     }) {
         Ok(aberto) => {
+            if let Some(aviso) = aviso {
+                aviso.limpar();
+            }
             registrar_log(dir, &format!("jogar: cliente iniciado PID {}", aberto.pid));
             Ok(format!(
                 "cliente iniciado (PID {}) em {}{}",
@@ -46,6 +60,14 @@ pub fn jogar_em_com(
         // desligado), o Windows recusa a criação do processo com 740; a mensagem curta
         // fica em `erro.rs` junto com o registro de log.
         Err(erro) => {
+            if let Some(aviso) = aviso.filter(|_| {
+                matches!(
+                    &erro,
+                    ErroApi::Configuracao(_) | ErroApi::Abertura(_) | ErroApi::ElevacaoNecessaria
+                )
+            }) {
+                aviso.limpar();
+            }
             let mensagem = MensagemDeErro::de(&erro);
             registrar_log(dir, mensagem.registro_jogo());
             Err(mensagem.texto().to_string())

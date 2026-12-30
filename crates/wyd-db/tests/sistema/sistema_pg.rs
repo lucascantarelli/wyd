@@ -525,3 +525,79 @@ fn delivery_queue_rejeita_chave_de_idempotencia_repetida() {
         "DELETE FROM ops.delivery_queue WHERE idempotency_key = '{chave}'"
     ));
 }
+
+/// 0043: o nome de um Arch vivo continua reservado depois que o Mortal é
+/// soft-deletado, e a exclusão física do Mortal vinculado não deixa Arch órfão.
+#[test]
+fn arch_0043_reserva_nome_e_impede_vinculo_orfao() {
+    pessoa("arch43a");
+    conta("arch43a", 1, "arch43a");
+    pessoa("arch43b");
+    conta("arch43b", 1, "arch43b");
+    ok("INSERT INTO content.content_version (id, version) VALUES (1, 43) ON CONFLICT (id) DO NOTHING");
+    let conta_a = conta_id("arch43a");
+    let conta_b = conta_id("arch43b");
+    ok(&format!(
+        "DELETE FROM game.character WHERE account_id IN ({conta_a}, {conta_b})"
+    ));
+    ok(
+        "INSERT INTO game.character (account_id, slot, name, content_version) \
+         SELECT id, 0, 'Arch43Hero', 1 FROM game.account WHERE login_fold = 'arch43a'",
+    );
+    let mortal_a = valor(&format!(
+        "SELECT id::text FROM game.character WHERE account_id = {conta_a} AND name_fold = 'arch43hero' AND deleted_at IS NULL"
+    ));
+    ok(&format!(
+        "INSERT INTO game.character \
+             (account_id, slot, name, tier, level, exp, content_version, arch_of_id) \
+         SELECT account_id, 1, name, 'arch', level, exp, content_version, id \
+           FROM game.character WHERE id = {mortal_a}"
+    ));
+    ok(&format!(
+        "UPDATE game.character SET deleted_at = now() WHERE id = {mortal_a}"
+    ));
+    assert_eq!(
+        valor(&format!(
+            "SELECT tier FROM game.character WHERE account_id = {conta_a} AND name_fold = 'arch43hero' AND deleted_at IS NULL"
+        )),
+        "arch",
+        "o Arch live precisa continuar existindo depois do soft-delete do Mortal"
+    );
+    erro(
+        "INSERT INTO game.character (account_id, slot, name, content_version) \
+             SELECT id, 0, 'Arch43Hero', 1 FROM game.account WHERE login_fold = 'arch43b'",
+        "23505",
+        "ux_character_nome",
+    );
+    erro(
+        &format!(
+            "INSERT INTO game.character \
+                 (account_id, slot, name, tier, level, exp, content_version, arch_of_id) \
+             SELECT account_id, 2, 'OutroNome43', 'arch', level, exp, content_version, id \
+               FROM game.character WHERE id = {mortal_a}"
+        ),
+        "23514",
+        "ck_character_arch_vinculo",
+    );
+    erro(
+        &format!(
+            "INSERT INTO game.character \
+                 (account_id, slot, name, tier, level, exp, content_version, arch_of_id) \
+             SELECT {conta_b}, 1, 'Arch43Hero', 'arch', 1, 0, 1, {mortal_a}"
+        ),
+        "23514",
+        "ck_character_arch_vinculo",
+    );
+    erro(
+        &format!("DELETE FROM game.character WHERE id = {mortal_a}"),
+        "23503",
+        "fk_character_arch_mortal",
+    );
+    ok(&format!("DELETE FROM game.account WHERE id = {conta_a}"));
+    ok(
+        "INSERT INTO game.character (account_id, slot, name, content_version) \
+         SELECT id, 0, 'Arch43Hero', 1 FROM game.account WHERE login_fold = 'arch43b'",
+    );
+    ok(&format!("DELETE FROM game.account WHERE id = {conta_b}"));
+    ok("DELETE FROM portal.person WHERE email_fold IN ('arch43a@test.local', 'arch43b@test.local')");
+}

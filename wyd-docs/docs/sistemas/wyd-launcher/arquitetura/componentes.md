@@ -83,10 +83,10 @@
 ## `config_jogo`
 
 - **Responsabilidade:** modelo e faixa de `Config.bin` (30 B: `Version` + `Config[14]`) em `modelo/configuracao/`; codec por seção em `adaptador/formato/configuracao/{mod,cabecalho,posicoes,trailer}.rs`; leitura, troca atômica e backup no caso de uso `aplicacao/preparar_configuracao.rs` sobre a porta `Arquivo`; fachada em `config_jogo.rs`.
-- **API:** `ConfigJogo::{parse, to_bytes, padrao, com_valores, getters, definir_*}`; `ler`, `ler_ou_padrao`, `salvar`, `Gravacao`, `FILE_NAME`, `ConfigError`, `ModoVideo`, `MODOS` (11); caso de uso `aplicacao::preparar_configuracao::{ler, ler_ou_padrao, salvar}` recebendo `&dyn Arquivo`.
-- **Invariantes:** arquivo com tamanho diferente de 30 (ou 32 com trailer) é recusado na leitura; setter valida faixa antes de mudar; escrita em `.tmp`, `.bak` e rename; cliente força/ignora posições 1, 7, 9 e 13 (não oferecidas na UI).
+- **API:** `ConfigJogo::{parse, to_bytes, com_valores, getters, definir_*}`; `ler`, `salvar`, `Gravacao`, `FILE_NAME`, `ConfigError`, `ModoVideo`, `MODOS` (11); caso de uso `aplicacao::preparar_configuracao::{ler, salvar}` recebendo `&dyn Arquivo`.
+- **Invariantes:** `Config.bin` do cliente é a fonte de verdade e não há configuração padrão no launcher: arquivo ausente ou com tamanho diferente de 30 (ou 32 com trailer) é recusado na leitura, sem config sintetizada; setter valida faixa antes de mudar; escrita em `.tmp`, `.bak` e rename; cliente força/ignora posições 1, 7, 9 e 13 (não oferecidas na UI).
 - **Depende de:** `modelo::configuracao` puro e `porta::arquivo::Arquivo`; `std::fs` só no adaptador `ArquivoLocal`; `tauri` não usado aqui.
-- **Testes:** inline `modelo::configuracao` (12 puros) + `config_jogo` (5 de arquivo) = 17; o codec é coberto por ambos; `tests/contrato/config_jogo.rs` (4: vetor de 30 B, trailer de 2 B, tamanhos recusados e setters fora da faixa); `tests/contrato/aplicacao.rs` (dublês de `Arquivo`: padrão, gravação, backup e não reescrita); UI `salvar_*`, `modos_do_dto_*`, `pagina_*`.
+- **Testes:** inline `modelo::configuracao` (12 puros) + `config_jogo` (5 de arquivo) = 17; o codec é coberto por ambos; `tests/contrato/config_jogo.rs` (4: vetor de 30 B, trailer de 2 B, tamanhos recusados e setters fora da faixa); `tests/contrato/aplicacao.rs` (dublês de `Arquivo`: recusa sem fallback, gravação, backup e não reescrita); UI `salvar_*`, `modos_do_dto_*`, `pagina_*`.
 - **Fixture:** **sem** `.bin` versionado em `tests/fixtures`; o valor medido do `Config.bin` real do cliente 7662 (`Version = 7649`, `Config = [7, 2, 20, 20, -1, 49, 2, 1, 1, 1, 0, 0, 0, 1]`) está fixado inline em `modelo/configuracao/tests.rs` e em `tests/contrato/config_jogo.rs` (30 B; trailer de 2 B no teste). Fixture binária versionada é `H`.
 
 ## `wyt`

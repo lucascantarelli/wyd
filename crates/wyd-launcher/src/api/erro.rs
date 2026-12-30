@@ -48,4 +48,7 @@ pub enum ErroApi {
     /// A fonte ou a aplicação recusou o patch antes de concluir a escrita.
     #[error(transparent)]
     Patch(#[from] PatchError),
+    /// Falha ao consultar ou gravar a lista de canais do portal.
+    #[error(transparent)]
+    Canais(#[from] crate::aplicacao::sincronizar_canais::CanaisError),
 }

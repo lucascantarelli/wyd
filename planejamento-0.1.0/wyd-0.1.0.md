@@ -750,7 +750,7 @@ Isto não é previsão de entrega; é leitura de estado.
 | `docs` ↔ `ops` (imagem) | Dockerfile, Compose e workflow escritos nesta entrega | primeira execução do workflow no GitHub |
 | `client` (registro) | árvore medida com hash; localização e escopo estreito da ferramenta aprovados (`LCLI-04`) | D3–D6 decididos; `ECAP`/peer e CLI `wyd-captura` implementados (51 testes; duas sessões simultâneas); falta operar a captura A1 |
 | `bots` ↔ `server` (E2E de fio) | código real (B1), ambiente (`B2`) e conta/personagem (`B3`) decididos em 2026-11-23; `Q-BOT-3` fixou a política de carga | `server` e bots implementados (`B0`–`B6`, 68 testes; seções 17–20 do `wyd-server`); `seeds/dev.sql` e escada de jogo (`LBOT-03`) pendentes; `LBOT-05` `H` |
-| `launcher` ← `wyd-ops` / portal (manifesto, canais e pacote) | L1, L2, L5 e L6 decididos em 2026-11-23: JSON canônico + Ed25519 + portal/cache + instalador NSIS/updater | `L0`–`L6` e `U1`–`U4`/`U6` executados (171 testes, 77 de `src/`, + 66 da UI; `adaptador/processo/{mod,apoio,testes}.rs`); `LLCH-04` (NSIS/updater), `U5` (Windows) e `Q-LC-4` (cache/canais) pendentes |
+| `launcher` ← `wyd-ops` / portal (manifesto, canais e pacote) | L1, L2, L5 e L6 decididos em 2026-11-23: JSON canônico + Ed25519 + portal/cache + instalador NSIS/updater | `L0`–`L6` e `U1`–`U4`/`U6` executados (171 testes, 77 de `src/`, + 66 da UI; `adaptador/processo/{mod,apoio,testes}.rs`); `LLCH-04` (NSIS/updater) e `U5` (Windows) pendentes; `Q-LC-4` atualizada em 2026-12-29 (sync grava só `serverlist.bin`/`sn.bin`, sem sidecar) |
 
 ### 7.5 O que **não** pode ser ligado ainda
 

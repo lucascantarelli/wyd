@@ -43,9 +43,13 @@ fn tamanho_errado_recusa_com_o_numero() {
     }
 }
 
+fn valores_reais() -> [i16; 14] {
+    ConfigJogo::parse(&REAL).expect("config real").valores()
+}
+
 #[test]
 fn modo_de_video_fora_da_tabela_recusa() {
-    let mut valores = PADRAO;
+    let mut valores = valores_reais();
     valores[0] = 12;
     assert!(matches!(
         ConfigJogo::com_valores(valores),
@@ -55,7 +59,7 @@ fn modo_de_video_fora_da_tabela_recusa() {
 
 #[test]
 fn campo_fora_da_faixa_recusa_sem_gravar() {
-    let mut cfg = ConfigJogo::padrao();
+    let mut cfg = ConfigJogo::parse(&REAL).expect("config real");
     assert!(matches!(
         cfg.definir_som(101),
         Err(ConfigError::Valor {
@@ -65,14 +69,14 @@ fn campo_fora_da_faixa_recusa_sem_gravar() {
     ));
     assert_eq!(
         cfg.som(),
-        100,
-        "valor recusado não muda o padrão do cliente"
+        20,
+        "valor recusado não muda o valor lido do cliente"
     );
 }
 
 #[test]
 fn cursor_e_camera_giratoria_gravam_na_posicao_do_cliente() {
-    let mut cfg = ConfigJogo::padrao();
+    let mut cfg = ConfigJogo::parse(&REAL).expect("config real");
     cfg.definir_cursor(1).expect("cursor do sistema");
     cfg.definir_camera_giratoria(true).expect("câmera");
     assert_eq!(cfg.cursor(), 1);
@@ -92,7 +96,7 @@ fn cursor_e_camera_giratoria_gravam_na_posicao_do_cliente() {
 
 #[test]
 fn define_resolucao_som_musica_brilho_e_efeitos() {
-    let mut cfg = ConfigJogo::padrao();
+    let mut cfg = ConfigJogo::parse(&REAL).expect("config real");
     cfg.definir_modo_video(3).expect("modo");
     cfg.definir_som(80).expect("som");
     cfg.definir_musica(40).expect("música");
@@ -118,7 +122,7 @@ fn define_resolucao_som_musica_brilho_e_efeitos() {
 
 #[test]
 fn valores_que_o_cliente_recortaria_recusam() {
-    let mut cfg = ConfigJogo::padrao();
+    let mut cfg = ConfigJogo::parse(&REAL).expect("config real");
     for (resultado, campo) in [
         (cfg.definir_modo_video(0), "modo de vídeo"),
         (cfg.definir_suavizacao(3), "suavização"),
@@ -131,7 +135,7 @@ fn valores_que_o_cliente_recortaria_recusam() {
         }
     }
 
-    let mut brutos = PADRAO;
+    let mut brutos = valores_reais();
     brutos[2] = 101;
     assert!(matches!(
         ConfigJogo::com_valores(brutos),
@@ -140,7 +144,7 @@ fn valores_que_o_cliente_recortaria_recusam() {
             valor: 101
         })
     ));
-    let mut brutos = PADRAO;
+    let mut brutos = valores_reais();
     brutos[13] = 3;
     assert!(matches!(
         ConfigJogo::com_valores(brutos),
@@ -184,28 +188,16 @@ fn modos_batem_com_a_tabela_do_cliente() {
     assert!(MODOS[1].descricao().contains("padrão do desktop"));
     assert!(MODOS[0].descricao().contains("16 bits"));
 
-    let mut cfg = ConfigJogo::padrao();
+    let mut cfg = ConfigJogo::parse(&REAL).expect("config real");
     cfg.definir_modo_video(11).expect("modo 11");
     assert_eq!(cfg.resolucao(), (3200, 2400, 32));
-}
-
-#[test]
-fn defaults_batem_com_o_bloco_do_cliente_sem_arquivo() {
-    // `WYD.exe` em `0x54a22b`–`0x54a2b2`: versão 7000 (o launcher grava 7649, a do cliente
-    // instalado) e `Config = [7,2,100,100,-1,57,2,1,1,1,0,0,0,1]`.
-    assert_eq!(PADRAO, [7, 2, 100, 100, -1, 57, 2, 1, 1, 1, 0, 0, 0, 1]);
-    let padrao = ConfigJogo::padrao();
-    assert_eq!(padrao.valores(), PADRAO);
-    assert_eq!(padrao.versao(), VERSAO_PADRAO);
-    assert_eq!((padrao.som(), padrao.musica()), (100, 100));
-    assert!(padrao.janela(), "Config[8] = 1 é janela");
 }
 
 #[test]
 fn tela_cheia_e_o_zero_do_config8() {
     // `Config[8] == 0` → flag 1 → `WS_POPUP` (`0x54a3dd`/`0x54a7a9`); `!= 0` →
     // `0x00CA0000` (`0x54a7b5`). Zero é tela cheia, não janela.
-    let mut cfg = ConfigJogo::padrao();
+    let mut cfg = ConfigJogo::parse(&REAL).expect("config real");
     assert!(cfg.janela());
     cfg.definir_janela(false).expect("tela cheia");
     assert_eq!(cfg.valores()[8], 0);

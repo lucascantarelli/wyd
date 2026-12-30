@@ -180,6 +180,49 @@ empacotada no wheel (`adaptadores/gerado/palavras.rs`) com busca no repositorio 
     ciclos, 155 eventos, 60 PNGs, hashes originais e 0 processos; a revisao esta em
     `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f6-20261224-121544-revisao`.
 
+## Infra local e fluxos reais
+
+A regra de uso da infra local e das automacoes e normativa em `AGENTS.md` §8: o Compose/banco
+local ja disponivel e a infra de teste, sem subir servidor/relay/base temporaria, e todo fluxo
+real do cliente 7662 passa pelos comandos `wyd-automacao` deste pacote. Quando um fluxo ou um
+endereco da infra local nao tiver suporte na automacao, o recurso entra aqui e e documentado; nao
+se usa script avulso nem chamada manual de `WYDLauncher.exe` como contorno.
+
+Enderecos da infra local na automacao (sem editar codigo nem rodar script avulso):
+
+- `WYD_CAPTURE_HEALTH_URL` — health do `wyd-server` local (Compose dev: `http://127.0.0.1:7101/health`
+  no WSL; no Windows use o IP alcancavel do WSL);
+- `WYD_CAPTURE_LISTEN` — endereco de escuta do ECAP (padrao `127.0.0.1:8281`);
+- `WYD_CAPTURE_PEER` — canal real de destino do ECAP (Compose dev: `127.0.0.1:8281` no WSL,
+  ajustado para o IP do WSL quando o fluxo roda no Windows). O ECAP exige `peer` loopback; quando
+  o host do `peer` e remoto, a automacao abre um tunel TCP efemero em `127.0.0.1` no proprio
+  processo do fluxo e passa esse endereco ao ECAP, sem relay externo nem script avulso;
+- `WYD_LAUNCHER_CANAIS_URL` — URL de `/api/canais` usada pelo launcher (padrao
+  `http://127.0.0.1:3000/api/canais`);
+- `WYD_LAUNCHER_SEM_CANAIS` — `1` repassado automaticamente pelo fluxo de captura ao launcher:
+  nesse modo o launcher nao sincroniza `/api/canais` e preserva o `serverlist.bin`/`sn.bin`
+  adaptados pelo ECAP (`wyd-captura start --adapter serverlist-7662`). Fora da captura a variavel
+  nao e definida e o sync normal acontece na abertura e no Jogar.
+
+O launcher nao gera `Config.bin` nem configuracao padrao: le e grava apenas o `Config.bin` do
+cliente, e `serverlist.bin`/`sn.bin` sao sincronizados com `/api/canais` do portal local,
+sobrescrevendo a lista quando divergir, exceto durante a captura ECAP (`WYD_LAUNCHER_SEM_CANAIS=1`).
+
+O `login fluxo` real contra o Compose local foi validado em 2026-12-29
+(`fluxo-login-20261229-172839`): `ok=true`, etapa `personagens`, `servidor_aceito=true`,
+`servidor_accountsecure=true`, ficha completa (13 registros, `164 B` C2S/`2020 B` S2C),
+`cliente_restaurado=true`, `arquivos_originais=true`, `processos_limpos=true`; o log do launcher
+registrou `canais: sincronização preservada para a captura (WYD_LAUNCHER_SEM_CANAIS)` e o servidor
+`event=pin result=ok account=teste01` e `event=login result=aceito account=teste01`. O ECAP exige
+`peer` loopback; para peer remoto (IP do WSL) a automacao cria o tunel loopback efemero descrito
+acima. A espera de `ready` do `start` tem padrao de 90 s para suportar a varredura de sessoes antigas.
+
+`launcher validar --client-dir <pasta> --json` abre o `WYDLauncher.exe` pelo fluxo real, confere
+`serverlist.bin` e `sn.bin` contra o JSON de `/api/canais` (com a mesma queda de loopback para o IP
+do WSL que o launcher usa) e exige que o hash do `Config.bin` fique igual antes e depois. A
+violacao de qualquer criterio retorna exit 1; a evidencia fica em
+`%LOCALAPPDATA%\WYD\automacoes\evidencias\launcher-canais-*\resumo.json`.
+
 ## Decisoes aprovadas
 
 - Arquitetura hexagonal + SOLID + DDD leve + diario JSONL; Python 3.14.11; Typer 0.29.5 pinado;
@@ -222,6 +265,7 @@ uv run wyd-automacao login simular-demora
 # suite real de login no Windows (cliente 7662; --simulado usa dubles)
 uv run wyd-automacao login testar --conjunto todos --client-dir D:\wyd-client\client
 # fluxo real de login, observador passivo, restart e visibilidade (Windows/cliente 7662)
+uv run wyd-automacao launcher validar --client-dir D:\wyd-client\client --json
 uv run wyd-automacao login fluxo --ate personagens --client-dir D:\wyd-client\client
 uv run wyd-automacao sombra observar --client-dir D:\wyd-client\client --json
 uv run wyd-automacao restart validar --client-dir-a D:\wyd-client\client

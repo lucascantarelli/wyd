@@ -13,7 +13,9 @@
 //! Sem `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN` ou sem os endereços explícitos dos dois canais
 //! (`WYD_E2E_CPSOCK_BIND_CANAL1` e `WYD_E2E_CPSOCK_BIND_CANAL2`), retorna sem rodar: uma DSN de
 //! teste sozinha não pode apontar para um servidor externo alheio ao banco nem para o endereço do
-//! `login_do_binario`. A conta e a senha são as do seed de dev (`teste01`/`teste1234`). Quando a
+//! `login_do_binario`. A conta padrão é a conta oficial `admin1` (vaga 0, Mortal `Aegis`), com
+//! senha em `WYD_E2E_ADMIN_PASSWORD` ou `WYD_ADMIN_ACCOUNTS_PASSWORD`; sem ela, retorna sem rodar.
+//! `WYD_E2E_ADMIN_USER` permite escolher outra conta oficial. Quando a
 //! conta tem `pin_hash` em `game.account` (seed com PIN), o teste envia `_MSG_AccountSecure` com o
 //! PIN de `WYD_SERVER_LOGIN_PIN` antes da seleção; sem esse PIN, retorna sem rodar e não zera o
 //! `pin_hash` do banco. Apaga só a linha de sessão criada por este teste em cada canal e confere
@@ -35,9 +37,16 @@ use wyd_server::porta::repositorio_sessao::RepositorioSessao;
 
 use super::login_comum::{
     abrir_pool, frame_action, frame_pin, ler_resposta, runtime, selecionar_personagem,
-    sessao_por_conta, trocar_e_manter, url_setup, url_wyd_game, CONTA, CORPO_CNF,
-    LOGIN_COMPARTILHADO, SENHA,
+    sessao_por_conta, trocar_e_manter, url_setup, url_wyd_game, CORPO_CNF, LOGIN_COMPARTILHADO,
 };
+
+fn credencial_oficial() -> Option<(String, String)> {
+    let conta = env::var("WYD_E2E_ADMIN_USER").unwrap_or_else(|_| "admin1".to_owned());
+    let senha = env::var("WYD_E2E_ADMIN_PASSWORD")
+        .ok()
+        .or_else(|| env::var("WYD_ADMIN_ACCOUNTS_PASSWORD").ok())?;
+    Some((conta, senha))
+}
 
 const ENV_CANAL_1: &str = "WYD_E2E_CPSOCK_BIND_CANAL1";
 const ENV_CANAL_2: &str = "WYD_E2E_CPSOCK_BIND_CANAL2";
@@ -135,16 +144,30 @@ fn passo_esperado(pos_x: i16, pos_y: i16, alvo_x: i16, alvo_y: i16) -> (i16, i16
     (eixo(pos_x, alvo_x), eixo(pos_y, alvo_y))
 }
 
+struct AlvoCanal<'a> {
+    endereco: &'a str,
+    conta: &'a str,
+    senha: &'a str,
+    canal: i16,
+    pin: Option<&'a str>,
+    rotulo: &'a str,
+}
+
 fn provar_canal(
     runtime: &tokio::runtime::Runtime,
     setup: &PgPool,
     adaptador: &SessaoPostgres,
-    endereco: &str,
-    canal: i16,
-    pin: Option<&str>,
-    rotulo: &str,
+    alvo: AlvoCanal<'_>,
 ) {
-    let (aceito, mut stream) = trocar_e_manter(endereco, CONTA, SENHA);
+    let AlvoCanal {
+        endereco,
+        conta,
+        senha,
+        canal,
+        pin,
+        rotulo,
+    } = alvo;
+    let (aceito, mut stream) = trocar_e_manter(endereco, conta, senha);
     assert_eq!(
         aceito.opcode,
         CNFAccountLogin::OPCODE.wire(),
@@ -153,14 +176,11 @@ fn provar_canal(
     assert_eq!(aceito.pacote.len(), HEADER_SIZE + CORPO_CNF, "{rotulo}");
     let cnf = CNFAccountLogin::decode_checked(&aceito.pacote).expect("CNFAccountLogin");
     assert_eq!(cnf.unknow_28, 1, "{rotulo}");
-    assert_eq!(cnf.sel.name[3][..8], *b"Ca\xe7adora", "{rotulo}");
-    assert_eq!(cnf.sel.coin[3], 500_000, "{rotulo}");
-    assert_eq!(cnf.sel.equip[3][0].index, 31, "{rotulo}: rosto no slot 0");
-    assert_eq!(
-        cnf.sel.equip[3][1].index, 1553,
-        "{rotulo}: armadura no slot 1"
-    );
-    assert_eq!(cnf.sel.score[3].level, 249, "{rotulo}");
+    assert_eq!(&cnf.sel.name[0][..5], b"Aegis", "{rotulo}");
+    assert_eq!(cnf.sel.coin[0], 1_000_000_000, "{rotulo}");
+    assert_eq!(cnf.sel.equip[0][0].index, 1, "{rotulo}: rosto no slot 0");
+    assert_eq!(cnf.sel.equip[0][1].index, 3801, "{rotulo}: elmo no slot 1");
+    assert_eq!(cnf.sel.score[0].level, 400, "{rotulo}");
 
     if let Some(pin) = pin {
         stream
@@ -181,15 +201,16 @@ fn provar_canal(
 
     let account_id: i64 = runtime.block_on(async {
         sqlx::query_scalar("SELECT id FROM game.account WHERE login = $1 AND status = 'active'")
-            .bind(CONTA)
+            .bind(conta)
             .fetch_one(setup)
             .await
             .expect("conta ativa do seed")
     });
     let (session_id, personagens) = conferir_sessao_viva(runtime, setup, account_id, canal, rotulo);
-    assert!(
-        !personagens.is_empty(),
-        "{rotulo}: conta autenticada sem personagem consultável"
+    assert_eq!(
+        personagens.len(),
+        2,
+        "{rotulo}: duas vagas oficiais ocupadas"
     );
     let (primeiro_id, _, _) = personagens[0];
     let conta = AccountId::novo(u64::try_from(account_id).expect("conta positiva"));
@@ -202,38 +223,34 @@ fn provar_canal(
     assert_eq!(consultado.account_id, conta, "{rotulo}");
     assert_eq!(consultado.deleted_at_ms, None, "{rotulo}");
 
-    let cacadora = personagens
-        .iter()
-        .find(|(_, nome, slot)| *slot == 3 && nome == "Caçadora")
-        .expect("Caçadora na vaga 3 do seed");
-    let cacadora_id = cacadora.0;
+    let aegis_id = primeiro_id;
     let versao_antes: i64 = runtime.block_on(async {
         sqlx::query_scalar("SELECT version FROM game.character WHERE id = $1")
-            .bind(cacadora_id)
+            .bind(aegis_id)
             .fetch_one(setup)
             .await
             .expect("versão do personagem antes do passo")
     });
-    let (cnf_cena, create) = selecionar_personagem(&mut stream, 3);
-    assert_eq!(&cnf_cena.mob.mob_name[..8], b"Ca\xe7adora", "{rotulo}");
+    let (cnf_cena, create) = selecionar_personagem(&mut stream, 0);
+    assert_eq!(&cnf_cena.mob.mob_name[..5], b"Aegis", "{rotulo}");
     assert_eq!(cnf_cena.mob.mob_name[12], 75, "{rotulo}: PK neutro");
-    assert_eq!(cnf_cena.slot, 3, "{rotulo}");
+    assert_eq!(cnf_cena.slot, 0, "{rotulo}");
     assert!(cnf_cena.client_id > 0, "{rotulo}");
-    assert_eq!(cnf_cena.mob.equip[0].index, 31, "{rotulo}: rosto no slot 0");
-    assert_eq!(cnf_cena.mob.equip[1].index, 1553, "{rotulo}");
-    assert_eq!(cnf_cena.mob.current_score.level, 249, "{rotulo}");
-    assert_eq!(cnf_cena.mob.coin, 500_000, "{rotulo}");
+    assert_eq!(cnf_cena.mob.equip[0].index, 1, "{rotulo}: rosto no slot 0");
+    assert_eq!(cnf_cena.mob.equip[1].index, 3801, "{rotulo}");
+    assert_eq!(cnf_cena.mob.current_score.level, 400, "{rotulo}");
+    assert_eq!(cnf_cena.mob.coin, 1_000_000_000, "{rotulo}");
     assert_eq!(
         create.create_type,
         CreateMob::CREATE_JUST_ENTERED,
         "{rotulo}"
     );
     assert_eq!(create.mob_id, cnf_cena.client_id, "{rotulo}");
-    assert_eq!(&create.mob_name[..8], b"Ca\xe7adora", "{rotulo}");
+    assert_eq!(&create.mob_name[..5], b"Aegis", "{rotulo}");
     assert_eq!(create.mob_name[12], 75, "{rotulo}: PK neutro");
-    assert_eq!(create.equip[0], 31, "{rotulo}: rosto no slot 0");
-    assert_eq!(create.equip[1], 1553, "{rotulo}");
-    assert_eq!(create.level, 249, "{rotulo}");
+    assert_eq!(create.equip[0], 1, "{rotulo}: rosto no slot 0");
+    assert_eq!(create.equip[1], 3801, "{rotulo}");
+    assert_eq!(create.level, 400, "{rotulo}");
 
     let tick_passo = 77;
     stream
@@ -271,7 +288,7 @@ fn provar_canal(
         "{rotulo}: speed 4 do cliente limitado ao attack_run 82 do seed"
     );
 
-    conferir_selecao_persistida(runtime, setup, account_id, session_id, cacadora_id, rotulo);
+    conferir_selecao_persistida(runtime, setup, account_id, session_id, aegis_id, rotulo);
 
     fechar_sessao_e_esperar_release(&mut stream, rotulo);
     let liberada = runtime.block_on(sessao_por_conta(setup, account_id));
@@ -287,13 +304,13 @@ fn provar_canal(
     );
     assert_eq!(
         liberada.7,
-        Some(cacadora_id),
+        Some(aegis_id),
         "{rotulo}: personagem permanece na sessão liberada"
     );
     let (pos_depois_x, pos_depois_y, versao_depois): (Option<i16>, Option<i16>, i64) = runtime
         .block_on(async {
             sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
-                .bind(cacadora_id)
+                .bind(aegis_id)
                 .fetch_one(setup)
                 .await
                 .expect("personagem depois do release")
@@ -329,6 +346,10 @@ fn login_real_com_dsn_abre_sessao_consulta_personagem_e_grava_release() {
         eprintln!("WYD_SERVER_TEST_URL/WYD_DB_TEST_DSN ausente: login_com_dsn não executado");
         return;
     };
+    let Some((conta, senha)) = credencial_oficial() else {
+        eprintln!("WYD_E2E_ADMIN_PASSWORD/WYD_ADMIN_ACCOUNTS_PASSWORD ausente: login_com_dsn não executado");
+        return;
+    };
     let Some(canal_1) = endereco_explicito(ENV_CANAL_1) else {
         eprintln!("{ENV_CANAL_1} ausente: login_com_dsn não executado");
         return;
@@ -354,7 +375,7 @@ fn login_real_com_dsn_abre_sessao_consulta_personagem_e_grava_release() {
             "SELECT pin_hash IS NOT NULL FROM game.account
               WHERE login = $1 AND status = 'active'",
         )
-        .bind(CONTA)
+        .bind(&conta)
         .fetch_one(&setup)
         .await
         .expect("pin_hash da conta ativa do seed")
@@ -362,7 +383,7 @@ fn login_real_com_dsn_abre_sessao_consulta_personagem_e_grava_release() {
     let pin = if tem_pin {
         let Some(pin) = endereco_explicito(ENV_PIN) else {
             eprintln!(
-                "{ENV_PIN} ausente com PIN cadastrado na conta {CONTA}: login_com_dsn não executado"
+                "{ENV_PIN} ausente com PIN cadastrado na conta {conta}: login_com_dsn não executado"
             );
             return;
         };
@@ -376,10 +397,14 @@ fn login_real_com_dsn_abre_sessao_consulta_personagem_e_grava_release() {
             &runtime,
             &setup,
             &adaptador,
-            &endereco,
-            canal,
-            pin.as_deref(),
-            rotulo,
+            AlvoCanal {
+                endereco: &endereco,
+                conta: &conta,
+                senha: &senha,
+                canal,
+                pin: pin.as_deref(),
+                rotulo,
+            },
         );
     }
 }

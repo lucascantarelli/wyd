@@ -6,6 +6,8 @@ use wyd_core::modelo::posicao::Ponto;
 use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_protocol::payload::TargetDamage;
 
+use super::vida::NyerdsSalvo;
+
 /// Dados do pacote `Attack` que influenciam a resolução.
 pub(crate) struct DadosDeAtaque {
     /// `true` quando `dam[0].Damage == -1` (skill); `false` para corpo a corpo.
@@ -18,6 +20,8 @@ pub(crate) struct DadosDeAtaque {
     pub(crate) semente: u32,
     /// `true` com `AttackTwo`/`Attack` (habilita o proc de Lâmina Aérea).
     pub(crate) permite_proc: bool,
+    /// Membros do party do atacante para o rateio de EXP/drop (`G-04`).
+    pub(crate) party: Vec<SessionId>,
 }
 
 /// Alvo com HP alterado no ataque; o handler persiste o novo valor.
@@ -30,6 +34,18 @@ pub(crate) struct AlvoAtingido {
     pub(crate) personagem: CharacterId,
     /// HP posterior ao golpe.
     pub(crate) hp: i32,
+}
+
+/// Recompensa de um membro do party (além do matador) a persistir.
+pub(crate) struct RecompensaDeMembro {
+    /// Sessão do membro em cena.
+    pub(crate) sessao: SessionId,
+    /// Conta dona do membro.
+    pub(crate) conta: AccountId,
+    /// Personagem do membro.
+    pub(crate) personagem: CharacterId,
+    /// CAS de EXP/nível/ouro/drops do membro.
+    pub(crate) save: CharacterRewardSave,
 }
 
 /// Vítima de morte PvP com o chaos calculado para persistir.
@@ -78,8 +94,12 @@ pub(crate) struct RelatoDeAtaque {
     pub(crate) fora_da_vista: usize,
     /// Recompensa do abate a persistir (`SaveCharacterReward`), se houve mudança.
     pub(crate) recompensa: Option<CharacterRewardSave>,
+    /// Recompensas dos demais membros do party no abate (`G-04`).
+    pub(crate) recompensas_de_equipe: Vec<RecompensaDeMembro>,
     /// Chaos das vítimas jogadoras a persistir antes do ack de morte.
     pub(crate) chaos_vitimas: Vec<ChaosDeAlvo>,
+    /// Vítimas salvas pelo Nyerds (769): carga de `Equip[13]` a persistir/anunciar.
+    pub(crate) nyerds_salvos: Vec<NyerdsSalvo>,
 }
 
 /// Resultado de um pedido de ataque na cena.

@@ -12,10 +12,13 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
+from wyd_automacao.adaptadores.tunel_loopback import TunelLoopback, preparar_peer_loopback
 from wyd_automacao.dominio.sessao import SessaoCaptura
 
 HEALTH_URL_PADRAO = "http://127.0.0.1:17101/health"
-ESPERA_READY_S = 20.0
+LISTEN_PADRAO = "127.0.0.1:8281"
+PEER_PADRAO = "127.0.0.1:18281"
+ESPERA_READY_S = 90.0
 INTERVALO_READY_S = 0.2
 
 
@@ -46,9 +49,12 @@ def _sem_proxy(url: str, *, timeout: float) -> tuple[int, str]:
 class CapturaCliSistema:
     """Executa `wyd-captura start|mark|stop|verify|restore` com prazo."""
 
-    def __init__(self, *, health_url: str = HEALTH_URL_PADRAO) -> None:
-        self._health_url = health_url
+    def __init__(self, *, health_url: str | None = None) -> None:
+        self._health_url = (
+            health_url or os.environ.get("WYD_CAPTURE_HEALTH_URL") or HEALTH_URL_PADRAO
+        )
         self._ativos: dict[str, tuple[_ProcessoIniciado, TextIO, TextIO]] = {}
+        self._tunels: dict[str, TunelLoopback] = {}
 
     def _health_ok(self) -> bool:
         codigo, corpo = _sem_proxy(self._health_url, timeout=3.0)
@@ -111,15 +117,22 @@ class CapturaCliSistema:
         bin_dir: Path,
         logs_dir: Path,
         operator: str = "Automacao Dev",
-        listen: str = "127.0.0.1:8281",
-        peer: str = "127.0.0.1:18281",
+        listen: str | None = None,
+        peer: str | None = None,
         dois_canais: bool = False,
         sem_cliente_secs: int = 600,
         max_sessao_secs: int = 1800,
         ocioso_secs: int = 300,
-        espera_ready_s: float = 20.0,
+        espera_ready_s: float | None = None,
     ) -> SessaoCaptura:
-        """Sobe `wyd-captura start`, espera `ready` e devolve a sessao."""
+        """Sobe `wyd-captura start`, espera `ready` e devolve a sessao.
+
+        `listen` e `peer` aceitam override por `WYD_CAPTURE_LISTEN` e
+        `WYD_CAPTURE_PEER`; o health check usa `WYD_CAPTURE_HEALTH_URL`.
+        """
+        listen = listen or os.environ.get("WYD_CAPTURE_LISTEN") or LISTEN_PADRAO
+        peer = peer or os.environ.get("WYD_CAPTURE_PEER") or PEER_PADRAO
+        efetiva_espera_s = ESPERA_READY_S if espera_ready_s is None else espera_ready_s
         cli = bin_dir / "wyd-captura.exe"
         ecap = bin_dir / "wyd-capture-endpoint.exe"
         if not cli.is_file():
@@ -135,6 +148,10 @@ class CapturaCliSistema:
         env["WYD_CAPTURE_SEM_CLIENTE_SECS"] = str(sem_cliente_secs)
         env["WYD_CAPTURE_MAX_SESSAO_SECS"] = str(max_sessao_secs)
         env["WYD_CAPTURE_OCIOSO_SECS"] = str(ocioso_secs)
+        try:
+            peer_ecap, tunel = preparar_peer_loopback(peer)
+        except ValueError as exc:
+            raise RuntimeError(str(exc)) from exc
         comando = [
             str(cli),
             "start",
@@ -154,7 +171,7 @@ class CapturaCliSistema:
                 "--listen",
                 listen,
                 "--peer",
-                peer,
+                peer_ecap,
                 "--capture-root",
                 str(capture_root),
                 "--session-id",
@@ -172,12 +189,16 @@ class CapturaCliSistema:
         except OSError as exc:
             saida.close()
             erro.close()
+            if tunel is not None:
+                tunel.fechar()
             raise RuntimeError(f"falha ao iniciar wyd-captura: {exc}") from exc
         self._ativos[session_id] = (processo, saida, erro)
+        if tunel is not None:
+            self._tunels[session_id] = tunel
         session_dir = capture_root / session_id
         events = session_dir / "events.jsonl"
         dados_ready: dict[str, Any] | None = None
-        limite = time.monotonic() + espera_ready_s
+        limite = time.monotonic() + efetiva_espera_s
         while time.monotonic() < limite:
             time.sleep(INTERVALO_READY_S)
             dados_ready = self._ler_ready(events)
@@ -202,7 +223,7 @@ class CapturaCliSistema:
                 capture_root=str(capture_root),
             )
             self.finalizar_inicio(sessao)
-            raise RuntimeError(f"sessao nao ficou ready em {espera_ready_s:.0f}s: {session_id}")
+            raise RuntimeError(f"sessao nao ficou ready em {efetiva_espera_s:.0f}s: {session_id}")
         return SessaoCaptura(
             session_id=session_id,
             session_dir=str(session_dir),
@@ -329,6 +350,9 @@ class CapturaCliSistema:
 
     def finalizar_inicio(self, sessao: SessaoCaptura) -> None:
         """Espera o `start` terminar depois do ECAP sair; encerra se preciso."""
+        tunel = self._tunels.pop(sessao.session_id, None)
+        if tunel is not None:
+            tunel.fechar()
         ativo = self._ativos.pop(sessao.session_id, None)
         if ativo is None:
             return

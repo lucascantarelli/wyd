@@ -146,14 +146,17 @@ fn sortear_drop(rng: &mut GeradorMsvc, slot: usize, item: ItemNpc) -> Option<Ite
     }
 }
 
-fn recalcular_exp(atacante: &mut PersonagemResumo, mob: &MobEmCena) -> (i64, i32) {
+pub(super) fn exp_base(atacante: &PersonagemResumo, mob: &MobEmCena) -> i64 {
     let nivel_legado = atacante.level.max(1) - 1;
-    let exp_ganho = exp_do_abate(
+    exp_do_abate(
         mob.exp_reward,
         nivel_legado,
         mob.score.level,
         ContextoDeAbate::default(),
-    );
+    )
+}
+
+fn aplicar_exp_ganha(atacante: &mut PersonagemResumo, exp_ganho: i64) -> (i64, i32) {
     let ganho = u64::try_from(exp_ganho).unwrap_or(0);
     let tabela = curva_mortal();
     let teto = u64::try_from(teto_exp_mortal()).unwrap_or(0);
@@ -214,9 +217,12 @@ fn sortear_itens(
 ///
 /// Retorna `None` quando nada mudou ou o estado inicial está fora da faixa
 /// aceita pelo core; o chamador não persiste nem responde `UpdateEtc`.
-pub(super) fn conceder(
+/// Aplica ao personagem uma EXP já calculada (solo ou cota da equipe) e rola
+/// ouro/drops do abate; devolve o CAS a persistir.
+pub(super) fn conceder_com_exp(
     atacante: &mut PersonagemResumo,
     mob: &MobEmCena,
+    exp_ganho: i64,
     rng: &mut GeradorMsvc,
     catalogo: &CatalogoDeLoja,
 ) -> Option<CharacterRewardSave> {
@@ -226,7 +232,7 @@ pub(super) fn conceder(
     if !(1..=400).contains(&level_expected) || exp_expected < 0 || coin_expected < 0 {
         return None;
     }
-    let (exp_after, level_after) = recalcular_exp(atacante, mob);
+    let (exp_after, level_after) = aplicar_exp_ganha(atacante, exp_ganho);
     let ouro = ouro_do_abate(mob.coin_reward, mob.score.level, coin_expected, &mut || {
         rng.proximo()
     });

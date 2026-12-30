@@ -89,3 +89,43 @@ fn save_de_penalidade_persiste_item_de_morte_mesmo_sem_perda_de_exp() {
     assert_eq!(equip.after_item, None);
     assert_eq!((save.exp_expected, save.exp_after), (4_250, 4_250));
 }
+
+#[test]
+fn nyerds_769_em_equip_13_decrementa_carga_e_limpa_ao_zerar() {
+    let mut equip = [ItemResumo::VAZIO; 16];
+    equip[SLOT_ITEM_DE_MORTE] = ItemResumo {
+        index: ITEM_NYERDS,
+        qty: 1,
+        refine: 2,
+        ..ItemResumo::VAZIO
+    };
+    let mudanca = mudanca_do_nyerds(&equip).expect("Nyerds 769");
+    assert_eq!(mudanca.slot, 13);
+    assert_eq!(
+        mudanca.expected_item.map(|item| (item.index, item.refine)),
+        Some((769, 2))
+    );
+    let depois = mudanca.after_item.expect("carga restante");
+    assert_eq!((depois.index, depois.refine), (769, 1));
+    aplicar_item_de_morte(&mut equip, &mudanca);
+    assert_eq!((equip[13].index, equip[13].refine), (769, 1));
+
+    equip[13].refine = 1;
+    assert_eq!(
+        mudanca_do_nyerds(&equip).and_then(|mudanca| mudanca.after_item),
+        None,
+        "última carga limpa o slot"
+    );
+
+    equip[13] = ItemResumo {
+        index: 753,
+        qty: 1,
+        refine: 3,
+        ..ItemResumo::VAZIO
+    };
+    assert_eq!(mudanca_do_nyerds(&equip), None, "753 não é Nyerds");
+    assert!(
+        mudanca_do_item_de_morte(&equip).is_some(),
+        "753 segue o item de morte do respawn"
+    );
+}

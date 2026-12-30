@@ -60,12 +60,3 @@ pub const TAMANHO: usize = 30;
 
 /// Tamanho aceito do arquivo quando o cliente oficial anexa o trailer de 2 bytes.
 pub(crate) const TAMANHO_COM_TRAILER: usize = 32;
-
-/// Versão escrita quando o arquivo não existe: a do `Config.bin` do cliente 7662 medido
-/// (`V`, 2026-12-04). O fallback interno do cliente usa 7000 (`0x54a22b`), que é o estado
-/// "arquivo ausente"; o launcher grava a versão do cliente instalado, não a do fallback.
-pub const VERSAO_PADRAO: i16 = 7649;
-
-/// Defaults do cliente quando `Config.bin` não existe: o bloco que `WYD.exe` grava em
-/// `0x54a22b`–`0x54a2b2` (`V`, 2026-12-05), com som e música em 100 e brilho 57.
-const PADRAO: [i16; 14] = [7, 2, 100, 100, -1, 57, 2, 1, 1, 1, 0, 0, 0, 1];

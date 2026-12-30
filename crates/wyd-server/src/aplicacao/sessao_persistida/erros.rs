@@ -61,6 +61,12 @@ pub enum ErroSessaoPersistida {
     TrocaJaUsada,
     /// Canal ou slot de destino inválido para a emissão de troca.
     TrocaAlvoInvalido,
+    /// Regra de party recusou a operação (`G-04`).
+    Party(wyd_core::dominio::party::ErroDeParty),
+    /// Regra de troca entre jogadores recusou a operação (`G-06`).
+    Troca(wyd_core::dominio::troca::ErroDeTroca),
+    /// Regra de criação do Arch recusou a operação.
+    Arch(wyd_core::dominio::arch::ErroDeArch),
 }
 
 impl fmt::Display for ErroSessaoPersistida {
@@ -90,6 +96,9 @@ impl fmt::Display for ErroSessaoPersistida {
             Self::TrocaRecusada(erro) => write!(f, "troca de canal recusada: {erro}"),
             Self::TrocaJaUsada => write!(f, "token de troca ja usado"),
             Self::TrocaAlvoInvalido => write!(f, "canal de destino invalido"),
+            Self::Party(erro) => write!(f, "party recusada: {erro:?}"),
+            Self::Troca(erro) => write!(f, "troca recusada: {erro:?}"),
+            Self::Arch(erro) => write!(f, "arch recusado: {erro:?}"),
         }
     }
 }
@@ -99,6 +108,24 @@ impl std::error::Error for ErroSessaoPersistida {}
 impl From<StoreError> for ErroSessaoPersistida {
     fn from(erro: StoreError) -> Self {
         Self::Persistencia(erro)
+    }
+}
+
+impl From<wyd_core::dominio::party::ErroDeParty> for ErroSessaoPersistida {
+    fn from(erro: wyd_core::dominio::party::ErroDeParty) -> Self {
+        Self::Party(erro)
+    }
+}
+
+impl From<wyd_core::dominio::troca::ErroDeTroca> for ErroSessaoPersistida {
+    fn from(erro: wyd_core::dominio::troca::ErroDeTroca) -> Self {
+        Self::Troca(erro)
+    }
+}
+
+impl From<wyd_core::dominio::arch::ErroDeArch> for ErroSessaoPersistida {
+    fn from(erro: wyd_core::dominio::arch::ErroDeArch) -> Self {
+        Self::Arch(erro)
     }
 }
 

@@ -19,6 +19,7 @@ use wyd_launcher::api::{
     SituacaoIntegridade, EXE_PADRAO,
 };
 use wyd_launcher::modelo::manifesto::FileEntry;
+use wyd_launcher::porta::canais::{FonteCanais, RespostaCanais};
 use wyd_launcher::porta::fonte_http::Fonte;
 use wyd_launcher::porta::processo::Processo;
 use wyd_launcher_ui::adaptador::caminho::{
@@ -26,12 +27,15 @@ use wyd_launcher_ui::adaptador::caminho::{
 };
 use wyd_launcher_ui::adaptador::tauri::{jogar_fechando, jogar_fechando_com};
 use wyd_launcher_ui::api_local;
-use wyd_launcher_ui::comandos::abrir_jogo::{jogar_da_tela, jogar_em, jogar_em_com};
-use wyd_launcher_ui::comandos::atualizar::atualizar_em_com;
+use wyd_launcher_ui::comandos::abrir_jogo::{
+    jogar_da_tela, jogar_em, jogar_em_com, jogar_em_com_aviso,
+};
+use wyd_launcher_ui::comandos::atualizar::{atualizar_em_com, atualizar_em_com_aviso};
 use wyd_launcher_ui::comandos::configurar::{salvar_da_tela, salvar_em};
-use wyd_launcher_ui::comandos::escolher_pasta::escolher_pasta_em;
+use wyd_launcher_ui::comandos::escolher_pasta::{escolher_pasta_em, escolher_pasta_em_com_aviso};
 use wyd_launcher_ui::comandos::verificar::{
-    estado_do_dir, estado_em, logar_integridade, resultado_check, AVISO_SEM_SIG,
+    estado_do_dir, estado_em, estado_em_com_aviso, logar_integridade, resultado_check,
+    sincronizar_canais_na_abertura, AvisoCanais, AVISO_SEM_SIG,
 };
 use wyd_launcher_ui::erro::MensagemDeErro;
 use wyd_launcher_ui::estado::{integridade_dto, EstadoDaTela, IntegridadeDto};
@@ -46,6 +50,37 @@ fn tmpdir(tag: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("tmp");
     dir
+}
+
+/// `Config.bin` de fixture com versão 7649 e valores explícitos de teste.
+const CONFIG_BASE: [u8; 30] = [
+    0xe1, 0x1d, 0x07, 0x00, 0x02, 0x00, 0x14, 0x00, 0x14, 0x00, 0xff, 0xff, 0x31, 0x00, 0x02, 0x00,
+    0x01, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00,
+];
+
+const URL_CANAIS_TESTE: &str = "https://canais.invalid/api/canais";
+
+struct FonteCanaisFixa;
+
+impl FonteCanais for FonteCanaisFixa {
+    fn obter(&self, _url: &str) -> io::Result<RespostaCanais> {
+        Ok(RespostaCanais {
+            corpo: r#"{"list_version":"teste","channels":[]}"#.to_string(),
+            url_final: URL_CANAIS_TESTE.to_string(),
+        })
+    }
+}
+
+struct FonteCanaisFalha;
+
+impl FonteCanais for FonteCanaisFalha {
+    fn obter(&self, _url: &str) -> io::Result<RespostaCanais> {
+        Err(io::Error::other("portal fora do ar"))
+    }
+}
+
+fn gravar_config(dir: &Path) {
+    fs::write(dir.join("Config.bin"), CONFIG_BASE).expect("Config.bin");
 }
 
 struct FonteFalsa {
@@ -98,6 +133,7 @@ fn api_com_processo_falso(pid: u32) -> Api {
         Box::new(FabricaFalsa::new(&[])),
         Vec::new(),
     )
+    .com_fonte_canais(Box::new(FonteCanaisFixa), URL_CANAIS_TESTE)
 }
 
 struct FabricaFalsa {
@@ -216,6 +252,7 @@ fn erro_de_entrada_em_campo_conhecido_e_recusado() {
 #[test]
 fn comando_salvar_chama_o_nucleo_e_grava_no_disk() {
     let dir = tmpdir("salvar");
+    gravar_config(&dir);
 
     let primeiro = salvar_em(&dir, &entrada_teste()).expect("salvar");
     assert!(primeiro.contains("configuração salva em"), "{primeiro}");
@@ -235,6 +272,7 @@ fn comando_salvar_chama_o_nucleo_e_grava_no_disk() {
 #[test]
 fn comando_salvar_recusa_campo_invalido_sem_gravar() {
     let dir = tmpdir("salvar-invalido");
+    gravar_config(&dir);
     let mut entrada = entrada_teste();
     entrada.som = 101;
 
@@ -245,9 +283,10 @@ fn comando_salvar_recusa_campo_invalido_sem_gravar() {
         erro.contains("fora da faixa"),
         "o erro deve explicar a recusa: {erro}"
     );
-    assert!(
-        !dir.join("Config.bin").exists(),
-        "valor recusado não pode gravar Config.bin"
+    assert_eq!(
+        fs::read(dir.join("Config.bin")).expect("Config.bin"),
+        CONFIG_BASE,
+        "valor recusado não pode alterar Config.bin"
     );
     fs::remove_dir_all(&dir).ok();
 }
@@ -296,6 +335,7 @@ fn salvar_e_reler_devolve_exatamente_o_que_a_tela_escolheu() {
     // O ciclo do jogador: o formulário escolhe, `salvar_em` grava e a leitura de volta —
     // pelos getters que espelham o que `WYD.exe` aplica — devolve o mesmo escolhido.
     let dir = tmpdir("ida-volta");
+    gravar_config(&dir);
     let entrada = EntradaConfig {
         modo_video: 10,
         som: 7,
@@ -314,23 +354,14 @@ fn salvar_e_reler_devolve_exatamente_o_que_a_tela_escolheu() {
         "gravado não pode cair no padrão: {:?}",
         estado.avisos
     );
-    assert_eq!(estado.config.modo_video, 10);
-    assert_eq!(estado.config.resolucao, "1600×1200");
-    assert_eq!(
-        (
-            estado.config.som,
-            estado.config.musica,
-            estado.config.brilho
-        ),
-        (7, 88, 100)
-    );
-    assert!(estado.config.janela);
-    assert!(
-        !estado.config.dxt,
-        "desmarcado grava 1, que é DXT desligado"
-    );
-    assert_eq!(estado.config.cursor, 1, "cursor do sistema");
-    assert!(estado.config.camera_giratoria, "câmera giratória ligada");
+    let config = estado.config.expect("config lida");
+    assert_eq!(config.modo_video, 10);
+    assert_eq!(config.resolucao, "1600×1200");
+    assert_eq!((config.som, config.musica, config.brilho), (7, 88, 100));
+    assert!(config.janela);
+    assert!(!config.dxt, "desmarcado grava 1, que é DXT desligado");
+    assert_eq!(config.cursor, 1, "cursor do sistema");
+    assert!(config.camera_giratoria, "câmera giratória ligada");
 
     // Salvar de novo com a mesma tela não reescreve o arquivo nem mexe no backup.
     let segundo = salvar_em(&dir, &entrada).expect("salvar de novo");
@@ -366,6 +397,7 @@ fn jogar_aplica_a_configuracao_antes_de_abrir() {
     // O arquivo existe mas não é executável: o plano passa, a configuração é gravada e a
     // abertura falha com erro legível — sem panic e sem silêncio.
     let dir = tmpdir("jogar-aplica");
+    gravar_config(&dir);
     fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
     fs::write(dir.join("tabela.bin"), b"conteudo").expect("arquivo");
     fs::write(
@@ -408,6 +440,7 @@ fn jogar_aplica_a_configuracao_antes_de_abrir() {
 #[test]
 fn jogar_com_sucesso_registra_pid_e_configuracao_aplicada() {
     let dir = tmpdir("jogar-ok-config");
+    gravar_config(&dir);
     fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
     let api = api_com_processo_falso(4242);
 
@@ -828,12 +861,16 @@ fn modos_do_dto_seguem_a_tabela_do_cliente() {
 }
 
 #[test]
-fn estado_de_pasta_nova_usa_padrao_e_avisa() {
+fn estado_de_pasta_nova_nao_inventa_config_e_avisa() {
     let dir = tmpdir("novo");
     let estado = estado_do_dir(&dir, EXE_PADRAO);
     assert!(!estado.executavel_presente);
     assert_eq!(estado.integridade.estado, "ausente");
     assert_eq!(estado.modos.len(), 11);
+    assert!(
+        estado.config.is_none(),
+        "o launcher não traz config do cliente"
+    );
     assert!(
         estado.avisos.iter().any(|a| a.contains("Config.bin")),
         "avisos: {:?}",
@@ -845,6 +882,7 @@ fn estado_de_pasta_nova_usa_padrao_e_avisa() {
 #[test]
 fn estado_mostra_config_real_e_executavel_presente() {
     let dir = tmpdir("com-cliente");
+    gravar_config(&dir);
     fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
     salvar_em(
         &dir,
@@ -863,8 +901,9 @@ fn estado_mostra_config_real_e_executavel_presente() {
 
     let estado = estado_do_dir(&dir, EXE_PADRAO);
     assert!(estado.executavel_presente);
-    assert_eq!(estado.config.resolucao, "1024×768");
-    assert_eq!(estado.config.som, 90);
+    let config = estado.config.expect("config lida");
+    assert_eq!(config.resolucao, "1024×768");
+    assert_eq!(config.som, 90);
     fs::remove_dir_all(&dir).ok();
 }
 
@@ -971,7 +1010,13 @@ fn manifesto_valido_vira_confiavel_para_atualizar() {
             .trim()
             .to_string(),
     };
-    let api_assinada = Api::local(vec![chave]);
+    let api_assinada = Api::com_portas(
+        Box::new(ArquivoLocal),
+        Box::new(ProcessoFalso { pid: 0 }),
+        Box::new(FabricaFalsa::new(&[])),
+        vec![chave],
+    )
+    .com_fonte_canais(Box::new(FonteCanaisFixa), URL_CANAIS_TESTE);
     let erro = atualizar_em_com(&api_assinada, &dir_sem_sig, |_| {})
         .expect_err("manifesto sem url falha antes de baixar");
     assert!(erro.contains("fonte do patch falhou"), "{erro}");
@@ -998,7 +1043,8 @@ fn atualizar_aplica_patch_registra_progresso_e_log() {
         Box::new(ProcessoFalso { pid: 0 }),
         Box::new(FabricaFalsa::new(&[("tabela.bin", bytes)])),
         Vec::new(),
-    );
+    )
+    .com_fonte_canais(Box::new(FonteCanaisFixa), URL_CANAIS_TESTE);
     let vistos: Rc<RefCell<Vec<api::Progresso>>> = Rc::new(RefCell::new(Vec::new()));
     let destino = Rc::clone(&vistos);
 
@@ -1084,21 +1130,182 @@ fn manifesto_json_sem_chave_retorna_nao_assinado() {
 }
 
 #[test]
+fn captura_ecap_preserva_serverlist_e_sn_sem_sincronizar_canais() {
+    let dir = tmpdir("captura-ecap");
+    gravar_config(&dir);
+    fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
+    let serverlist = vec![0x5a; 7040];
+    let sn = b"sn-ecap".to_vec();
+    fs::write(dir.join("serverlist.bin"), &serverlist).expect("serverlist");
+    fs::write(dir.join("sn.bin"), &sn).expect("sn");
+    let api = api_com_processo_falso(8181).sem_sincronizacao_canais();
+    assert!(!api.sincronizacao_canais_ativa());
+
+    let aviso = sincronizar_canais_na_abertura(&api, &dir);
+    assert!(aviso.is_none());
+    assert_eq!(
+        fs::read(dir.join("serverlist.bin")).expect("serverlist"),
+        serverlist
+    );
+    assert_eq!(fs::read(dir.join("sn.bin")).expect("sn"), sn);
+    let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
+    assert!(
+        log.contains("sincronização preservada"),
+        "o log deve registrar a preservação: {log}"
+    );
+
+    let resposta = jogar_em_com(&api, &dir, EXE_PADRAO, None).expect("jogar");
+    assert!(resposta.contains("PID 8181"), "{resposta}");
+    assert_eq!(
+        fs::read(dir.join("serverlist.bin")).expect("serverlist"),
+        serverlist
+    );
+    assert_eq!(fs::read(dir.join("sn.bin")).expect("sn"), sn);
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn falha_de_canais_na_abertura_vira_aviso_do_estado() {
+    let dir = tmpdir("canais-abertura");
+    fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
+    let api =
+        api_com_processo_falso(1).com_fonte_canais(Box::new(FonteCanaisFalha), URL_CANAIS_TESTE);
+
+    let aviso = sincronizar_canais_na_abertura(&api, &dir).expect("falha deve gerar aviso");
+    assert!(aviso.contains("portal fora do ar"), "{aviso}");
+    let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
+    assert!(
+        log.contains(&aviso),
+        "o aviso fica registrado no log: {log}"
+    );
+
+    let guardado = AvisoCanais::novo(Some(aviso.clone()));
+    let texto = guardado.texto().expect("aviso guardado");
+    let mut tela = EstadoDaTela::carregando(&dir, EXE_PADRAO);
+    let estado = estado_em_com_aviso(&mut tela, Some(&texto)).expect("estado da janela");
+    assert!(
+        estado.avisos.iter().any(|a| a == &aviso),
+        "avisos: {:?}",
+        estado.avisos
+    );
+    assert!(
+        tela.estado()
+            .expect("pronta")
+            .avisos
+            .iter()
+            .any(|a| a == &aviso),
+        "o DTO concluído guarda o aviso"
+    );
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn trocar_de_pasta_limpa_aviso_de_canais_da_pasta_anterior() {
+    let dir1 = tmpdir("aviso-pasta-1");
+    let dir2 = tmpdir("aviso-pasta-2");
+    fs::write(dir1.join(EXE_PADRAO), b"exe falso").expect("exe");
+    fs::write(dir2.join(EXE_PADRAO), b"exe falso").expect("exe");
+    let mut tela = EstadoDaTela::carregando(&dir1, EXE_PADRAO);
+    estado_em(&mut tela).expect("estado");
+    let aviso = AvisoCanais::novo(Some(
+        "canais: sincronização falhou: portal fora do ar".to_string(),
+    ));
+
+    let dto = escolher_pasta_em_com_aviso(&mut tela, Some(dir2.clone()), Some(&aviso))
+        .expect("trocar pasta");
+
+    assert!(
+        aviso.texto().is_none(),
+        "o aviso não pode ficar preso à pasta antiga"
+    );
+    assert!(
+        !dto.avisos.iter().any(|a| a.starts_with("canais:")),
+        "o estado da nova pasta não pode repetir o aviso antigo: {:?}",
+        dto.avisos
+    );
+
+    let aviso_cancelado = AvisoCanais::novo(Some(
+        "canais: sincronização falhou: portal fora do ar".to_string(),
+    ));
+    let dto = escolher_pasta_em_com_aviso(&mut tela, None, Some(&aviso_cancelado))
+        .expect("cancelar pasta");
+    assert!(
+        aviso_cancelado.texto().is_some(),
+        "cancelar o diálogo preserva o aviso da pasta atual"
+    );
+    assert!(
+        dto.avisos.iter().any(|a| a.starts_with("canais:")),
+        "o aviso da pasta atual continua no estado: {:?}",
+        dto.avisos
+    );
+    fs::remove_dir_all(&dir1).ok();
+    fs::remove_dir_all(&dir2).ok();
+}
+
+#[test]
+fn sync_posterior_limpa_aviso_de_canais() {
+    let dir = tmpdir("sync-posterior");
+    gravar_config(&dir);
+    fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
+    let aviso = AvisoCanais::novo(Some(
+        "canais: sincronização falhou: portal fora do ar".to_string(),
+    ));
+    let api_falha =
+        api_com_processo_falso(7000).com_fonte_canais(Box::new(FonteCanaisFalha), URL_CANAIS_TESTE);
+    let _ = jogar_em_com_aviso(&api_falha, &dir, EXE_PADRAO, None, Some(&aviso))
+        .expect_err("sync falho");
+    assert!(aviso.texto().is_some(), "sync que falha não limpa o aviso");
+
+    let api = api_com_processo_falso(7171);
+    jogar_em_com_aviso(&api, &dir, EXE_PADRAO, Some(&entrada_teste()), Some(&aviso))
+        .expect("jogar sincroniza canais");
+    assert!(aviso.texto().is_none(), "o sync do Jogar limpa o aviso");
+    fs::remove_dir_all(&dir).ok();
+
+    let dir = tmpdir("sync-posterior-atualizar");
+    let bytes: &[u8] = b"conteudo";
+    let json = r#"{"schema":1,"channel":"stable","version":"1.0.0","client_build":"0000000000000000000000000000000000000000000000000000000000000000","min_version":"0.9.0","files":[{"path":"tabela.bin","size":8,"sha256":"92359bb294288000958de4f1f20d5778681b14bfe2f0868104f79230942a6984","url":"https://exemplo.invalid/tabela.bin"}]}"#;
+    fs::write(dir.join("manifest.json"), json).expect("manifesto");
+    let api = Api::com_portas(
+        Box::new(ArquivoLocal),
+        Box::new(ProcessoFalso { pid: 0 }),
+        Box::new(FabricaFalsa::new(&[("tabela.bin", bytes)])),
+        Vec::new(),
+    )
+    .com_fonte_canais(Box::new(FonteCanaisFixa), URL_CANAIS_TESTE);
+    let aviso = AvisoCanais::novo(Some(
+        "canais: sincronização falhou: portal fora do ar".to_string(),
+    ));
+    atualizar_em_com_aviso(&api, &dir, Some(&aviso), |_| {}).expect("atualizar");
+    assert!(aviso.texto().is_none(), "o sync do Atualizar limpa o aviso");
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn comando_estado_transiciona_e_recarrega_config_real() {
     let dir = tmpdir("estado-em");
     fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
     let mut tela = EstadoDaTela::carregando(&dir, EXE_PADRAO);
 
     let inicial = estado_em(&mut tela).expect("carga inicial");
-    assert_eq!(inicial.config.modo_video, 7, "padrão sem Config.bin");
+    assert!(
+        inicial.config.is_none(),
+        "sem Config.bin não inventa padrão"
+    );
+    assert!(
+        inicial.avisos.iter().any(|a| a.contains("Config.bin")),
+        "avisos: {:?}",
+        inicial.avisos
+    );
     assert!(inicial.executavel_presente);
     assert!(!tela.esta_carregando());
     assert_eq!(tela.dir(), dir.as_path());
     assert_eq!(tela.exe(), EXE_PADRAO);
 
+    gravar_config(&dir);
     salvar_em(&dir, &entrada_teste()).expect("salvar por fora");
     let recarregado = estado_em(&mut tela).expect("recarregar");
-    assert_eq!(recarregado.config.modo_video, 9);
+    assert_eq!(recarregado.config.as_ref().expect("config").modo_video, 9);
     assert_eq!(tela.estado(), Some(&recarregado));
     fs::remove_dir_all(&dir).ok();
 }
@@ -1133,12 +1340,13 @@ fn comando_escolher_pasta_cancelado_recarrega_pasta_atual() {
     fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
     let mut tela = EstadoDaTela::carregando(&dir, EXE_PADRAO);
     let inicial = estado_em(&mut tela).expect("estado");
-    assert_eq!(inicial.config.modo_video, 7);
+    assert!(inicial.config.is_none());
 
+    gravar_config(&dir);
     salvar_em(&dir, &entrada_teste()).expect("salvar por fora");
     let atualizado = escolher_pasta_em(&mut tela, None).expect("cancelado recarrega");
 
-    assert_eq!(atualizado.config.modo_video, 9);
+    assert_eq!(atualizado.config.as_ref().expect("config").modo_video, 9);
     assert_eq!(atualizado.pasta, dir.display().to_string());
     assert_eq!(tela.dir(), dir.as_path());
     assert_eq!(tela.estado(), Some(&atualizado));
@@ -1167,6 +1375,7 @@ fn comando_escolher_pasta_recusa_troca_durante_carga() {
 #[test]
 fn comando_salvar_usa_pasta_do_estado() {
     let dir = tmpdir("salvar-da-tela");
+    gravar_config(&dir);
     let mut tela = EstadoDaTela::carregando(&dir, EXE_PADRAO);
     estado_em(&mut tela).expect("estado");
 
@@ -1182,6 +1391,7 @@ fn comando_salvar_usa_pasta_do_estado() {
 #[test]
 fn comando_jogar_fecha_janela_no_sucesso() {
     let dir = tmpdir("jogar-fecha-ok");
+    gravar_config(&dir);
     fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
     let mut tela = EstadoDaTela::carregando(&dir, EXE_PADRAO);
     estado_em(&mut tela).expect("estado");
@@ -1341,6 +1551,7 @@ fn mensagem_de_manifesto_centraliza_registros_e_codigo() {
 #[test]
 fn mensagem_de_erro_de_configuracao_usa_codigo_estavel() {
     let dir = tmpdir("erro-config");
+    gravar_config(&dir);
     let mut entrada = entrada_teste();
     entrada.som = 101;
     let erro = api_local()

@@ -34,6 +34,11 @@ verificação de criação do Arch, que é o **300**.
 > transformação. No banco usar código (`mortal`, `god`, `arch`, `subcelestial`, `god2`,
 > `nightmare`) e exibir o rótulo — nunca gravar o texto.
 
+> **Estado no servidor (2026-12-29, `V`/`H`):** a criação do Arch nasce nível 1 com a ficha base
+> da classe do Sephirot, sem copiar skills/atributos do Mortal; o Mortal permanece na vaga 0. O
+> `+8` atributo/nível do Arch e o bônus do nível 370 são regras de progressão futura (`H`); as
+> alternativas de sincronização estão em `classes.md` §4.
+
 ---
 
 ## 2. Pontos por nível
@@ -59,6 +64,14 @@ e ela existe no banco como `level_item` com **159 linhas**: as 2 do item 3751 fi
 o slot 3751 está vazio no cliente.
 
 Colunas: `level`, `class_id`, `type_id`, `item_index`, `extras`.
+
+No seed atual, `extras` é o array posicional de três pares `(efeito, valor)` copiados do
+`LevelItem.txt`: 158 das 159 linhas trazem `EF_SANC` (`43`) com refino 3 ou 5; a linha da
+montaria (149) não traz esse par. A entrega aplica o refino no item gravado (`V`,
+`personagem/premio.rs`). Não há ancient nem gema em `extras` no seed, então a entrega grava
+`ancient=false` e gema 0; os demais pares de efeito não têm coluna em `game.character_item` e
+ficam sem persistência (`H`). Quando a mochila está cheia, o fallback `ops.delivery_queue` guarda
+só `item_index`/`qty` e não preserva o refino (`H`).
 
 - `class_id`: **0 = TransKnight, 1 = Foema, 2 = BeastMaster, 3 = Huntress**
   (documentado no cabeçalho do próprio insumo).

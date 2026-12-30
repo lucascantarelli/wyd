@@ -151,7 +151,7 @@ def preparar_sessao_canal(
         sem_cliente_secs=900,
         max_sessao_secs=3600,
         ocioso_secs=600,
-        espera_ready_s=25.0,
+        espera_ready_s=90.0,
     )
 
 
@@ -175,6 +175,7 @@ def abrir_cliente(
         relogio=relogio,
         client_dir=client_dir,
         pids_anteriores=processos.pids_por_nome("WYDLauncher"),
+        sem_sincronizar_canais=True,
     )
     salvar_tela(
         tela=tela,

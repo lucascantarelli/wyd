@@ -7,11 +7,11 @@
 //! As contagens vêm de `plano-migrations.md` §4 (tabela "Declarada × Medida") e dos cabeçalhos dos
 //! seis seeds originais, que nomeiam cada diferença em relação ao legado: 3.220 itens catalogados com 59
 //! efeitos (55 do vocabulário + 4 códigos de gema), 154 skills, 1.983 templates (8 aliases de blob),
-//! 6.100 NPCs do snapshot + 11 do Campo de Treinamento, 6.704 slots de loja, 159 `level_item` (item
+//! 6.100 NPCs do snapshot + 11 do Campo de Treinamento + 2 NPCs custom do Arch, 6.704 slots de loja, 159 `level_item` (item
 //! 3751 vazio no cliente), 52 regiões, 49 itens de chão **omitidos** por falta de mapa na origem,
 //! 15 passos de refino, 4 gemas, 36 SANC, 36 combinações, 52 regras de acessório (15 sem item de
-//! bônus provado), a cadeia de 1 quest com 4 passos e 3 recompensas, e o recorte medido de mapas e
-//! rotas do cliente 7662 (mapa global 0 e o par Armia↔Noatun).
+//! bônus provado), a cadeia de 1 quest com 4 passos e 3 recompensas, as 2 quests oficiais do Arch,
+//! e o recorte medido de mapas e rotas do cliente 7662 (mapa global 0 e o par Armia↔Noatun).
 
 use super::valor;
 
@@ -51,7 +51,7 @@ fn taxonomia_item_e_skill_tem_as_linhas_de_lookup_e_catalogo() {
 fn mundo_tem_templates_npcs_lojas_niveis_e_regioes() {
     // 0020_seed_world: o cabeçalho nomeia as exclusões; a linha existe só onde foi provada.
     conferir("0020", "npc_template", 1983);
-    conferir("0020", "npc_definition", 6111);
+    conferir("0020", "npc_definition", 6113);
     conferir("0020", "npc_shop_item", 6704);
     conferir("0020", "level_item", 159);
     conferir("0020", "region", 52);
@@ -98,8 +98,8 @@ fn regras_tem_refino_gemas_sanc_composicao_e_acessorio() {
 
 #[test]
 fn quests_eventos_e_arenas_do_campo_existem() {
-    conferir("0027", "quest", 1);
-    conferir("0027", "quest_step", 4);
+    conferir("0027+0043", "quest", 3);
+    conferir("0027+0043", "quest_step", 14);
     conferir("0027", "quest_reward", 3);
     conferir("0027", "world_event", 3);
     conferir("0027", "event_schedule", 3);
@@ -163,12 +163,17 @@ fn content_version_sela_a_serie() {
     );
     assert_eq!(
         valor("SELECT version FROM content.content_version"),
-        "8",
-        "mapas: a série de seeds fecha `content_version` em 8 (plano §4)"
+        "9",
+        "Arch: a série de seeds fecha `content_version` em 9"
     );
     assert_eq!(
         valor("SELECT note FROM content.content_version"),
-        "seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente 7662",
-        "mapas: a nota nomeia o dataset novo de mapas/rotas"
+        "seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente 7662; quests oficiais do Arch",
+        "Arch: a nota nomeia as quests oficiais do Arch"
+    );
+    assert_eq!(
+        valor("SELECT count(*) FROM content.quest WHERE code IN ('a_procura_da_vida_eterna', 'um_novo_comeco')"),
+        "2",
+        "Arch: as duas quests oficiais precisam existir no catálogo"
     );
 }

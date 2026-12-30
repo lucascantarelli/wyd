@@ -15,6 +15,7 @@ use super::leitura::Pedido;
 use super::resposta;
 use super::selecao::client_id;
 use super::servidor::log;
+use super::visibilidade::CentralDeCena;
 use super::Erro;
 
 /// Aceita um login que traz token no campo `zero`; `None` significa recusa.
@@ -82,6 +83,7 @@ pub(super) fn atender_srv(
     aberta: Option<&SessaoAberta>,
     pedido: &Pedido,
     slot_em_cena: Option<i16>,
+    cena: Option<&CentralDeCena>,
     encerrar: &mut bool,
 ) -> Result<(), Erro> {
     let whisper = match MessageWhisper::decode_client(&pedido.pacote) {
@@ -95,6 +97,17 @@ pub(super) fn atender_srv(
             return Ok(());
         }
     };
+    if crate::dominio::gm::eh_sussurro_gm(whisper.mob_name_bytes(), whisper.text_bytes()) {
+        return super::gm::tratar(
+            escritor,
+            sessoes,
+            aberta,
+            slot_em_cena,
+            pedido.key_word,
+            &whisper,
+            cena,
+        );
+    }
     let canal_atual = sessoes.map_or(0, |sessoes| sessoes.canal().channel());
     let comando =
         troca_canal::interpretar_srv(whisper.mob_name_bytes(), whisper.text_bytes(), canal_atual);

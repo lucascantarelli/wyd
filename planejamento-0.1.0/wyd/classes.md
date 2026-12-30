@@ -297,6 +297,29 @@ e a recomendação para maximizar pontos — ver dossiê §2.1 (D-3).
 > e o Arch com o mesmo nome. No banco isso vira duas linhas ligadas por `arch_of_id`, e a
 > sincronização é uma regra de servidor — não um trigger.
 
+### Skills e atributos do Arch no servidor (2026-12-29, `V`/`P`/`H`)
+
+**Implementado (`V`, comportamento conservador):** o Arch nasce na vaga 1, nível 1 e EXP 0,
+com a ficha inicial e o kit base da classe escolhida pelo Sephirot (`banco_de_arch`): atributos,
+HP/MP, `score`/`special`/`short_skill` e barra de skills da classe, rosto (slot 0) e kill mark
+(slot 79). Não copia atributos investidos, skills aprendidas, mochila ou equipamento do Mortal; o
+Mortal permanece intacto (salvo o consumo de Pedra e Sephirot). Critérios de teste já cobertos:
+`banco_de_arch_conserva_rosto_e_kill_mark`, `banco_de_cobre_ficha_kit_e_scores_das_quatro_classes`,
+`mortal_vira_arch_na_vaga_1_e_consome_pedra_e_sephirot` e `arch_processo_pg` (classe do Sephirot,
+nível 1 no banco e Mortal na vaga 0 após relogin).
+
+**Alternativas (`H`, não implementadas até a captura do cliente 7662):**
+1. **Cópia integral no ato da criação** — clonar atributos/skills do Mortal para o Arch; simples,
+   mas congela o desenvolvimento separado e contradiz "evoluem com o personagem principal".
+2. **Herança parcial** — levar só linhagens/skills escolhidas nas quests e atributos base; exige
+   definir a origem exata do pool de pontos (`+8` por nível) e o que acontece se o Mortal mudar.
+3. **Espelho dinâmico** — Mortal é a fonte de skills/atributos e o Arch só guarda o delta; exige
+   regra de sincronização em toda escrita dos dois personagens (mais complexa e sem evidência de
+   fio).
+
+O `+8` atributos por nível e o bônus do nível 370 são regra de progressão futura (`H`), não são
+aplicados na criação do Arch.
+
 ---
 
 ## 5. O que cada classe faz melhor

@@ -27,6 +27,7 @@ def test_sem_argumentos_mostra_ajuda() -> None:
     resultado = runner.invoke(app, [])
     assert "diagnostico" in resultado.output
     assert "captura" in resultado.output
+    assert "launcher" in resultado.output
     assert "relay" in resultado.output
     assert "login" in resultado.output
     assert "sombra" in resultado.output

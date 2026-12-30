@@ -19,6 +19,7 @@ fn dados() -> DadosDeAtaque {
         progresso: 0,
         semente: 1,
         permite_proc: false,
+        party: Vec::new(),
     }
 }
 
@@ -140,4 +141,83 @@ fn mob_repetido_no_pacote_morre_uma_vez_e_e_recusado_depois() {
         central.atacar(atacante, 2_000, &[1000], &dados),
         ResultadoDeAtaqueNaCena::Recusado("fora_da_vista")
     ));
+}
+
+#[test]
+fn abate_em_equipe_rateia_exp_sem_duplicar_total() {
+    let central = CentralDeCena::com_npcs(Arc::new(vec![mob_combatente()]));
+    central.registrar(SessionId::novo(11), escritor_falho(), atacante());
+    let mut membro = personagem_de("Aprendiz", 33, 7, (2115, 2100), 31_100, 50);
+    membro.level = 1;
+    membro.exp = 0;
+    membro.coin = 1_000;
+    membro.current_score.level = 1;
+    membro.base_score.level = 1;
+    central.registrar(SessionId::novo(12), escritor_falho(), membro);
+    let mut dados = dados();
+    dados.party = vec![SessionId::novo(11), SessionId::novo(12)];
+    let ResultadoDeAtaqueNaCena::Resolvido(relato) =
+        central.atacar(SessionId::novo(11), 1_000, &[1000], &dados)
+    else {
+        panic!("abate de mob deveria resolver");
+    };
+    let do_matador = relato.recompensa.expect("recompensa do matador");
+    assert_eq!(relato.recompensas_de_equipe.len(), 1);
+    let do_membro = &relato.recompensas_de_equipe[0];
+    assert_eq!(do_membro.sessao, SessionId::novo(12));
+    assert!(do_matador.exp_after > 0);
+    assert!(do_membro.save.exp_after > 0);
+    assert_eq!(do_matador.exp_after + do_membro.save.exp_after, 4_250);
+}
+
+#[test]
+fn membro_morto_nao_recebe_exp_em_equipe() {
+    let central = CentralDeCena::com_npcs(Arc::new(vec![mob_combatente()]));
+    central.registrar(SessionId::novo(11), escritor_falho(), atacante());
+    let mut membro = personagem_de("Aprendiz", 33, 7, (2115, 2100), 31_100, 50);
+    membro.level = 1;
+    membro.exp = 0;
+    membro.hp = 0;
+    membro.current_score.level = 1;
+    membro.current_score.hp = 0;
+    membro.base_score.level = 1;
+    central.registrar(SessionId::novo(12), escritor_falho(), membro);
+    let mut dados = dados();
+    dados.party = vec![SessionId::novo(11), SessionId::novo(12)];
+    let ResultadoDeAtaqueNaCena::Resolvido(relato) =
+        central.atacar(SessionId::novo(11), 1_000, &[1000], &dados)
+    else {
+        panic!("abate de mob deveria resolver");
+    };
+    assert!(relato.recompensas_de_equipe.is_empty());
+    let do_matador = relato.recompensa.expect("recompensa do matador");
+    assert_eq!(do_matador.exp_after, 4_250);
+    let atual = central
+        .personagem_da_sessao(SessionId::novo(12))
+        .expect("membro em cena");
+    assert_eq!(atual.exp, 0);
+}
+
+#[test]
+fn membro_fora_de_alcance_nao_recebe_exp_em_equipe() {
+    let central = CentralDeCena::com_npcs(Arc::new(vec![mob_combatente()]));
+    central.registrar(SessionId::novo(11), escritor_falho(), atacante());
+    let mut membro = personagem_de("Aprendiz", 33, 7, (2200, 2100), 31_100, 50);
+    membro.level = 1;
+    membro.exp = 0;
+    membro.current_score.level = 1;
+    membro.base_score.level = 1;
+    central.registrar(SessionId::novo(12), escritor_falho(), membro);
+    let mut dados = dados();
+    dados.party = vec![SessionId::novo(11), SessionId::novo(12)];
+    let ResultadoDeAtaqueNaCena::Resolvido(relato) =
+        central.atacar(SessionId::novo(11), 1_000, &[1000], &dados)
+    else {
+        panic!("abate de mob deveria resolver");
+    };
+    assert!(relato.recompensas_de_equipe.is_empty());
+    let atual = central
+        .personagem_da_sessao(SessionId::novo(12))
+        .expect("membro em cena");
+    assert_eq!(atual.exp, 0);
 }

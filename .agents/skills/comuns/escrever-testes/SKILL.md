@@ -40,11 +40,23 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
    - **contrato** — API, migration, pacote ou schema que outro sistema consome;
    - **ponta a ponta** — fluxo completo com cliente ou navegador; só quando o risco está na integração.
 3. **Rust.** `#[cfg(test)]` no módulo para unidade; `crates/<crate>/tests/` quando o `Cargo.toml` já
-   declara o alvo. Teste que exige PostgreSQL usa a feature `pg` e a variável de conexão documentada;
-   sem a credencial, o alvo não roda e isso é limitação registrada, não teste pulado em silêncio.
- Não há suíte de testes Python configurada. Python no repositório é
- `crates/wyd-db/scripts/explain_cobertura.py` e `wyd-docs/main.py`; script novo com teste Python
- exige decisão e local definidos pelo dono.
+   declara o alvo. Teste que exige PostgreSQL usa a feature `pg` e roda no PostgreSQL local já
+   atualizado (Compose `db`): exporte os DSNs das variáveis do `.env` (`WYD_DB_TEST_URL`/
+   `WYD_DB_TEST_DSN`, `WYD_ADMIN_TEST_URL`, `WYD_DB_URL_ADMIN`, `WYD_SERVER_TEST_URL`, `DATABASE_URL`)
+   sem imprimir valores; não suba ambiente descartável. Teste destrutivo (`TRUNCATE`, `down/up` de
+   migrations) usa uma base local separada no mesmo PostgreSQL (ou o alvo pede banco vazio/cluster
+   sem papéis); nunca aponte o `down/up` para o banco `wyd` de desenvolvimento. Sem DSN, o alvo não
+   roda e a falta é registrada, nunca `#[ignore]` silencioso.
+   Testes de processo do `wyd-admin` e o E2E `fronteira-papel` herdam o ambiente do shell: rode-os
+   com `RUST_TEST_THREADS=1` (o harness usa `TRUNCATE`) e sem `WYD_SERVER_CONTROL_URLS` herdado
+   quando o valor não respeita o formato aceito pelo binário; o E2E real do portal usa
+   `WYD_ADMIN_BIN` e as DSNs da base local separada (`DATABASE_URL`, `WYD_ADMIN_DB_URL`,
+   `WYD_TEST_ADMIN_URL`, `SESSION_SECRET`).
+4. **Python.** A automação do cliente mora em `wyd-client/automacoes/` e roda com `uv`/pytest:
+   `make py-test` (unidade e contrato), `make py-test-windows` (suite completa no Windows) e
+   `make py-cov` (piso de 80% total e 90% em `dominio/`). Scripts Python fora dessa pasta seguem a
+   skill `escrever-codigo-python`. Teste que dirige o cliente real registra o que não rodou; não
+   simule a tela para chamar de E2E real.
 5. **Next.js.** Use os alvos do Makefile: `make next-test-unit`, `make next-test-integration` e
  `make next-test-e2e`; o build é `make next-build`. A suíte mora em `wyd-portal/tests/`.
 6. **Um comportamento por teste.** Arrange/act/assert curto; nome descreve o comportamento, não o método.
@@ -79,9 +91,9 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 | Ferramenta | Uso | Limite |
 |---|---|---|
 | `cargo test` (e `cargo llvm-cov` para cobertura) | unidade, integração e doc Rust | `--locked` no CI; workspace na raiz; sem `nextest` |
-| `make rust-test-unit` / `make rust-test-integration` | atalhos do Makefile | integração usa PostgreSQL; sem credencial, registre |
-| `make next-test-*` | unidade, integração e e2e do portal | requer o ambiente do portal |
-| `python3` | script Python existente (`explain_cobertura.py`) | sem suíte de testes Python configurada |
+| `make rust-test-unit` / `make rust-test-integration` | atalhos do Makefile | integração usa o PostgreSQL local via DSN do ambiente; sem credencial, registre |
+| `make next-test-*` / `make next-cov` | unidade, integração, e2e e cobertura do portal | requer o ambiente do portal |
+| `uv run pytest` em `wyd-client/automacoes/` | unidade, contrato e Windows da automação (`make py-test`, `make py-cov`) | testes Windows exigem host Windows; registre o que não rodou |
 | `provar-contra-cliente` | pacote contra cliente real | fora do escopo desta skill |
 | `freebuff-sequential-thinking` | decidir nível de prova com trade-off | plano no PR |
 
