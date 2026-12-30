@@ -291,10 +291,11 @@ escopo.
   fim de build, teste ou captura, apague o resíduo (diretório `target/`, temporários, dumps, logs e
   binários de diagnóstico) antes de encerrar a tarefa; resíduo que sobra é limpo na hora, não no fim
   do dia.
-- **Limites de ambiente.** Alvos que exigem cluster sem papéis (`provision_pg`) ou base vazia
-  (`reversibilidade_pg`) são registrados como bloqueio/condição de ambiente; não altere o banco
-  de desenvolvimento nem o CI para contornar. Teste que exige cliente 7662 real só conta como executado
-  com evidência do cliente; o que não rodou é listado.
+- **Limites de ambiente.** Alvos que exigem cluster sem papéis (`provision_pg`) são registrados como
+  bloqueio/condição de ambiente; não altere o banco de desenvolvimento nem o CI para contornar.
+  `reversibilidade_pg` roda em transação com `ROLLBACK` na base local preparada, sem recriar base.
+  Teste que exige cliente 7662 real só conta como executado com evidência do cliente; o que não
+  rodou é listado.
 
 ---
 

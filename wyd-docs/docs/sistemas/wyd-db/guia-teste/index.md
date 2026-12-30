@@ -17,7 +17,7 @@ data; o guia proíbe chamar de verde o que não rodou.
 | `unidade` | camadas sem SQL: versão, slug, checksum, parser de arquivo, série, DSN, configuração, erros, fonte de disco, fila de save, validação de grant e tipos de identidade | não | testes |
 | `contrato` | forma da série (contiguidade, `down`, FK, seed, constraint e tipo), catálogo × série e as fachadas públicas de `migrate`/`provision` | não | testes: `CAP-01`–`CAP-08` |
 | `sistema` | schema e cenários `CAP-09`–`CAP-36` e `CAP-38`–`CAP-39` por `psql`, casos de repositório/save por `sqlx`, as linhas das seis seeds, privilégio por papel, células `P` da rastreabilidade e a matriz `CAP-nn` | sim, base migrada com papéis | testes |
-| `reversibilidade` | ciclo SQL `up → down → up` por `psql`; não passa pelo runner | sim, base vazia | testes |
+| `reversibilidade` | ciclo SQL `up → down → up` por `psql`, em transação com `ROLLBACK`; não passa pelo runner | sim, base preparada com papéis | testes |
 | `runner` | porta `PgAdapter`: ledger, transação por arquivo, drift e advisory lock em duas sessões | sim, URL com `wyd_migrator` | testes; fecha `CAP-37` |
 | `provision` | os seis papéis do `render()`: criar, conferir e remover | sim, cluster sem papéis | testes |
 

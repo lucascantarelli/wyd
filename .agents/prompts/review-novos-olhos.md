@@ -45,6 +45,7 @@ Após várias rodadas de implementações, precisamos revisar o código com uma 
 - Revise a mudança do aviso de canais com olhos frescos: procure simplificações, condições desnecessárias e casos de limpeza ou preservação do aviso que possam estar errados, ajuste o que for claro e rode as checagens focadas.
 - Revise a mudança inteira com olhos frescos: procure simplificações no túnel loopback e no repasse de `WYD_LAUNCHER_SEM_CANAIS`, remova complexidade desnecessária e rode as checagens focadas.
 - Revise a mudança de retorno do consumo real do Arch com olhos frescos: procure simplificações, tipos ou campos desnecessários e testes faltando, ajuste o que for claro e rode as checagens focadas.
+- Revise com olhos frescos toda a mudança do fluxo Mortal→Arch, incluindo a migration 0043, a transação e os testes, corte o que não for necessário e simplifique onde houver alternativa melhor.
 - Após finalizar todas as revisões, prepara completamente todas as segundas leituras pendentes e prepare todas as capturas marcadas com H, devemos iniciar a captura de todas as implementações executadas
 ## Documentação de referencia
     - [text](planejamento-0.1.0/wyd-db/)

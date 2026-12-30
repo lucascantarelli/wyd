@@ -23,9 +23,10 @@ antes — a prova mede o schema, não a existência da linha.
   de dev (`docker compose run --rm db-init`). Sem os papéis, o `up` do ciclo morre em
   `role "wyd_owner" does not exist`; rode o `db-init` antes em base que precise do ciclo.
 - Série contígua em `crates/wyd-db/migrations/`.
-- Destrutivo (`down/up`, `reversibilidade`, `runner`): use uma base local separada no mesmo PostgreSQL
-  (por exemplo `wyd_reversao`/`wyd_runner`), **nunca** o banco `wyd` de desenvolvimento; não suba
-  container descartável para provar o fluxo local.
+- Destrutivo (`down/up`, `runner`): use uma base local separada no mesmo PostgreSQL (por exemplo
+  `wyd_reversao`/`wyd_runner`), **nunca** o banco `wyd` de desenvolvimento; não suba container
+  descartável para provar o fluxo local. `reversibilidade_pg` roda o ciclo numa transação com
+  `ROLLBACK` na base local preparada, sem recriar base.
 
 ## Passos
 
@@ -69,15 +70,16 @@ antes — a prova mede o schema, não a existência da linha.
    | Alvo | Caminho aceito | Comando | Espera |
    |---|---|---|---|
    | `sistema_pg` | container ou URL | o do bloco acima | cenários verdes |
-   | `reversibilidade_pg` | container ou URL | `WYD_DB_TEST_URL=<base local vazia> cargo test --manifest-path crates/wyd-db/Cargo.toml --test reversibilidade -- --test-threads=1` | `verde` (~45 s) |
+   | `reversibilidade_pg` | container ou URL | `WYD_DB_TEST_URL=<base local preparada> cargo test --manifest-path crates/wyd-db/Cargo.toml --test reversibilidade -- --test-threads=1` | `verde` (~45 s) |
    | `runner_pg` | **só URL** | `WYD_DB_TEST_URL=<DSN do papel wyd_migrator na base local preparada> cargo test --manifest-path crates/wyd-db/Cargo.toml --test runner -- --test-threads=1` | `verde` (~31 s) |
 
    O `runner_pg` fala `sqlx` e lê **apenas** `WYD_DB_TEST_URL`; ele não aceita
    `WYD_DB_TEST_CONTAINER`. Com só a variável de container, os casos falham em 0,01 s com
    "WYD_DB_TEST_URL não definida". Ele exige o banco preparado com o papel `wyd_migrator` com `LOGIN`
-   (o `db-init` provisiona os papéis) e não aplica a série; `reversibilidade_pg` aplica a série e
-   desfaz, por isso precisa de base local vazia e dos papéis do bloco de pré-requisitos. Não rode
-   nenhum dos dois contra o `wyd` de desenvolvimento com dados.
+   (o `db-init` provisiona os papéis) e não aplica a série; `reversibilidade_pg` desfaz e reaplica a
+   série dentro de uma transação com `ROLLBACK`, por isso roda na base local preparada com os papéis
+   do bloco de pré-requisitos, sem criar nem esvaziar base. Não rode o `runner_pg` contra o `wyd`
+   de desenvolvimento com dados.
 4. **Camada de ciclo** — aplicar `down` e aplicar `up` de novo devolve o mesmo estado; se sobrar
    objeto, o `down` está incompleto.
 5. **Registre a evidência** na página (§ prova de execução) e no comentário da issue: comando, saída
@@ -107,8 +109,9 @@ antes — a prova mede o schema, não a existência da linha.
 - **Tentar `runner_pg` pelo container**: esse alvo não lê `WYD_DB_TEST_CONTAINER`; ele para em
   "WYD_DB_TEST_URL não definida" e nenhum dos casos roda, sem aviso de ambiente incompleto.
 - **Rodar `reversibilidade_pg` em banco sem os papéis**: o `up` morre em `role "wyd_owner" does not
- exist`; rode `docker compose run --rm db-init` antes do ciclo.
-- **Rodar o ciclo `down/up` no `wyd` de desenvolvimento**: apaga schema, seed e personagens; use uma
+ exist`; rode `docker compose run --rm db-init` antes do ciclo. O ciclo termina em `ROLLBACK`, então
+  a base continua com o schema e os dados que já tinha.
+- **Rodar o `down/up` avulso no `wyd` de desenvolvimento**: apaga schema, seed e personagens; use uma
   base local separada no mesmo PostgreSQL ou o banco de CI próprio do job.
 - **Concluir pelo `up`**: sem o ciclo, `down` quebrado passa.
 - **Usar `make doc-build` como prova de schema**: ele só prova o site (links e âncoras); a prova do banco é o ciclo e os alvos `cargo`.

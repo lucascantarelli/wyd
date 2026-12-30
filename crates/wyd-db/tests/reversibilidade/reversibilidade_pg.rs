@@ -8,10 +8,12 @@
 //! parser: os nomes já parseiam desde `Q-SEP-1` = A′ (`serie-e-regras.md` §9.1), e a porta do runner é
 //! provada por `runner_pg`. Separação textual também mantém este alvo independente de `Slug`.
 //!
-//! O container vem de `WYD_DB_TEST_CONTAINER` e precisa estar **vazio**, com os papéis de
-//! `db/roles.sql` criados. O ciclo é: aplica os 43 `up`; grava dado real em duas tabelas; aplica os
-//! 43 `down` em ordem decrescente; confere que os quatro schemas sumiram; reaplica os 43 `up` e
-//! compara o inventário de objetos com o do primeiro `up`, que tem de ser idêntico.
+//! A base local preparada vem de `WYD_DB_TEST_URL` (TCP) ou de `WYD_DB_TEST_CONTAINER` (`docker
+//! exec`), com os papéis de `db/roles.sql` criados. Cada teste roda numa única transação: desfaz a
+//! série até o vazio, aplica os 43 `up`, grava dado real em duas tabelas, aplica os 43 `down` em
+//! ordem decrescente, confere que os quatro schemas sumiram, reaplica os 43 `up` e compara o
+//! inventário de objetos com o do primeiro `up`, que tem de ser idêntico. O `ROLLBACK` no fim
+//! devolve a base ao estado anterior: nenhuma base é criada, removida ou esvaziada.
 
 #[path = "../comum/mod.rs"]
 mod comum;
@@ -122,26 +124,79 @@ fn ler(caminho: PathBuf) -> Arquivo {
     }
 }
 
-fn ok(sql: &str) -> String {
-    let (sucesso, texto) = comum::psql(sql);
-    assert!(sucesso, "esperava sucesso; veio:\n{texto}");
-    texto.trim().to_string()
+/// Roteiro de uma transação PostgreSQL, executado num único `psql`.
+struct Transacao {
+    sql: String,
+    consultas: Vec<String>,
+    ultima_migracao: String,
 }
 
-/// Aplica um dos blocos em ordem de série (`reverso` usa a ordem decrescente do `down`).
-fn aplicar(arquivos: &[&Arquivo], usar_up: bool) {
-    for arquivo in arquivos {
-        let (parte, sql) = if usar_up {
-            ("up", &arquivo.up)
-        } else {
-            ("down", &arquivo.down)
-        };
-        let (sucesso, texto) = comum::psql(sql);
+impl Transacao {
+    fn nova() -> Self {
+        Self {
+            sql: String::from("BEGIN;\n"),
+            consultas: Vec::new(),
+            ultima_migracao: String::new(),
+        }
+    }
+
+    fn sql(&mut self, sql: &str) {
+        self.sql.push_str(sql);
+        if !self.sql.ends_with('\n') {
+            self.sql.push('\n');
+        }
+    }
+
+    /// Aplica um dos blocos em ordem de série (`reverso` usa a ordem decrescente do `down`).
+    fn aplicar(&mut self, arquivos: &[&Arquivo], usar_up: bool) {
+        for arquivo in arquivos {
+            let (parte, sql) = if usar_up {
+                ("up", &arquivo.up)
+            } else {
+                ("down", &arquivo.down)
+            };
+            self.ultima_migracao = format!("`{parte}` de {}", arquivo.nome);
+            self.sql.push_str(&format!(
+                "\\echo __WYD_MIGRACAO__ {}\n",
+                self.ultima_migracao
+            ));
+            self.sql(sql);
+        }
+    }
+
+    /// Agenda uma consulta e devolve o índice do valor na saída de `executar`.
+    fn consulta(&mut self, sql: &str) -> usize {
+        let indice = self.consultas.len();
+        let marca = format!("__WYD_RES_{indice}");
+        self.sql.push_str(&format!(
+            "\\echo {marca}_INICIO\n{sql};\n\\echo {marca}_FIM\n"
+        ));
+        self.consultas.push(marca);
+        indice
+    }
+
+    fn executar(mut self) -> Vec<String> {
+        self.sql.push_str("ROLLBACK;\n");
+        let (sucesso, texto) = comum::psql(&self.sql);
         assert!(
             sucesso,
-            "o `{parte}` de {} falhou; veio:\n{texto}\n--- SQL ---\n{sql}",
-            arquivo.nome
+            "roteiro SQL falhou depois de {}; veio:\n{texto}",
+            self.ultima_migracao
         );
+        self.consultas
+            .iter()
+            .map(|marca| {
+                let inicio = format!("{marca}_INICIO");
+                let fim = format!("{marca}_FIM");
+                let (_, resto) = texto
+                    .split_once(&inicio)
+                    .unwrap_or_else(|| panic!("marcador `{inicio}` ausente; veio:\n{texto}"));
+                let (valor, _) = resto
+                    .split_once(&fim)
+                    .unwrap_or_else(|| panic!("marcador `{fim}` ausente; veio:\n{texto}"));
+                valor.trim().to_string()
+            })
+            .collect()
     }
 }
 
@@ -200,52 +255,51 @@ fn ciclo_up_down_up_em_pg17() {
     let ordem: Vec<&Arquivo> = arquivos.iter().collect();
     let reverso: Vec<&Arquivo> = arquivos.iter().rev().collect();
 
-    let inicial = ok(&format!(
+    let mut tx = Transacao::nova();
+    tx.aplicar(&reverso, false);
+    let inicial = tx.consulta(&format!(
         "SELECT count(*) FROM pg_namespace WHERE nspname IN ({ESQUEMAS})"
     ));
-    assert_eq!(
-        inicial, "0",
-        "o container precisa começar vazio para o ciclo provar o estado final"
-    );
 
-    aplicar(&ordem, true);
-    let depois_do_primeiro_up = ok(&INVENTARIO.replace("SCHEMAS", ESQUEMAS));
-    assert!(
-        depois_do_primeiro_up.lines().count() > 100,
-        "inventário pequeno demais para ser a série: {depois_do_primeiro_up}"
-    );
+    tx.aplicar(&ordem, true);
+    let primeiro = tx.consulta(&INVENTARIO.replace("SCHEMAS", ESQUEMAS));
 
     // Dado real antes da reversão: prova que o `down` não depende de tabela vazia.
-    ok(r#"
+    tx.sql(
+        r#"
 INSERT INTO portal.person (email, password_hash)
     VALUES ('reversibilidade@test.local',
             '$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ');
 INSERT INTO content.game_system (slug, name) VALUES ('reversibilidade', 'Reversibilidade');
-"#);
+"#,
+    );
 
-    aplicar(&reverso, false);
-
-    let restantes = ok(&format!(
+    tx.aplicar(&reverso, false);
+    let restantes = tx.consulta(&format!(
         "SELECT count(*) FROM pg_namespace WHERE nspname IN ({ESQUEMAS})"
     ));
+
+    tx.aplicar(&ordem, true);
+    let segundo = tx.consulta(&INVENTARIO.replace("SCHEMAS", ESQUEMAS));
+
+    let valores = tx.executar();
     assert_eq!(
-        restantes, "0",
+        valores[inicial], "0",
+        "o `down` da série precisa partir do vazio dentro da transação"
+    );
+    assert!(
+        valores[primeiro].lines().count() > 100,
+        "inventário pequeno demais para ser a série: {}",
+        valores[primeiro]
+    );
+    assert_eq!(
+        valores[restantes], "0",
         "o `down` de 0001 tem de deixar os quatro schemas ausentes (§6, critério 8)"
     );
-
-    aplicar(&ordem, true);
-    let depois_do_segundo_up = ok(&INVENTARIO.replace("SCHEMAS", ESQUEMAS));
     assert_eq!(
-        depois_do_segundo_up, depois_do_primeiro_up,
+        valores[segundo], valores[primeiro],
         "o segundo `up` tem de reproduzir o schema do primeiro"
     );
-
-    // Deixa o banco vazio para os outros testes do alvo que usam PostgreSQL.
-    aplicar(&reverso, false);
-    let fim = ok(&format!(
-        "SELECT count(*) FROM pg_namespace WHERE nspname IN ({ESQUEMAS})"
-    ));
-    assert_eq!(fim, "0", "o ciclo tem de deixar os quatro schemas ausentes");
 }
 
 /// O `down` da `0043` com um Mortal e um Arch vivos na mesma conta e com o mesmo nome:
@@ -255,17 +309,17 @@ INSERT INTO content.game_system (slug, name) VALUES ('reversibilidade', 'Reversi
 fn down_0043_soft_deleta_arch_vivo_que_colide_com_mortal() {
     let arquivos = serie();
     let ordem: Vec<&Arquivo> = arquivos.iter().collect();
+    let reverso: Vec<&Arquivo> = arquivos.iter().rev().collect();
 
-    let inicial = ok(&format!(
+    let mut tx = Transacao::nova();
+    tx.aplicar(&reverso, false);
+    let inicial = tx.consulta(&format!(
         "SELECT count(*) FROM pg_namespace WHERE nspname IN ({ESQUEMAS})"
     ));
-    assert_eq!(
-        inicial, "0",
-        "o banco precisa começar vazio para este teste"
-    );
 
-    aplicar(&ordem, true);
-    ok(r#"
+    tx.aplicar(&ordem, true);
+    tx.sql(
+        r#"
 INSERT INTO content.content_version (id, version) VALUES (1, 43);
 INSERT INTO portal.person (email, password_hash)
     VALUES ('down0043@test.local',
@@ -285,69 +339,96 @@ INSERT INTO game.character
 SELECT m.account_id, 1, m.name, 'arch', m.level, m.exp, m.coin, 0, 0, 1, m.id
   FROM game.character m
  WHERE m.name_fold = 'compartilhado' AND m.deleted_at IS NULL;
-"#);
-    assert_eq!(
-        ok("SELECT count(*) FROM game.character WHERE deleted_at IS NULL AND name_fold = 'compartilhado'"),
-        "2",
-        "o cenário precisa começar com Mortal e Arch vivos"
+"#,
     );
-    assert_eq!(
-        ok("SELECT count(DISTINCT account_id) FROM game.character WHERE deleted_at IS NULL AND name_fold = 'compartilhado'"),
-        "1",
-        "o Mortal e o Arch vivos precisam estar na mesma conta"
+    let vivos = tx.consulta(
+        "SELECT count(*) FROM game.character WHERE deleted_at IS NULL AND name_fold = 'compartilhado'",
+    );
+    let contas = tx.consulta(
+        "SELECT count(DISTINCT account_id) FROM game.character WHERE deleted_at IS NULL AND name_fold = 'compartilhado'",
     );
 
     let m43 = arquivos
         .iter()
         .find(|arquivo| arquivo.versao == 43)
         .expect("migration 0043");
-    ok(&m43.down);
+    tx.aplicar(&[m43], false);
 
-    assert_eq!(
-        ok("SELECT count(*) FROM game.character"),
-        "2",
-        "o `down` não pode apagar o registro do Arch"
+    let total = tx.consulta("SELECT count(*) FROM game.character");
+    let vivos_depois =
+        tx.consulta("SELECT slot || ':' || tier FROM game.character WHERE deleted_at IS NULL");
+    let arch = tx.consulta(
+        "SELECT slot || ':' || tier || ':' || (deleted_at IS NOT NULL)::text || ':' || name FROM game.character WHERE tier = 'arch'",
     );
-    assert_eq!(
-        ok("SELECT slot || ':' || tier FROM game.character WHERE deleted_at IS NULL"),
-        "0:mortal",
-        "só o Mortal pode continuar vivo"
+    let coluna_arch = tx.consulta(
+        "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'game' AND table_name = 'character' AND column_name = 'arch_of_id'",
     );
-    assert_eq!(
-        ok("SELECT slot || ':' || tier || ':' || (deleted_at IS NOT NULL)::text || ':' || name FROM game.character WHERE tier = 'arch'"),
-        "1:arch:true:Compartilhado",
-        "o Arch vira soft-delete e preserva nome e dados"
+    let indices = tx.consulta(
+        "SELECT to_regclass('game.ux_character_nome') IS NOT NULL AND to_regclass('game.ux_character_nome_arch') IS NULL",
     );
-    assert_eq!(
-        ok("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'game' AND table_name = 'character' AND column_name = 'arch_of_id'"),
-        "0",
-        "o `down` precisa remover a coluna de vínculo"
+    let gatilhos = tx.consulta(
+        "SELECT count(*) FROM pg_trigger WHERE tgname IN ('trg_character_arch_vinculo', 'trg_character_arch_flag')",
     );
-    assert_eq!(
-        ok("SELECT to_regclass('game.ux_character_nome') IS NOT NULL AND to_regclass('game.ux_character_nome_arch') IS NULL"),
-        "t",
-        "o `down` precisa restaurar o índice único antigo e remover o índice dos Arch"
+    let funcoes = tx.consulta(
+        "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'game' AND p.proname IN ('fn_character_arch_vinculo', 'fn_character_arch_flag')",
     );
-    assert_eq!(
-        ok("SELECT count(*) FROM pg_trigger WHERE tgname IN ('trg_character_arch_vinculo', 'trg_character_arch_flag')"),
-        "0",
-        "o `down` precisa remover os gatilhos do vínculo Mortal/Arch"
-    );
-    assert_eq!(
-        ok("SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'game' AND p.proname IN ('fn_character_arch_vinculo', 'fn_character_arch_flag')"),
-        "0",
-        "o `down` precisa remover as funções dos gatilhos do vínculo Mortal/Arch"
-    );
-    assert_eq!(
-        ok("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'game' AND table_name = 'character' AND column_name = 'tem_arch_vivo'"),
-        "0",
-        "o `down` precisa remover a coluna de reserva de nome"
+    let coluna_flag = tx.consulta(
+        "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'game' AND table_name = 'character' AND column_name = 'tem_arch_vivo'",
     );
 
     let restantes: Vec<&Arquivo> = arquivos.iter().rev().filter(|a| a.versao != 43).collect();
-    aplicar(&restantes, false);
-    let fim = ok(&format!(
+    tx.aplicar(&restantes, false);
+    let fim = tx.consulta(&format!(
         "SELECT count(*) FROM pg_namespace WHERE nspname IN ({ESQUEMAS})"
     ));
-    assert_eq!(fim, "0", "o teste tem de deixar os quatro schemas ausentes");
+
+    let valores = tx.executar();
+    assert_eq!(
+        valores[inicial], "0",
+        "o `down` da série precisa partir do vazio dentro da transação"
+    );
+    assert_eq!(
+        valores[vivos], "2",
+        "o cenário precisa começar com Mortal e Arch vivos"
+    );
+    assert_eq!(
+        valores[contas], "1",
+        "o Mortal e o Arch vivos precisam estar na mesma conta"
+    );
+    assert_eq!(
+        valores[total], "2",
+        "o `down` não pode apagar o registro do Arch"
+    );
+    assert_eq!(
+        valores[vivos_depois], "0:mortal",
+        "só o Mortal pode continuar vivo"
+    );
+    assert_eq!(
+        valores[arch], "1:arch:true:Compartilhado",
+        "o Arch vira soft-delete e preserva nome e dados"
+    );
+    assert_eq!(
+        valores[coluna_arch], "0",
+        "o `down` precisa remover a coluna de vínculo"
+    );
+    assert_eq!(
+        valores[indices], "t",
+        "o `down` precisa restaurar o índice único antigo e remover o índice dos Arch"
+    );
+    assert_eq!(
+        valores[gatilhos], "0",
+        "o `down` precisa remover os gatilhos do vínculo Mortal/Arch"
+    );
+    assert_eq!(
+        valores[funcoes], "0",
+        "o `down` precisa remover as funções dos gatilhos do vínculo Mortal/Arch"
+    );
+    assert_eq!(
+        valores[coluna_flag], "0",
+        "o `down` precisa remover a coluna de reserva de nome"
+    );
+    assert_eq!(
+        valores[fim], "0",
+        "o `down` tem de deixar os quatro schemas ausentes"
+    );
 }
