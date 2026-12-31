@@ -4,8 +4,8 @@
 # 1. papéis de cluster e estado de `public` (provisionamento, fora da série);
 # 2. senha DEV-ONLY dos papéis de runtime (o container do compose é descartável);
 # 3. migrations pelo runner do `wyd-db`, como `wyd_migrator` (série contígua + ledger);
-# 4. seed DEV-ONLY, só com `WYD_DB_SEED=1`: referência (conteúdo) e os seis seeds de
-#    desenvolvimento (dev, staff, portal, personagens, mercado e admin).
+# 4. seed DEV-ONLY, só com `WYD_DB_SEED=1`: referência (conteúdo) e os cinco seeds de
+#    desenvolvimento (staff, portal, personagens, mercado e admin).
 #
 # O caminho padrão da imagem é a migração. O seed é dado de desenvolvimento e fica fora
 # dele: quem precisa de conteúdo semeado pede por variável.
@@ -65,20 +65,14 @@ if [ "${WYD_DB_SEED:-0}" = "1" ]; then
     # vêm do `.env` e só existem em claro dentro do processo: os hashes são calculados
     # aqui e exportados para o `psql`. Nenhum seed versionado guarda senha, PIN nem hash
     # de credencial.
-    : "${WYD_SERVER_LOGIN_USER:?defina WYD_SERVER_LOGIN_USER no .env do db-init}"
-    : "${WYD_SERVER_LOGIN_PASSWORD:?defina WYD_SERVER_LOGIN_PASSWORD no .env do db-init}"
-    : "${WYD_SERVER_LOGIN_PIN:?defina WYD_SERVER_LOGIN_PIN no .env do db-init}"
     : "${WYD_ADMIN_EMAIL:?defina WYD_ADMIN_EMAIL no .env do db-init}"
     : "${WYD_ADMIN_PASSWORD:?defina WYD_ADMIN_PASSWORD no .env do db-init}"
     : "${WYD_ADMIN_ACCOUNTS:?defina WYD_ADMIN_ACCOUNTS no .env do db-init}"
     : "${WYD_ADMIN_ACCOUNTS_PASSWORD:?defina WYD_ADMIN_ACCOUNTS_PASSWORD no .env do db-init}"
     : "${WYD_ADMIN_ACCOUNTS_PIN:?defina WYD_ADMIN_ACCOUNTS_PIN no .env do db-init}"
-    WYD_SERVER_LOGIN_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_SERVER_LOGIN_PASSWORD")
-    WYD_SERVER_LOGIN_PIN_HASH=$(wyd-db hash-senha "$WYD_SERVER_LOGIN_PIN")
     WYD_ADMIN_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_ADMIN_PASSWORD")
     WYD_ADMIN_ACCOUNTS_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_ADMIN_ACCOUNTS_PASSWORD")
     WYD_ADMIN_ACCOUNTS_PIN_HASH=$(wyd-db hash-senha "$WYD_ADMIN_ACCOUNTS_PIN")
-    export WYD_SERVER_LOGIN_USER WYD_SERVER_LOGIN_PASSWORD_HASH WYD_SERVER_LOGIN_PIN_HASH
     export WYD_ADMIN_EMAIL WYD_ADMIN_ACCOUNTS
     export WYD_ADMIN_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PIN_HASH
     # `conteudo.sql` é dado de referência e carrega a versão em `content.content_version`. Se a
@@ -93,10 +87,10 @@ if [ "${WYD_DB_SEED:-0}" = "1" ]; then
     else
         echo "db-init: seed de referência já presente, pulado"
     fi
-    # `dev.sql` e `staff.sql` não ficam atrás do marcador de conteúdo: se a pessoa ou a conta
+    # staff.sql` não fica atrás do marcador de conteúdo: se a pessoa ou a conta
     # foram apagadas de um banco parcial, elas precisam voltar antes das seeds de ambiente.
     # Todas as seeds abaixo usam chave natural ou `ON CONFLICT` e podem rodar de novo.
-    for arquivo in dev.sql staff.sql portal.sql personagens.sql mercado.sql admin.sql; do
+    for arquivo in canais.sql staff.sql portal.sql personagens.sql mercado.sql admin.sql; do
         psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "/seeds/$arquivo"
     done
     echo "db-init: migrations e seeds aplicados"

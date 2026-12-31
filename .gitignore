@@ -61,7 +61,5 @@ __pycache__/
 /wyd-portal/playwright-report/
 /wyd-portal/test-results/
 
-# Contas locais do login (hash argon2id do seed de dev); gerar com --hash-senha
-/crates/wyd-server/contas.dev
 # Testes
 *.profraw

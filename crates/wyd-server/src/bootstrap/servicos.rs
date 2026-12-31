@@ -3,12 +3,11 @@
 //! Nenhum deles bloqueia o processo: falha de bind ou de conexão vira linha `event=fatal` e a
 //! thread termina, deixando as sondas no ar — é o comportamento que o Compose espera.
 
-use std::{net::SocketAddr, path::PathBuf, process::ExitCode, sync::Arc};
+use std::{net::SocketAddr, process::ExitCode, sync::Arc};
 
 use crate::adaptador::entrada::cpsock;
 use crate::adaptador::entrada::http::{metricas as http_metricas, saude::Prontidao};
-use crate::adaptador::saida::arquivo::Contas;
-use crate::adaptador::saida::postgres::contas::ContasComPin;
+use crate::adaptador::saida::postgres::contas::ContasPostgres;
 use crate::adaptador::saida::postgres::sessao::SessaoPostgres;
 use crate::adaptador::saida::postgres::{Config as DeliveryConfig, Dreno, DSN_ENV};
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
@@ -69,8 +68,7 @@ pub(super) struct PersistenciaDoLogin {
     pub(super) controle: Option<Arc<dyn FilaControle>>,
 }
 
-/// Sobe o login CPSock quando a flag está ligada, o arquivo de contas abre e a persistência
-/// opcional (DSN `WYD_DB_URL_GAME`) conecta.
+/// Sobe o login CPSock quando a flag está ligada e o banco (DSN `WYD_DB_URL_GAME`) conecta.
 pub(super) fn subir_login(
     flags: &FeatureFlags,
     login: &Login,
@@ -89,55 +87,49 @@ pub(super) fn subir_login(
         eprintln!("event=info motivo=feature_desligada flag=login");
         return Ok(None);
     }
-    match Contas::de_arquivo(&PathBuf::from(&login.contas)) {
-        Ok(fonte) => {
-            let fonte = ContasComPin::envolver(Arc::new(fonte), banco);
-            let listener = match std::net::TcpListener::bind(&login.bind) {
-                Ok(listener) => listener,
-                Err(erro) => {
-                    eprintln!(
-                        "event=fatal motivo=bind-login endereco={} erro={erro}",
-                        login.bind
-                    );
-                    return Ok(None);
-                }
-            };
-            let endereco = listener.local_addr().map_err(|erro| {
-                eprintln!(
-                    "event=fatal motivo=local_addr-login endereco={} erro={erro}",
-                    login.bind
-                );
-                ExitCode::FAILURE
-            })?;
-            let rede = match cpsock::RedeCpsock::medido_com_operacoes(
-                metricas.rede(),
-                metricas.operacoes(),
-            ) {
-                Ok(rede) => rede,
-                Err(erro) => {
-                    eprintln!("event=fatal motivo=rede-login erro={erro}");
-                    return Ok(None);
-                }
-            };
-            let bind = login.bind.clone();
-            prontidao.marcar();
-            std::thread::spawn(move || {
-                if let Err(erro) = cpsock::servir_listener_com_rede(
-                    listener, fonte, sessoes, controle, rede, npcs, catalogo,
-                ) {
-                    eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
-                }
-            });
-            Ok(Some(endereco))
-        }
+    let Some(banco) = banco else {
+        eprintln!(
+            "event=fatal motivo=login_sem_banco variavel={}; login nao publicado",
+            crate::adaptador::saida::postgres::DSN_ENV
+        );
+        return Ok(None);
+    };
+    let fonte: Arc<dyn crate::porta::contas::FonteContas> = Arc::new(ContasPostgres::nova(banco));
+    let listener = match std::net::TcpListener::bind(&login.bind) {
+        Ok(listener) => listener,
         Err(erro) => {
             eprintln!(
-                "event=fatal motivo=contas arquivo={} erro={erro}; login nao publicado",
-                login.contas
+                "event=fatal motivo=bind-login endereco={} erro={erro}",
+                login.bind
             );
-            Ok(None)
+            return Ok(None);
         }
-    }
+    };
+    let endereco = listener.local_addr().map_err(|erro| {
+        eprintln!(
+            "event=fatal motivo=local_addr-login endereco={} erro={erro}",
+            login.bind
+        );
+        ExitCode::FAILURE
+    })?;
+    let rede = match cpsock::RedeCpsock::medido_com_operacoes(metricas.rede(), metricas.operacoes())
+    {
+        Ok(rede) => rede,
+        Err(erro) => {
+            eprintln!("event=fatal motivo=rede-login erro={erro}");
+            return Ok(None);
+        }
+    };
+    let bind = login.bind.clone();
+    prontidao.marcar();
+    std::thread::spawn(move || {
+        if let Err(erro) = cpsock::servir_listener_com_rede(
+            listener, fonte, sessoes, controle, rede, npcs, catalogo,
+        ) {
+            eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
+        }
+    });
+    Ok(Some(endereco))
 }
 /// Sobe o canal de jogo quando a flag está ligada; o bind é reservado antes de marcar prontidão.
 pub(super) fn subir_game(

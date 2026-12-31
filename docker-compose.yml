@@ -69,7 +69,7 @@ services:
     restart: "no"
     depends_on:
       db: { condition: service_healthy }
-    env_file: [{ path: .env, required: false }]
+    env_file: [{ path: .env, required: true }]
     environment:
       # Dentro da rede `wyd` o host é o nome do serviço (`db`) e a porta é a do
       # container (5432). `WYD_DB_PORT` é a porta do host e não entra nesta DSN.
@@ -104,10 +104,6 @@ services:
       WYD_SERVER_CONTROL_TLS_KEY: /run/wyd/certs/server.key
       WYD_SERVER_CONTROL_TLS_CA: /run/wyd/certs/ca.crt
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
-      WYD_SERVER_ACCOUNTS: ${WYD_SERVER_ACCOUNTS:-/tmp/wyd/contas.dev}
-      WYD_SERVER_ACCOUNTS_SEED: ${WYD_SERVER_ACCOUNTS_SEED:-}
-      WYD_SERVER_LOGIN_USER: ${WYD_SERVER_LOGIN_USER:-}
-      WYD_SERVER_LOGIN_PASSWORD: ${WYD_SERVER_LOGIN_PASSWORD:-}
       WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
       # O dreno usa o papel de runtime `wyd_game` dentro da rede `wyd`.
       WYD_DB_URL_GAME: postgres://wyd_game:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
@@ -159,10 +155,6 @@ services:
       WYD_SERVER_CONTROL_TLS_KEY: /run/wyd/certs/server.key
       WYD_SERVER_CONTROL_TLS_CA: /run/wyd/certs/ca.crt
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
-      WYD_SERVER_ACCOUNTS: ${WYD_SERVER_ACCOUNTS:-/tmp/wyd/contas.dev}
-      WYD_SERVER_ACCOUNTS_SEED: ${WYD_SERVER_ACCOUNTS_SEED:-}
-      WYD_SERVER_LOGIN_USER: ${WYD_SERVER_LOGIN_USER:-}
-      WYD_SERVER_LOGIN_PASSWORD: ${WYD_SERVER_LOGIN_PASSWORD:-}
       WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
       # O dreno usa o papel de runtime `wyd_game` dentro da rede `wyd`.
       WYD_DB_URL_GAME: postgres://wyd_game:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}

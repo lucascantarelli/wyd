@@ -1,6 +1,6 @@
 \getenv admin_email WYD_ADMIN_EMAIL
 \getenv admin_accounts WYD_ADMIN_ACCOUNTS
-\getenv login_account WYD_SERVER_LOGIN_USER
+\set login_account admin6
 
 CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
 INSERT INTO seed_staff
@@ -12,8 +12,8 @@ SELECT ordem::SMALLINT, login
 -- Conteúdo de CMS e economia do portal para o ambiente de desenvolvimento.
 -- Idempotente: cada bloco usa a chave natural (slug, canal+versão, dia, item, chave de
 -- idempotência) e completa só as linhas que faltam; a segunda execução não duplica.
--- Roda depois de `staff.sql` e `dev.sql`: o autor de cada conteúdo é a pessoa de `WYD_ADMIN_EMAIL`;
--- os logins das contas vêm de `WYD_ADMIN_ACCOUNTS` e `WYD_SERVER_LOGIN_USER`, nunca de nome fixo.
+-- Roda depois de `staff.sql`: o autor de cada conteúdo é a pessoa de `WYD_ADMIN_EMAIL`;
+-- os logins das contas vêm de `WYD_ADMIN_ACCOUNTS`; a conta principal é `admin1`.
 -- `banner.featured_character_id` nasce nulo porque `personagens.sql` roda depois; esse arquivo
 -- preenche as vagas de home no fim dele.
 

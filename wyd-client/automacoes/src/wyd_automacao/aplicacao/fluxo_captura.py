@@ -717,8 +717,11 @@ def _acao_esc_servidor(
         svg.append(f"troca_canal='{linha}'")
         cron.dormir(0.5)
         focar(janela, cron, handle)
-        clicar_cliente(janela, entrada, handle, *_PONTO_FORA_PORTAL)
-        cron.dormir(1.0)
+        entrada.tecla("ESC")
+        cron.dormir(0.8)
+        focar(janela, cron, handle)
+        entrada.tecla("ESC")
+        cron.dormir(0.8)
         salvar_tela(
             tela=tela,
             janela=janela,

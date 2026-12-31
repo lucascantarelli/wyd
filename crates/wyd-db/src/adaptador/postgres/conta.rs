@@ -12,6 +12,26 @@ pub async fn id_ativo_por_login(pool: &PgPool, login: &str) -> Result<Option<i64
     .await
 }
 
+/// Lê login canônico e hash da senha de uma conta ativa pelo login normalizado.
+pub async fn credencial_ativa(
+    pool: &PgPool,
+    login: &str,
+) -> Result<Option<(String, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT login, password_hash FROM game.account\n          WHERE login_fold = lower(btrim($1)) AND status = 'active'",
+    )
+    .bind(login)
+    .fetch_optional(pool)
+    .await
+}
+
+/// Conta contas ativas visíveis ao login.
+pub async fn total_ativas(pool: &PgPool) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar("SELECT count(*) FROM game.account WHERE status = 'active'")
+        .fetch_one(pool)
+        .await
+}
+
 /// Serializa a criação por pessoa.
 pub async fn travar_por_pessoa(
     tx: &mut Transaction<'_, Postgres>,

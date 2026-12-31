@@ -7,9 +7,8 @@
 //!
 //! O login CPSock da etapa 0 do `EPROD` sobe no bind `WYD_SERVER_CPSOCK_BIND`
 //! (padrão `127.0.0.1:8281`, a porta que o cliente 7662 disca) e autentica contra
-//! `WYD_SERVER_ACCOUNTS` (arquivo `login:hash-argon2id`; padrão
-//! `crates/wyd-server/contas.dev`, relativo à raiz do repositório).
-//! `--hash-senha <senha>` imprime o hash para esse arquivo e encerra.
+//! `game.account` no PostgreSQL (`WYD_DB_URL_GAME`), conferindo senha e PIN com
+//! Argon2id. `--hash-senha <senha>` imprime o hash Argon2id e encerra.
 //!
 //! A ordem do bootstrap mora em [`wyd_server::bootstrap::processo::subir`]; aqui só se traduz o
 //! desfecho para código de saída: `Ok` é 0, `Err` carrega o código do passo que falhou.

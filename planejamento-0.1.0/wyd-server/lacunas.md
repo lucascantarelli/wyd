@@ -664,6 +664,13 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   O teste `cria_todas_as_contas_do_arquivo_de_contas_em_banco_limpo` prova duas contas a partir do
   arquivo em destino limpo e `preparar_com_seed_cria_todas_as_contas_declaradas` prova o caminho do
   start.
+- **Contas no deploy local (2026-12-30):** o `make docker-deploy-local` passou a gerar
+  `crates/wyd-server/contas.seed` com `wyd-captura contas --env .env` antes do `docker compose`; o
+  override monta o arquivo em `/run/wyd/contas.seed` e define `WYD_SERVER_ACCOUNTS_SEED` nos dois
+  canais, para o bootstrap criar a conta dev e `admin1`..`admin5` em `/tmp/wyd/contas.dev`. Antes, o
+  Compose criava o arquivo só com `teste01` e o login de `admin1` caía em `conta_inexistente` (o
+  cliente mostra "Usuário ou senha incorretos." para conta inexistente e senha errada). `admin1`
+  continua vindo do PostgreSQL só para personagens; o CPSock ainda autentica pelo arquivo.
 - **Próxima etapa operacional (2026-12-18):** o roteiro do operador para validar dois `WYD.exe` reais
   com o servidor real (canais 1 e 2, `/srv 2` e `/w`) está em
   `planejamento-0.1.0/wyd-client/docs/planos/roteiro-manual-de-captura-a1.md` §12. O adaptador ganhou

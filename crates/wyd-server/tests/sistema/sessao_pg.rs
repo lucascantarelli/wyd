@@ -28,7 +28,7 @@ use wyd_server::dominio::canal::Canal;
 use wyd_server::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
 use wyd_server::porta::repositorio_sessao::RepositorioSessao;
 
-use super::login_comum::{url_setup, url_wyd_game};
+use super::login_comum::{url_setup, url_wyd_game, SENHA};
 
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA$Zml4dHVyZQ";
 static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -75,6 +75,7 @@ pub(crate) async fn semear(pool: &PgPool) -> Cenario {
     let marca = tag();
     // `MobName` tem 12 bytes no fio; o login da fixture também é o nome do personagem.
     let login = format!("s{}", &marca[..11]);
+    let senha_hash = wyd_server::adaptador::saida::arquivo::hash_de_senha(SENHA).expect("hash");
     let person_id: i64 = sqlx::query_scalar(
         "INSERT INTO portal.person (email, password_hash) VALUES ($1, $2) RETURNING id",
     )
@@ -89,7 +90,7 @@ pub(crate) async fn semear(pool: &PgPool) -> Cenario {
     )
     .bind(person_id)
     .bind(&login)
-    .bind(HASH)
+    .bind(&senha_hash)
     .fetch_one(pool)
     .await
     .expect("conta de teste");

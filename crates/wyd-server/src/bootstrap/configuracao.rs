@@ -7,34 +7,11 @@ use crate::adaptador::entrada::http::saude;
 use crate::dominio::canal::{Canal, FeatureFlags, FEATURE_GM_COMMANDS};
 use crate::dominio::canal_regras::PapelDoCanal;
 
-/// Bind do login CPSock e arquivo de contas, cada um com o seu padrão de desenvolvimento.
+/// Bind do login CPSock com o padrão de desenvolvimento.
 pub(super) struct Login {
     /// Bind TCP do CPSock (`WYD_SERVER_CPSOCK_BIND`).
     pub(super) bind: String,
-    /// Arquivo `login:hash-argon2id` (`WYD_SERVER_ACCOUNTS`).
-    pub(super) contas: String,
 }
-
-/// Credenciais de desenvolvimento lidas do ambiente para preparar o arquivo de contas.
-pub(super) struct Credenciais {
-    /// Login da conta de dev (`WYD_SERVER_LOGIN_USER`).
-    pub(super) usuario: String,
-    /// Senha da conta de dev (`WYD_SERVER_LOGIN_PASSWORD`); só o hash é gravado.
-    pub(super) senha: String,
-    /// PIN da conta de dev (`WYD_SERVER_LOGIN_PIN`); só o hash é gravado.
-    pub(super) pin: String,
-    /// Arquivo de declaração `login:hash-argon2id` (`WYD_SERVER_ACCOUNTS_SEED`); quando presente,
-    /// o bootstrap cria todas as contas declaradas no destino ausente.
-    pub(super) seed: Option<String>,
-}
-
-/// Nomes das variáveis de credencial de desenvolvimento.
-pub(super) const USUARIO_ENV: &str = "WYD_SERVER_LOGIN_USER";
-pub(super) const SENHA_ENV: &str = "WYD_SERVER_LOGIN_PASSWORD";
-/// PIN numérico da conta única de desenvolvimento.
-pub(super) const PIN_ENV: &str = "WYD_SERVER_LOGIN_PIN";
-/// Arquivo de declaração com todas as contas a criar no destino ausente.
-pub(super) const CONTAS_SEED_ENV: &str = "WYD_SERVER_ACCOUNTS_SEED";
 
 /// Canal da instância, lido de `WYD_SERVER_GROUP_ID` e `WYD_SERVER_CHANNEL`.
 pub(super) fn canal_do_ambiente() -> Result<Canal, ExitCode> {
@@ -123,7 +100,7 @@ pub(super) fn sondar(sonda: Sonda, endereco: &str) -> Result<(), ExitCode> {
     }
 }
 
-/// `--hash-senha <senha>` imprime o hash para o arquivo de contas e encerra.
+/// `--hash-senha <senha>` imprime o hash Argon2id e encerra.
 pub(super) fn imprimir_hash(senha: &str) -> Result<(), ExitCode> {
     match crate::adaptador::saida::arquivo::hash_de_senha(senha) {
         Ok(hash) => {
@@ -137,29 +114,11 @@ pub(super) fn imprimir_hash(senha: &str) -> Result<(), ExitCode> {
     }
 }
 
-/// Bind do login CPSock e arquivo de contas; o login autentica contra este arquivo.
+/// Bind do login CPSock; a autenticação lê `game.account` no PostgreSQL.
 pub(super) fn login_do_ambiente() -> Login {
     Login {
         bind: env::var("WYD_SERVER_CPSOCK_BIND").unwrap_or_else(|_| String::from("127.0.0.1:8281")),
-        contas: env::var("WYD_SERVER_ACCOUNTS")
-            .unwrap_or_else(|_| String::from("crates/wyd-server/contas.dev")),
     }
-}
-
-/// Credenciais de desenvolvimento; vazias fazem o preparo falhar com `credencial_ausente`.
-pub(super) fn credenciais_do_ambiente() -> Credenciais {
-    Credenciais {
-        usuario: env::var(USUARIO_ENV).unwrap_or_default(),
-        senha: env::var(SENHA_ENV).unwrap_or_default(),
-        pin: env::var(PIN_ENV).unwrap_or_default(),
-        seed: seed_de(env::var(CONTAS_SEED_ENV).ok()),
-    }
-}
-
-fn seed_de(valor: Option<String>) -> Option<String> {
-    valor
-        .map(|texto| texto.trim().to_owned())
-        .filter(|texto| !texto.is_empty())
 }
 
 /// Chave HMAC compartilhada para o token de troca de canal (`WYD_SERVER_CROSSOVER_KEY`).
@@ -238,15 +197,5 @@ mod testes {
     fn argumento_desconhecido_nao_e_sonda() {
         assert_eq!(sonda_em(["--outro".into()]), None);
         assert_eq!(sonda_em(Vec::<String>::new()), None);
-    }
-
-    #[test]
-    fn le_seed_de_contas_do_ambiente() {
-        assert_eq!(
-            seed_de(Some("  /tmp/contas.seed  ".into())),
-            Some(String::from("/tmp/contas.seed"))
-        );
-        assert_eq!(seed_de(Some("   ".into())), None);
-        assert_eq!(seed_de(None), None);
     }
 }

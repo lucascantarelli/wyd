@@ -1,6 +1,6 @@
 \getenv admin_email WYD_ADMIN_EMAIL
 \getenv admin_accounts WYD_ADMIN_ACCOUNTS
-\getenv login_account WYD_SERVER_LOGIN_USER
+\set login_account admin6
 
 CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
 INSERT INTO seed_staff

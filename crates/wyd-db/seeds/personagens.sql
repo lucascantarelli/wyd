@@ -10,13 +10,12 @@
 -- Os cinco corpos cobrem as quatro classes (TK, Foema, BeastMaster, Huntress) e o
 -- quinto repete TK com outro conjunto de linhagens; as skills de todas as linhagens
 -- entram nos GMs para cobrir o catálogo inteiro de skills.
--- A conta de desenvolvimento (`WYD_SERVER_LOGIN_USER`) fica SEM personagens: os
--- quatro personagens antigos (`Aprendiz`, `Cavaleiro`, `Feiticeira`, `Caçadora`) são
--- aposentados por soft-delete.
+-- A conta principal é `admin1` (vaga 0, Mortal `Aegis`); as demais contas recebem
+-- os seus dois personagens conforme a ordem de `WYD_ADMIN_ACCOUNTS`.
 --
 -- Idempotente: personagem por (conta, vaga, nome); filhos por PK/ON CONFLICT.
 \getenv admin_accounts WYD_ADMIN_ACCOUNTS
-\getenv login_account WYD_SERVER_LOGIN_USER
+\set login_account admin6
 
 CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
 INSERT INTO seed_staff

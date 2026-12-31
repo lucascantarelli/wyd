@@ -4,8 +4,8 @@
 # O que ele faz, na ordem:
 #   1. sobe um PostgreSQL descartável com `initdb` e `pg_ctl` (socket local, sem TCP);
 #   2. cria os papéis da série e aplica as migrations como `wyd_migrator`;
-#   3. aplica os sete seeds: referência (`conteudo`, `dev`, `staff`) e ambiente
-#      (`portal`, `personagens`, `mercado`, `admin`);
+#   3. aplica os sete seeds: referência (`conteudo`, `staff`) e ambiente
+#      (`canais`, `portal`, `personagens`, `mercado`, `admin`);
 #   4. roda os quatro seeds de ambiente outra vez e confere que nenhuma tabela de
 #      `content`, `game`, `portal` ou `ops` ganhou linha;
 #   5. roda as consultas de aceite da §7 de `plano-seeds-dev.md` e exige zero em todas.
@@ -32,22 +32,19 @@ for programa in initdb pg_ctl createdb psql awk; do
   fi
 done
 
-# O seed do staff e o de dev leem estes nomes do ambiente. Os hashes aqui são fixtures
-# de aceite (m=8, sem senha real); o script não testa login. O `db-init` calcula hashes
-# reais a partir de `WYD_ADMIN_PASSWORD`, `WYD_SERVER_LOGIN_PASSWORD` e dos PINs.
+# O seed do staff e os seeds de ambiente leem estes nomes do ambiente. Os hashes aqui são
+# fixtures de aceite (m=8, sem senha real); o script não testa login. O `db-init` calcula
+# hashes reais a partir de `WYD_ADMIN_PASSWORD`, `WYD_ADMIN_ACCOUNTS_PASSWORD` e dos PINs.
 # shellcheck disable=SC2016 # os `$` fazem parte do hash argon2id literal
 HASH_FIXTURE='$argon2id$v=19$m=8,t=1,p=1$c2FsdA==$Zml4dHVyZQ'
-export WYD_SERVER_LOGIN_USER="${WYD_SERVER_LOGIN_USER:-teste01}"
-export WYD_SERVER_LOGIN_PASSWORD_HASH="${WYD_SERVER_LOGIN_PASSWORD_HASH:-$HASH_FIXTURE}"
-export WYD_SERVER_LOGIN_PIN_HASH="${WYD_SERVER_LOGIN_PIN_HASH:-$HASH_FIXTURE}"
 export WYD_ADMIN_EMAIL="${WYD_ADMIN_EMAIL:-staff@test.invalid}"
 export WYD_ADMIN_ACCOUNTS="${WYD_ADMIN_ACCOUNTS:-[\"admin1\",\"admin2\",\"admin3\",\"admin4\",\"admin5\"]}"
 export WYD_ADMIN_PASSWORD_HASH="${WYD_ADMIN_PASSWORD_HASH:-$HASH_FIXTURE}"
 export WYD_ADMIN_ACCOUNTS_PASSWORD_HASH="${WYD_ADMIN_ACCOUNTS_PASSWORD_HASH:-$HASH_FIXTURE}"
 export WYD_ADMIN_ACCOUNTS_PIN_HASH="${WYD_ADMIN_ACCOUNTS_PIN_HASH:-$HASH_FIXTURE}"
 
-SEEDS_REFERENCIA=(conteudo dev staff)
-SEEDS_AMBIENTE=(portal personagens mercado admin)
+SEEDS_REFERENCIA=(conteudo staff)
+SEEDS_AMBIENTE=(canais portal personagens mercado admin)
 
 DIR_LOCAL=""
 

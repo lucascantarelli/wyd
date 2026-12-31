@@ -26,6 +26,7 @@ dos doze planos da pasta e responde qual deles governa a fase atual.
 | [`proposta-reorganizacao-em-camadas.md`](proposta-reorganizacao-em-camadas.md) | como o crate se divide em domínio, porta, aplicação e adaptador? | proposto (2026-12-11; `D5`–`D7` respondidas) |
 | [`proposta-auditoria-do-banco.md`](proposta-auditoria-do-banco.md) | o banco está modelado, indexado, íntegro e seguro, e como ficam a série nova e os seeds? | **aceito (2026-12-12)**; `B1`–`B4` entregues, `B5` sem pendência executável (2026-12-17) |
 | [`plano-seeds-dev.md`](plano-seeds-dev.md) | que dado de desenvolvimento entra nos quatro seeds de ambiente, com vínculo? | **aceito (2026-12-13)**; quatro seeds aplicados pelo `db-init` |
+| [`perfil-dos-personagens-admin.md`](perfil-dos-personagens-admin.md) | o que exatamente a seed de personagens das contas admin grava no banco? | proposto (revisado 2026-12-31); aguardando aceite do dono |
 
 As doze páginas estão escritas: a auditoria foi aceita em 2026-12-12, o plano de seeds em 2026-12-13 e
 a proposta de reorganização em camadas registra `W0`–`W5` concluídas; as demais fecharam até

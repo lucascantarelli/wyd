@@ -2,7 +2,6 @@
 
 pub mod composicao;
 mod configuracao;
-mod contas;
 mod controle_tls;
 mod persistencia;
 pub mod presenca;

@@ -2,6 +2,7 @@
 
 use super::erros::map_erro_sql;
 use super::{bau, commit, conteudo, leitura, ponte, quest, AdaptadorCore};
+use crate::adaptador::postgres::conta as conta_sql;
 use crate::adaptador::postgres::pin as pin_sql;
 use crate::adaptador::postgres::ResultadoPinBanco;
 use wyd_core::modelo::gm::GmAjuste;
@@ -131,6 +132,32 @@ impl AdaptadorCore {
             character_id,
             account_id,
         ))
+    }
+
+    /// Lê login canônico e hash da senha de uma conta ativa pelo login normalizado.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha.
+    pub fn credencial_ativa(&self, login: &str) -> Result<Option<(String, String)>, StoreError> {
+        ponte::bloquear(async {
+            conta_sql::credencial_ativa(&self.pool, login)
+                .await
+                .map_err(|erro| map_erro_sql(&erro))
+        })
+    }
+
+    /// Conta contas ativas visíveis ao login.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha.
+    pub fn total_contas_ativas(&self) -> Result<i64, StoreError> {
+        ponte::bloquear(async {
+            conta_sql::total_ativas(&self.pool)
+                .await
+                .map_err(|erro| map_erro_sql(&erro))
+        })
     }
 
     /// Informa se a conta ativa tem PIN no PostgreSQL; conta ausente é `Ok(None)`.

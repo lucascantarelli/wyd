@@ -23,7 +23,7 @@ use crate::porta::controle::FilaControle;
 
 use super::controle_tls as tls_controle;
 use super::prontidao::DependenciasDoProcesso;
-use super::{configuracao, contas, persistencia, servicos};
+use super::{configuracao, persistencia, servicos};
 
 /// Executa o bootstrap inteiro; `Err` carrega o código de saída que o processo devolve.
 pub fn subir() -> Result<(), ExitCode> {
@@ -39,7 +39,6 @@ pub fn subir() -> Result<(), ExitCode> {
     let controle_tls = preparar_controle_tls(&flags, &canal)?;
     servicos::subir_delivery(&flags);
     let login = configuracao::login_do_ambiente();
-    let credenciais = configuracao::credenciais_do_ambiente();
     let metricas_bind = configuracao::metricas_do_ambiente();
     let game_bind = configuracao::game_do_ambiente();
     let esperados = [FEATURE_LOGIN, FEATURE_GAME, FEATURE_METRICS]
@@ -64,25 +63,19 @@ pub fn subir() -> Result<(), ExitCode> {
     let sonda = Arc::new(DependenciasDoProcesso::nova(banco.clone(), motor.clone()));
     let prontidao = Arc::new(Prontidao::com_sonda(esperados, sonda));
     let metricas = Arc::new(ServiceMetrics::new(CANAIS_DA_INSTALACAO));
-    let login_efetivo = match contas::preparar(&flags, &login, &credenciais) {
-        Ok(()) => servicos::subir_login(
-            &flags,
-            &login,
-            Arc::clone(&prontidao),
-            servicos::PersistenciaDoLogin {
-                sessoes,
-                banco,
-                controle: Some(fila),
-            },
-            Arc::clone(&metricas),
-            npcs,
-            catalogo,
-        )?,
-        Err(erro) => {
-            eprintln!("{erro}");
-            None
-        }
-    };
+    let login_efetivo = servicos::subir_login(
+        &flags,
+        &login,
+        Arc::clone(&prontidao),
+        servicos::PersistenciaDoLogin {
+            sessoes,
+            banco,
+            controle: Some(fila),
+        },
+        Arc::clone(&metricas),
+        npcs,
+        catalogo,
+    )?;
     let core_tick = motor.ticks();
     let game_efetivo = servicos::subir_game(&flags, &game_bind, Arc::clone(&prontidao), motor)?;
     let metricas_efetivo = servicos::subir_metricas(
@@ -137,7 +130,6 @@ pub fn subir() -> Result<(), ExitCode> {
             metricas: &metricas_endereco,
             game: &game_endereco,
             login: &login_endereco,
-            contas: &login.contas,
         },
         core_tick,
     );
@@ -207,20 +199,18 @@ struct EnderecosDoInicio<'a> {
     metricas: &'a str,
     game: &'a str,
     login: &'a str,
-    contas: &'a str,
 }
 
 fn anunciar_inicio(canal: &Canal, enderecos: &EnderecosDoInicio<'_>, core_tick: u64) {
     println!(
-        "event=start modo=eprod-passo0 group={} channel={} bind={} control={} metrics={} game={} login={} contas={} core_tick={core_tick}",
+        "event=start modo=eprod-passo0 group={} channel={} bind={} control={} metrics={} game={} login={} core_tick={core_tick}",
         canal.group_id(),
         canal.channel(),
         enderecos.saude,
         enderecos.controle.unwrap_or("off"),
         enderecos.metricas,
         enderecos.game,
-        enderecos.login,
-        enderecos.contas
+        enderecos.login
     );
 }
 

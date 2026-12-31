@@ -101,9 +101,6 @@ fn compose_configura_dois_canais_com_contas_e_healthcheck_real() {
     }
     for trecho in [
         "WYD_SERVER_GAME_BIND: 0.0.0.0:7200",
-        "WYD_SERVER_ACCOUNTS: ${WYD_SERVER_ACCOUNTS:-/tmp/wyd/contas.dev}",
-        "WYD_SERVER_LOGIN_USER: ${WYD_SERVER_LOGIN_USER:-}",
-        "WYD_SERVER_LOGIN_PASSWORD: ${WYD_SERVER_LOGIN_PASSWORD:-}",
         "WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}",
         "WYD_DB_URL_GAME: postgres://wyd_game:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}",
     ] {

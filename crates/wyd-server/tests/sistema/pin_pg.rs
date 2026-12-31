@@ -1,7 +1,7 @@
 #![cfg(feature = "pg")]
 
 //! PIN persistido em `game.account`, bloqueio por tentativas e auditoria em `ops.audit_log` contra
-//! PostgreSQL 17 real, pelo adaptador de produção `ContasComPin`.
+//! PostgreSQL 17 real, pelo adaptador de produção `ContasPostgres`.
 //!
 //! Prova o que só o banco pode provar: hash Argon2id gravado, contador e bloqueio que sobrevivem a
 //! uma nova instância do adaptador, reset no PIN correto ou na expiração, troca de PIN, auditoria
@@ -13,8 +13,7 @@ use std::sync::{Arc, Barrier};
 
 use sqlx::PgPool;
 use tokio::runtime::Runtime;
-use wyd_server::adaptador::saida::arquivo::{hash_de_senha, Contas};
-use wyd_server::adaptador::saida::postgres::contas::ContasComPin;
+use wyd_server::adaptador::saida::postgres::contas::ContasPostgres;
 use wyd_server::adaptador::saida::postgres::SessaoPostgres;
 use wyd_server::dominio::pin::{ErroPin, ResultadoPin};
 use wyd_server::porta::contas::FonteContas;
@@ -22,14 +21,10 @@ use wyd_server::porta::contas::FonteContas;
 use super::login_comum::{abrir_pool, runtime, url_setup, url_wyd_game};
 use super::sessao_pg::{limpar, semear, Cenario};
 
-fn montar_fonte(base: &str, login: &str) -> ContasComPin {
-    let hash = hash_de_senha("senha-de-teste").expect("hash de senha");
-    let arquivo: Arc<dyn FonteContas> =
-        Arc::new(Contas::de_texto(&format!("{login}:{hash}\n")).expect("fonte"));
-    ContasComPin::nova(
-        arquivo,
-        Arc::new(SessaoPostgres::abrir(&url_wyd_game(base)).expect("abrir adapter como wyd_game")),
-    )
+fn montar_fonte(base: &str, _login: &str) -> ContasPostgres {
+    ContasPostgres::nova(Arc::new(
+        SessaoPostgres::abrir(&url_wyd_game(base)).expect("abrir adapter como wyd_game"),
+    ))
 }
 
 fn alvo(cenario: &Cenario) -> String {

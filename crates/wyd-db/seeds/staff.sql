@@ -62,3 +62,30 @@ SELECT a.id, 1000000000
   JOIN portal.person p ON p.id = a.person_id
  WHERE p.email_fold = lower(:'admin_email')
 ON CONFLICT (account_id) DO UPDATE SET coin = EXCLUDED.coin;
+
+-- Conta admin de apoio sem personagem (`admin6`): âncora das fixtures de portal, mercado
+-- e operação que precisam de uma conta sem personagem. Usa a mesma senha e o mesmo PIN das
+-- contas de `WYD_ADMIN_ACCOUNTS`; a pessoa tem e-mail próprio e papel `admin`.
+INSERT INTO portal.person (email, password_hash, role, status, email_verified_at)
+VALUES ('admin6@teste.invalid', :'admin_password_hash', 'admin', 'active', now())
+ON CONFLICT (email_fold) DO UPDATE SET
+    password_hash = EXCLUDED.password_hash,
+    role = EXCLUDED.role,
+    status = EXCLUDED.status;
+
+INSERT INTO game.account (person_id, slot, login, password_hash, pin_hash, role, status)
+SELECT p.id, 1::SMALLINT, 'admin6', :'accounts_password_hash', :'accounts_pin_hash',
+       'moderator', 'active'
+  FROM portal.person p
+ WHERE p.email_fold = 'admin6@teste.invalid'
+ON CONFLICT (login_fold) DO UPDATE SET
+    password_hash = EXCLUDED.password_hash,
+    pin_hash = EXCLUDED.pin_hash,
+    role = EXCLUDED.role,
+    status = EXCLUDED.status;
+
+INSERT INTO game.account_wallet (account_id, coin)
+SELECT a.id, 0
+  FROM game.account a
+ WHERE a.login_fold = 'admin6'
+ON CONFLICT (account_id) DO UPDATE SET coin = EXCLUDED.coin;
