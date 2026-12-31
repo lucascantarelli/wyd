@@ -55,7 +55,7 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - notei uma coisa, em alguns projetos dentro de crates, temos um teste que testa a quantidade máxima de linhas de cada arquivo, ele geralmentee fica dentro da pasta contrados, creio que isso está errado, ele deveria ter uma pasta especifica, chamada qualidade, com esse teste dentro, ele faz paste da qualidade de código, ele não existe em todos os projetos, então estamos deixando passar esse erro em alguns projetos.
 - crie a pasta de teste chamada qualidade, inclua o teste que conta o numero de linhas por arquivo, no limite de 300, remova o teste da pasta contratos, e inclua o teste de qualidade em todos os projetos, para que possamos ter uma padronização de qualidade de código.
 - analise quais outros testes devem ser inclusos dentro de qualidade, lembrando que cada projeto tem suas proprias especificações, definidas nas skills, padroes de projetos adotados, organização de arquivos, etc, e inclua os testes que vc julgar necessario para manter a qualidade de código.
-
+- Atualize todas as documentações, de todos os projetos, use os mcps para dividir as atividades e salvar os estados, para que possamos ter um histórico completo das mudanças e decisões tomadas.
 ## Documentação de referencia
     - [text](planejamento-0.1.0/wyd-db/)
     - [text](planejamento-0.1.0/wyd-portal/)
