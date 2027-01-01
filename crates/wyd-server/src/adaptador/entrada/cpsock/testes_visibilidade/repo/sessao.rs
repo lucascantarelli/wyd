@@ -1,10 +1,12 @@
 //! Implementação de [`RepositorioSessao`] do repositório de teste com clientes em cena.
 
 use wyd_core::dominio::arch::{ConsumoDeArch, CriacaoDeArchGravada, EstadoDeArch, QuestArch};
+use wyd_core::modelo::bonus::AlteracaoDeBonus;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
 use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
+use wyd_core::modelo::skill::AlteracaoDeSkill;
 use wyd_core::porta::core_repository::StoreError;
 
 use super::recarga::{aplicar_premio_de_nivel, aplicar_recompensa};
@@ -12,6 +14,7 @@ use super::sessao_apoio::{listar_personagens, sessao_confere, snapshot};
 use super::RepoClientes;
 use crate::dominio::personagem::NovoPersonagem;
 use crate::dominio::quest::EstadoDaQuest;
+use crate::dominio::skill_master::DadosDeSkillMaster;
 use crate::porta::bau::{MoedaDoBau, MovimentoDoBau};
 use crate::porta::quest::AlteracaoDeQuest;
 use crate::porta::repositorio_sessao::{RepositorioSessao, TrocaDePersonagem};
@@ -255,5 +258,27 @@ impl RepositorioSessao for RepoClientes {
             return Err(StoreError::VersionConflict);
         }
         self.comercio.criar_arch(novo)
+    }
+
+    fn aplicar_bonus(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        alteracao: AlteracaoDeBonus,
+    ) -> Result<(), StoreError> {
+        self.gravar_bonus(sessao, conta, personagem, &alteracao)
+    }
+    fn dados_de_skill_master(&self, detail: i16) -> Result<Option<DadosDeSkillMaster>, StoreError> {
+        self.comercio.dados_de_skill_master(detail)
+    }
+    fn aplicar_skill(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        alteracao: AlteracaoDeSkill,
+    ) -> Result<(), StoreError> {
+        self.gravar_skill(sessao, conta, personagem, &alteracao)
     }
 }

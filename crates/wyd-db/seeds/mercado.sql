@@ -323,3 +323,11 @@ SELECT a.id, v.kind, v.ref_kind,
    AND NOT EXISTS (
        SELECT 1 FROM portal.market_notification n
         WHERE n.account_id = a.id AND n.kind = v.kind AND n.created_at = v.created_at);
+
+-- 15. Preços-base do catálogo: `game.item_price` usa o override global `npc_id = 0`.
+-- Itens com `base_price = 0` ficam sem linha (D-P9 do perfil-dos-personagens-admin).
+INSERT INTO game.item_price (item_index, npc_id, buy_price, sell_price)
+SELECT item_index, 0, base_price, base_price
+  FROM content.item_catalog
+ WHERE base_price > 0
+ON CONFLICT (item_index, npc_id) DO NOTHING;

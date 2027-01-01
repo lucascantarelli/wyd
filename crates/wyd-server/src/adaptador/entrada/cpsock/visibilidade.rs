@@ -28,6 +28,7 @@ use crate::porta::mundo::CenaDePersonagens;
 use crate::porta::relogio::RelogioDeParede;
 use entrega::mob_normal;
 
+mod bonus;
 mod combate;
 mod combate_alvos;
 mod combate_chaos;

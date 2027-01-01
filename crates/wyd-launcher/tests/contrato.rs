@@ -18,9 +18,6 @@ mod assinatura;
 #[path = "contrato/config_jogo.rs"]
 mod config_jogo;
 
-#[path = "contrato/importacao.rs"]
-mod importacao;
-
 #[path = "contrato/interface.rs"]
 mod interface;
 

@@ -46,6 +46,8 @@ pub struct LinhaDeCatalogo {
     pub venda_override: Option<i64>,
     /// `true` quando `effect_names` contém `ef_volatile` (`H`).
     pub volatil: bool,
+    /// Grau do item no cliente (`content.item_catalog.grade`, 0–26).
+    pub grade: i16,
 }
 
 /// Preços e atributos de um item do catálogo.
@@ -59,6 +61,8 @@ pub struct ItemDeCatalogo {
     pub venda_override: Option<i64>,
     /// `true` quando o item é volátil (`ef_volatile`).
     pub volatil: bool,
+    /// Grau do item no cliente (`content.item_catalog.grade`, 0–26).
+    pub grade: i16,
 }
 
 impl ItemDeCatalogo {
@@ -118,11 +122,15 @@ impl CatalogoDeLoja {
             {
                 return Err(catalogo_invalido(linha.item_index, "preço negativo"));
             }
+            if linha.grade < 0 {
+                return Err(catalogo_invalido(linha.item_index, "grau negativo"));
+            }
             let item = ItemDeCatalogo {
                 base_price: linha.base_price,
                 compra_override: linha.compra_override,
                 venda_override: linha.venda_override,
                 volatil: linha.volatil,
+                grade: linha.grade,
             };
             if itens.insert(item_index, item).is_some() {
                 return Err(catalogo_invalido(linha.item_index, "item_index duplicado"));
@@ -155,6 +163,12 @@ impl CatalogoDeLoja {
     #[must_use]
     pub fn volatil(&self, item_index: i16) -> bool {
         self.itens.get(&item_index).is_some_and(|item| item.volatil)
+    }
+
+    /// Grau do item no catálogo, se existir.
+    #[must_use]
+    pub fn grade(&self, item_index: i16) -> Option<i16> {
+        self.itens.get(&item_index).map(|item| item.grade)
     }
 
     /// Quantidade de itens habilitados no catálogo.

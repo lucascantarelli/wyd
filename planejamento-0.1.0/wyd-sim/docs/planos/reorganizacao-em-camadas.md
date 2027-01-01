@@ -6,7 +6,7 @@
 > Base: [`plano de testes`](plano-de-testes.md); [`métricas`](metricas.md); [manual de domínio](../../../wyd/README.md); [classes](../../../wyd/classes.md); [progressão](../../../wyd/progressao.md); [economia](../../../wyd/economia.md); [itens](../../../wyd/itens.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-17
 
-**Estado:** aceito (2026-12-15); **plano concluído em 2026-12-17**. As fases `S0`, `S1` e `S2` foram aplicadas em 2026-12-15 e as fases `S3`, `S4` e `S5` em 2026-12-17: `fixtures` virou apoio de teste em `tests/comum/`, os testes de contrato cobrem fronteiras, zero, saturação/overflow, arredondamento, erros e versão/hash fixos, o modelo/domínio puro foi extraído com acerto separado de dano e `scenario` sem cálculo, `S3` trouxe `economy` (`LSIM-08`), `movement` (`LSIM-09`, expressão A adotada pelo dono) e os casos de uso `aplicacao/{resolver_drop,calcular_progressao}.rs` com o alvo `tests/aplicacao.rs`, o cenário foi separado em `cenario/{entrada,execucao,relatorio}` com fixture de paridade e hash determinístico (`tests/cenario/paridade.rs`), e a guarda de `S5` cobre IO/dependências em `src/` e o teto de 300 em `src/` e `tests/`; `scenario` permanece como fachada de compatibilidade. Não há item pendente executável no `wyd-sim`; a `N5` do `wyd-net` fechou em 2026-12-17 (guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`, 68 testes na `N5` e 78 no estado atual após as revisões em 2026-12-18, cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções) e o plano `N0`–`N5` do `wyd-net` está concluído; não há próximo item executável desbloqueado na fila (evidência em `wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2/§4.6.3/§4.6.4 e no plano do `wyd-net` §5/§6). O piso de 90% no CI não foi alterado nesta fila (CI intacto).
+**Estado:** aceito (2026-12-15); **plano concluído em 2026-12-17**. As fases `S0`, `S1` e `S2` foram aplicadas em 2026-12-15 e as fases `S3`, `S4` e `S5` em 2026-12-17: `fixtures` virou apoio de teste em `tests/comum/`, os testes de contrato cobrem fronteiras, zero, saturação/overflow, arredondamento, erros e versão/hash fixos, o modelo/domínio puro foi extraído com acerto separado de dano e `scenario` sem cálculo, `S3` trouxe `economy` (`LSIM-08`), `movement` (`LSIM-09`, expressão A adotada pelo dono) e os casos de uso `aplicacao/{resolver_drop,calcular_progressao}.rs` com o alvo `tests/aplicacao.rs`, o cenário foi separado em `cenario/{entrada,execucao,relatorio}` com fixture de paridade e hash determinístico (`tests/cenario/paridade.rs`), e a guarda de `S5` cobre IO/dependências em `src/` e o teto de 300 em `src/` e `tests/`; `scenario` permanece como fachada de compatibilidade. Não há item pendente executável no `wyd-sim`; a `N5` do `wyd-net` fechou em 2026-12-17 (guarda de importação/300 linhas em `tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs`, 68 testes na `N5` e 78 no estado atual após as revisões em 2026-12-18, cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções) e o plano `N0`–`N5` do `wyd-net` está concluído; não há próximo item executável desbloqueado na fila (evidência em `wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2/§4.6.3/§4.6.4 e no plano do `wyd-net` §5/§6). O piso de 90% no CI não foi alterado nesta fila (CI intacto).
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
 ([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
@@ -25,7 +25,7 @@ A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste si
 | `Q11` teto | 300 linhas com guarda; nenhum arquivo acima hoje |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
 | `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `S0` e no primeiro PR |
-| `LSIM-08`–`LSIM-10` fórmulas | decididas em 2026-12-14: `LSIM-08` com parâmetro provisório; `LSIM-09` esperava a fonte, que o dono entregou em 2026-12-17 como a expressão A do questionário (opção A da §9.1 do checklist), o que destravou e fechou a `S3`; `LSIM-10` na opção B, com o conteúdo entregando o divisor efetivo (`lacunas` §5) |
+| `LSIM-08`–`LSIM-10` fórmulas | decididas em 2026-12-14: `LSIM-08` com parâmetro provisório; `LSIM-09` esperava a fonte, que o dono entregou em 2026-12-17 como a expressão A do questionário (opção A da §9.1 do checklist), o que destravou e fechou a `S3`; `LSIM-10` na opção B, com o conteúdo entregando o divisor efetivo (`lacunas` §5); **revista em 2026-12-31:** o cálculo oficial do divisor passou para `dominio/drop.rs` (`MobKilled.cpp:2758-2887`) |
 
 **Estado do planejamento (`V`, 2026-12-14)**
 
@@ -33,7 +33,7 @@ A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste si
 |---|---|
 | Decidido | as 17 perguntas de aceite, as fases `S0`–`S5`, o piso de 90% na `S1`, `LSIM-08`/`LSIM-10` e o destino de `economy`, `movement` e `fixtures` (`A`, 2026-12-14) |
 | Em aberto | nenhuma decisão de dono; `LSIM-09` foi fechada em 2026-12-17 (expressão A adotada pelo dono) e a `S3` foi executada no mesmo dia |
-| Depende de | o conteúdo do banco entregar o divisor efetivo (`LSIM-10`) e `wyd-core`/`wyd-bots` como consumidores (§2.2) |
+| Depende de | o conteúdo do banco entregar `Carry`/`content.item_catalog.grade` (`LSIM-10`, revista em 2026-12-31) e `wyd-core`/`wyd-bots` como consumidores (§2.2) |
 
 **Níveis de afirmação nesta página**
 
@@ -72,8 +72,8 @@ find crates/wyd-sim/tests -type f
 | maior módulo | `dominio/progressao.rs`, com 125 linhas |
 | módulos acima de 300 linhas | nenhum |
 | módulos de uma linha | nenhum (`fixtures` saiu na `S0`; `economy`/`movement` voltaram na `S3`) |
-| testes | `tests/contrato.rs` (`fixtures`, `formulas`, `guardas`), `tests/aplicacao.rs`, `tests/propriedade.rs` e `tests/cenario.rs`, auxiliares em `tests/comum/`, 11 arquivos `.rs` de teste (1083 linhas) e fixtures JSON de acurácia, dano, drop, economia, movimento e cenário; 70 testes verdes (34 lib, 4 aplicação, 1 cenário, 30 contrato, 1 propriedade) (medido em 2026-12-17) |
-| guardas da `S5` | `tests/contrato/guardas.rs` (7 testes) e `tests/contrato/guardas/regras.rs`: IO/dependências proibidos em `src/` e teto de 300 em `src/` e `tests/`, com prova sintética 300/301/302 determinística (medido em 2026-12-17) |
+| testes | `tests/contrato.rs` (`fixtures`, `formulas`), `tests/qualidade.rs` (`guardas`), `tests/aplicacao.rs`, `tests/propriedade.rs` e `tests/cenario.rs`, auxiliares em `tests/comum/`, 11 arquivos `.rs` de teste (1083 linhas) e fixtures JSON de acurácia, dano, drop, economia, movimento e cenário; 70 testes verdes (34 lib, 4 aplicação, 1 cenário, 30 contrato, 1 propriedade) (medido em 2026-12-17) |
+| guardas da `S5` | `tests/qualidade/guardas.rs` (7 testes) e `tests/qualidade/guardas/regras.rs`: IO/dependências proibidos em `src/` e teto de 300 em `src/` e `tests/`, com prova sintética 300/301/302 determinística (medido em 2026-12-17) |
 | dependências de produção | nenhuma dependência externa |
 | dependência de teste | `serde_json` |
 
@@ -135,7 +135,7 @@ Os casos de uso de aplicação são provados por `tests/aplicacao.rs`; `economy`
 
 Não há exceção ao teto de 300 linhas nesta proposta: o maior módulo é `dominio/progressao.rs`, com
 125 linhas, abaixo do teto, e a árvore-alvo divide por fórmula, não por tamanho. A guarda da `S5`
-(`tests/contrato/guardas.rs` + `tests/contrato/guardas/regras.rs`) varre `src/` e `tests/` e reprova
+(`tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs`) varre `src/` e `tests/` e reprova
 pelo nome do módulo acima de 300 (300 passa; 301+ reprova, com prova sintética determinística).
 O alvo de leitura é **150 linhas** (`Q18` = A): passar de 150 não reprova arquivo; reprova só o teto
 de 300, pela guarda da fase `S5`.
@@ -217,7 +217,7 @@ Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “desti
 | `S2` modelo e domínio — **feito (2026-12-15)** | extrair `modelo/` e mover as fórmulas para `dominio/`; remover cálculo de `scenario`; separar `accuracy` de `damage` | `modelo/`, `dominio/` e `aplicacao/resolver_ataque` criados; `scenario` só chama `resolver_ataque`; `cargo test -p wyd-sim` verde (42 testes: 22 lib, 19 contrato, 1 propriedade); 25 `.rs` em `src/`, maior com 162 linhas; sem IO em `src/` (a árvore atual, após a `S3`, tem 36 `.rs`) |
 | `S3` aplicação — **feito (2026-12-17)** | criar casos de uso para ataque, drop e progressão que chamam as fórmulas na ordem documentada; devolver `economy` e `movement` com fonte | `aplicacao/{resolver_ataque,resolver_drop,calcular_progressao}.rs` criados; `dominio/economia.rs::repasse` + `modelo/dinheiro.rs` (`LSIM-08`) e `dominio/movimento.rs::deslocamento` (`LSIM-09`, expressão A adotada pelo dono) com `FORMULA_VERSION = 1`; fachadas `economy`/`movement`; fixtures `economy.json` (7 vetores) e `movement.json` (8 vetores); `tests/aplicacao.rs` (4 testes) prova a composição pelo crate público; `cargo test -p wyd-sim --all-targets` verde (70 testes: 34 lib, 4 aplicação, 1 cenário, 30 contrato, 1 propriedade); 36 `.rs` em `src/` (1321 linhas, maior `dominio/progressao.rs` 125), 11 `.rs` de teste (1083 linhas) e 5 fixtures JSON |
 | `S4` cenário e paridade — **feito (2026-12-17)** | separar entrada, execução e relatório; adicionar hash determinístico e teste de repetição | `cenario/{mod,entrada,execucao,relatorio}.rs` criados e `scenario/mod.rs` mantido como fachada; fixture `tests/fixtures/cenario/cenario.json` fixa entrada, texto canônico, `vida_final` e hash `cf856b3680e44e50`; alvo `tests/cenario.rs` (`paridade.rs`) prova repetição, hash, versão e agregação; `cargo test -p wyd-sim` verde (44 testes na `S4`: 23 lib, 1 cenário, 19 contrato, 1 propriedade; 51 após a `S5`; 70 após a `S3`); 29 `.rs` em `src/` na `S4` e 36 após a `S3`, maior `dominio/progressao.rs` (125 linhas) |
-| `S5` guarda e documentação — **feito (2026-12-17)** | teste de importação para proibir IO; guarda de 300 linhas que reprova por nome o módulo acima do teto; atualizar métricas, plano de testes e páginas donas das fórmulas | `tests/contrato/guardas.rs` (7 testes) e `tests/contrato/guardas/regras.rs` criados; a varredura real de `src/` reprova IO/rede/processo/ambiente e dependências de produção (22 termos; comentários e `#[cfg(test)]` ignorados; `Cargo.toml` sem `[dependencies]`) e a guarda de teto varre `src/` e `tests/` reprovando pelo nome em ordem determinística (sintético 300 aceito, 301/302 reprovados); `cargo test -p wyd-sim` verde (51 testes na `S5`: 23 lib, 1 cenário, 26 contrato, 1 propriedade; 9 `.rs` de teste com 930 linhas; 70 após a `S3`); `cargo doc --no-deps -p wyd-sim` verde; 29 `.rs` em `src/` na `S5` (1039 linhas) e 36 após a `S3` (1321 linhas, maior `dominio/progressao.rs` 125), nenhum módulo acima de 300; docs donas, `GAP_INVENTORY.md` e `wyd-docs` atualizadas (`S3` fechou em 2026-12-17; `S0`–`S5` concluídas e nenhum pendente executável restante) |
+| `S5` guarda e documentação — **feito (2026-12-17)** | teste de importação para proibir IO; guarda de 300 linhas que reprova por nome o módulo acima do teto; atualizar métricas, plano de testes e páginas donas das fórmulas | `tests/qualidade/guardas.rs` (7 testes) e `tests/qualidade/guardas/regras.rs` criados; a varredura real de `src/` reprova IO/rede/processo/ambiente e dependências de produção (22 termos; comentários e `#[cfg(test)]` ignorados; `Cargo.toml` sem `[dependencies]`) e a guarda de teto varre `src/` e `tests/` reprovando pelo nome em ordem determinística (sintético 300 aceito, 301/302 reprovados); `cargo test -p wyd-sim` verde (51 testes na `S5`: 23 lib, 1 cenário, 26 contrato, 1 propriedade; 9 `.rs` de teste com 930 linhas; 70 após a `S3`); `cargo doc --no-deps -p wyd-sim` verde; 29 `.rs` em `src/` na `S5` (1039 linhas) e 36 após a `S3` (1321 linhas, maior `dominio/progressao.rs` 125), nenhum módulo acima de 300; docs donas, `GAP_INVENTORY.md` e `wyd-docs` atualizadas (`S3` fechou em 2026-12-17; `S0`–`S5` concluídas e nenhum pendente executável restante) |
 
 Nenhuma fase altera balanceamento. Ajustar número é outra entrega, com página do sistema e dado
 do banco.
@@ -244,7 +244,7 @@ fase só fecha com o dono do número refletindo o crate.
 | integração | `tests/aplicacao/` | ataque, drop e progressão chamando as fórmulas na ordem documentada |
 | propriedade | `tests/propriedade.rs` | invariantes (dano não negativo, chance em 0..=100, soma de pesos) |
 | cenário | `tests/cenario/` | ordem das fórmulas, agregação e hash determinístico |
-| guarda | `tests/contrato/guardas.rs` + `guardas/regras.rs` | `src/` sem IO/dependência de produção; `src/` e `tests/` no teto de 300 por nome; rejeição determinística 300/301/302 |
+| guarda | `tests/qualidade/guardas.rs` + `guardas/regras.rs` | `src/` sem IO/dependência de produção; `src/` e `tests/` no teto de 300 por nome; rejeição determinística 300/301/302 |
 | regressão | fixture versionada (`tests/fixtures/sim/` e `tests/fixtures/cenario/cenario.json`) | mudar fórmula exige nova versão e novo vetor |
 | e2e (não se aplica) | — | crate puro; a prova ponta a ponta é do `wyd-server` e do `wyd-bots` |
 
@@ -336,7 +336,8 @@ e a meta de cobertura da §6; GAP próprio de fórmula continua no `lacunas.md` 
 `LSIM-08` com parâmetro provisório; `LSIM-09` espera a fonte antes de implementar, e a fonte foi a
 opção A da §9.1 do checklist, adotada pelo dono em 2026-12-17 como a expressão A do questionário §3,
 o que destravou a `S3`; `LSIM-10` na opção B, com o conteúdo entregando o divisor efetivo e o `sim`
-só o aplicando. O histórico das perguntas está no `lacunas.md` §2, §5 e §6.
+só o aplicando — revista em 2026-12-31 para o cálculo oficial do divisor no `sim` (`dominio/drop.rs`,
+`MobKilled.cpp:2758-2887`). O histórico das perguntas está no `lacunas.md` §2, §5 e §6.
 
 ## 10. Definição de pronto e o que não entra
 

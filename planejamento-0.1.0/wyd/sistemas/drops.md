@@ -5,13 +5,32 @@
 **CONFIRMADO no código** `TMSrv/MobKilled.cpp:2759-2887` + `Basedef.cpp:222-239`:
 
 1. Cada monstro tem até **64 slots de `Carry`**; o slot é a posição do item no `STRUCT_MOB`.
-2. Ao morrer, o servidor percorre os slots não vazios.
+2. Ao morrer, o servidor percorre os slots 0..63. Slot vazio (`sIndex == 0`) é pulado sem
+   consumir RNG.
 3. A taxa base é `g_pDropRate[slot]` — um **divisor**, não um peso.
-4. O item cai quando `rand() % rate == 0`; `rate = 1` é 100% e `rate = 0` também cai.
-5. **Slots 8–11 são um grupo:** 8–10 usam `rate = 4`; o 11 é fallback garantido; no máximo
-   **um** item do grupo por kill.
-6. Slots 0–23 e 60–63 têm escala pelo nível do mob; 24–59 não têm.
-7. IDs `<= 390` e o ID 454 (moeda de ouro antiga) são descartados pelo código.
+4. **Ordem exata do 7662** (`MobKilled.cpp:2758-2887`):
+   1. `droprate = g_pDropRate[slot]`;
+   2. `dropbonus = 100 + DropBonus` (bônus do matador/fada/evento). Se `!= 100`:
+      `dropbonus = 10000 / (dropbonus + 1)` e `droprate = dropbonus * droprate / 100`;
+   3. **escala pelo nível do mob**: slots 0–23 usam `<10→4%`, `<20→5%`, `<30→6%`,
+      `<40→7%`, `<60→8%`, `>=60→99%`; slots 60–63 usam `<170→90%`, `<200→60%`,
+      `<230→50%`, `<255→43%`, `<320→38%`, `>=320→50%`; slots 24–59 não escalam;
+   4. se `Rsv & 4` do matador: `special = Special[2] / 10 + 10` e
+      `droprate = (100 - special) * droprate / 100`;
+   5. overrides do grupo: slots 8–10 recebem `4`; slot 11 recebe `1`;
+   6. `clamp` em `0..=32000`;
+   7. se `droprate == 0`: cai sem consumir RNG; se `> 0`: consome `rand() % droprate`.
+      Cai quando o resto é **zero** ou no **slot 11** (fallback garantido).
+5. **Filtro de item vem depois do roll** (o RNG já foi consumido mesmo para item inválido):
+   `sIndex <= 390`, índice fora de `MAX_ITEMLIST` ou `454` (moeda de ouro antiga) são
+   descartados. A condição `ReqLvl >= 140 && (droprate % 2) != 1` é no-op para quem cai,
+   porque o resto é sempre 0 (par).
+6. **Slots 8–11 são um grupo:** ao cair 8, 9 ou 10, o servidor pula os slots seguintes até
+   11 (não consome RNG neles); no máximo **um** item do grupo por kill. O slot 11 é
+   fallback: sempre tenta e entrega se o item for válido.
+7. **Sem caixa no chão neste servidor:** o item vai direto para `Carry[64]` de quem matou;
+   mochila cheia perde o item (ver §8). `SetItemBonus` (sorteio de atributos do exemplar)
+   segue como lacuna documentada no §7.
 
 Tabela base (64 posições, `Basedef.cpp:230-239`):
 
@@ -163,26 +182,30 @@ em slots diferentes tem chances diferentes.
 
 ## 6. Modelo de dado
 
-```
-drop_slot (slot 0..63, base_divisor, forced_divisor, level_scale, group_no)
-drop_group (group_no, mode, max_drops, fallback_slot)
-drop_entry (template, carry_slot, item_index, min_qty, max_qty)
-drop_source (drop_id, kind, ref, line_no, excerpt, confidence)
-drop_bonus (block, line_index, values smallint[])   -- já existe: game_matrix
-drop_event (index, on, item, rate, start_text, delete)
-drop_claim (character_id, monster_id, item_index, killed_at)  -- só se usar guaranteed
-```
+A fonte do drop é o **`Carry[64]` dos templates de NPC**, não a droplist 7.54 nem uma tabela
+`content.mob_carry`:
+
+- `content.npc_template` + `assets/npc/templates.bin` (816 B por template; `Carry` em offset
+  268 + `slot * 8`: `sIndex i16` + 3 pares `(u8 efeito, u8 valor)`);
+- decodificado por `crates/wyd-server/src/dominio/npc/template.rs` em `NpcPronto.carry[64]`;
+- 20.622 entradas não vazias, 16.844 em mobs combatentes; os efeitos são preservados na
+  entrega (`qty` de `EF_AMOUNT`, `refine` de `EF_SANC <= 15`, até 2 pares em `flags`).
+
+Tabelas auxiliares já existentes: `game_matrix` (`Item Drop Bonus Settings`), `game_setting`
+(evento/drop global) e `content.item_catalog` (filtro de item válido no drop). Não há
+`drop_slot`/`drop_claim` materializado: os 64 divisores e os grupos ficam na fórmula
+(`crates/wyd-sim/src/dominio/drop.rs`) e a entrega no servidor (`mobs/drop.rs`).
 
 ### Regras
 
-1. **Uma linha por `(template, carry_slot)`.** O mesmo item pode estar em slots diferentes e
-   ter chances diferentes; `(template, item)` perde essa informação.
-2. **`base_divisor` é divisor**, não peso. `rand() % rate == 0`; `rate = 1` é 100%.
-3. **Slots 8–11 são um grupo** (`one_of`, no máximo 1, fallback 11). Não somar os quatro.
+1. **Uma linha por `(template, carry_slot)` no blob do template.** O mesmo item em slots
+   diferentes tem chances diferentes; `(template, item)` perde essa informação.
+2. **O divisor é divisor**, não peso. `rand() % rate == 0`; `rate = 1` é 100% e `rate = 0`
+   também cai, sem consumir RNG.
+3. **Slots 8–11 são um grupo** (no máximo 1, fallback 11). Não somar os quatro.
 4. **Bônus de canal/jogador** entra no divisor, com teto de 32.000 — não é um segundo roll.
 5. **Log por kill** (`drop_claim`) só se o servidor usar guaranteed; no original não existe.
-6. **`1e6` é outra família de servidor.** Se for adotado como override, registrar
-   `model='external_1e6'`; nunca comparar `rate` de modelos diferentes.
+6. **`1e6` é outra família de servidor.** Não comparar `rate` de modelos diferentes.
 
 ## 7. Lacunas
 
@@ -194,31 +217,37 @@ drop_claim (character_id, monster_id, item_index, killed_at)  -- só se usar gua
 | `ItemDropList.txt` é a tabela? | **Não.** É índice reverso gerado pelo `DropTool`; 3.002 linhas, 1.925 sem mob e 1.077 com mob, sem slot/divisor |
 | `LevelItem.txt` é drop? | **Não.** 318 linhas de prêmio por nível |
 | efeito exato de `double = 200` | **percentual de EXP: 200 = 200% (2×)** — `/gm +set double` liga/desliga EXP dobrada |
+| `SetItemBonus` (atributos do exemplar dropado) | **bloqueado por metadados**: precisa de `nPos`, `nUnique`, efeitos estáticos e `ReqLvl` do item, ausentes em `content.item_catalog`; preservar os efeitos do `Carry` e documentar a lacuna |
+| bônus de EXP no caminho de recompensa | **conectado** (2026-12-31): `ExpBonus` em `mobs.rs::exp_base` soma `fadas::bonus(...).exp`, `+2` por item equipado de grau 7 (`content.item_catalog.grade`, 122 itens no seed) e `+2` por item com gema Coral (`gem_effect == 3`); o grau chega pelo catálogo carregado do banco; ver `fadas.md` §3 e §5 |
+| fauna de servidor privado / `1e6` | **não é o 7662**; mantido só como comparação na seção 1 |
 
-## 8. Drop direto no inventário, caixa no chão e aglutinação
+## 8. Drop direto no inventário e agrupamento por fada
 
-Regra **do nosso servidor** (decisão de projeto do mantenedor, 2026-11-10 — o original deixa tudo
-no chão; a versão moderna entrega no inventário). O sorteio do §1 não muda: divisor por slot do
-`Carry`, com grupo 8–11 e fallback no 11.
+Regra **do nosso servidor** (decisão do mantenedor): o sorteio do §1 não muda, mas o item cai
+direto em `Carry[64]` de quem matou, sem caixa no chão. É o mesmo comportamento do `PutItem`
+do 7662: primeiro slot livre, sem empilhar item já existente.
 
-1. **O drop vai direto para o inventário de quem matou.**
-2. **Só o que não coube vira caixa no chão.** "Não coube" = nenhuma pilha do mesmo item abaixo do
-   teto **e** nenhum slot livre.
-3. **A caixa nasce reservada ao matador por 30 s.** Outro jogador não consegue pegar nessa janela.
-4. **Depois de 30 s ela abre para qualquer jogador** — inclusive para quem matou.
-5. **Aos 3 min ela some**, com ou sem dono. Não há timer por caixa: a janela é calculada na
-   leitura, a partir do instante da queda (`dropped_at_ms`, relógio do processo — nunca do
-   cliente).
-6. Dono que morre ou sai não estende a reserva: a janela corre igual.
+1. **Sem fada de agrupamento em `Equip[13]`:** o item ocupa o primeiro slot livre
+   (`index == 0 && qty == 0`) e mantém `qty`/refino/adicionais do `Carry`. Se a mochila está
+   cheia, `PutItem` falha e o item é perdido — não nasce caixa.
+2. **Fadas 3913, 3914 e 3915** (lista de 16 itens do `CMob.cpp::DetectFairyBuffer`):
+   `412`, `413`, `419`, `420`, `4019`, `4020`, `4024`, `4025`, `4026`, `4027`, `4028`,
+   `4117`, `4118`, `4119`, `4120`, `4121`. Só esses itens, quando idênticos em índice,
+   refino, Ancient, gema e `flags`, completam pilhas existentes até **120** por slot antes de
+   ocupar slots livres. Item diferente ou fora da lista não agrupa.
+3. **Sem auto-venda:** o que não couber é perdido, como no 7662.
+4. **Persistência e fio:** as mudanças de `Carry` são coalescidas por slot (um
+   `CarryItemChange` por slot, `expected_item` original e `after_item` final) e enviadas ao
+   cliente com `UpdateEtc`/`SendItem` pelo mesmo caminho da recompensa de abate. Os efeitos
+   extras do `Carry` são preservados em `flags` (dois pares) mais `qty` (`EF_AMOUNT`) e
+   `refine` (`EF_SANC <= 15`); efeitos de grau com valor zero também são preservados.
 
 | Regra | Onde | Prova |
 |---|---|---|
-| depósito: pilha → slot livre → sobra | `crates/wyd-core/src/systems/inventory.rs::deposit` | 5 testes: completa pilha, derrama em slot livre, mochila cheia devolve sobra, item sem aglutinação ocupa 1 slot por unidade, item vazio não entra |
-| janela da caixa: dono 30 s → aberta → some em 3 min | `crates/wyd-sim/src/formula/drop.rs::GroundLoot` / `LootAccess` | 3 testes: 29 999 ms exclusivo, 31 000 ms aberto, 181 000 ms `Gone`, relógio para trás não expira |
-
-**O que falta para o fio:** `_MSG_CreateItem` (0x026E, 30 B packed), `_MSG_GetItem` (0x0270,
-28 B), `_MSG_CNFGetItem` (0x0171) e `_MSG_DecayItem` (0x016F). Layout e direção já provados no
-binário — ver `docs/cliente/pacotes.md`. Falta a **faixa de ids de caixa** (UNVERIFIED).
+| sorteio, grupo 8–11, bônus e RNG | `crates/wyd-sim/src/dominio/drop.rs` | testes de tabela base, escala, `Rsv & 4`, clamp, consumo de RNG e grupo |
+| bônus e lista de fadas | `crates/wyd-sim/src/dominio/fadas.rs` | testes de percentuais e dos 16 itens nas fadas 3913/3914/3915 |
+| entrega, auto-agrupamento e mochila cheia | `crates/wyd-server/src/adaptador/entrada/cpsock/visibilidade/mobs/drop.rs` | testes de slot fallback 11, grupo 8–11, pilha em mochila cheia, teto 120 e perda sem fada |
+| preservação dos efeitos do `Carry` | `crates/wyd-core/src/modelo/adicionais.rs` | par `(efeito, 0)` preservado; `item_do_drop` cobre refino, dois pares e grau |
 
 ### Aglutinação — teto por item, nunca global
 

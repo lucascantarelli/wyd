@@ -154,6 +154,7 @@ impl CentralDeCena {
             }],
             equip: None,
             chaos: None,
+            bonus_de_nivel: None,
         };
         Ok(DecisaoDeUso::Usar(Box::new(UsoDePocao {
             sessao,

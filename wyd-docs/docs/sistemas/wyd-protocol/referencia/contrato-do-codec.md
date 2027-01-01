@@ -146,7 +146,7 @@ segunda leitura, para aceitar goldens; as demais linhas com “falta golden” n
 
 ## 5. Erros: o que o chamador pode assumir
 
-1. **Nenhum panic em decode** (`RNF-PRT-003`): entrada hostil até o limite produz erro, não queda; `limites` percorre todo prefixo e todo `Size` válido; `tests/propriedade.rs` cobre tamanhos válidos/inválidos e bytes aleatórios com PRNG determinístico, e `tests/contrato/guardas.rs` prova que `src/` não faz IO fora do comando em `src/bin/gerar/` e não passa de 300 linhas fora de `src/gerado/`.
+1. **Nenhum panic em decode** (`RNF-PRT-003`): entrada hostil até o limite produz erro, não queda; `limites` percorre todo prefixo e todo `Size` válido; `tests/propriedade.rs` cobre tamanhos válidos/inválidos e bytes aleatórios com PRNG determinístico, e `tests/qualidade/guardas.rs` prova que `src/` não faz IO fora do comando em `src/bin/gerar/` e não passa de 300 linhas fora de `src/gerado/`.
 2. **Nenhum `unsafe`** na leitura do fio (`RNF-PRT-002`); o crate declara `unsafe_code = "forbid"`.
 3. **Determinismo** (`RNF-PRT-001`): o mesmo input produz o mesmo output em qualquer plataforma.
 4. **Erro classificado**: `ProtocolError::class` diz se é recuperável ou fatal; a política de conexão não é dele.

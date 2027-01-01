@@ -7,7 +7,7 @@
 //! As contagens vêm de `plano-migrations.md` §4 (tabela "Declarada × Medida") e dos cabeçalhos dos
 //! seis seeds originais, que nomeiam cada diferença em relação ao legado: 3.220 itens catalogados com 59
 //! efeitos (55 do vocabulário + 4 códigos de gema), 154 skills, 1.983 templates (8 aliases de blob),
-//! 6.100 NPCs do snapshot + 11 do Campo de Treinamento + 2 NPCs custom do Arch, 6.704 slots de loja, 159 `level_item` (item
+//! 6.096 NPCs do snapshot (após remover 4 Skillmasters duplicados fora de Armia) + 11 do Campo de Treinamento + 2 NPCs custom do Arch, 6.608 slots de loja, 159 `level_item` (item
 //! 3751 vazio no cliente), 52 regiões, 49 itens de chão **omitidos** por falta de mapa na origem,
 //! 15 passos de refino, 4 gemas, 36 SANC, 36 combinações, 52 regras de acessório (15 sem item de
 //! bônus provado), a cadeia de 1 quest com 4 passos e 3 recompensas, as 2 quests oficiais do Arch,
@@ -51,8 +51,8 @@ fn taxonomia_item_e_skill_tem_as_linhas_de_lookup_e_catalogo() {
 fn mundo_tem_templates_npcs_lojas_niveis_e_regioes() {
     // 0020_seed_world: o cabeçalho nomeia as exclusões; a linha existe só onde foi provada.
     conferir("0020", "npc_template", 1983);
-    conferir("0020", "npc_definition", 6113);
-    conferir("0020", "npc_shop_item", 6704);
+    conferir("0020", "npc_definition", 6109);
+    conferir("0020", "npc_shop_item", 6608);
     conferir("0020", "level_item", 159);
     conferir("0020", "region", 52);
     // As 49 linhas de `world_item_seed` ficam fora porque a origem não tem mapa (`0020` §cabeçalho).
@@ -103,7 +103,7 @@ fn quests_eventos_e_arenas_do_campo_existem() {
     conferir("0027", "world_event", 3);
     conferir("0027", "event_schedule", 3);
     conferir("0027", "arena", 2);
-    // Os 11 NPCs do Campo têm ids próprios, fora do snapshot de 6.100 de 0020.
+    // Os 11 NPCs do Campo têm ids próprios, fora do snapshot de 6.096 de 0020.
     assert_eq!(
         valor("SELECT count(*) FROM content.npc_definition WHERE id BETWEEN 6301 AND 6311"),
         "11",

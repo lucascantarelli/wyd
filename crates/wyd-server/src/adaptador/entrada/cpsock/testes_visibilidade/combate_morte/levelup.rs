@@ -48,6 +48,7 @@ fn level_up_envia_motion_14_3_entre_update_score_e_update_etc() {
     ler_remove_mob(&mut a, 1000, RemoveMob::DEATH);
     let score = ler_update_score(&mut a, 11, 0);
     assert_eq!(score.level, 5, "nível 6 do banco sai 0-based no fio");
+    assert_eq!(score.ac, 5, "AC corrente soma os 5 níveis ganhos");
     let motion = ler_motion(&mut a, 11, 14, 3);
     assert_eq!((motion.motion, motion.parm, motion.not_used), (14, 3, 0));
     let mob = ler_create_mob_do_level_up(&mut a);
@@ -65,6 +66,11 @@ fn level_up_envia_motion_14_3_entre_update_score_e_update_etc() {
     assert_eq!(pacote.len(), UpdateEtc::WIRE_LEN);
     let etc = UpdateEtc::decode_checked(&pacote).expect("UpdateEtc");
     assert_eq!(etc.exp, 4_250);
+    assert_eq!(
+        (etc.score_bonus, etc.special_bonus, etc.skill_bonus),
+        (25, 10, 15),
+        "bônus Mortal dos 5 níveis (fórmula 6 * 5 - 5)"
+    );
     let envio = ler_send_item(&mut a);
     assert_eq!((envio.inv_type, envio.slot), (1, 0));
 
@@ -72,6 +78,20 @@ fn level_up_envia_motion_14_3_entre_update_score_e_update_etc() {
     assert_eq!(saves.len(), 1);
     assert_eq!((saves[0].level_expected, saves[0].level_after), (1, 6));
     assert_eq!(saves[0].exp_after, 4_250);
+    let bonus = saves[0].bonus_de_nivel.expect("bônus de nível Mortal");
+    assert_eq!(
+        (
+            bonus.score_bonus_after,
+            bonus.special_bonus_after,
+            bonus.skill_bonus_after
+        ),
+        (25, 10, 15)
+    );
+    assert_eq!(
+        (bonus.base_ac_after, bonus.current_ac_after),
+        (5, 5),
+        "AC base e corrente sobem 5 níveis"
+    );
     drop(a);
 }
 

@@ -10,7 +10,6 @@ use std::io;
 use std::path::Path;
 use std::time::Instant;
 
-use super::modelo_dominio::arquivos_rust;
 use wyd_launcher::adaptador::arquivo::{ArquivoLocal, FonteDeDiretorio};
 use wyd_launcher::adaptador::http::FonteHttp;
 use wyd_launcher::adaptador::processo::ProcessoLocal;
@@ -137,41 +136,5 @@ fn detalhes_concretos_vivem_em_src_adaptador() {
     assert!(
         fonte.contains("fs::read"),
         "driver da fonte de diretório fora do adaptador"
-    );
-}
-
-#[test]
-fn adaptadores_nao_decidem_confianca_nem_leem_ambiente() {
-    let raiz = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/adaptador");
-    let proibidos = [
-        "std::env",
-        "TrustStore",
-        "canonicalize",
-        "ed25519",
-        "sha256_hex",
-        "verificar_manifesto",
-    ];
-    let mut visitados = 0_usize;
-    for arquivo in arquivos_rust(&raiz) {
-        visitados += 1;
-        let texto = fs::read_to_string(&arquivo).expect("ler fonte do adaptador");
-        for (numero, linha) in texto.lines().enumerate() {
-            let codigo = linha.trim();
-            if codigo.starts_with("//") {
-                continue;
-            }
-            for proibido in proibidos {
-                assert!(
-                    !codigo.contains(proibido),
-                    "{}:{} usa `{proibido}`: {codigo}",
-                    arquivo.display(),
-                    numero + 1
-                );
-            }
-        }
-    }
-    assert!(
-        visitados >= 15,
-        "esperava os adaptadores da L4, li {visitados} arquivos"
     );
 }

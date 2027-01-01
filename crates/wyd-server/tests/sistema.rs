@@ -54,6 +54,9 @@ mod restart_pg;
 #[path = "sistema/gm_pg.rs"]
 mod gm_pg;
 
+#[path = "sistema/gm_extras_pg.rs"]
+mod gm_extras_pg;
+
 #[path = "sistema/level_item_pg.rs"]
 mod level_item_pg;
 
@@ -67,3 +70,15 @@ mod arch_pg;
 
 #[path = "sistema/arch_processo_pg.rs"]
 mod arch_processo_pg;
+
+#[path = "sistema/bonus_pg.rs"]
+mod bonus_pg;
+
+#[path = "sistema/bonus_nivel_pg.rs"]
+mod bonus_nivel_pg;
+
+#[path = "sistema/bonus_skill_pg.rs"]
+mod bonus_skill_pg;
+
+#[path = "sistema/skill_bonus_pg.rs"]
+mod skill_bonus_pg;

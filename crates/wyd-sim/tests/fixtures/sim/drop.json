@@ -1,8 +1,8 @@
 {
   "formula": "drops",
-  "formula_version": 1,
+  "formula_version": 2,
   "content_version": 7,
-  "origem": "deprecated/docs/wyd/sistemas/drops.md §1 itens 3–4, confirmado em TMSrv/MobKilled.cpp:2759-2887 e Basedef.cpp:222-239: o slot tem um divisor (g_pDropRate), o item cai quando rand() % rate == 0, rate = 1 é 100% e rate = 0 também cai. Os divisores usados aqui são os da tabela de slots do próprio §1 (900 para 0–7; 4 para 8–10; 20 000 para 16–23).",
+  "origem": "deprecated/docs/wyd/sistemas/drops.md §1 itens 3–4, confirmado em TMSrv/MobKilled.cpp:2758-2887, Basedef.cpp:222-239 e CMob.cpp::DetectFairyBuffer: o slot tem um divisor (g_pDropRate), o item cai quando rand() % rate == 0, rate = 1 é 100% e rate = 0 também cai. Os divisores usados aqui são os da tabela de slots (900 para 0–7; 4 para 8–11, com efetivo 4 em 8–10 e 1 em 11; 20 000 para 16–23).",
   "casos_de_erro": "Nenhum: divisor 0 e 1 são queda garantida pela regra do legado, sem divisão por zero; o roll é inteiro sem faixa validada porque a paridade do rand() é G-20.",
   "vetores": [
     {

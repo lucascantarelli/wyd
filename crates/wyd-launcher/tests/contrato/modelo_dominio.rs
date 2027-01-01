@@ -1,10 +1,7 @@
-//! Guardas da camada pura (`L2`): modelo e domínio sem arquivo, rede, processo ou ambiente.
+//! Contrato das regras puras (`L2`): verificações e canais sem tocar no disco.
 //!
-//! A varredura lê os fontes versionados com `std::fs` (o teste é de fora da camada) e garante
-//! que nenhum código de `src/modelo` ou `src/dominio` chama I/O ou rede. Os outros testes usam
-//! dublês em memória para provar que as regras puras funcionam sem tocar no disco.
-
-use std::path::{Path, PathBuf};
+//! As regras puras usam dublês e bytes em memória; a guarda de pureza de `modelo` e `dominio`
+//! fica no alvo `qualidade`.
 
 use wyd_launcher::dominio::integridade::{
     caminho_dentro_da_raiz, conferir, conferir_medicao, sha256_hex, IntegridadeError,
@@ -17,118 +14,6 @@ use wyd_launcher::dominio::verificacao::{
 };
 use wyd_launcher::modelo::canal::SnInfo;
 use wyd_launcher::modelo::manifesto::FileEntry;
-
-/// Caminho de `caminho` relativo a `raiz`, para as guardas reportarem pelo nome.
-pub(super) fn relativo(raiz: &Path, caminho: &Path) -> String {
-    caminho
-        .strip_prefix(raiz)
-        .unwrap_or(caminho)
-        .to_string_lossy()
-        .replace('\\', "/")
-}
-
-/// Fontes `.rs` sob `dir`, em ordem estável para as guardas reportarem pelo nome.
-pub(super) fn arquivos_rust(dir: &Path) -> Vec<PathBuf> {
-    let mut saida = Vec::new();
-    let mut pendentes = vec![dir.to_path_buf()];
-    while let Some(atual) = pendentes.pop() {
-        for entrada in std::fs::read_dir(&atual).expect("ler diretório da camada") {
-            let caminho = entrada.expect("entrada").path();
-            if caminho.is_dir() {
-                pendentes.push(caminho);
-            } else if caminho.extension().is_some_and(|ext| ext == "rs") {
-                saida.push(caminho);
-            }
-        }
-    }
-    saida.sort();
-    saida
-}
-
-/// O que nenhuma camada sem driver pode usar: I/O, rede, processo, relógio, ambiente e fora.
-const PROIBIDOS_COMUNS: [&str; 21] = [
-    "std::fs",
-    "std::net",
-    "std::process",
-    "std::env",
-    "std::time",
-    "std::thread",
-    "reqwest",
-    "File::",
-    "OpenOptions",
-    "TcpListener",
-    "TcpStream",
-    "UdpSocket",
-    "Command::",
-    "fs::",
-    "env!",
-    "include_str!",
-    "include_bytes!",
-    "crate::adaptador",
-    "adaptador::",
-    "crate::api",
-    "api::",
-];
-
-/// Além do comum, `modelo` e `domínio` também não importam portas nem aplicação.
-const PROIBIDOS_DE_MODELO_DOMINIO: [&str; 4] =
-    ["crate::aplicacao", "aplicacao::", "crate::porta", "porta::"];
-
-/// Varre as camadas indicadas; devolve quantos arquivos leu e as violações encontradas.
-pub(super) fn violacoes_de_pureza(raiz: &Path, camadas: &[&str]) -> (usize, Vec<String>) {
-    let mut violacoes = Vec::new();
-    let mut visitados = 0_usize;
-    for camada in camadas {
-        let dir = raiz.join(camada);
-        let arquivos = arquivos_rust(&dir);
-        assert!(
-            !arquivos.is_empty(),
-            "esperava arquivos em src/{camada}, li 0"
-        );
-        for arquivo in arquivos {
-            visitados += 1;
-            let nome = relativo(raiz, &arquivo);
-            let texto = std::fs::read_to_string(&arquivo).expect("ler fonte");
-            for (numero, linha) in texto.lines().enumerate() {
-                let codigo = linha.trim();
-                // Comentários de documentação podem citar o que a camada não usa.
-                if codigo.starts_with("//") {
-                    continue;
-                }
-                let extras: &[&str] = if *camada == "aplicacao" {
-                    &[]
-                } else {
-                    &PROIBIDOS_DE_MODELO_DOMINIO
-                };
-                for proibido in PROIBIDOS_COMUNS
-                    .iter()
-                    .copied()
-                    .chain(extras.iter().copied())
-                {
-                    if codigo.contains(proibido) {
-                        violacoes.push(format!("{nome}:{} usa `{proibido}`: {codigo}", numero + 1));
-                    }
-                }
-            }
-        }
-    }
-    (visitados, violacoes)
-}
-
-#[test]
-fn modelo_e_dominio_nao_chamam_rede_arquivo_processo_ou_ambiente() {
-    let raiz = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let (visitados, violacoes) = violacoes_de_pureza(&raiz, &["modelo", "dominio"]);
-    assert!(
-        violacoes.is_empty(),
-        "camada pura com I/O ou importação proibida:\n{}",
-        violacoes.join("\n")
-    );
-    assert!(
-        visitados >= 10,
-        "esperava os arquivos de modelo e domínio, li {visitados}"
-    );
-}
 
 fn arquivo(path: &str, bytes: &[u8]) -> FileEntry {
     FileEntry {

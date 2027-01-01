@@ -211,6 +211,26 @@ fn dois_canais_do_segundo_cliente_usa_status_proprio_e_canais_mistos() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn troca_canal_grava_canal_1_no_listen_e_canal_2_no_apoio() {
+    let dir = temp("prepara-troca");
+    cliente_falso(&dir);
+    let original = fs::read(dir.join(SERVERLIST)).unwrap();
+
+    let p = preparar_troca_canal(&dir, &dir.join("originais"), "127.0.0.2", "127.0.0.3").unwrap();
+    let grid = decode(&fs::read(dir.join(SERVERLIST)).unwrap()).unwrap();
+    assert_eq!(grid[1][0], "http://127.0.0.2/serv00.htm");
+    assert_eq!(grid[1][1], "127.0.0.2");
+    assert_eq!(grid[1][2], "127.0.0.3");
+    assert_eq!(grid[1][3], "10.0.0.11");
+    assert_eq!(p.serverlist_sha256_antes, hash(&original));
+
+    let restaurados = restaurar(&dir, &p.backup_dir).unwrap();
+    assert_eq!(restaurados.len(), 2);
+    assert_eq!(fs::read(dir.join(SERVERLIST)).unwrap(), original);
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// Regressão sobre os bytes reais do cliente 7662, quando a árvore local existe.
 ///
 /// A árvore é ignorada pelo git; no CI o teste declara a ausência e não finge

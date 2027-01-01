@@ -93,7 +93,7 @@ class RedeSistema:
                 errors="replace",
                 timeout=3.0,
             )
-        except (OSError, subprocess.TimeoutExpired):
+        except OSError, subprocess.TimeoutExpired:
             return None
         if resultado.returncode != 0:
             return None

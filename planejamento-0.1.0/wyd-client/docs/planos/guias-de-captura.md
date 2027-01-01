@@ -4,7 +4,7 @@
 > Público: operador da captura, QA da segunda leitura e `wyd-protocol`
 > Dono: equipe do `wyd-client` (guias); a matriz e a ordem são de [`programa-de-captura.md`](programa-de-captura.md); o procedimento de A1 é de [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md); os princípios são de [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md)
 > Base: ensaio a seco executado em 2026-12-04 nesta máquina; `endpoint-de-captura.md`; `lacunas.md` `LCLI-03`
-> Revisado em: 2026-12-30 (seção 21: guias das capturas `H` de 2026-12-27 a 2026-12-30; nenhuma aceita)
+> Revisado em: 2026-12-31 (seção 21.4: evidências de recusa flag/papel, dois clientes e persistência `save`/relogin; nenhuma aceita)
 
 **Estado:** proposto (2026-12-04; revisado em 2026-12-30) — guias escritos e o caminho automático
 **provado em ensaio**; capturas reais executadas em 2026-12-30 (9 completas em `D:\WYD\capture`, 0 aceitas; falta segunda
@@ -317,23 +317,54 @@ exato e o item equipado.
 
 ## 13. `F-habilidades` — aprender, usar e cooldown
 
-**Pré-requisito:** `F-combate`; família `habilidades` decidida (`D-CAP-3`).
+**Pré-requisito:** `F-combate`; família `habilidades` decidida (`D-CAP-3`); servidor com a Fase 5
+(`ApplyBonus` tipo 2) e os seeds atuais.
 
-**Passos automáticos:** `start --scenario F-habilidades`; `stop`, `verify`, `restore`.
+**Passos automáticos:** `start --scenario F-habilidades`; `stop`, `verify`, `restore`. A ação
+`skillmaster` (`aplicacao/fluxo_skillmaster.py` + `dominio/skillmaster.py`) percorre os 4
+Skillmasters reais de Armia (`Foema_Ancian`, `Mestre_Archi`, `ForeLearner`, `Cap.Cavaleiros`),
+teleporta com `/gm move` para a abordagem calibrada de cada NPC, clica no corpo do NPC (offset
+`(492,334)` a partir de `(npc_x, npc_y+3)`, com abordagens alternativas ao redor) e, com a janela
+aberta, envia `ApplyBonus` tipo 2 pelo relay dev-only (`--peer 127.0.0.1:18290`,
+`--relay-ctl http://127.0.0.1:18291`). No TK envia `detail=5000` (sucesso) e repete para a recusa
+`ja_aprendida`; nos outros 3 envia `detail=5024/5048/5072` para a recusa `classe_diferente`. Salva
+uma tela por janela e por resposta. Uso/cooldown de skill continuam fora desta automação.
 
-**Passos do operador:** abrir a janela de habilidades e usar uma habilidade aprendida, se a tela
+**Passos do operador:** com o Skillmaster aberto, tentar aprender uma skill e registrar o que a tela
+mostrar; provocar uma recusa conhecida (por exemplo, skill já aprendida ou ponto insuficiente) e copiar
+o texto exibido, se houver. Abrir a janela de habilidades e usar uma habilidade aprendida, se a tela
 oferecer; marcar `skill-usada` ao confirmar e `cooldown-fim` só se o cliente exibir o fim da recarga,
 copiando nome, custo e dano visíveis.
 
-**Limite provado:** a referência classifica `skill` como **“sem payload”** — não testável no cliente hoje
-(`referência do cliente 7662` §0 e §4). A sessão pode terminar com `complete=true` no
-fio (o handshake aconteceu), mas não prova skill.
+**Estado da captura 7662 (2026-12-31, `V` para o Skillmaster, `ApplyBonus` e recusas; `H` para uso/cooldown):** a sessão
+`skillmaster-2026-12-31-05` (`F-habilidades`, `sessao_servidor=134`) fechou `ok=true`,
+`acao_ok=true`, `arquivos_originais=true`, `processos_limpos=true`, `verify_exit=0`,
+`restore_exit=0`. Os 4 Skillmasters reais de Armia abriram (`merchant=19`, `shop_type=3`,
+`itens=24`): Foema alvo 1150, Mestre Archi alvo 3782, ForeLearner alvo 1371 e Cap.Cavaleiros alvo
+1029. O TK aprendeu `detail=5000` (`result=applybonus ... skill_bonus=873 learned_skill_mask=127
+coin=1000000000`) e a repetição deu `motivo=ja_aprendida`; Foema/Mestre Archi/ForeLearner deram
+`motivo=classe_diferente` com `detail=5024/5048/5072`. As telas `07-skillmaster-*-janela.png` e
+`08-applybonus-*.png` estão em `D:/WYD/evidencias/captura-skillmaster-2026-12-31-05`; no banco local
+pós-captura, `game.character` id 1 ficou com `learned_skill_mask=127`, `skill_bonus=873`,
+`coin=1000000000`. A limpeza das 4 duplicatas fora de Armia (ids 37, 263, 464 e 2843) deixou 4
+Skillmasters e 6.109 NPCs/6.608 slots de loja. As sessões 02/03/04 ficam como histórico de ajuste
+do clique e das abordagens.
+
+**Limite provado:** para uso/cooldown, a referência classifica `skill` como **“sem payload”** — não
+testável no cliente hoje (`referência do cliente 7662` §0 e §4). Os textos legados de recusa estão
+implementados no servidor (`RecusaSkill::mensagem_cliente()`, `MessagePanel` ID 0) e foram exibidos
+no cliente 7662 na sessão 05 (`V`; por exemplo "Não pode aprender habilidades de outra classe.").
+A captura do Skillmaster e das recusas está observada; a segunda leitura está preparada em
+`D:/WYD/capture/skillmaster-2026-12-31-05/segunda-leitura.md` e aguarda a assinatura do QA; aceite/golden
+seguem `P`. Uso/cooldown continuam `H`.
 
 **Saída esperada:** `complete=true` com as marcas que o operador conseguir produzir; ficha com o que a
 tela mostrou, inclusive `sem janela de habilidade` ou `sem cooldown visível`.
 
 **Aceite:** o golden da família `habilidades` **não pode ser emitido** enquanto skill não tiver payload
-no fio; a captura entra como evidência negativa, não como prova da família.
+no fio; a captura entra como evidência negativa, não como prova da família. A captura do Skillmaster e
+das recusas também não pode ser aceita sem a janela e o frame de `MessagePanel` observados no cliente
+7662.
 
 ## 14. `F-inventario` — pegar, equipar, usar e dropar
 
@@ -617,8 +648,8 @@ a ordem estão em [`programa-de-captura.md`](programa-de-captura.md) §9.
 
 ### 21.1 `F-cidade` — NPCs, loja e baú
 
-**Pré-requisito:** `F-inventario`; servidor com os seeds atuais (`content.npc_definition` 6.113,
-`content.npc_shop_item` 6.704) e o mapa 0 carregado; personagem em Armia com ouro e um item barato na
+**Pré-requisito:** `F-inventario`; servidor com os seeds atuais (`content.npc_definition` 6.109,
+`content.npc_shop_item` 6.608) e o mapa 0 carregado; personagem em Armia com ouro e um item barato na
 mochila. Nenhum NPC precisa de passo extra: eles nascem pelo mapa 0.
 
 **Passos automáticos:** `start --scenario F-cidade`; `stop`, `verify`, `restore`.
@@ -684,16 +715,72 @@ segunda leitura; a regra de domínio já está em `V` por testes.
 
 **Pré-requisito:** `F-cena`; servidor com `WYD_SERVER_GM_COMMANDS=1`; conta com
 `game.account.role IN ('moderator','admin')` (contas oficiais `admin1`..`admin5` do seed); segundo
-cliente ou personagem alvo para observar o efeito e o painel.
+cliente ou personagem alvo para observar o efeito e o painel. O `goto Aegis` automático exige a
+conta `admin` com `Aegis` na vaga 0.
 
-**Passos automáticos:** `start --scenario F-gm`; `stop`, `verify`, `restore`.
+**Passos automáticos:** `start --scenario F-gm`; `stop`, `verify`, `restore`. A ação `gm_comandos`
+(`aplicacao/fluxo_gm.py`) envia `/gm set hp 1`, `/gm heal`, `/gm notice captura gm`,
+`/gm item 3003 2`, `/gm save` e `/gm goto Aegis`; limpa o campo do chat com `BACKSPACE` antes de
+cada comando (o cliente reabre o chat com `/` residual), confirma cada
+`result=gm_comando ... resultado=ok` no log e salva uma tela por comando (`06-gm-set.png` ..
+`11-gm-goto.png`). Com `WYD_BIN_CAPTURA=D:/WYD/bin`, os cenários `F-gm-recusa`, `F-gm-save` e
+`F-gm-relogin` executam os fluxos novos: `captura executar --scenario F-gm-recusa` captura
+`flag_desligada` ou `sem_permissao`; `--scenario F-gm-save` envia `/gm set level 399`,
+`/gm move 2145,2147` e `/gm save`; `--scenario F-gm-relogin` confirma `em_cena` no spawn de Armia
+`(2096,2096)` (ou em `X,Y` passado em `--relogin-entrada X,Y`) e restaura `/gm set level 400` e
+`/gm move 2096,2096`. O comando
+`gm dois-clientes --sessao <base> --alvo-b Sylph --client-dir-a D:/wyd-client/client --client-dir-b
+D:/wyd-client/client-b` sobe os dois clientes e executa `/gm move 2135,2147` em B, `/gm notice
+aviso dois clientes` e `/gm goto Sylph` em A.
 
-**Passos do operador:** mandar sussurro ao alvo `gm` (ou `/GM`) com `+heal` e conferir o HP restaurado
-(`gm-heal`); `+notice <texto>` e conferir o `MessagePanel` no cliente (`gm-aviso`); `+teleport x y`
-para um ponto válido e conferir a cena (`gm-teleporte`); `+set level <n>` e `+item <index> <qtd>`
-conferindo painel/mochila (`gm-set`, `gm-item`); `+save` e confirmar persistência após relogin. Em
-sessão separada, mandar o mesmo comando com flag desligada ou conta sem papel e registrar a recusa
-(`gm-recusado`). Não copiar texto livre de auditoria nem segredo.
+**Passos do operador:** conferir nas telas os painéis `GM: ok`, `GM: aviso enviado`,
+`[GM] captura gm`, `GM: comando indisponivel` e `GM: sem permissao`; nas capturas novas, conferir
+`06-gm-recusa.png`, `06-gm-set-persistencia.png`, `08-gm-save.png`, `06-relogin-mundo.png` com
+`Nv 399 Aegis`, `cliente-b/08-b-notice.png` com `[GM] aviso dois clientes` e `09-a-goto.png`.
+Não copiar texto livre de auditoria nem segredo. O operador só precisa preparar/restaurar
+manualmente o flag `WYD_SERVER_GM_COMMANDS` e o papel da conta nas capturas de recusa.
+
+**Estado da captura 7662 (2026-12-31, `V`):** `captura-gm-2026-12-31-05` (`F-gm`,
+`sessao_servidor=118`) deixou `acao_ok=true`, `gm_comandos_ok=True`, as seis linhas
+`result=gm_comando ... resultado=ok` (`set hp 1`, `heal`, `notice captura gm` com `destinos=1`,
+`item 3003 2`, `save`, `goto Aegis` em `x=2096 y=2096`) e fechou `ok=true` com
+`arquivos_originais=true`, `verify=0`, `restore=0`; `resumo.json` e as telas
+`06-gm-set.png`..`11-gm-goto.png` estão em `D:\WYD\evidencias\captura-gm-2026-12-31-05\`.
+
+**Fechamento das pendências `H` (2026-12-31, `V`):** as três pendências do guia foram cobertas no
+cliente 7662: `captura-gm-recusa-flag-2026-12-31-01` (sessão 123, `gm_recusado ... motivo=flag_desligada`,
+`06-gm-recusa.png`); `captura-gm-recusa-papel-2026-12-31-01` (sessão 124,
+`motivo=sem_permissao`, `06-gm-recusa.png`); `captura-gm-dois-clientes-2026-12-31-01` (A=125,
+B=126, B move `2135,2147`, A `notice` `destinos=2` com `[GM] aviso dois clientes` em B, A `goto
+Sylph` em `x=2135 y=2147`); `captura-gm-save-2026-12-31-03` (sessão 130, banco
+`level=399`/`pos=2145,2147`/`version=114`) e `captura-gm-relogin-2026-12-31-03` (sessão 131,
+`em_cena` em `(2096,2096)`, tela `06-relogin-mundo.png` com `Nv 399 Aegis`; restauração em
+`level=400`/`pos=2096,2096`/`version=117`). Todas fecharam `ok=true`, `arquivos_originais=true`,
+`verify=0`, `restore=0`. Fica registrado que `last_city=0` usa o spawn de Armia `(2096,2096)` na
+entrada, então a persistência do `save` foi provada pelo nível visível e pelo banco; a posição
+`(2145,2147)` persistiu no banco.
+
+**Relogin com `last_city` diferente de 0 (2026-12-31, `V`):** `captura-gm-save-2026-12-31-04`
+(sessão 135) confirmou `/gm set level 399`, `/gm move 2145,2147` e `/gm save`, com banco após a
+sessão em `level=399`/`pos=2145,2147`/`last_city=0`/`version=124`. O setup local ajustou
+`last_city=4` (Noatum legado, ignorado como spawn) no `Aegis`, mantendo `pos=2145,2147`;
+`captura-gm-relogin-2026-12-31-04` (sessão 136, `--relogin-entrada 2145,2147`) confirmou
+`em_cena sessao=136 ... pos_x=2145 pos_y=2147`, `gm_relogin_entrada_ok=True` e a tela
+`06-relogin-mundo.png`; em seguida `/gm set level 400` e `/gm move 2096,2096` restauraram o
+personagem (`level=400`/`pos=2096,2096`/`last_city=0`/`version=127`). Fechou `ok=true`,
+`arquivos_originais=true`, `verify=0`, `restore=0`; telas e `resumo.json` em
+`D:\WYD\evidencias\captura-gm-relogin-2026-12-31-04`.
+
+**Fechamento dos originais (2026-12-31, `V`):** a sessão `captura-gm-2026-12-31-04` fechou com
+`arquivos_originais=false` porque o `serverlist.bin` do cliente estava adaptado de uma sessão
+anterior (`305485…` em vez de `d835aef9…`): `preparar_sessao_canal` não restaurava o cliente antes
+do `start`, e `wyd-captura restore` repunha o backup adaptado da sessão depois do restaurador
+Python. `preparar_sessao_canal` passou a restaurar o cliente antes do backup/`start`;
+`parar_sessao` e `parar_sessao_cliente` reaplicam o restaurador validado depois do `restore` da
+CLI. A sessão 05 confirmou os hashes originais `d835aef9…` (`serverlist.bin`) e `6ab77fae…`
+(`sn.bin`). As capturas novas repetiram `arquivos_originais=true`. Ainda `H` fora deste guia: o
+aceite/golden e a segunda leitura das capturas, os comandos GM extras sem teste de fio e o fio
+real de `party`/`trade`.
 
 **Saída esperada:** `complete=true`; ficha com comando, alvo, valores antes/depois e o texto exibido;
 bruto com `MessageWhisper`, `MessagePanel`, `UpdateScore`, `SendItem` e `Action` do teleporte.
@@ -730,7 +817,7 @@ base continua fora até decisão.
 
 **Pré-requisito:** `F-combate`; dois clientes em canais/loopbacks distintos (`roteiro-manual-de-captura-a1.md`
 §12), personagens com PK/Guilty conforme a regra a observar; usar o respawn oficial `(2096,2096)` e,
-com GM, `+teleport 2135 2147` ou `+teleport 2123 2144` para a arena; servidor com PvP habilitado e,
+com GM, `/gm move 2135,2147` ou `/gm move 2123,2144` para a arena; servidor com PvP habilitado e,
 se necessário, a flag GM.
 
 **Passos automáticos:** `start --scenario F-pvp`; `stop`, `verify`, `restore`.

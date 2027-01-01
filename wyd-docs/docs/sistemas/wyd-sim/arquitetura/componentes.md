@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-sim`
 > Dono: equipe do wyd-sim
 
-**Estado:** implementado em 2026-12-17 (`S0`–`S5` concluídas: `S3` devolveu `economy`/`movement` com `LSIM-08`/`LSIM-09` fechadas e criou os casos de uso de aplicação; `fixtures` em teste; `modelo/`, `dominio/`, `aplicacao` e `cenario/{entrada,execucao,relatorio}` puros; `scenario` é fachada; 36 `.rs` em `src/` (1321 linhas), 29 funções públicas, 11 `.rs` de teste (1083 linhas), 4 alvos e 70 testes verdes; guardas de IO/teto em `tests/contrato/guardas.rs` + `guardas/regras.rs`; `cargo doc --no-deps -p wyd-sim` verde; plano de camadas concluído e nenhum pendente executável restante no `wyd-sim`).
+**Estado:** implementado em 2026-12-17 (`S0`–`S5` concluídas: `S3` devolveu `economy`/`movement` com `LSIM-08`/`LSIM-09` fechadas e criou os casos de uso de aplicação; `fixtures` em teste; `modelo/`, `dominio/`, `aplicacao` e `cenario/{entrada,execucao,relatorio}` puros; `scenario` é fachada; 36 `.rs` em `src/` (1321 linhas), 29 funções públicas, 11 `.rs` de teste (1083 linhas), 4 alvos e 70 testes verdes; guardas de IO/teto em `tests/qualidade/guardas.rs` + `guardas/regras.rs`; `cargo doc --no-deps -p wyd-sim` verde; plano de camadas concluído e nenhum pendente executável restante no `wyd-sim`).
 
 ## `dominio/dano` (`damage` em compatibilidade)
 
@@ -89,7 +89,7 @@
 
 - **Responsabilidade:** compor fórmulas em casos de uso (`S2`/`S3`): `resolver_ataque`, `resolver_drop` e `calcular_progressao`.
 - **API:** `resolver_ataque(ataque: u32, defesa: u32, chance_acerto: Bps, roll: u32, vida: u32) -> Round` (`Round` em `modelo/rodada`); `resolver_drop(divisor: SlotDivisor, roll: u32) -> bool`; `calcular_progressao(estado: LevelState, exp_recebida: u64, tabela: &impl ExpTable) -> ResultadoProgressao { estado, exp_para_proximo }`.
-- **Invariantes:** chama `dominio::acerto::hits` e `dominio::dano::damage_chain`; `resolver_drop` aplica o divisor efetivo do conteúdo (`LSIM-10`) via `dominio::drop::drops`; `calcular_progressao` chama `grant_exp` e depois `exp_to_next`; não recalcula regra nem faz IO.
+- **Invariantes:** chama `dominio::acerto::hits` e `dominio::dano::damage_chain`; `resolver_drop` aplica o divisor via `dominio::drop::drops`; o divisor efetivo (`divisor_efetivo`, revisão de 2026-12-31 de `LSIM-10`) mora em `dominio::drop`; `calcular_progressao` chama `grant_exp` e depois `exp_to_next`; não recalcula regra nem faz IO.
 - **Depende de:** `dominio/{acerto,dano,drop,progressao}`, `modelo/{atributos,dano,item,nivel,rodada}`.
 - **Testes:** inline (`aplicacao::*::tests`) e `tests/aplicacao.rs` (4 testes pelo crate público).
 - **Risco:** médio.
@@ -106,10 +106,10 @@
 ## Guardas da `S5`
 
 - **Responsabilidade:** provar que o caminho de simulação não faz IO e que o teto de 300 linhas vale na biblioteca e nos testes.
-- **API:** `tests/contrato/guardas.rs` (7 testes) e `tests/contrato/guardas/regras.rs` (funções puras de varredura).
+- **API:** `tests/qualidade/guardas.rs` (7 testes) e `tests/qualidade/guardas/regras.rs` (funções puras de varredura).
 - **Invariantes:** `src/` não usa `std::fs`, `std::io`, `std::net`, `std::process`, `std::env`, `std::time`, clientes externos (`reqwest`, `sqlx`, `tokio` etc.), socket, arquivo, `Command::new` nem `println!`; `Cargo.toml` não declara dependência de produção (`serde_json` só em `dev-dependencies`); `src/` e `tests/` ficam em ≤300 linhas por arquivo.
 - **Como prova:** varredura real de `src/`, `tests/` e `Cargo.toml`; comentários e blocos `#[cfg(test)]` ficam fora da guarda de IO; prova sintética reprova pelo nome (`src/dominio/grande.rs (302 linhas)`, `tests/cenario/grande.rs (301 linhas)`) e ignora o módulo com 300 linhas; repetição da guarda devolve o mesmo resultado ordenado.
-- **Testes:** `tests/contrato/guardas.rs` (inclui `simulacao_de_referencia_permanece_deterministica`, hash `cf856b3680e44e50`).
+- **Testes:** `tests/qualidade/guardas.rs` (inclui `simulacao_de_referencia_permanece_deterministica`, hash `cf856b3680e44e50`).
 - **Risco:** baixo.
 
 ## Removidos na `S0` e devolvidos na `S3`

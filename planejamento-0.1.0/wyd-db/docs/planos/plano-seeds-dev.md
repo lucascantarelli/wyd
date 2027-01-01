@@ -167,6 +167,8 @@ os papéis e o estado de `public` do contrato de provisionamento, aplica as 39 m
 de todas as tabelas de `content`, `game`, `portal` e `ops` e exige zero nas consultas acima.
 Os padrões de ambiente são fixtures de aceite (`WYD_SERVER_LOGIN_USER=teste01`,
 `WYD_ADMIN_EMAIL=staff@test.invalid`, `WYD_ADMIN_ACCOUNTS=["admin1","admin2","admin3","admin4","admin5"]`
+(com `WYD_ADMIN_EMAILS` opcional; sem ele vale a lista de um e-mail; no `.env` de 30 contas são
+6 e-mails, 5 contas por pessoa)
 e hashes argon2id sem senha real), sobrescrevíveis pelo ambiente; o script exige `initdb`,
 `pg_ctl`, `createdb`, `psql` e `awk` no `PATH`, não depende de Docker, não altera CI e remove o
 cluster descartável ao final. Execução local em 2026-12-23: `seeds-aceite: OK (modo local) — 7

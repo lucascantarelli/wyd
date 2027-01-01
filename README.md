@@ -43,8 +43,8 @@ escopo/registro (`planejamento-0.1.0/GAP_INVENTORY.md`). O workspace Cargo únic
 | site Zensical montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
 | workspace Cargo único na raiz (`ADR-OPS-0001`) com **10 pacotes** em `crates/` e um `Cargo.lock`: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`, `Config.bin` e abertura do `WYD.exe`), `wyd-launcher-ui` (janela Tauri com página estática, menu de configuração e botão Jogar), `wyd-admin`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência) e `wyd-protocol` com codec, 198 opcodes, 28 layouts portados, 3 alvos e testes, mas 0 de 5 famílias golden aceitas | goldens de fio aceitos (captura A1 completa obtida; falta segunda leitura independente e anonimização), EPROD e produção |
 | `crates/wyd-admin` com testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
-| série de **40** `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 pelo runner (ledger em 40, `SCHEMA_VERSION = 40`); os dados iniciais ficam em `crates/wyd-db/seeds/` (7 arquivos, fora da série) | segunda leitura independente, anonimização e goldens de fio |
-| `wyd-portal/` Next.js com as fatias F1–F11: 19 páginas (`/`, conta, notícias, rankings, WYDpedia, atlas, busca, download, personagem, mercado, admin) e 22 rotas de API; domínio em `src/dominio/`, casos de uso em `src/aplicacao/`, adaptadores em `src/adaptadores/`, sessão/argon2/TOTP em `src/auth/` e composição em `src/bootstrap/` | BFF do portal consumindo o `wyd-admin` real em produção (o E2E usa servidor HTTP falso) |
+| série de **43** `.sql` em `crates/wyd-db/migrations/`, com `SCHEMA_VERSION = 43`; os dados iniciais ficam em `crates/wyd-db/seeds/` (7 arquivos, fora da série) | segunda leitura independente, anonimização e goldens de fio |
+| `wyd-portal/` Next.js com as fatias F1–F11: 19 páginas (`/`, conta, notícias, rankings, WYDpedia, atlas, busca, download, personagem, mercado, admin) e 23 rotas de API; domínio em `src/dominio/`, casos de uso em `src/aplicacao/`, adaptadores em `src/adaptadores/`, sessão/argon2/TOTP em `src/auth/` e composição em `src/bootstrap/` | BFF do portal consumindo o `wyd-admin` real em produção (o E2E usa servidor HTTP falso) |
 | `wyd-protocol` com codec, opcodes e payloads gerados | handshake provado por captura (goldens de fio) |
 | `.github/workflows/ci.yml` roda num run por evento os checks de código, banco, documentação e segurança, a matriz PostgreSQL dos crates, a cobertura do admin, o job `portal` (npm ci, typecheck, build Next.js, migrations e E2E em PostgreSQL 17) e a imagem do site — jobs, matrizes e piso de cobertura têm dono em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
 
@@ -74,7 +74,7 @@ planejamento-0.1.0/      # fonte de verdade nível 1: 13 sistemas, um por pasta
 wyd-docs/ # site Zensical (config, páginas e projeto uv; build via make doc-build)
 wyd-portal/              # Next.js: app em src/app, módulos do plano, tests/ e public/
 wyd-ops/                 # 5 Dockerfiles e scripts/ (db-init, ca, monitoring, notificacao)
-crates/wyd-db/ # crate com comportamento: Cargo.toml, src/, tests/ e 40 .sql
+crates/wyd-db/ # crate com comportamento: Cargo.toml, src/, tests/ e 43 .sql
 crates/wyd-admin/        # API interna: 11 rotas de ação, banco, idempotência, log e testes PG
 crates/                  # 10 pacotes do workspace único; a janela Tauri é wyd-launcher-ui
 wyd-client/tools/        # CLI wyd-captura (ECAP, sessão e verificação); arquivos do cliente ficam fora do git
@@ -237,7 +237,7 @@ ordem das dependências estão em [`planejamento-0.1.0/wyd-0.1.0.md` §4 e §7](
    existem em `crates/wyd-server`.
 2. **Uso do cliente 7662** — autorizado pelo dono, sem pedido formal; a distribuição de conteúdo segue
    congelada e a captura A1 aguarda operador e segunda leitura (`LCLI-03`).
-3. **Série do banco** — a série vigente é 40 migrations (`0001`–`0040`, `SCHEMA_VERSION = 40`),
+3. **Série do banco** — a série vigente é 43 migrations (`0001`–`0043`, `SCHEMA_VERSION = 43`),
    aplicada do zero em PG17; o próximo item em aberto da fila é o catálogo de mapas/colisão
    (`C5`/`G-10`).
 4. **Operação** — staging, reconciliação de `main` com `develop` antes do release e rollback do Pages

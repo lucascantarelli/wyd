@@ -9,6 +9,15 @@ NEXT ?= npm
 NEXT_DIR ?= wyd-portal
 PY_DIR ?= wyd-client/automacoes
 UV ?= uv
+ifeq ($(OS),Windows_NT)
+PY_TMP :=
+PY_ENV :=
+PY_BASETEMP :=
+else
+PY_TMP ?= /var/tmp/wyd-pytest
+PY_ENV := TMPDIR=$(PY_TMP)
+PY_BASETEMP := --basetemp=$(PY_TMP)/basetemp
+endif
 DOCKER ?= docker
 
 
@@ -178,22 +187,31 @@ py-typecheck:
 	@cd $(PY_DIR) && $(UV) run mypy
 
 # py-test: python (skill: escrever-codigo-python) — testes unitarios e de contrato da automacao
-# Ambiente local: cd wyd-client/automacoes && uv run pytest tests/unidade tests/contrato
+# Ambiente local: cd wyd-client/automacoes && uv run pytest tests/unidade tests/contrato tests/qualidade
 # Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
+# No WSL/Linux o TMPDIR e o basetemp ficam fora do DrvFs e fora do repositorio (/var/tmp/wyd-pytest);
+# o alvo remove o residuo. No Windows o pytest mantem o TMPDIR/TEMP padrao.
 py-test:
-	@cd $(PY_DIR) && $(UV) run pytest tests/unidade tests/contrato
+	@if [ -n "$(PY_TMP)" ]; then mkdir -p $(PY_TMP); fi
+	@cd $(PY_DIR) && $(PY_ENV) $(UV) run pytest $(PY_BASETEMP) tests/unidade tests/contrato tests/qualidade; rc=$$?; if [ -n "$(PY_TMP)" ]; then rm -rf $(PY_TMP); fi; exit $$rc
 
 # py-test-windows: python (skill: escrever-codigo-python) — suite completa no Windows (inclui testes windows)
 # Ambiente local: cd wyd-client/automacoes && uv run pytest
 # Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
+# No WSL/Linux o TMPDIR e o basetemp ficam fora do DrvFs e fora do repositorio (/var/tmp/wyd-pytest);
+# o alvo remove o residuo. No Windows o pytest mantem o TMPDIR/TEMP padrao.
 py-test-windows:
-	@cd $(PY_DIR) && $(UV) run pytest
+	@if [ -n "$(PY_TMP)" ]; then mkdir -p $(PY_TMP); fi
+	@cd $(PY_DIR) && $(PY_ENV) $(UV) run pytest $(PY_BASETEMP); rc=$$?; if [ -n "$(PY_TMP)" ]; then rm -rf $(PY_TMP); fi; exit $$rc
 
 # py-cov: python (skill: escrever-codigo-python) — cobertura da automacao Python (piso 80% total e 90% dominio)
 # Ambiente local: cd wyd-client/automacoes && uv run coverage run -m pytest && uv run coverage report
 # Ambiente de CI/Precommit: nao usar (CI so muda com decisao propria)
+# No WSL/Linux o TMPDIR e o basetemp ficam fora do DrvFs e fora do repositorio (/var/tmp/wyd-pytest);
+# o alvo remove o residuo. No Windows o pytest mantem o TMPDIR/TEMP padrao.
 py-cov:
-	@cd $(PY_DIR) && $(UV) run coverage run -m pytest && $(UV) run coverage report && $(UV) run coverage report --include='*/dominio/*' --no-skip-covered --fail-under=90
+	@if [ -n "$(PY_TMP)" ]; then mkdir -p $(PY_TMP); fi
+	@cd $(PY_DIR) && $(PY_ENV) $(UV) run coverage run -m pytest $(PY_BASETEMP) && $(UV) run coverage report && $(UV) run coverage report --include='*/dominio/*' --no-skip-covered --fail-under=90; rc=$$?; if [ -n "$(PY_TMP)" ]; then rm -rf $(PY_TMP); fi; exit $$rc
 
 # db-seeds-check: banco (skill: provar-schema) — sobe PostgreSQL descartável, aplica migrations e os sete seeds duas vezes e roda as consultas de aceite da §7
 # Ambiente local: wyd-ops/scripts/ci/seeds-aceite.sh (usa initdb+psql do host; sem Docker)

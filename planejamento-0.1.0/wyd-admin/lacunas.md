@@ -121,7 +121,7 @@ conexões. O fechamento aplicou:
 A correspondência entre documentação, constantes do `wyd-admin` e literais do caminho PostgreSQL
 foi fechada com verificação automatizada, sem depender apenas de leitura manual:
 
-- `tests/guarda.rs::prazos_sql_do_wyd_db_batem_com_o_documentado` (4º teste de guarda) varre
+- `tests/qualidade/guardas.rs::prazos_sql_do_wyd_db_batem_com_o_documentado` (4º teste de guarda) varre
   `crates/wyd-db/src/adaptador/postgres/{gateway,core_repository}` e confere todos os 18 literais
   `SET LOCAL statement_timeout = '2s'` e `SET LOCAL lock_timeout = '1500ms'` contra
   `PRAZO_TRANSACAO` (2 s), `PRAZO_CONTROLE` (1,5 s) e `wyd_db::porta::conteudo::PRAZO` (2 s). A

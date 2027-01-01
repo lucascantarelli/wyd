@@ -10,10 +10,10 @@ camadas foram aceitos em **2026-12-15**; no mesmo dia as fases `L0`, `L1`, `L2`,
 foram executadas (158 testes verdes no launcher e 21 na UI naquele marco). As fases `U1`, `U2`, `U3`, `U4` e `U6`
 da UI foram executadas em **2026-12-16** (58 testes verdes na UI no Linux: 13 de estado + 42 de
 comando + 3 guardas; `main.rs` com 65 linhas; página em `web/{index.html,estilo.css,tela.js}` com
-478 linhas; `tests/guardas.rs` fecha importação/borda Tauri/teto 300 por nome); o smoke Windows/WebView
+478 linhas; `tests/qualidade/guardas.rs` fecha importação/borda Tauri/teto 300 por nome); o smoke Windows/WebView
 (`U5`) está bloqueado por Windows/MSVC/WebView2 e foi pulado; não há item pendente não bloqueado no launcher; a `N3`, a `N4` e a `N5` do `wyd-net` foram fechadas em 2026-12-17 (perfil medido de `LNET-01` no listener
 CPSock, recusa tipada, adaptador Tokio consumido pelo CPSock e guarda de importação/300 linhas em
-`tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e
+`tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e
 verificação na §4.6.3/§4.6.4); o plano `N0`–`N5` está concluído e não há próximo item executável
 desbloqueado na fila. `Q-LC-1/2/4`,
 `G-19`, `U5` e `LLCH-04` seguem com os bloqueios registrados na fila de 2026-12-17. Em
@@ -60,7 +60,7 @@ As medições de módulo, teste e cobertura estão na §2 do
   `Progresso`/`PlanoAtualizacao` tipados) e UI importando só `wyd_launcher::api`, sem verificar
   assinatura nem aplicar patch; `tests/contrato/interface.rs` prova a fronteira; 155 testes no
   launcher e 21 na UI naquele marco.
-- **`L6`**: feita em 2026-12-15; `tests/contrato/importacao.rs` guarda importações entre camadas, a
+- **`L6`**: feita em 2026-12-15; `tests/qualidade/importacao.rs` guarda importações entre camadas, a
   fronteira da UI e o teto de 300 linhas reprovando pelo nome, e os três arquivos acima do teto
   (`modelo/configuracao.rs`, `dominio/verificacao.rs`, `dominio/assinatura.rs`) foram divididos em
   14 módulos ≤300 sem mudar fachadas nem comportamento; 71 `.rs` em `src/` (5636 linhas hoje;
@@ -94,7 +94,7 @@ As medições de módulo, teste e cobertura estão na §2 do
   `L1`–`L6`.
 - **Manifesto e patch**: o formato está escrito; a origem das versões segue em `lacunas.md`.
 - **UI** (`U5`–`U6`) e empacotamento/updater (`LLCH-04`): `U1`–`U4` e `U6` foram feitas (66 testes
-  verdes na UI no estado atual: 13 estado + 50 comando + 3 guardas; `tests/guardas.rs` fechou importação/borda/teto 300; 8 novos em 2026-12-19); `U5` (smoke Windows/WebView)
+  verdes na UI no estado atual: 13 estado + 50 comando + 3 guardas; `tests/qualidade/guardas.rs` fechou importação/borda/teto 300; 8 novos em 2026-12-19); `U5` (smoke Windows/WebView)
   está bloqueado por Windows/MSVC/WebView2 e foi pulado, com limitação de CI Linux registrada; NSIS e
   updater não existem.
 

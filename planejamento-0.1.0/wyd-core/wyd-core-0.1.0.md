@@ -19,7 +19,7 @@ criou portas/adaptadores em memória e a matriz regra → módulo → teste → 
 sistemas para `sistema/*.rs`, com `tick/mod.rs` como fachada; a `C4` injetou eventos, persistência e
 relógio por `Simulacao::com_portas` (preservando `Simulacao::nova`), com eventos/relógio no tick e
 persistência no checkpoint explícito do release (`LCORE-02`), sem gravação por tick; a `C6` entregou
-`tests/unidade/guardas.rs` (6 testes) com importação entre camadas/domínio, termos proibidos
+`tests/qualidade/guardas.rs` (6 testes) com importação entre camadas/domínio, termos proibidos
 (drivers, I/O e SQL), dependência de produção restrita a `wyd-sim` no `Cargo.toml` e teto de 300 por
 nome; em 2026-12-17 a `Q-CORE-5` (opção A) adicionou `OpenSessionWithHandoff`/`HandoffAlreadyConsumed`
 ao contrato C4 e casos de uso de handoff atômico. Números atuais em [`métricas`](docs/planos/metricas.md):

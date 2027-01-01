@@ -6,14 +6,20 @@
 > Base: `crates/wyd-db/seeds/personagens.sql`, `staff.sql`, `portal.sql`, `mercado.sql`, `conteudo.sql`, `content.npc_shop_item` e a referência C++ `08584c4f:Source/Code/{Basedef.cpp,TMSrv/_MSG_UseItem.cpp,TMSrv/_MSG_ApplyBonus.cpp}`
 > Revisado em: 2026-12-31
 
-**Estado:** proposto — aguardando aceite do dono antes de reaplicar ou alterar a seed dos personagens.
+**Estado:** aceito (2026-12-31) — decisões D-P1..D-P13 fechadas pelo dono; seed reaplicada.
 
 ## 1. Contas e personagens
 
-A seed `staff.sql` cria as contas de `WYD_ADMIN_ACCOUNTS` (`admin1`..`admin5`) ligadas à pessoa
-de `WYD_ADMIN_EMAIL`, com papel `moderator`, e a conta de apoio `admin6` (`admin6@teste.invalid`),
-sem personagem. `personagens.sql` usa a ordem da lista para distribuir dois personagens por conta;
-as vagas 2 e 3 ficam livres para `CreateCharacter`.
+A seed `staff.sql` usa uma lista única `WYD_ADMIN_ACCOUNTS` com `admin1`..`admin30` (`V`:
+`.env.example` já lista as 30 contas). `game.account.slot` aceita 1..5 por pessoa: `WYD_ADMIN_EMAILS`
+traz um e-mail por pessoa (6 e-mails para 30 contas, 5 contas por pessoa) e o primeiro é
+`WYD_ADMIN_EMAIL`. As contas são distribuídas em blocos de cinco: `admin1`..`admin5` na pessoa 1,
+`admin6`..`admin10` na pessoa 2, e assim por diante. A conta de apoio `admin6` continua sem
+personagem. A antiga variável `WYD_ADMIN_MATRIX_ACCOUNTS` foi removida.
+
+Os 10 personagens oficiais de `admin1`..`admin5` ficam nas vagas 0 (Mortal) e 1 (Arch); as vagas
+2 e 3 ficam livres para `CreateCharacter`. A matriz da §1.1 ocupa as contas `admin7`..`admin30`,
+com dois personagens por conta nas vagas 0 (build físico) e 1 (build mágico).
 
 | Conta | Vaga | Nome | Classe | Espécie/tier | Nível | EXP | Ouro | Linhagem principal | Linhagem do mix |
 |---|---|---|---|---|---|---|---|---|---|
@@ -50,41 +56,59 @@ O Arch compartilha o nome do Mortal da mesma conta e é ligado por `game.charact
 Decisão do dono: cobrir **4 classes × 2 tiers (Mortal/Arch) × 3 linhagens = 24 combos**, e cada
 combo em **2 builds (físico e mágico) = 48 personagens**.
 
-| Classe | Linhagens da matriz |
-|---|---|
-| TransKnight | `faith`, `trans`, `magic_sword` |
-| Foema | `white_magic`, `black_magic`, `special_magic` |
-| BeastMaster | `elemental`, `evocation`, `nature` |
-| Huntress | `survival`, `trade`, `capture` |
+| Classe | Linhagens da matriz | Abreviação de 5 letras |
+|---|---|---|
+| TransKnight | `faith`, `trans`, `magic_sword` | `Faith`, `Trans`, `Magic` |
+| Foema | `white_magic`, `black_magic`, `special_magic` | `White`, `Black`, `Specl` |
+| BeastMaster | `elemental`, `evocation`, `nature` | `Eleme`, `Evoca`, `Natur` |
+| Huntress | `survival`, `trade`, `capture` | `Survi`, `Trade`, `Captu` |
 
-- Contas: **24 contas novas**, `admin7`..`admin30`, uma por combo (classe + tier + linhagem),
-  com pessoa própria e e-mail `adminNN@teste.invalid` (`V`: padrão `admin6@teste.invalid` já usado
-  em `staff.sql`).
-- Cada conta tem 2 personagens do mesmo combo: **vaga 0 = build físico**, **vaga 1 = build
-  mágico**. Mortal e Arch são combos distintos (contas distintas), então `arch_of_id` fica nulo na
-  matriz; o vínculo `arch_of_id` continua só nos 10 personagens de `admin1`..`admin5`.
-- Nomes: `P` — proposto `<linhagem>_<tier>_<build>`, por exemplo `Faith_Mortal_Fis` e
-  `Faith_Mortal_Mag`.
-- Nova variável no `.env.example`: `WYD_ADMIN_MATRIX_ACCOUNTS`, lista JSON dos logins da matriz;
-  o dono adiciona o valor ao `.env` (não versionado). Senha e PIN usam os mesmos hashes de
-  `WYD_ADMIN_ACCOUNTS_PASSWORD_HASH`/`WYD_ADMIN_ACCOUNTS_PIN_HASH`.
+- Contas `admin7`..`admin30`: uma por combo (classe + tier + linhagem), dentro das pessoas de
+  `WYD_ADMIN_EMAILS` (5 contas por pessoa). Distribuição fechada:
+  - `admin7`..`admin12`: TransKnight (`Faith`, `Trans`, `Magic`; Mortal e Arch);
+  - `admin13`..`admin18`: Foema (`White`, `Black`, `Specl`; Mortal e Arch);
+  - `admin19`..`admin24`: BeastMaster (`Eleme`, `Evoca`, `Natur`; Mortal e Arch);
+  - `admin25`..`admin30`: Huntress (`Survi`, `Trade`, `Captu`; Mortal e Arch).
+- Cada conta tem 2 personagens do mesmo combo: **vaga 0 = build físico (`_Fis`)**, **vaga 1 =
+  build mágico (`_Mag`)**. Mortal e Arch são combos distintos, então `arch_of_id` fica nulo na
+  matriz; o vínculo continua só nos 10 personagens de `admin1`..`admin5`.
+- Nomes: `5 letras da linhagem + _M/_A + _Fis/_Mag`, no máximo 11 bytes CP1252. Exemplos fechados:
+  `Faith_M_Fis`, `Faith_M_Mag`, `Magic_A_Fis`, `Magic_A_Mag`, `White_M_Mag`, `Specl_A_Fis`,
+  `Eleme_M_Mag`, `Captu_A_Fis`.
+- Senha e PIN usam os mesmos hashes de `WYD_ADMIN_ACCOUNTS_PASSWORD_HASH`/`PIN_HASH`; o dono
+  mantém `WYD_ADMIN_EMAILS` (6 e-mails) e `WYD_ADMIN_ACCOUNTS` (`admin1`..`admin30`) no `.env`
+  local (não versionado). `db-init.sh` exige e exporta `WYD_ADMIN_EMAILS`.
 - Os 10 personagens de `admin1`..`admin5` continuam existindo para as fixtures de portal, mercado e
   guildas; a matriz é adicional.
 
 ## 2. Atributos, status e efeitos
 
-`game.character_scores` (base = atual), por classe:
+`game.character_scores` grava o **score-base oficial** (`V`: `BaseMob` + `BaseSIDCHM`): AC 4, dano
+5 e os atributos iniciais da classe, sem pontos gastos. `score_bonus` livre = **3360** no Mortal e
+**5058** no Arch. O score corrente é derivado por `BASE_GetCurrentScore` (Fase 2,
+`crates/wyd-server/src/dominio/score.rs`) no login/seleção.
 
 | Classe | AC | Dano | Attack run | Direction | Chaos | STR | INT | DEX | CON |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| TransKnight | 2000 | 4000 | 82 | 204 | 75 | 8 | 4 | 7 | 6 |
-| Foema | 2000 | 4000 | 82 | 204 | 75 | 5 | 8 | 5 | 5 |
-| BeastMaster | 2000 | 4000 | 82 | 204 | 75 | 6 | 6 | 9 | 5 |
-| Huntress | 2000 | 4000 | 82 | 204 | 75 | 8 | 9 | 13 | 6 |
+| TransKnight | 4 | 5 | 82 | 204 | 75 | 8 | 4 | 7 | 6 |
+| Foema | 4 | 5 | 82 | 204 | 75 | 5 | 8 | 5 | 5 |
+| BeastMaster | 4 | 5 | 82 | 204 | 75 | 6 | 6 | 9 | 5 |
+| Huntress | 4 | 5 | 82 | 204 | 75 | 8 | 9 | 13 | 6 |
 
-`game.character_status`: HP/MP atuais e máximos por classe (TransKnight 60000/30000,
-Foema 25000/60000, BeastMaster 40000/45000, Huntress 35000/40000), `pvp_points = 500`,
-`regen_hp = 10`, `regen_mp = 10`, resistências fogo/gelo/trovão/magia = 50.
+HP/MP-base oficiais no nível 400 (`BASE_GetHpMp`, `V`): TransKnight 1280/445, Foema 460/1265,
+BeastMaster 470/855, Huntress 875/460. `BASE_GetCurrentScore` dobra o HP/MP-base e aplica os
+percentuais dos itens; com as pedras 633 +9 (`EF_HPADD2 20` e `EF_MPADD2 20` → +38% cada) o
+`game.character_status` grava:
+
+| Classe | HP máx/atual | MP máx/atual |
+|---|---:|---:|
+| TransKnight | 3532 | 1228 |
+| Foema | 1269 | 3491 |
+| BeastMaster | 1297 | 2359 |
+| Huntress | 2415 | 1269 |
+
+`pvp_points = 500`, `regen_hp = 10`, `regen_mp = 10`, resistências fogo/gelo/trovão/magia = 50
+(esses campos permanecem; resistência efetiva de efeitos entra pelos derivados da Fase 2).
 
 `game.character_special`: `special_1..4 = 0`.
 `game.character_chaos`: `cp = 0`.
@@ -116,8 +140,12 @@ Foema 25000/60000, BeastMaster 40000/45000, Huntress 35000/40000), `pvp_points =
   | 241 | `Absorção_de_Alma` | 350 |
 
   Soma do custo: **500**. As demais skills de classe e de linhagem ficam desaprendidas.
-- `Limite_da_Alma` (102) só é aprendida em **Mortal**; o servidor bloqueia o aprendizado em Arch
-  (`_MSG_ApplyBonus`/`SkillMaster`, Fase 5). Nos Archs ficam as outras 6 Sephira.
+- SOUL (`Limite_da_Alma`, 102): só **Mortal** com nível 371+, 8ª skill, Pedra Secreta da classe
+  (TK água, Foema sol, BM terra, Huntress vento) e Kibita no canal de cidadania (`V`:
+  `canais-e-cidadania.md`, `ongame-guia.md` Dica 4). A seed mantém 102 só nos Mortais; Arch não
+  recebe 102 (só Celestial recebe automática) e o servidor bloqueia o aprendizado em Arch
+  (`_MSG_ApplyBonus`/`SkillMaster`, Fase 5). Cidadania e Kibita ficam futuras, sem campo novo.
+  Nos Archs ficam as outras 6 Sephira.
 - `game.character_skill`: somente os índices acima, com maestria 300.
 - `game.character_learned_skill`: categorias 0..3 com máscara derivada dos índices Sephira
   aprendidos, não 255 fixo.
@@ -145,8 +173,8 @@ acessórios.
 | 7 arma 2 | 3604 Asa Draconiana (Anct) | 2734 Caliburn (Anct) | vazio | vazio | vazio |
 | 8 brinco | 591 Brinco de Athena | 591 | 591 | 591 | 591 |
 | 9 amuleto | 570 Amuleto Arcano | 570 | 570 | 570 | 570 |
-| 10 orbe | 604 Orb Sagrada | 604 | 604 | 604 | 604 |
-| 11 amuleto | 1738 Amuleto dos Amantes | 1738 | 1738 | 1738 | 1738 |
+| 10 pedra | 633 Pedra Espiritual (`EF_HPADD2 20` + refino +9) | 633 | 633 | 633 | 633 |
+| 11 pedra | 633 Pedra Espiritual (`EF_MPADD2 20` + refino +9) | 633 | 633 | 633 | 633 |
 | 12 medalha | 508 Medalha da Guilda | 508 | 508 | 508 | 508 |
 | 13 Nyerdes | 769 | 769 | 769 | 769 | 769 |
 | 14 montaria | 3988 Klazedale (30 dias) | 3990 Tigre de Fogo | 3991 Dragão Vermelho | 3991 Dragão Vermelho | 3990 Tigre de Fogo |
@@ -154,6 +182,11 @@ acessórios.
 
 A montaria `3988` (temporária, 30 dias) é exclusiva do Mortal de `admin1`; o Arch de `admin1`
 recebe `3990`. Em Foema e BeastMaster a montaria é `3991`; em TransKnight e Huntress é `3990`.
+
+Acessórios fixos na seed: slot 8 `591` sem par de adicional (refino +11), slot 9 `570` sem par
+(refino +9), slot 12 `508` sem par (refino +9), slot 13 `769` com `EF_DAMAGE 30` (`flags` = `[2,30]`,
+refino +0), slot 14 montaria refino +0 e slot 15 `1771` sem par (refino +11). As antigas Orb
+Sagrada (`604`) e Amuleto dos Amantes (`1738`) foram removidos dos slots 10/11.
 
 ### 4.1 Adicionais full — conjunto oficial do 7662
 
@@ -220,7 +253,12 @@ tem linha própria em `content.npc_shop_item`; conferir em teste de contrato).
 
 **Codificação do refino**: os valores `EF_SANC` 230–253 da loja são a codificação de +10..+15
 (`BASE_GetItemSanc`: 235 = +11, 250/251/253 = +15, `V`). A seed grava o refino simples em
-`character_item.refine` (+11/+9, D-P4) e não copia esse valor para `flags`.
+`character_item.refine` (+11/+9, D-P4) e não copia esse valor para `flags`. Os valores de §4.1 são
+os pares-base da loja; o score corrente aplica o multiplicador de refino `(refino + 10) / 10` de
+`BASE_GetItemAbility` sobre cada par (ex.: `EF_DAMAGE 30` com +11 rende 63 no score).
+
+Armas Arch na seed: mantido o grau 8 já usado — `2734 Caliburn` (TransKnight) e `2898 Thrasytes`
+(Foema/BeastMaster/Huntress) —, em vez dos IDs `2731`/`2895` da loja base (D-P8).
 
 **Tetos de referência (`_MSG_UseItem.cpp`, `V`)**: dano 81 arma / 42 set (+9/+6 por uso), magia 36
 arma / 14 set (+4/+2), defesa `EF_AC` 40 (+5) ou `EF_ACADD2` 70 (+10), crítico 90 = 9% (+10);
@@ -268,15 +306,21 @@ slots refináveis (1..8 e 15, exceto slot 1 do Arch e slot 7 sem arma dupla).
 
 ## 6. Baú, guildas e portal
 
-- `game.vault_item`: para cada conta admin, slots 0..3 com 200 Poção de Cura M. (401),
-  200 Poção de Mana XG (408), 1 Cavalo Gullfaxi (2961) e 1 Ovo de Sleipnir (2328).
-- `game.guild`: `[GM] Staff`, `Guardiões`, `Mercadores`. Mortais entram em `[GM] Staff`
-  (`Aegis` é líder; os outros são membros); Archs entram em `Guardiões` como `sub_leader`.
-  Relações: `[GM] Staff` aliada de `Guardiões` e hostil a `Mercadores`; torre 1 pertence a
-  `[GM] Staff`.
+- `game.vault_item` (D-P11): para cada conta admin, 12 slots: 0 = 200 Poção de Cura M. (401),
+  1 = 200 Poção de Mana XG (408), 2 = 200 Poção de Mana (405), 3 = 1 Cavalo Gullfaxi (2961),
+  4 = 1 Ovo de Sleipnir (2328), 5 = 1 Pedra Espiritual 633 `EF_HPADD2 20` +9, 6 = 1 Pedra
+  Espiritual 633 `EF_MPADD2 20` +9, 7 = 200 Poção de Cura XG (428), 8 = 1 montaria 2960,
+  9 = 1 ovo 2326, 10 = 5 materiais 3315, 11 = 5 materiais 3383.
+- `game.guild`: quatro guildas — `[GM] Staff`, `Guardiões`, `Mercadores`, `Forasteiros`.
+  Mortais oficiais entram em `[GM] Staff` (`Aegis` líder) e Archs oficiais em `Guardiões`
+  (`sub_leader`). Na matriz, a vaga 0 (físico) entra em `Mercadores` e a vaga 1 (mágico) em
+  `Forasteiros`; `admin7` lidera as duas. Oito relações dirigidas: Staff↔Guardiões aliadas,
+  Staff↔Mercadores hostis, Guardiões↔Forasteiros hostis e Mercadores↔Forasteiros aliadas.
+  Torre 1 pertence a `[GM] Staff` (singleton do schema).
 - `portal.banner`: `home_hero` aponta para `Aegis` Mortal; `home_side` aponta para `Artemis` Arch.
-- `game.character_item` é recriado para os slots 0..15 dos personagens oficiais a cada execução;
-  `game.refine_pity` é recriado para os mesmos personagens.
+- `game.character_item` cobre os slots 0..15 de todos os personagens (oficiais + matriz);
+  `game.refine_pity` é recriado para os mesmos personagens. `game.item_price` é semeada em
+  `mercado.sql` com 2404 itens de `content.item_catalog.base_price > 0`, `npc_id = 0`.
 
 ## 7. Decisões desta revisão (2026-12-31)
 
@@ -285,31 +329,37 @@ slots refináveis (1..8 e 15, exceto slot 1 do Arch e slot 7 sem arma dupla).
 | D-P1 | Pontos com fórmula da referência e nível 0-based: `score_bonus` 3360/5058; `skill_bonus` 1397/1509 menos 500 de Sephira = 897/1009 | aceita pelo dono |
 | D-P2 | Skills: só as 7 Sephira; `Limite_da_Alma` (102) só Mortal, bloqueada em Arch; linhagens “limpas” (sem as 13 no Arch) | aceita |
 | D-P3 | Mochila limpa (slots 16..79 vazios; sem extensões) | aceita |
-| D-P4 | Refino +11 em set/armas/capa/brinco e +9 em amuletos/orbe/medalha | aceita |
-| D-P5 | Adicionais full da tabela §4.1 (lojas de Armia + `_MSG_UseItem.cpp`), incluindo o preset dos sets Mortais e de armas; divergências por servidor em §4.2 | aceita; conjunto 7662 fechado |
-| D-P6 | Matriz 24 combos × 2 builds = 48 personagens em contas `adminNN@teste.invalid`; variável `WYD_ADMIN_MATRIX_ACCOUNTS` no `.env.example` | aceita; nomes/vagas `P` |
-| D-P7 | Seeds só mudam depois do aceite deste documento | em vigor |
+| D-P4 | Refino +11 em set/armas/capa/brinco e +9 em amuletos/pedras/medalha | aceita |
+| D-P5 | Adicionais full da tabela §4.1 (lojas de Armia + `_MSG_UseItem.cpp`), incluindo o preset dos sets Mortais e de armas | aceita; conjunto 7662 fechado |
+| D-P6 | Matriz 24 combos × 2 builds = 48 personagens nas contas `admin7`..`admin30`; 30 contas em 6 pessoas de `WYD_ADMIN_EMAILS`, 5 por pessoa | aceita; nomes `5 letras + _M/_A + _Fis/_Mag` |
+| D-P7 | Seeds só mudam depois do aceite deste documento | cumprida: documento aceito antes da alteração |
+| D-P8 | Armas Arch mantidas em grau 8: `2734` e `2898` | aceita |
+| D-P9 | `game.item_price` semeada de `content.item_catalog.base_price` (2404 itens com preço > 0; preço zero sem linha) | aceita |
+| D-P10 | `world_item_seed` derivada da droplist 7.54 | aceita; bloqueio técnico descrito em §8 |
+| D-P11 | Expansão de guildas/baú por proposta mínima abaixo | aceita |
+| D-P12 | Base oficial + Fase 2 antes da seed: AC 4, dano 5, atributos iniciais sem pontos; HP/MP oficiais no 400; score corrente por `BASE_GetCurrentScore` | aceita |
+| D-P13 | Pedras 633 nos slots 10/11 (`EF_HPADD2 20`/`EF_MPADD2 20` +9); remover `604` Orb Sagrada e `1738` Amuleto dos Amantes | aceita |
 
 ## 8. Auditoria de lacunas da seed
 
-| Lacuna | Situação | Impacto | Proposta |
+| Lacuna | Situação | Impacto | Ação |
 |---|---|---|---|
-| Faixa de nível | Todos os personagens são nível 400 | Não testa progressão, quests de baixo nível, drops e limites iniciais | Adicionar personagens de nível 1 e intermediários em vaga livre ou avaliar conta sem personagem |
-| Conta de apoio `admin6` | Criada em `staff.sql` sem personagem | É a âncora de fixtures de portal/mercado/operação | Manter sem personagem por decisão do dono; documentar no plano de seeds |
-| Adicionais do set Mortal | Preset fechado das lojas de Armia: 30 dano + 70 crítico / 30 AC / 10 magia / 18 skill (`V` §4.1) | Nenhum: tabela definitiva fechada | Aplicar §4.1 na Fase 1 |
-| Cythera Arcana | Loja local tem 70 AC + 81/36 e +15; fonte oficial diz add fixo sem barra | Divergência de servidor | Não usar na seed; registrar em teste próprio |
-| Armas Arch na seed | `personagens.sql` usa `2734`/`2898`; a loja `Arma_Arch` tem `2731`/`2895` | IDs diferentes com o mesmo nome | Conferir `item_catalog` e corrigir na Fase 1 se o dono aceitar |
-| `game.item_price` | Não semeada | Comércio de NPC pode depender de preço padrão | Definir se preços entram em `mercado.sql` ou `conteudo.sql` |
-| `world_item_seed` | Sem linhas | Não cobre geração de itens por mapa/monstro | Definir origem e contexto antes de semear |
-| Valores de `flags` | Tabela definitiva em §4.1 | Documento descreve a fórmula e a tabela | Implementar a função SQL a partir de §4.1 e validar com teste de contrato |
-| Guildas e baús | Cobertura parcial (3 guildas, 4 itens de baú) | Não cobre todas as relações e limites de baú | Avaliar novos cenários conforme necessidade de QA |
-| Nomes de arquivos/contexto | Seeds ainda agrupados em `portal`, `mercado`, `admin`, `staff`, `personagens`; `dev.sql` removido | Dificulta saber o dono de cada fixture | Manter o corte por contexto proposto e atualizar `plano-seeds-dev.md` |
+| Faixa de nível | Todos os personagens são nível 400 | Não testa progressão de baixo nível | Sem extras agora: vagas 2/3 livres para `CreateCharacter` (decisão do dono) |
+| Conta de apoio `admin6` | Sem personagem, quinta conta da pessoa 2 (`admin2@wyd.local`) | É a âncora de fixtures | Mantida sem personagem |
+| Adicionais do set Mortal | Preset fechado das lojas de Armia (§4.1) | Nenhum | Aplicado na seed por build/classe |
+| Cythera Arcana | Loja local tem 70 AC + 81/36; fonte oficial diz add fixo | Divergência de servidor | Não usada na seed |
+| Armas Arch | Mantidas `2734`/`2898` (grau 8) | Nenhum | D-P8 aplicada |
+| `game.item_price` | Semeada do catálogo | Nenhum | D-P9 aplicada |
+| `world_item_seed` | Bloqueada | `content.world_item_seed` é item no chão por `map_id/pos_x/pos_y`; a droplist 7.54 é qualitativa (monstro → item), sem coordenadas | Sem fonte de posição: seed mantém 0 linhas até o dono fornecer a origem espacial ou criar tabela de drop por monstro |
+| Valores de `flags` | Aplicados por função SQL a partir de §4.1 | Nenhum | Validado por teste de contrato e `seeds-aceite.sh` |
+| Guildas e baús | Expandidos (proposta mínima D-P11) | Nenhum | 4 guildas, 8 relações e baú com 12 slots por conta |
+| Nomes de arquivos/contexto | `dev.sql` removido; seeds por contexto | Nenhum | Manter e atualizar `plano-seeds-dev.md` |
 
 ## 9. Critério de aceite
 
-1. O dono confere as tabelas acima contra `crates/wyd-db/seeds/personagens.sql`.
-2. O dono aprova este documento (estado passa a `aceito` com data) e responde à pendência do set
-   Mortal e à distribuição de vagas da matriz.
-3. Só depois a seed de personagens é alterada ou reaplicada em banco de desenvolvimento.
-4. `wyd-ops/scripts/ci/seeds-aceite.sh` continua passando com zero nas sete consultas e contagens
+1. Documento aceito pelo dono em 2026-12-31 (D-P1..D-P13).
+2. Seed alterada somente depois do aceite e validada em banco de desenvolvimento.
+3. `wyd-ops/scripts/ci/seeds-aceite.sh` continua passando com zero nas sete consultas e contagens
    estáveis na segunda execução.
+4. A pendência `world_item_seed` (D-P10) não tem dado espacial na droplist 7.54; a seed fica com 0
+   linhas e o bloqueio fica registrado em §8 até o dono definir a fonte de posições.

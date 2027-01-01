@@ -1102,6 +1102,7 @@ fn salvar_recompensa_valida_cas_e_recusa_save_vazio_ou_invalido() {
             }),
         }),
         chaos: None,
+        bonus_de_nivel: None,
     };
     let recibo = salvar_recompensa_personagem(
         &mut repo,
@@ -1131,6 +1132,7 @@ fn salvar_recompensa_valida_cas_e_recusa_save_vazio_ou_invalido() {
         items: Vec::new(),
         equip: None,
         chaos: None,
+        bonus_de_nivel: None,
     };
     for invalida in [
         vazia,
@@ -1163,6 +1165,37 @@ fn salvar_recompensa_valida_cas_e_recusa_save_vazio_ou_invalido() {
                 slot: 13,
                 expected_item: None,
                 after_item: None,
+            }),
+            ..save.clone()
+        },
+        CharacterRewardSave {
+            bonus_de_nivel: Some(wyd_core::modelo::recompensa::BonusDeNivel {
+                score_bonus_expected: 10,
+                score_bonus_after: 5,
+                special_bonus_expected: 0,
+                special_bonus_after: 0,
+                skill_bonus_expected: 0,
+                skill_bonus_after: 0,
+                base_ac_expected: 0,
+                base_ac_after: 0,
+                current_ac_expected: 0,
+                current_ac_after: 0,
+            }),
+            ..save.clone()
+        },
+        CharacterRewardSave {
+            level_after: 1,
+            bonus_de_nivel: Some(wyd_core::modelo::recompensa::BonusDeNivel {
+                score_bonus_expected: 0,
+                score_bonus_after: 0,
+                special_bonus_expected: 0,
+                special_bonus_after: 0,
+                skill_bonus_expected: 0,
+                skill_bonus_after: 0,
+                base_ac_expected: 0,
+                base_ac_after: 0,
+                current_ac_expected: 0,
+                current_ac_after: 0,
             }),
             ..save.clone()
         },
@@ -1210,6 +1243,7 @@ fn salvar_recompensa_aceita_somente_item_de_equipamento() {
             after_item: None,
         }),
         chaos: None,
+        bonus_de_nivel: None,
     };
     salvar_recompensa_personagem(
         &mut repo,
@@ -1247,6 +1281,7 @@ fn salvar_recompensa_aceita_somente_chaos_e_recusa_chaos_fora_da_faixa() {
         items: Vec::new(),
         equip: None,
         chaos: Some(chaos),
+        bonus_de_nivel: None,
     };
     salvar_recompensa_personagem(
         &mut repo,
@@ -1304,6 +1339,7 @@ fn salvar_recompensa_aceita_penalidade_de_exp_e_item_sem_cair_de_nivel() {
         }],
         equip: None,
         chaos: None,
+        bonus_de_nivel: None,
     };
     let recibo = salvar_recompensa_personagem(
         &mut repo,
@@ -1324,6 +1360,7 @@ fn salvar_recompensa_aceita_penalidade_de_exp_e_item_sem_cair_de_nivel() {
         items: Vec::new(),
         equip: None,
         chaos: None,
+        bonus_de_nivel: None,
     };
     let erro = salvar_recompensa_personagem(
         &mut repo,

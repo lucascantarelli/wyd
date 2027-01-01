@@ -162,7 +162,7 @@ Rotas de API implementadas (22):
   `monitoramento/{jogadores,economia,logs,eventos,launcher,alertas}` com a consulta externa
   `externalMetrics`; `/admin/monitoramento` sem sufixo e as rotas `servidor`, `prometheus` e `grafana`
   não existem. A página `monitoramento.md` descreve o alvo, não o implementado.
-- O plano numera 50 rotas; a implementação tem 19 páginas e 22 rotas de API, com catch-all no lugar das
+- O plano numera 50 rotas; a implementação tem 19 páginas e 23 rotas de API (inclui `/api/health`), com catch-all no lugar das
   rotas 23–43 e 44–50. Rota nova continua entrando neste contrato antes de virar código.
 
 *Página de planejamento e contrato. A implementação existe em `wyd-portal/src/app/`; as divergências

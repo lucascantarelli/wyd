@@ -12,6 +12,7 @@ TAMANHO_MAX_QUADRO = 8192
 TAMANHO_CABECALHO = 12
 TAMANHO_TABELA_CHAVES = 512
 TIPO_RESTART = 0x0289
+TIPO_APPLYBONUS = 0x0277
 TIPO_ACTION = 0x036C
 TIPO_ATTACK_ONE = 925
 TIPO_REMOVE_MOB = 357
@@ -169,6 +170,27 @@ def quadros_kill(
         tabela=tabela,
     )
     return ataque, remove
+
+
+def quadro_applybonus(
+    *,
+    detail: int,
+    target_id: int,
+    client_id: int,
+    key_word: int,
+    tick: int,
+    tabela: Sequence[int],
+) -> bytes:
+    """Monta o C2S `ApplyBonus` tipo 2 (skill) com o alvo do Skillmaster."""
+    corpo = struct.pack("<hhH", 2, int(detail), int(target_id))
+    return codificar_quadro(
+        tipo=TIPO_APPLYBONUS,
+        identificador=int(client_id),
+        tick=tick,
+        corpo=corpo,
+        key_word=key_word,
+        tabela=tabela,
+    )
 
 
 def acao_s2c(info: QuadroDecodificado) -> tuple[int, int, int, int, int, int] | None:

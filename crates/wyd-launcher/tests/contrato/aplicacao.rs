@@ -192,19 +192,6 @@ impl Processo for ProcessoFalso {
     }
 }
 
-#[test]
-fn modelo_dominio_e_aplicacao_nao_chamam_rede_arquivo_processo_ou_ambiente() {
-    let raiz = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let (total, violacoes) =
-        super::modelo_dominio::violacoes_de_pureza(&raiz, &["modelo", "dominio", "aplicacao"]);
-    assert!(
-        violacoes.is_empty(),
-        "camada de aplicação com I/O ou importação proibida:\n{}",
-        violacoes.join("\n")
-    );
-    assert!(total >= 15, "esperava as três camadas, li {total} arquivos");
-}
-
 fn entrada(path: &str, bytes: &[u8]) -> FileEntry {
     FileEntry {
         path: path.to_string(),

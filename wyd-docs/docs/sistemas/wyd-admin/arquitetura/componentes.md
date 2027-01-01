@@ -122,7 +122,7 @@ PostgreSQL 17 descartável.
 ## `contrato`
 
 - **Responsabilidade:** concentrar testes de contrato em memória (`tests/contrato/*`), cenários
-  PostgreSQL (`tests/sistema/*`) e guardas de arquitetura e prazos (`tests/guarda.rs`). Não é código de
+  PostgreSQL (`tests/sistema/*`) e guardas de arquitetura e prazos (`tests/qualidade/guardas.rs`). Não é código de
   produção.
 - **API:** nenhuma exportada em runtime.
 - **Invariantes:** os testes usam os mesmos avaliadores e tipos do caminho HTTP, sem duplicar o
@@ -155,5 +155,5 @@ tests/
 ├── contrato.rs + contrato/  # envelope, autenticação, idempotência, ações e leitura
 ├── sistema.rs + sistema/    # cenários PostgreSQL 17 (feature pg)
 ├── comum/                   # banco e TLS de teste
-└── guarda.rs                # guarda de arquitetura e de prazos SQL (4 testes)
+└── guardas.rs               # guarda de arquitetura e de prazos SQL (4 testes)
 ```

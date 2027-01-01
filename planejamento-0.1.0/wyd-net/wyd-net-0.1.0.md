@@ -15,8 +15,8 @@ criados, `Erro::Recusa` + `MotivoDeRecusa` identificam a recusa e o listener CPS
 aplica admissão, taxa e prazos com métricas por motivo. A `N4` foi aplicada em 2026-12-17:
 `adaptador/mod.rs` e `adaptador/tokio/{mod,servidor,cliente,relogio,sonda,conexao}.rs` concentram TCP,
 tasks e timeouts, `transport`/`probe` reexportam e o listener CPSock consome `ListenerTokio`/`ConexaoDeRede`
-sobre o perfil medido, sem duplicar regra. A `N5` foi fechada em 2026-12-17: `tests/guardas.rs` (5 testes)
-e `tests/guardas/regras.rs` provam a fronteira de importação/camadas, o confinamento do `tokio` em
+sobre o perfil medido, sem duplicar regra. A `N5` foi fechada em 2026-12-17: `tests/qualidade/guardas.rs` (5 testes)
+e `tests/qualidade/guardas/regras.rs` provam a fronteira de importação/camadas, o confinamento do `tokio` em
 `adaptador/tokio` e o teto de 300 linhas em `src/`. A revisão da `N4` (2026-12-18) corrigiu o prazo total
 do handshake (bytes recebidos durante o handshake não renovam mais `TimeoutHandshake`), adicionou testes de
 handshake lento e de serialização de escritores concorrentes, reordenou a criação de runtime/listener no
@@ -44,7 +44,7 @@ codec do `wyd-protocol`. Não decide regra de jogo e não escreve SQL.
 
 As medições de módulo, função pública, alvo de teste e bloco `#[test]` estão na §2 do
 [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md) (`V`, 2026-12-18: 78 testes
-verdes, 35 `.rs` em `src/`, 2775 linhas, 89 funções públicas, `tests/guardas.rs` com 5 testes de
+verdes, 35 `.rs` em `src/`, 2775 linhas, 89 funções públicas, `tests/qualidade/guardas.rs` com 5 testes de
 fronteira e teto). Esta página não repete número.
 
 ## 3. Decisões do dono (2026-12-14)
@@ -62,7 +62,7 @@ fronteira e teto). Esta página não repete número.
 - **Aceite do plano**: concluído em 2026-12-15; `N0`, `N1` e `N2` executadas.
 - **`N3` (fechada em 2026-12-17)**: portas e aplicação implementadas com o perfil medido (`PerfilDeRede::medido`) e aplicadas no listener CPSock do `wyd-server`, com recusa tipada e cobertura das unidades novas; evidência na §2 do plano, nos 50 testes verdes na `N3` (78 no estado atual após a revisão da escrita) e em `medicoes-lnet-01-lbot-03.md` §4.6.3.
 - **`N4` (fechada em 2026-12-17)**: adaptador Tokio implementado em `adaptador/tokio` (TCP, tasks e timeouts; sem `tokio` de produção fora do adaptador), consumido pelo listener CPSock do `wyd-server`; 63 testes verdes na `N4` (78 no estado atual após a revisão da escrita em 2026-12-18), cobertura `llvm-cov` remedida em 2026-12-18 (91,12% linhas/91,54% regiões; novos módulos 76,27–100% linhas) e loopback pós-`N4` na §4.6.4. A medição cobriu 1 vCPU e uma origem; o fio de jogo do cliente 7662 segue sem captura.
-- **`N5` (fechada em 2026-12-17)**: `tests/guardas.rs` (5 testes) e `tests/guardas/regras.rs` provam fronteira de importação/camadas, `tokio` de produção só em `adaptador/tokio`, IO/relógio fora do adaptador e teto de 300 em `src/` reprovando pelo caminho do módulo (300 aceito; 301/302 reprovados); 78 testes verdes no estado atual (68 na `N5`), cobertura remedida em 2026-12-18 em 91,12% linhas/91,54% regiões, plano de camadas concluído e sem próximo item executável desbloqueado.
+- **`N5` (fechada em 2026-12-17)**: `tests/qualidade/guardas.rs` (5 testes) e `tests/qualidade/guardas/regras.rs` provam fronteira de importação/camadas, `tokio` de produção só em `adaptador/tokio`, IO/relógio fora do adaptador e teto de 300 em `src/` reprovando pelo caminho do módulo (300 aceito; 301/302 reprovados); 78 testes verdes no estado atual (68 na `N5`), cobertura remedida em 2026-12-18 em 91,12% linhas/91,54% regiões, plano de camadas concluído e sem próximo item executável desbloqueado.
 - **Handshake de fio** (`LPRT-03`/`LPRT-06`): sem captura, o cenário de fio fica em `H`.
 
 ## 5. Páginas do sistema

@@ -120,6 +120,7 @@ class CapturaCliSistema:
         listen: str | None = None,
         peer: str | None = None,
         dois_canais: bool = False,
+        canal2_host: str = "",
         sem_cliente_secs: int = 600,
         max_sessao_secs: int = 1800,
         ocioso_secs: int = 300,
@@ -166,6 +167,8 @@ class CapturaCliSistema:
         ]
         if dois_canais:
             comando.append("--dois-canais")
+        if canal2_host:
+            comando.extend(["--canal2-host", canal2_host])
         comando.extend(
             [
                 "--listen",

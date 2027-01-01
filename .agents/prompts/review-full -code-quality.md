@@ -9,13 +9,35 @@ a análise deve ser feita em todos os projetos wyd-*
 - remover violações, incoerencias, complexidades e códigos de má qualidade
 - Manter toda a estrutura do projeto organizada, padronizada e documentada.
 - Garantir as melhores praticas de código, documentação, adoção de padrões de design e arquitetura, testes, logs, métricas e monitoramento.
-## Atividades - Revise com olhos frescos todos os padrões, qualidade de código, organização e testes
+## Objetivos
+- Identificar problemas de desempenho, segurança e legibilidade no código.
+- Sugerir melhorias e boas práticas para otimização do código.
+- Garantir testes adequados e cobertura de código suficiente.
+- Garantir documentação atualizada e clara para facilitar a manutenção futura.
+- Garantir a correção e melhoria de todos os apontamentos nessa sessão, sem deixar nada para proximas revisões.
+- Sempre executar pre-commit run --all-files para garantir que não haja erros de linting ou formatação antes de finalizar a revisão.
+## Comportamento esperado
+- A revisão deve ser feita com uma perspectiva fresca, buscando identificar problemas que possam ter passado despercebidos durante o desenvolvimento.
+- A Revisão deve ser profunda, abrangendo todos os aspectos do código, incluindo desempenho, segurança, legibilidade e boas práticas.
+- A Revisão deve ser critical, mas construtiva, oferecendo sugestões de melhorias e alternativas quando necessário.
+- A Revisão deve ser documentada, registrando todos os problemas encontrados e as sugestões de melhorias, para que possam ser acompanhadas e implementadas posteriormente.
+- O código deve ser limpo, legível e eficiente.
+- O código deve seguir as boas práticas de desenvolvimento e padrões de projeto.
+- O código deve ser testado adequadamente, com cobertura de código suficiente.
+- A documentação deve estar atualizada e clara, facilitando a manutenção futura.
+- Todas as implementações devem ser revisadas e melhoradas, sem deixar problemas para futuras revisões.
+- Sempre executar pre-commit run --all-files para garantir que não haja erros de linting ou formatação antes de finalizar a revisão.
+- Sempre pesquise nas referencias, sites da internet, se existem documentações sobre a função que vc está implementando, procure diferenças, e pergunte usando questions, com recomendações e opções de implementação, para que possamos escolher a melhor abordagem.
+- Caso a atividade já tenha sido executada, revise rápidamente e passe para a próxima.
+- todos os projetos devem passar por olhar rigiroso.
+## Atividades
 - valide as ferramentas disponiveis, servidores mcp, skills, acesso as documentações.
 - Revise todos os padrões de código, qualidade, organização e testes
+- Análise de organização das pastas
 - Use de Solid,Design Patterns, Clean Code, Clean Architecture, TDD, BDD, DDD, CQRS, Event Sourcing e outros padrões de arquitetura e design
 - Revise todos os testes unitários, de integração e end-to-end
 - Revise todos os logs, métricas e monitoramento
-- revise toda a organização do código dentro das pastas `src`, veja se existem vários arquivos em roots, sem organização de pastas, fora do padrão, violando padrões de organização, nomenclatura, responsabilidades e design patterns.
+- revise toda a organização do código dentro das pastas `src` e `test`, veja se existem vários arquivos em roots, sem organização de pastas, fora do padrão, violando padrões de organização, nomenclatura, responsabilidades e design patterns.
 - Revise todos os endpoints, APIs, contratos e integrações
 - Revise todos os fluxos de dados, eventos e mensagens
 - Revise todos os fluxos de autenticação, autorização e segurança

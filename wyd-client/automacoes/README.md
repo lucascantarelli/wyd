@@ -244,6 +244,19 @@ make py-cov         # coverage run -m pytest + piso 80% total e 90% dominio
 make py-test-windows  # pytest completo no Windows (inclui testes de integracao)
 ```
 
+**TMPDIR no WSL (testes Python):** o shell de login do WSL exporta
+`TMPDIR=/mnt/d/wyd-build/tmp` (DrvFs); o capture do pytest cria arquivos temporarios no inicio e
+fica lento ou falha nesse mount. No WSL/Linux, os alvos `make py-test`, `make py-test-windows` e
+`make py-cov` trocam `TMPDIR` e `--basetemp` para `/var/tmp/wyd-pytest` (ext4, fora do DrvFs e do
+repositorio) e removem o residuo ao final; no Windows os alvos mantem o `TEMP` padrao. Para
+`uv run pytest` direto no WSL, defina `TMPDIR` e `--basetemp` fora do DrvFs e do repositorio, e
+apague o diretorio depois:
+
+```bash
+TMPDIR=/var/tmp/wyd-pytest uv run pytest --basetemp=/var/tmp/wyd-pytest/basetemp
+rm -rf /var/tmp/wyd-pytest
+```
+
 Direto com `uv` (ou com o comando instalado `wyd-automacao` apos `uv tool install`):
 
 ```bash
@@ -287,8 +300,13 @@ uv run wyd-automacao captura executar --scenario F-movimento --sessao <id> \
 Executa login, entrada no mundo, a acao do cenario, `handshake_end`, `stop`, `verify` e `restore` e grava
 `capture.wydcap`/`ficha.md`/`resumo.json`. Cenarios com roteiro: `F-login` (use
 `--credencial-invalida` para a recusa), `F-cena` (porta pelo portal), `F-movimento` (passos pela rota),
-`F-habilidades` e `F-guilda` (evidencia negativa). Endpoints por `WYD_CAPTURE_LISTEN`, `WYD_CAPTURE_PEER`,
-`WYD_CAPTURE_HEALTH_URL` e `WYD_ENV_FILE` (arquivo `.env` acessivel ao processo Windows).
+`F-habilidades`, `F-gm` (comandos GM `set`, `heal`, `notice`, `item`, `save` e `goto` com log e uma
+tela por comando) e `F-guilda` (evidencia negativa). Endpoints por `WYD_CAPTURE_LISTEN`, `WYD_CAPTURE_PEER`,
+`WYD_CAPTURE_HEALTH_URL`, `WYD_CAPTURE_RELAY_CTL` e `WYD_ENV_FILE` (arquivo `.env` acessivel ao processo
+Windows). Em `F-gm-relogin`, `--relogin-entrada X,Y` define a posicao esperada na entrada (padrao
+`2096,2096`); a restauracao final continua em nivel 400 e `(2096,2096)`. `F-habilidades` usa o relay
+dev-only (`--peer 127.0.0.1:18290 --relay-ctl http://127.0.0.1:18291`) para abrir os 4 Skillmasters de
+Armia e injetar `ApplyBonus` tipo 2 (sucesso e recusas).
 
 Instalacao no Windows (wheel gerado com `uv build`):
 

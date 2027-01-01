@@ -40,6 +40,7 @@ fn recompensa(level_expected: i32, level_after: i32) -> CharacterRewardSave {
         items: Vec::new(),
         equip: None,
         chaos: None,
+        bonus_de_nivel: None,
     }
 }
 

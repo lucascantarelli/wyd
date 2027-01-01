@@ -127,6 +127,7 @@ def test_preparar_sessao_canal_valida_arquivos_e_backup(tmp_path: Path) -> None:
     kwargs: dict[str, object] = {
         "captura": captura,
         "arquivos": arquivos,
+        "relogio": RelogioFalso(),
         "session_id": "sessao-a",
         "scenario": "F-cena",
         "client_dir": c.client_dir,
@@ -165,6 +166,31 @@ def test_preparar_sessao_canal_valida_arquivos_e_backup(tmp_path: Path) -> None:
     (c.originais_dir / "WYD.exe").write_bytes(b"corrompido")
     with pytest.raises(RuntimeError, match="originais do cliente indisponiveis"):
         preparar_sessao_canal(**kwargs)  # type: ignore[arg-type]
+
+
+def test_preparar_sessao_canal_restaura_cliente_antes_do_start(tmp_path: Path) -> None:
+    c = cenario_captura(tmp_path)
+    (c.client_dir / "serverlist.bin").write_bytes(b"serverlist-adaptado-antigo")
+    captura = CapturaFalsa()
+    preparar_sessao_canal(
+        captura=captura,
+        arquivos=ArquivosSistema(),
+        relogio=RelogioFalso(),
+        session_id="sessao-a",
+        scenario="F-cena",
+        client_dir=c.client_dir,
+        capture_root=c.capture_root,
+        bin_dir=c.bin_dir,
+        logs_dir=c.logs_dir,
+        originais_dir=c.originais_dir,
+        operator="Automacao Dev",
+        listen="127.0.0.1:8281",
+        peer="127.0.0.1:18290",
+        hashes_originais=c.hashes,
+    )
+    assert (
+        ArquivosSistema().hash_sha256(c.client_dir / "serverlist.bin") == c.hashes["serverlist.bin"]
+    )
 
 
 def test_abrir_cliente_e_selecionar_servidor(tmp_path: Path) -> None:
@@ -483,6 +509,42 @@ def test_parar_sessao_cliente_pede_stop_inicial_antes_de_fechar(tmp_path: Path) 
     assert encerramento.parada.motivo == "stop"
     assert encerramento.parada.verify_exit == 0
     assert encerramento.parada.restore_exit == 0
+
+
+def test_parar_sessao_cliente_restaura_originais_depois_da_cli(tmp_path: Path) -> None:
+    c = cenario_captura(tmp_path)
+    session_dir = c.capture_root / "s1"
+    session_dir.mkdir(parents=True, exist_ok=True)
+    (session_dir / "capture.wydcap").write_bytes(b"cap")
+    (session_dir / "ficha.md").write_text(FICHA_COMPLETA, encoding="utf-8")
+    (session_dir / "cli-state.json").write_text('{"pid": 0}', encoding="utf-8")
+    captura = CapturaFalsa(criar_captura=True, ficha=FICHA_COMPLETA)
+    captura.ao_restaurar = lambda: (c.client_dir / "serverlist.bin").write_bytes(
+        b"backup-adaptado-antigo"
+    )
+    sessao = SessaoCaptura(
+        session_id="s1", session_dir=str(session_dir), capture_root=str(c.capture_root)
+    )
+    encerramento = parar_sessao_cliente(
+        captura=captura,
+        processos=ProcessosComEncerrar(),
+        janela=JanelaFalsa(),
+        arquivos=ArquivosSistema(),
+        relogio=RelogioFalso(),
+        sessao=sessao,
+        client_dir=c.client_dir,
+        bin_dir=c.bin_dir,
+        originais_dir=c.originais_dir,
+        wyd=None,
+        launcher=None,
+        hashes_originais=c.hashes,
+        timeout_ecap_s=0.0,
+    )
+    assert encerramento.parada.serverlist_original is True
+    assert encerramento.parada.arquivos_originais is True
+    assert (
+        ArquivosSistema().hash_sha256(c.client_dir / "serverlist.bin") == c.hashes["serverlist.bin"]
+    )
 
 
 def test_gravar_e_remover_estado_ativo(tmp_path: Path) -> None:

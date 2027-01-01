@@ -20,7 +20,7 @@
 | `adaptador` | `ClienteHttp` (HTTP/1.1 cru para `/health` e `/ready`, com `ConfiguracaoHttp`: prazos de conexão de 500 ms, recebimento de 500 ms, total de 1 s e teto de corpo de 64 KiB, configuráveis, leitura em streaming e `ErroHttp`), `ClienteCpsock` (login, seleção `CharacterLogin`, passo `Action`, validação dos payloads de resposta com o codec do `wyd-protocol` e prazo total único para conexão, escrita e leitura em `cpsock/prazo.rs`), `AmbienteLocal` e relatório texto/JSON com hash FNV-1a do `wyd-sim` | `porta`, `modelo`, `reporting`, `wyd-protocol`, `wyd-sim` | inline, `tests/contrato.rs`, `tests/cpsock.rs`, `tests/jogo.rs` e `tests/sistema.rs` |
 | `bootstrap` | Lê `WYD_BOTS_*` e argumentos, compõe portas e adaptadores, despacha os comandos e converte o veredito em código de saída | `aplicacao`, `porta`, `adaptador`, `modelo`, `dominio`, `reporting` | inline, `tests/sistema.rs` e `tests/jogo.rs` |
 | `main` | Ponto de entrada fino; delega a `bootstrap::processo::executar()` | `bootstrap` | `tests/jogo.rs` e `tests/sistema.rs` |
-| `guardas` | `tests/contrato/guardas.rs`: importação entre camadas (inclui `lib.rs`/`main.rs`), dependências/termos por camada (inclui `sqlx`) e teto de 300 linhas que reprova pelo nome do módulo (prova sintética 300/301) | `src/` e pasta temporária de teste | alvo `contrato` |
+| `guardas` | `tests/qualidade/guardas.rs`: importação entre camadas (inclui `lib.rs`/`main.rs`), dependências/termos por camada (inclui `sqlx`) e teto de 300 linhas que reprova pelo nome do módulo (prova sintética 300/301) | `src/` e pasta temporária de teste | alvo `contrato` |
 
 ## Uso da CLI
 

@@ -21,6 +21,8 @@ use crate::dominio::conversa::{
 };
 use crate::porta::conversa::{ConversaNoCanal, DestinoDeChat};
 
+mod mute;
+
 const TERMOS_DO_FILTRO: &[&[u8]] = &[b"idiota", b"merda"];
 
 struct SessaoDeChat {
@@ -48,6 +50,8 @@ impl SessaoDeChat {
 
 struct EstadoDaConversa {
     sessoes: HashMap<SessionId, SessaoDeChat>,
+    silenciados: Vec<Vec<u8>>,
+    snoops: Vec<(SessionId, Vec<u8>)>,
 }
 
 /// Destinos e estado de conversa registrados no processo do canal.
@@ -74,6 +78,8 @@ impl CentralDeConversa {
         Self {
             estado: Mutex::new(EstadoDaConversa {
                 sessoes: HashMap::new(),
+                silenciados: Vec::new(),
+                snoops: Vec::new(),
             }),
             termos,
         }
@@ -127,13 +133,17 @@ impl CentralDeConversa {
         alvo: Option<&[u8]>,
         texto: &[u8],
     ) -> Result<ResultadoDeChat, String> {
-        let (remetente, participantes, destinos) = {
+        let (remetente, participantes, destinos, snoop_ids) = {
             let estado = self.trancar();
             let remetente = estado
                 .sessoes
                 .get(&sessao)
                 .and_then(|item| item.participante(sessao))
                 .ok_or_else(|| String::from("sessão sem personagem na conversa"))?;
+            let chave_remetente = crate::dominio::conversa::nome_chave(&remetente.nome);
+            if mute::esta_silenciado(&estado, &chave_remetente) {
+                return Ok(mute::silenciado());
+            }
             let mut participantes = Vec::with_capacity(estado.sessoes.len());
             let mut destinos: HashMap<SessionId, (Arc<dyn DestinoDeChat>, bool)> =
                 HashMap::with_capacity(estado.sessoes.len());
@@ -143,12 +153,14 @@ impl CentralDeConversa {
                     destinos.insert(*id, (Arc::clone(&item.destino), item.filtro_ativo));
                 }
             }
-            (remetente, participantes, destinos)
+            let snoop_ids = mute::snoop_ids(&estado, sessao, &chave_remetente);
+            (remetente, participantes, destinos, snoop_ids)
         };
-        let ids = match selecionar_destinatarios(canal, &remetente, alvo, &participantes) {
+        let mut ids = match selecionar_destinatarios(canal, &remetente, alvo, &participantes) {
             Ok(ids) => ids,
             Err(recusa) => return Ok(ResultadoDeChat::Recusado(recusa)),
         };
+        mute::anexar_snoop(&mut ids, &snoop_ids, &destinos);
         let mut entregues = 0usize;
         let mut falhas = 0usize;
         let inicio = Instant::now();
@@ -199,7 +211,9 @@ impl ConversaNoCanal for CentralDeConversa {
     }
 
     fn sair(&self, sessao: SessionId) {
-        self.trancar().sessoes.remove(&sessao);
+        let mut estado = self.trancar();
+        estado.sessoes.remove(&sessao);
+        estado.snoops.retain(|(gm, _)| *gm != sessao);
     }
 
     fn registrar(&self, sessao: SessionId, presenca: PresencaDeChat) {
@@ -222,6 +236,14 @@ impl ConversaNoCanal for CentralDeConversa {
                 presenca.party = party;
             }
         }
+    }
+
+    fn definir_mudo(&self, nome: &[u8], ativo: bool) -> bool {
+        mute::definir_mudo(self, nome, ativo)
+    }
+
+    fn alternar_snoop(&self, sessao: SessionId, nome: &[u8]) -> Option<bool> {
+        mute::alternar_snoop(self, sessao, nome)
     }
 
     fn processar(&self, sessao: SessionId, linha: &[u8]) -> Result<ResultadoDeChat, String> {

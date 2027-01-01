@@ -1,4 +1,4 @@
-//! Teleporte dos comandos de GM (`teleport` e `goto`).
+//! Teleporte dos comandos de GM (`move` e `goto`).
 
 use wyd_core::modelo::posicao::Ponto;
 

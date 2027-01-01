@@ -6,10 +6,10 @@
 
 use sqlx::{PgConnection, Row};
 use wyd_core::modelo::id::{AccountId, CharacterId};
-use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo, ScoreResumo};
+use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo, ScoreResumo, Tier};
 
 const CONSULTA_PERSONAGENS: &str = r#"
-SELECT c.id, c.account_id, c.slot, c.name, c.class, c.level, c.exp, c.coin, c.magic,
+SELECT c.id, c.account_id, c.slot, c.name, c.class, c.tier, c.level, c.exp, c.coin, c.magic,
        c.learned_skill_mask, c.score_bonus, c.special_bonus, c.skill_bonus, c.critical, c.save_mana,
        COALESCE(c.recall_x, 0)::smallint AS recall_x, COALESCE(c.recall_y, 0)::smallint AS recall_y,
        COALESCE(c.pos_x, 0)::smallint AS pos_x, COALESCE(c.pos_y, 0)::smallint AS pos_y,
@@ -153,12 +153,14 @@ pub(crate) async fn personagens_por_conta(
             u8_de_i16(linha.try_get("slot_4")?),
         ];
         let account_id: i64 = linha.try_get("account_id")?;
+        let tier: String = linha.try_get("tier")?;
         personagens.push(PersonagemResumo {
             character_id: CharacterId::novo(u64::try_from(id).unwrap_or(0)),
             account_id: AccountId::novo(u64::try_from(account_id).unwrap_or(0)),
             slot: linha.try_get("slot")?,
             name: linha.try_get("name")?,
             class: linha.try_get("class")?,
+            tier: Tier::de_texto(&tier),
             level,
             exp: linha.try_get("exp")?,
             cp: linha.try_get("chaos_cp")?,

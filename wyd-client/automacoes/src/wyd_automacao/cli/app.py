@@ -10,6 +10,7 @@ from rich import print as rich_print
 
 from wyd_automacao import __version__
 from wyd_automacao.cli.captura import app as captura_app
+from wyd_automacao.cli.gm import app as gm_app
 from wyd_automacao.cli.guarda import app as guarda_app
 from wyd_automacao.cli.launcher import app as launcher_app
 from wyd_automacao.cli.login import app as login_app
@@ -25,6 +26,7 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(captura_app, name="captura")
+app.add_typer(gm_app, name="gm")
 app.add_typer(guarda_app, name="guarda")
 app.add_typer(launcher_app, name="launcher")
 app.add_typer(relay_app, name="relay")

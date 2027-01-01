@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-net`, QA e operação
 > Dono: equipe do wyd-net
 
-**Estado:** vigente (2026-12-18). F1–F4 implementadas e `N0`/`N1`/`N2`/`N3`/`N4`/`N5` aplicadas; `LNET-01` medida em loopback no Compose em 2026-12-17 (`planejamento-0.1.0/wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2), aplicada pelo listener CPSock do `wyd-server` desde a `N3` (verificação na §4.6.3), transportada pelo adaptador Tokio desde a `N4` (verificação na §4.6.4) e guardada pela `N5` (`tests/guardas.rs` + `tests/guardas/regras.rs`, 68 testes na `N5` e 78 no estado atual, cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções); a revisão da `N3` (2026-12-17) adicionou o recuo de aceite no listener CPSock e testes reais de liberação de vaga/cota em `cpsock/testes_rede.rs` (10 testes), sem alterar `src/` do net. O plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila. A seção 1 descreve o que roda hoje; as seções 2 e 4 descrevem o contrato e o que ainda depende de captura.
+**Estado:** vigente (2026-12-18). F1–F4 implementadas e `N0`/`N1`/`N2`/`N3`/`N4`/`N5` aplicadas; `LNET-01` medida em loopback no Compose em 2026-12-17 (`planejamento-0.1.0/wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2), aplicada pelo listener CPSock do `wyd-server` desde a `N3` (verificação na §4.6.3), transportada pelo adaptador Tokio desde a `N4` (verificação na §4.6.4) e guardada pela `N5` (`tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs`, 68 testes na `N5` e 78 no estado atual, cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções); a revisão da `N3` (2026-12-17) adicionou o recuo de aceite no listener CPSock e testes reais de liberação de vaga/cota em `cpsock/testes_rede.rs` (10 testes), sem alterar `src/` do net. O plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila. A seção 1 descreve o que roda hoje; as seções 2 e 4 descrevem o contrato e o que ainda depende de captura.
 
 ## 1. Rodar e testar hoje
 
@@ -13,8 +13,8 @@ cargo clippy --manifest-path crates/wyd-net/Cargo.toml --all-targets -- -D warni
 
 O crate tem 35 arquivos `.rs` em `src/` (2775 linhas, maior `adaptador/tokio/servidor.rs`, 273), 89 funções públicas,
 `tests/` com 7 `.rs`/2679 linhas,
-6 alvos (`tests/adaptador_tokio.rs`, `tests/carga.rs`, `tests/guardas.rs`, `tests/integracao.rs`,
-`tests/rede.rs` e `tests/sessao.rs`) + `tests/guardas/regras.rs` e 78 testes verdes (29 lib, 17
+6 alvos (`tests/adaptador_tokio.rs`, `tests/carga.rs`, `tests/qualidade/guardas.rs`, `tests/integracao.rs`,
+`tests/rede.rs` e `tests/sessao.rs`) + `tests/qualidade/guardas/regras.rs` e 78 testes verdes (29 lib, 17
 `adaptador_tokio`, 1 carga, 5 guardas, 12 integração, 10 rede, 4 sessão). O adaptador Tokio (`adaptador/tokio`: TCP, runtime, relógio, sonda e `ConexaoDeRede`), a sessão
 única, os limites, o backpressure, as métricas, `porta/`, `aplicacao/` e `modelo/perfil.rs` existem;
 `reconnect`/`routing` saíram na `N0`, a `N2` extraiu `modelo/` e `dominio/{sessao,taxa,pressao}` puros (sem
@@ -58,7 +58,7 @@ garantias e os donos estão na [referência de contratos](../referencia/contrato
 | `tests/integracao.rs` | conexão real, sessão única concorrente, timeout, fila fechada, EOF, taxa e quadro inválido | existe (12 testes) |
 | `tests/rede.rs` | admissão IP × shard (`TooManyPerIp`/`TooManyTotal`), timeout total de handshake/ocioso (`TimeoutHandshake`/`TimeoutIdle`), taxa (`RateLimited`), drenagem/fila, porta Tokio com dublê/relógio falso, prazo restante da escrita autenticada e no handshake, e tradução do timeout da porta para recusa da fase | existe (10 testes) |
 | `tests/carga.rs` | concorrência, backpressure e overflow | existe (1 teste) |
-| `tests/guardas.rs` (+ `tests/guardas/regras.rs`) | fronteira de importação/camada, `tokio` de produção só em `adaptador/tokio`, IO/relógio fora do adaptador e teto de 300 em `src/` reprovados pelo caminho e nome; árvore real e sintética (comentário de linha/bloco e `#[cfg(test)]` no meio ignorados, `use` agrupado/multi-linha lido; 300 aceito/301–302 reprovados) | existe (5 testes) |
+| `tests/qualidade/guardas.rs` (+ `tests/qualidade/guardas/regras.rs`) | fronteira de importação/camada, `tokio` de produção só em `adaptador/tokio`, IO/relógio fora do adaptador e teto de 300 em `src/` reprovados pelo caminho e nome; árvore real e sintética (comentário de linha/bloco e `#[cfg(test)]` no meio ignorados, `use` agrupado/multi-linha lido; 300 aceito/301–302 reprovados) | existe (5 testes) |
 | `cpsock/testes_rede.rs` (no `wyd-server`) | o listener CPSock real recusa com `TooManyPerIp`, `TooManyTotal`, `TimeoutHandshake`, `TimeoutIdle`, `RateLimited`, expõe o motivo no erro, ecoa a sonda UDP na mesma porta do TCP, contém e registra erro persistente de aceite com recuo de 50 ms–1 s e recuperação, e prova em socket real que encerrar conexão devolve vaga total e cota por IP no limite | existe (10 testes) |
 | `tests/e2e/` | fio ponta a ponta com codec real | sem golden de captura real; o fluxo CPSock é coberto no `wyd-server` |
 | `tests/propriedade/` | fuzz de buffer sem panic | não existe |
@@ -89,10 +89,10 @@ aceito em 90 ms, 11ª conexão recusada com `TooManyTotal`, handshake ocioso fec
 recusada com `TooManyTotal` em 0,001 s, handshake fechado em 10,003 s com `TimeoutHandshake`, sessão ociosa
 fechada em 120,012 s com `TimeoutIdle` e escada HTTP 1/10/25/50/100/200 com 0 erros (a vazão/P99 de 10 s
 reproduz o patamar da medição de 60 s da §4.6.2 e difere da tabela curta da §4.6.3 por ambiente/cliente de
-execução, sem mudança no caminho HTTP). A `N5` fechou em 2026-12-17 sem alterar `src/`: a guarda em `tests/guardas.rs` + `tests/guardas/regras.rs` (5 testes) prova a árvore real sem violação e a árvore sintética com caminho/linha e teto de 300; 78 testes verdes no estado atual (68 na `N5`) e cobertura de `src/` remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções.
+execução, sem mudança no caminho HTTP). A `N5` fechou em 2026-12-17 sem alterar `src/`: a guarda em `tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs` (5 testes) prova a árvore real sem violação e a árvore sintética com caminho/linha e teto de 300; 78 testes verdes no estado atual (68 na `N5`) e cobertura de `src/` remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções.
 
 ## 5. O que ainda não dá para fazer
 
 - **Conectar ao cliente:** o handshake real segue sem golden de captura (`LPRT-03`/`LPRT-06` fechadas como escopo/registro em 2026-12-16); o enquadramento local não é prova de fio.
-- **Afirmar limite:** os valores de `LNET-01` são os medidos em 2026-12-17 para o perfil Compose em loopback (1 vCPU, uma origem) e o limitador do CPSock está ligado desde a `N3`; em origem única o teto por IP e o total do shard não são separáveis, e o fio de jogo do cliente 7662 segue sem captura. O adaptador Tokio dedicado existe desde a `N4` em `adaptador/tokio/` e é consumido pelo listener CPSock; a guarda de importação/300 linhas existe desde a `N5` em `tests/guardas.rs` + `tests/guardas/regras.rs` e o plano `N0`–`N5` está concluído, sem próximo item executável desbloqueado na fila.
+- **Afirmar limite:** os valores de `LNET-01` são os medidos em 2026-12-17 para o perfil Compose em loopback (1 vCPU, uma origem) e o limitador do CPSock está ligado desde a `N3`; em origem única o teto por IP e o total do shard não são separáveis, e o fio de jogo do cliente 7662 segue sem captura. O adaptador Tokio dedicado existe desde a `N4` em `adaptador/tokio/` e é consumido pelo listener CPSock; a guarda de importação/300 linhas existe desde a `N5` em `tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs` e o plano `N0`–`N5` está concluído, sem próximo item executável desbloqueado na fila.
 - **Rodar o fluxo ponta a ponta:** depende do codec real e da captura aceita; `wyd-core` tem comportamento, mas o fio não foi provado.

@@ -277,7 +277,7 @@ quanto à localização/formato; escrever as fixtures continua pendente de imple
 | `LSIM-04` | `Q-SIM-4` | fechada em 2026-11-23 (A): aritmética inteira em estado e economia, percentual em bps, sem escala global (1/1000 dispensada por falta de consumidor no schema), arredondamento meio-para-longe-do-zero uma vez por fórmula e overflow verificado; `f64` só em exibição. |
 | `LSIM-08` | `Q-SIM-5` | **decidida em 2026-12-14 (A, recomendação):** o parâmetro de economia entra provisório, marcado a calibrar; a família `economy` fica fora do crate até a `S3` (decisão A, §8.1 do plano de camadas). **Implementada na `S3` em 2026-12-17** (`dominio/economia.rs::repasse`, fixture `economy.json`). |
 | `LSIM-09` | `Q-SIM-6` | **decidida em 2026-12-14 (B, espera a fonte):** o deslocamento só entra com expressão publicada; `movement` fica fora do crate até a `S3` (decisão A, §8.1 do plano de camadas). **Superada em 2026-12-17:** o dono adotou a expressão A do questionário (`delta = div_round(velocidade × ticks × terreno_bps, 10 000)`, terreno neutro `10 000`) e `movement` foi implementada na `S3` com fixture `movement.json`. |
-| `LSIM-10` | `Q-SIM-7` | **decidida em 2026-12-14 (B):** o conteúdo entrega o divisor efetivo e o `sim` o aplica; a escala por nível fica fora do crate. |
+| `LSIM-10` | `Q-SIM-7` | **decidida em 2026-12-14 (B):** o conteúdo entrega o divisor efetivo e o `sim` o aplica; a escala por nível fica fora do crate. **Revisada em 2026-12-31:** o cálculo oficial do divisor (`divisor_efetivo`, escala, bônus e `Rsv & 4`, de `MobKilled.cpp:2758-2887`) mora em `dominio/drop.rs`. |
 
 As três foram respondidas em 2026-12-14; [`questionario-formulas-em-aberto.md`](questionario-formulas-em-aberto.md) registra as opções e a resposta.
 

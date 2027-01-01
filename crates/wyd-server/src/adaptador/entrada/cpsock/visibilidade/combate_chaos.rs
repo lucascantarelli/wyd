@@ -61,6 +61,7 @@ pub(super) fn aplicar_chaos_de_mortes_pvp(
             items: Vec::new(),
             equip: None,
             chaos: Some(alteracao_vitima.como_save()),
+            bonus_de_nivel: None,
         });
         vitimas.push(ChaosDeAlvo {
             sessao: vitima_sessao,
@@ -128,5 +129,6 @@ fn save_de_chaos_do_assassino(
         items: Vec::new(),
         equip: None,
         chaos: Some(chaos),
+        bonus_de_nivel: None,
     }
 }

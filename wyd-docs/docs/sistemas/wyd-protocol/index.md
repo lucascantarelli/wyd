@@ -23,7 +23,7 @@ offset, largura ou terminador sem golden continua `H`, com o `LPRT-nn` que a fec
 | Arquivos `.rs` em `src/` | 40 | 37 da biblioteca e 3 do comando gerador (`src/bin/gerar/`) |
 | Arquivos `.rs` de teste | 10 | `find crates/wyd-protocol/tests -name '*.rs'` |
 | Funções públicas | 49 | `grep -rho 'pub fn ' crates/wyd-protocol/src \| wc -l` |
-| Alvos de teste de integração | 3 | `tests/contrato.rs` (`pacotes`, `limites`, `gerado`, `guardas`), `tests/integracao.rs` (`roundtrip`) e `tests/propriedade.rs` |
+| Alvos de teste de integração | 4 | `tests/contrato.rs` (`pacotes`, `limites`, `gerado`), `tests/qualidade.rs` (`guardas`), `tests/integracao.rs` (`roundtrip`) e `tests/propriedade.rs` |
 | Testes verdes | 110 | 68 de lib, 33 de `contrato`, 6 de `integracao` e 3 de `propriedade` |
 | Gerador versionado | `wyd-protocol-gerar` | `src/bin/gerar/`, entrada `entrada/7662/` e `--verificar` com diff |
 | Opcodes no catálogo | 198 | `Opcode::ALL.len()` |
@@ -48,7 +48,7 @@ Isso **não** é prova de captura: offsets e ordem do `HEADER`, origem da `KeyWo
 payload e encoding/terminador continuam `H` quanto ao golden por família; `LPRT-03`/`LPRT-06` fecharam
 em 2026-12-16 como decisão de escopo/registro; as capturas reais foram executadas em 2026-12-20/21,
 mas nenhuma foi aceita (0 de 5 famílias; falta segunda leitura independente). As
-guardas da `P5` (`tests/contrato/guardas.rs` e `tests/propriedade.rs`) protegem pureza, tamanho sem
+guardas da `P5` (`tests/qualidade/guardas.rs` e `tests/propriedade.rs`) protegem pureza, tamanho sem
 panic e o teto de 300 linhas, sem substituir a prova de byte; a guarda de pureza dispensa apenas o
 comando gerador em `src/bin/gerar/`, e o gerador versionado (`LPRT-16`) reproduz as tabelas a partir de
 `entrada/7662/` com teste de diff em `tests/contrato/gerado.rs`.

@@ -47,6 +47,7 @@ impl FonteDeNpcs for NpcsPostgres {
                 compra_override: linha.compra_override,
                 venda_override: linha.venda_override,
                 volatil: linha.volatil,
+                grade: linha.grade,
             })
             .collect())
     }

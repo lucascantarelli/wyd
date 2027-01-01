@@ -244,6 +244,7 @@ fn salvar_por_nyerds(
         items: Vec::new(),
         equip: Some(mudanca.clone()),
         chaos: None,
+        bonus_de_nivel: None,
     };
     Some(NyerdsSalvo {
         sessao: alvo_sessao,

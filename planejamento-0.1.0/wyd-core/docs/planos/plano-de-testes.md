@@ -34,7 +34,7 @@ Colisão de tiles segue `H` (`LCORE-15`).
    sistemas seguintes.
 3. **Fronteira core × sim:** fórmula vem do `sim`; duplicação é defeito; mudar estado muda decisão do core, não saída do `sim`.
 4. **Persistência sem SQL no core:** grep sem `sqlx`/`SELECT`/etc.; contrato com repositório falso;
-   a guarda de `tests/unidade/guardas.rs` reprova termos proibidos (drivers, `tokio`,
+   a guarda de `tests/qualidade/guardas.rs` reprova termos proibidos (drivers, `tokio`,
    I/O/ambiente/relógio e SQL), dependência de produção fora de `wyd-sim` no `Cargo.toml` e
    importações de camadas fora da regra (`C6`).
 5. **UoW atômica:** duas operações gravam ambas ou nenhuma; constraint vira `InvariantViolation`.
@@ -46,7 +46,7 @@ Colisão de tiles segue `H` (`LCORE-15`).
    entidades em ordem determinística no release, devolvendo todas as falhas em ordem sem parar as
    gravações seguintes e no-op em mundo vazio (`LCORE-02`); `PortaDePersistencia` exige só `salvar` e
    `RepositorioEmMemoria::carregar` é a leitura do adaptador de teste; nenhum teste usa relógio real.
-10. **Guardas de camada, termos, dependência e teto (`C6`):** `tests/unidade/guardas.rs` varre `src/`
+10. **Guardas de camada, termos, dependência e teto (`C6`):** `tests/qualidade/guardas.rs` varre `src/`
     e `Cargo.toml` (sem violação) e prova em árvore/manifesto sintéticos que 300 linhas passam, 301
     reprovam pelo nome do módulo, uma importação proibida (`dominio` → `porta`, `modelo` →
     `dominio`, `porta` → `adaptador`, `aplicacao` → `adaptador` fora de `memoria`,

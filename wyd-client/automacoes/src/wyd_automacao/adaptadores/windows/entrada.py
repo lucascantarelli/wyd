@@ -42,6 +42,7 @@ def escapar_sendkeys(texto: str) -> str:
 class _BackendEntradaWin32:
     def __init__(self) -> None:
         self._api: Any = _importar("win32api")
+        self._gui: Any = _importar("win32gui")
         self._const: Any = _importar("win32con")
         self._cliente: Any = _importar("win32com.client")
         self._shell: Any = self._cliente.Dispatch("WScript.Shell")
@@ -66,7 +67,14 @@ class _BackendEntradaWin32:
         self._api.mouse_event(self._const.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
 
     def enviar_teclas(self, texto: str) -> None:
-        self._shell.SendKeys(texto)
+        """Envia texto por SendKeys; `/` vai por WM_CHAR por causa do AltGr (ABNT2)."""
+        partes = texto.split("/")
+        for indice, parte in enumerate(partes):
+            if parte:
+                self._shell.SendKeys(parte)
+            if indice < len(partes) - 1:
+                hwnd = self._gui.GetForegroundWindow()
+                self._api.SendMessage(hwnd, self._const.WM_CHAR, ord("/"), 1)
 
 
 class EntradaWindows:

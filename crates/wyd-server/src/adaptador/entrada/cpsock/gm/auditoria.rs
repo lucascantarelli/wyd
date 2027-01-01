@@ -28,12 +28,17 @@ pub(super) fn auditar(
 
 pub(super) fn nome_do_comando(comando: &ComandoGm) -> &'static str {
     match comando {
-        ComandoGm::Teleport { .. } => "teleport",
+        ComandoGm::Teleport { .. } => "move",
         ComandoGm::Goto { .. } => "goto",
         ComandoGm::Set { .. } => "set",
         ComandoGm::Item { .. } => "item",
         ComandoGm::Heal => "heal",
         ComandoGm::Notice { .. } => "notice",
         ComandoGm::Save => "save",
+        ComandoGm::Kick { .. } => "kick",
+        ComandoGm::Mute { .. } => "mute",
+        ComandoGm::Snoop { .. } => "snoop",
+        ComandoGm::AllSummon => "allsummon",
+        ComandoGm::Create { .. } => "create",
     }
 }

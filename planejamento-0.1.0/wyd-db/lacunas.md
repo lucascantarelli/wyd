@@ -592,6 +592,13 @@ multi-linha) e 907 itens de loja; `docs/migration/npc-generator-inventory.md` de
 merchant em 6.099 slots no catálogo integral, com o `Merchant` também usado por quests, montarias e
 eventos.
 
+**Limpeza de duplicatas (`V`, 2026-12-31):** foram removidos do seed e do banco local 4
+Skillmasters duplicados fora de Armia (ids 37, 263, 464 e 2843) e 96 slots de loja; contagens atuais:
+`content.npc_definition` 6.109 (6.095 com `generator_index`), `content.npc_shop_item` 6.608 (1.186 em
+93 NPCs `merchant IN (1,19)`; merchant 1: 1.090/89; merchant 19: 96/4); 175 linhas sem catálogo em
+53 NPCs. O baú id 1212 `(2104,2050)`, `merchant=2`, foi mantido. Ver
+`planejamento-0.1.0/wyd-server/lacunas.md` §53 e `fase-5-skillmaster-soul.md` §4.1.
+
 **Consequência para a análise do OpenWYD:** ele é a melhor referência de **conteúdo e semântica**
 (lojas por `Carry[]`/27 slots, preço global, sem estoque, NPCs/monstros/geradores em
 `npc_definition` com receita de spawn), e o nosso `content.npc_definition`/`npc_shop_item` já tem a

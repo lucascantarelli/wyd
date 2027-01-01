@@ -58,6 +58,35 @@ pub struct BauDeConta {
     pub itens: Vec<ItemBau>,
 }
 
+/// Camada de progressão persistida em `game.character.tier`.
+///
+/// Só `Mortal` tem as regras de nível e AC desta fatia; `Arch` e os demais tiers
+/// ficam para o modelo completo e devolvem `H` sem bônus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Tier {
+    /// Mortal (vaga 0).
+    #[default]
+    Mortal,
+    /// Arch (vaga 1).
+    Arch,
+    /// God, Subcelestial, God2, Nightmare ou valor desconhecido.
+    Outro,
+}
+
+impl Tier {
+    /// Converte o texto de `game.character.tier` na camada tipada.
+    #[must_use]
+    pub fn de_texto(texto: &str) -> Self {
+        if texto.eq_ignore_ascii_case("mortal") {
+            Self::Mortal
+        } else if texto.eq_ignore_ascii_case("arch") {
+            Self::Arch
+        } else {
+            Self::Outro
+        }
+    }
+}
+
 /// `STRUCT_SCORE` já resolvido para o personagem.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ScoreResumo {
@@ -108,6 +137,8 @@ pub struct PersonagemResumo {
     pub name: String,
     /// Classe do cliente.
     pub class: i16,
+    /// Camada de progressão (`game.character.tier`).
+    pub tier: Tier,
     /// Nível.
     pub level: i32,
     /// Experiência.
@@ -221,6 +252,7 @@ impl Default for PersonagemResumo {
             slot: 0,
             name: String::new(),
             class: 0,
+            tier: Tier::Mortal,
             level: 1,
             exp: 0,
             cp: 0,

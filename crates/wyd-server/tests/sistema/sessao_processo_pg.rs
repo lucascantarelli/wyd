@@ -348,7 +348,7 @@ pub(super) async fn semear_estado_personagem(pool: &PgPool, character_id: i64) {
         "UPDATE game.character
             SET level = 42, exp = 123456, coin = 7890, magic = 321,
                 learned_skill_mask = 123456, score_bonus = 11, special_bonus = 22,
-                skill_bonus = 33, critical = 7, save_mana = 9,
+                skill_bonus = 42, critical = 7, save_mana = 9,
                 recall_x = 11, recall_y = 22, pos_x = 321, pos_y = 654, version = 0
           WHERE id = $1",
     )
@@ -462,7 +462,7 @@ pub(super) fn conferir_estado_no_fio(cnf: &CNFCharacterLogin, mob: &CreateMob, l
     assert_eq!(cnf.mob.magic, 321);
     assert_eq!(cnf.mob.score_bonus, 11);
     assert_eq!(cnf.mob.special_bonus, 22);
-    assert_eq!(cnf.mob.skill_bonus, 33);
+    assert_eq!(cnf.mob.skill_bonus, 42);
     assert_eq!(cnf.mob.critical, 7);
     assert_eq!(cnf.mob.save_mana, 9);
     assert_eq!(cnf.mob.regen_hp, 2);
@@ -475,8 +475,13 @@ pub(super) fn conferir_estado_no_fio(cnf: &CNFCharacterLogin, mob: &CreateMob, l
     assert_eq!(cnf.mob.base_score.intelligence, 5);
     assert_eq!(cnf.mob.base_score.dexterity, 6);
     assert_eq!(cnf.mob.base_score.constitution, 7);
-    assert_eq!(cnf.mob.current_score.ac, 11);
-    assert_eq!(cnf.mob.current_score.damage, 21);
+    // A seleção recalcula `BASE_GetCurrentScore` sem gravar no banco: classe 0,
+    // nível 42, base_con 7 e nenhum efeito de equipamento dão AC 10, dano 20,
+    // MaxHp 416 e MaxMp 178; o persistido (`11`/`200`/`100`) fica intacto.
+    assert_eq!(cnf.mob.current_score.ac, 10);
+    assert_eq!(cnf.mob.current_score.damage, 20);
+    assert_eq!(cnf.mob.current_score.max_hp, 416);
+    assert_eq!(cnf.mob.current_score.max_mp, 178);
     assert_eq!(cnf.mob.current_score.strength, 4);
     assert_eq!(cnf.mob.equip[0].index, 1001);
     assert_eq!(cnf.mob.equip[0].effect[0], [61, 3]);
@@ -487,12 +492,12 @@ pub(super) fn conferir_estado_no_fio(cnf: &CNFCharacterLogin, mob: &CreateMob, l
     assert_eq!(mob.mob_name[12], 75);
     assert_eq!((mob.pos_x, mob.pos_y), (321, 654));
     assert_eq!(mob.level, 41);
-    assert_eq!(mob.ac, 11);
-    assert_eq!(mob.damage, 21);
+    assert_eq!(mob.ac, 10);
+    assert_eq!(mob.damage, 20);
     assert_eq!(mob.hp, 150);
     assert_eq!(mob.mp, 80);
-    assert_eq!(mob.max_hp, 200);
-    assert_eq!(mob.max_mp, 100);
+    assert_eq!(mob.max_hp, 416);
+    assert_eq!(mob.max_mp, 178);
     assert_eq!(mob.strength, 4);
     assert_eq!(mob.intelligence, 5);
     assert_eq!(mob.dexterity, 6);

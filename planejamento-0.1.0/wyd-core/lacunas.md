@@ -104,9 +104,9 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 80% de ramo passa a ter passo |
 | `Q10` `tests/` | **A** — fora do denominador | regex de `tests/` no relatório deste crate |
-| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje; a guarda da `C6` (2026-12-16) está em `tests/unidade/guardas.rs` e reprova pelo nome do módulo |
+| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje; a guarda da `C6` (2026-12-16) está em `tests/qualidade/guardas.rs` e reprova pelo nome do módulo |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `C0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
-| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo foi entregue na `C6` (`tests/unidade/guardas.rs`, 6 testes, 300/301 em árvore sintética, termos SQL e dependência no `Cargo.toml`) |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo foi entregue na `C6` (`tests/qualidade/guardas.rs`, 6 testes, 300/301 em árvore sintética, termos SQL e dependência no `Cargo.toml`) |

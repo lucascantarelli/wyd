@@ -2,12 +2,14 @@
 
 mod arch;
 mod bau;
+mod bonus;
 mod comercio;
 mod gm;
 mod operacoes;
 mod posicao;
 mod quest;
 mod recompensa;
+mod skill;
 mod troca;
 mod vida;
 
@@ -15,6 +17,7 @@ use super::erros::{confirmar_commit, map_erro_sql};
 use super::mapeamento::sessao_para_snapshot;
 use crate::adaptador::postgres::sessao;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
+use wyd_core::modelo::bonus::AlteracaoDeBonus;
 use wyd_core::modelo::gm::GmAjuste;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::sessao::{CommitReceipt, SessionSnapshot, UnitOfWork};
@@ -55,6 +58,26 @@ pub(super) async fn aplicar_gm(
     ajuste: &GmAjuste,
 ) -> Result<(), StoreError> {
     gm::aplicar(pool, sessao, conta, personagem, ajuste).await
+}
+
+pub(super) async fn aplicar_bonus(
+    pool: &PgPool,
+    sessao: SessionId,
+    conta: AccountId,
+    personagem: CharacterId,
+    alteracao: &AlteracaoDeBonus,
+) -> Result<(), StoreError> {
+    bonus::aplicar(pool, sessao, conta, personagem, alteracao).await
+}
+
+pub(super) async fn aplicar_skill(
+    pool: &PgPool,
+    sessao: SessionId,
+    conta: AccountId,
+    personagem: CharacterId,
+    alteracao: &wyd_core::modelo::skill::AlteracaoDeSkill,
+) -> Result<(), StoreError> {
+    skill::aplicar(pool, sessao, conta, personagem, alteracao).await
 }
 
 pub(super) async fn estado_de_arch(

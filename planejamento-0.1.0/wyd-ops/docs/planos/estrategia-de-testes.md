@@ -39,11 +39,16 @@ Regra: teste de linha não substitui capacidade provada. A matriz de rastreabili
 | `wyd-bots` | `wyd-bots/docs/planos/reorganizacao-em-camadas.md` §5 | 2 alvos (`contrato`, `sistema`) |
 | `wyd-protocol` | `wyd-protocol/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `integracao`) |
 | `wyd-client/tools` | `wyd-client/docs/specs/requisitos.md` (`RNF-CLI`); o plano de teste saiu na poda de 2026-12-14 (`o corte documental` §8.20) | crate `wyd-captura`, membro do workspace; 1 alvo (`integracao`) |
-| `wyd-launcher-ui` | `estado`, `comando`, `guardas` (Windows-only; 66 testes em 3 arquivos, `V` 2026-12-23) | 3 arquivos de teste; sem alvo em Linux |
+| `wyd-launcher-ui` | `estado`, `comando`, `qualidade` (Windows-only; 66 testes em 3 arquivos, `V` 2026-12-23) | `tests/qualidade/guardas.rs`; sem alvo em Linux |
 | `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | scripts Node em `wyd-ops/scripts/`; contrato, integração e sistema planejados, sem arquivo |
 
 A contagem de testes de cada sistema mora em `ajustes-devops.md` §5.6, com a data da medição; esta
 tabela descreve estrutura, que muda com o código, não com a suíte.
+
+Além dos alvos de nível, todo crate Rust membro do workspace tem o alvo `tests/qualidade.rs` com
+assuntos em `tests/qualidade/` (teto de 300 linhas, camadas, pureza e nomenclatura). Essas guardas
+são qualidade de código, não contrato: não ficam em `tests/contrato/` nem em `tests/unidade/`. Em
+Python moram em `wyd-client/automacoes/tests/qualidade/` e no portal em `wyd-portal/tests/qualidade/`.
 
 ### 3.1 Estrutura de `tests/` — o padrão
 
@@ -80,7 +85,7 @@ Regras que fecham a organização:
 | `wyd-core` | `unidade` | `unidade/{classes,skills_quests,tick}` |
 | `wyd-db` | `unidade`, `contrato`, `sistema`, `provision`, `runner`, `reversibilidade` | `unidade/{identidade,migrate,repo}`; `contrato/{contrato_api_migrate,contrato_api_provision,contrato_catalogo,contrato_migrations}`; `sistema/{sistema_pg,sistema_sessoes,sistema_requisitos,sistema_stack_caps,seeds_pg,repo_casos}`; `provision/provision_pg`; `runner/runner_pg`; `reversibilidade/reversibilidade_pg` |
 | `wyd-launcher` | `unidade`, `contrato`, `integracao` | `unidade/{ciclo-assinatura,rfc8785,wyt}`; `contrato/{assinatura,manifesto,schema,serverlist_golden}`; `integracao/{assinador,atualizacao,patch,serverlist_integracao}` |
-| `wyd-launcher-ui` | `estado`, `comando`, `guardas` (Windows-only) | `tests/estado.rs` (13), `tests/comando.rs` (50), `tests/guardas.rs` (3); 66 testes no total, sem alvo em Linux |
+| `wyd-launcher-ui` | `estado`, `comando`, `guardas` (Windows-only) | `tests/estado.rs` (13), `tests/comando.rs` (50), `tests/qualidade/guardas.rs` (3); 66 testes no total, sem alvo em Linux |
 | `wyd-net` | `integracao`, `carga` | um assunto por nível |
 | `wyd-protocol` | `contrato`, `integracao` | `contrato/{pacotes,limites}`; `integracao/roundtrip` |
 | `wyd-server` | `contrato`, `integracao`, `sistema`, `e2e` | `contrato/{status,monitoramento,dominio}`; `integracao/{controle_http,http_status,ecap,peer_a1}`; `sistema/{delivery_pg,pin_pg,pin_processo_pg,sessao_pg,sessao_processo_pg,troca_canal_pg}`; `e2e/{processo,composicao,login_do_binario,login_dois_canais,login_com_dsn,pin_sem_log}` |

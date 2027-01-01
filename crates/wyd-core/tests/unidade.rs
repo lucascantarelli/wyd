@@ -1,6 +1,6 @@
-//! Alvo `unidade` — catálogo, skills, quests, tick determinístico e guardas de camada, tudo em memória.
+//! Alvo `unidade` — catálogo, skills, quests e tick determinístico, tudo em memória.
 //!
-//! O crate não abre socket nem banco; a guarda da `C6` lê `src/` e `Cargo.toml` com `std::fs`.
+//! O crate não abre socket nem banco; as guardas da `C6` ficam no alvo `qualidade`.
 //! Os assuntos ficam em `tests/unidade/` e entram por `#[path] mod`; o Cargo descobre este arquivo
 //! e o `Cargo.toml` não tem `[[test]]`.
 //!
@@ -16,9 +16,6 @@ mod classes;
 
 #[path = "unidade/combate.rs"]
 mod combate;
-
-#[path = "unidade/guardas.rs"]
-mod guardas;
 
 #[path = "unidade/party_trade.rs"]
 mod party_trade;

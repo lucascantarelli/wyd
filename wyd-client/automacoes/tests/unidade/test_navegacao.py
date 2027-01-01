@@ -41,6 +41,32 @@ def test_ultima_posicao_vis_usa_posicao_do_em_cena() -> None:
     ).ok
 
 
+def test_ultima_posicao_vis_usa_teleporte_gm_confirmado() -> None:
+    linhas = [
+        "result=em_cena sessao=7 conta=2 personagem=1 slot=0 client_id=7 pos_x=2096 pos_y=2096",
+        "result=gm_comando sessao=7 conta=2 comando=move resultado=ok x=2095 y=2050",
+    ]
+    posicao = ultima_posicao_vis(linhas, 7)
+    assert posicao.ok
+    assert (posicao.x, posicao.y) == (2095, 2050)
+    assert posicao.linha.startswith("result=gm_comando")
+    assert not ultima_posicao_vis(
+        ["result=gm_comando sessao=7 conta=2 comando=move resultado=mundo_recusou x=1 y=2"],
+        7,
+    ).ok
+
+
+def test_ultima_posicao_vis_usa_goto_gm_confirmado() -> None:
+    linhas = [
+        "result=em_cena sessao=7 conta=2 personagem=1 slot=0 client_id=7 pos_x=2096 pos_y=2096",
+        "result=gm_comando sessao=7 conta=2 comando=goto resultado=ok x=2095 y=2050",
+    ]
+    posicao = ultima_posicao_vis(linhas, 7)
+    assert posicao.ok
+    assert (posicao.x, posicao.y) == (2095, 2050)
+    assert posicao.linha.startswith("result=gm_comando")
+
+
 def test_ponto_de_clique_deriva_do_alvo_e_respeita_limites() -> None:
     assert ponto_de_clique(2096, 2096, FAIXA_PORTAL_ARMIA) == (605, 246)
     assert ponto_de_clique(1046, 1719, FAIXA_PORTAL_NOATUM) == (325, 232)

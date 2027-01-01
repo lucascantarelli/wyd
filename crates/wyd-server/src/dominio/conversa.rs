@@ -105,6 +105,8 @@ pub enum RecusaDeChat {
     SemGuilda,
     /// Jogador comum tentando `/gm`.
     SemPermissao,
+    /// Autor silenciado por comando de GM.
+    Silenciado,
 }
 
 impl RecusaDeChat {
@@ -118,6 +120,7 @@ impl RecusaDeChat {
             Self::SemParty => "sem_party",
             Self::SemGuilda => "sem_guilda",
             Self::SemPermissao => "sem_permissao",
+            Self::Silenciado => "silenciado",
         }
     }
 
@@ -131,6 +134,7 @@ impl RecusaDeChat {
             Self::SemParty => "Voce nao esta em uma party",
             Self::SemGuilda => "Voce nao esta em uma guilda",
             Self::SemPermissao => "Apenas a equipe pode usar /gm",
+            Self::Silenciado => "Voce esta silenciado",
         }
     }
 }

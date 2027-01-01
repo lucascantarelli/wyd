@@ -35,17 +35,18 @@ de `lacunas.md` em **2026-11-18** (§2.2 de lá): as duas já eram decisão aber
 | arquivos 100% | **27** | `0001_bootstrap.sql`, `0002_ops_audit.sql`, `0003_portal_person.sql`, `0004_portal_access.sql`, `0005_game_account.sql`, `0006_game_character.sql`, `0007_game_session.sql`, `0008_game_skills.sql`, `0009_game_inventory.sql`, `0010_game_guild.sql`, `0011_game_economy.sql`, `0012_ops_delivery.sql`, `0013_content_taxonomy.sql`, `0014_content_item.sql`, `0015_content_skill.sql`, `0016_content_world.sql`, `0017_content_rules.sql`, `0018_content_overrides.sql`, `0019_content_maps.sql`, `0020_content_combat.sql`, `0021_content_quests_events.sql`, `0022_game_quests_events.sql`, `0023_views.sql`, `0024_portal_content.sql`, `0025_portal_mfa.sql`, `0027_ops_idempotency.sql`, `0028_portal_market.sql` |
 | tabelas com DDL fechado no total | **110** | 1 de `0001` + 4 de `0002` + 3 de `0003` + 2 de `0004` + 5 de `0005` + 5 de `0006` + 2 de `0007` + 5 de `0008` + 3 de `0009` + 4 de `0010` + 10 de `0011` + 1 de `0012` + 5 de `0013` + 1 de `0014` + 1 de `0015` + 13 de `0019` + 5 de `0021` + 3 de `0022` + 2 de `0024` + 4 de `0025` + 6 de `0026` + 7 de `0028` + 4 de `0030` + 1 de `0031` + 1 de `0033` + 11 de `0034` + 1 de `0039` |
 | tabelas desenhadas e **sem aprovação** | **0** | as 20 de §5.23, §5.25, §5.26 e §5.28 foram aprovadas em 2026-11-21 e as 12 de §5.33/§5.34 em 2026-11-22; o `0029` é view e não conta |
-| tabelas da série | 110 | `plano-migrations.md` §3 (92 originais + 4 do adendo `0030` + 1 do adendo `0031` + 1 do `0033` + 11 do `0034` + 1 do adendo `0039`) |
+| tabelas da série | 111 | `plano-migrations.md` §3 (92 originais + 4 do adendo `0030` + 1 do adendo `0031` + 1 do `0033` + 11 do `0034` + 1 do adendo `0039` + 1 da `0042`) |
 
 Estado de **documentação** e de **aplicação** não é daqui: esta página só diz se o DDL está fechado.
 Quem deriva `planejado`/`provisório`/`pronto` do estado do arquivo é `migrations-checklist.md` §1.2,
 dono único. A coluna `Estado` de §2 cita esse checklist arquivo a arquivo, sem escala própria.
 
-**110 de 110** têm DDL fechado. A série fechada tem **40 arquivos**, de `0001` a `0040`: `0001` a `0024`
+**111 de 111** têm DDL fechado. A série fechada tem **43 arquivos**, de `0001` a `0043`: `0001` a `0024`
 mais os lotes `0025`, `0026`,
 `0028` e `0029`, os adendos `0030` e `0031`, os lotes `0033` e `0034` de 2026-11-22 e a cauda
-`0035`–`0040` (`0035` do save, `0036` do provisionamento, `0037`/`0038` das views, `0039` do handoff
-e `0040` da última cidade); a
+`0035`–`0043` (`0035` do save, `0036` do provisionamento, `0037`/`0038` das views, `0039` do handoff,
+`0040` da última cidade, `0041` dos streaks PvP, `0042` do prêmio de nível e `0043` do vínculo
+Mortal↔Arch); a
 rodada de 2026-11-21 fechou as 20 tabelas que estavam desenhadas sem aprovação (§5.23, §5.25, §5.26 e
 §5.28) e a de 2026-11-22, as 12 de §5.33/§5.34. Nenhuma tabela da série fica sem coluna desenhada e
 nenhuma espera o "sim" do dono.
@@ -72,7 +73,7 @@ aprovados em 2026-11-21, com as escolhas de forma registradas no fim de cada se�
 
 ---
 
-## 2. Veredito por arquivo (40 arquivos; a coluna `#` é a numeração histórica)
+## 2. Veredito por arquivo (34 arquivos até `0028`; a coluna `#` é a numeração histórica; a série atual tem 43 e está em `migrations-checklist.md` §2)
 
 O estado de cada linha é o de `migrations-checklist.md` §2, citado por arquivo: a derivação é o mapa
 de §1.2 daquele documento, e a coluna `Estado` de lá é a dona. Esta página não mantém escala própria —
@@ -4903,7 +4904,7 @@ série parcial, o teste de "0 tabela ao fim do `down`" não tem o que medir.
 5. **Não fecha** `0003`/`0005` por ter as tabelas com DDL fechado: arquivo é unidade de aplicação; meio
    arquivo não roda.
 
-**Próximo passo de desenho:** nenhum. As 110 tabelas da série têm coluna desenhada e aprovada, e o que
+**Próximo passo de desenho:** nenhum. As 111 tabelas da série têm coluna desenhada e aprovada, e o que
 resta `bloqueada` são os seis seeds, presos na verificação do dado de origem (`migrations-checklist.md`
 §3). O corte vertical de `plano-migrations.md` §3.2 é execução, não desenho: ele passa quando os oito
 primeiros arquivos forem escritos e aplicados em PG17 efêmero.

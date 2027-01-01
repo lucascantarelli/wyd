@@ -153,6 +153,10 @@ def test_servidor_relay_encaminha_injeta_e_responde_controle() -> None:
             "ok": False,
             "erro": "parametros invalidos",
         }
+        assert _get_json(f"{base}/applybonus?detail=0&target=1&client_id=1") == {
+            "ok": False,
+            "erro": "parametros invalidos",
+        }
         assert _get_json(f"{base}/desconhecido") == {
             "ok": False,
             "erro": "rota desconhecida",
@@ -179,6 +183,11 @@ def test_servidor_relay_encaminha_injeta_e_responde_controle() -> None:
             assert _ler_exato(cliente, len(action_wire)) == action_wire
             assert _esperar(lambda: vetores["log"]["direcao_action"] in logs)
             assert _esperar(lambda: vetores["log"]["s2c_action"] in logs)
+
+            bonus = _get_json(f"{base}/applybonus?detail=5000&target=1036&client_id=115")
+            assert bonus == {"ok": True, "detail": 5000, "target": 1036, "client_id": 115}
+            assert _esperar(lambda: "INJECT ApplyBonus-tipo2" in "\n".join(logs))
+            assert _esperar(lambda: any("CTL /applybonus?" in linha for linha in logs))
 
             resposta = _get_json(f"{base}/kill?id=123&damage=999999")
             assert resposta == {"ok": True, "client_id": 123, "damage": 999999}

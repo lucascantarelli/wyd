@@ -43,7 +43,7 @@ loopback (`tests/cpsock.rs`, aceite e recusa, sem `sleep`), e separou o formato 
 movimento (seleção de personagem + passo `Action`) em `modelo/cenario`, `aplicacao/{executar_login,
 executar_movimento}`, `porta/cliente_cpsock`, `adaptador/cliente/cpsock` e CLI `login`/`movimento` em
 `bootstrap/jogo`; `tests/jogo.rs` prova feliz, recusa e isolamento contra `atender` real do `wyd-server`
-em loopback, sem `sleep`, o caminho feliz da CLI `login`/`movimento` e recusa de argumento inválido/credencial ausente da CLI sem expor senha. A `B6` fechou a guarda em `tests/contrato/guardas.rs` (4 testes): importação
+em loopback, sem `sleep`, o caminho feliz da CLI `login`/`movimento` e recusa de argumento inválido/credencial ausente da CLI sem expor senha. A `B6` fechou a guarda em `tests/qualidade/guardas.rs` (4 testes): importação
 entre camadas (inclui `lib.rs`/`main.rs`), dependências/termos por camada (inclui `sqlx`) e teto de
 300 linhas que reprova pelo nome em prova sintética 300/301 (`dominio/grande.rs (301 linhas)`). O plano `B0`–`B6` está concluído e não há próximo
 item desbloqueado no `wyd-bots`. Combate, skill, item, trade, quest, morte e canal ficam `H` em

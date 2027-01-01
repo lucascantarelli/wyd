@@ -4,6 +4,7 @@
 //! `game.character` é travada, depois os slots de `game.character_item`.
 
 use sqlx::{PgConnection, Row};
+use wyd_core::modelo::recompensa::BonusDeNivel;
 
 /// Estado da linha de `game.character` travada para a recompensa.
 pub(crate) struct CharacterRewardRow {
@@ -109,6 +110,52 @@ pub(crate) async fn character_chaos_upsert(
     .execute(&mut *conn)
     .await
     .map(|r| r.rows_affected())
+}
+
+/// Grava os bônus de nível do Mortal e o AC com CAS dos valores esperados.
+pub(crate) async fn character_bonus_update(
+    conn: &mut PgConnection,
+    character_id: i64,
+    account_id: i64,
+    bonus: &BonusDeNivel,
+) -> Result<u64, sqlx::Error> {
+    let linhas = sqlx::query(
+        "UPDATE game.character
+            SET score_bonus = $3, special_bonus = $4, skill_bonus = $5
+          WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL
+            AND score_bonus = $6 AND special_bonus = $7 AND skill_bonus = $8",
+    )
+    .bind(character_id)
+    .bind(account_id)
+    .bind(bonus.score_bonus_after)
+    .bind(bonus.special_bonus_after)
+    .bind(bonus.skill_bonus_after)
+    .bind(bonus.score_bonus_expected)
+    .bind(bonus.special_bonus_expected)
+    .bind(bonus.skill_bonus_expected)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if linhas != 1 {
+        return Ok(0);
+    }
+    let linhas = sqlx::query(
+        "UPDATE game.character_scores
+            SET base_ac = $2, current_ac = $3
+          WHERE character_id = $1 AND base_ac = $4 AND current_ac = $5",
+    )
+    .bind(character_id)
+    .bind(bonus.base_ac_after)
+    .bind(bonus.current_ac_after)
+    .bind(bonus.base_ac_expected)
+    .bind(bonus.current_ac_expected)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if linhas != 1 {
+        return Ok(0);
+    }
+    Ok(linhas)
 }
 
 /// Grava nível, EXP e moeda e incrementa a versão do personagem.

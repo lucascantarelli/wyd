@@ -32,6 +32,67 @@ impl SessoesDoCanal {
         Ok(self.repositorio.atributos_de_chat(personagem, conta)?.staff)
     }
 
+    /// Conta e personagem da sessão viva, para comandos de GM em outro alvo.
+    ///
+    /// # Errors
+    ///
+    /// [`ErroSessaoPersistida::Persistencia`] quando a leitura falha.
+    pub(crate) fn dados_da_sessao(
+        &self,
+        sessao: SessionId,
+    ) -> Result<Option<(AccountId, CharacterId)>, ErroSessaoPersistida> {
+        let snapshot = self
+            .repositorio
+            .carregar_sessao(sessao)
+            .map_err(ErroSessaoPersistida::Persistencia)?;
+        Ok(snapshot.and_then(|snapshot| {
+            if snapshot.esta_viva() {
+                snapshot
+                    .character_id
+                    .map(|personagem| (snapshot.account_id, personagem))
+            } else {
+                None
+            }
+        }))
+    }
+
+    /// Persiste imediatamente o estado da sessão executando o checkpoint do canal.
+    ///
+    /// # Errors
+    ///
+    /// [`ErroSessaoPersistida::Checkpoint`] quando o checkpoint devolve falhas;
+    /// [`ErroSessaoPersistida::CheckpointAusente`] ou `CheckpointSemPosicao` quando não há
+    /// checkpoint injetado ou ele não gravou a posição desta sessão.
+    pub(crate) fn persistir_gm(&self, sessao: SessionId) -> Result<(), ErroSessaoPersistida> {
+        let pendente = match &self.checkpoint {
+            Some(checkpoint) => match checkpoint.executar() {
+                Ok(relatorio) => {
+                    let gravadas = self
+                        .relatorio
+                        .as_ref()
+                        .map_or(relatorio.gravadas, |recorte| {
+                            recorte.gravadas_da_sessao(sessao)
+                        });
+                    if gravadas == 0 {
+                        self.diagnostico(sessao, |sessao, personagem| {
+                            ErroSessaoPersistida::CheckpointSemPosicao { sessao, personagem }
+                        })
+                    } else {
+                        None
+                    }
+                }
+                Err(falhas) => Some(ErroSessaoPersistida::Checkpoint(falhas)),
+            },
+            None => self.diagnostico(sessao, |sessao, personagem| {
+                ErroSessaoPersistida::CheckpointAusente { sessao, personagem }
+            }),
+        };
+        match pendente {
+            Some(erro) => Err(erro),
+            None => Ok(()),
+        }
+    }
+
     /// Aplica um ajuste de GM na sessão viva e persiste em uma transação.
     ///
     /// # Errors

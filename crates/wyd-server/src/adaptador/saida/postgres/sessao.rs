@@ -14,10 +14,14 @@ use wyd_db::pool::Pool;
 
 mod ambiente;
 mod bau;
+mod bonus;
+mod canal;
+mod derivacao;
 mod gm;
 mod personagem;
 mod porta;
 mod quest;
+mod skill;
 mod troca;
 pub use ambiente::url_do_ambiente;
 

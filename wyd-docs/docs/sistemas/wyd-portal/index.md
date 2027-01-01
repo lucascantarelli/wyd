@@ -59,7 +59,7 @@ páginas abaixo respondem perguntas específicas.
 - Número sem fonte e data não entra.
 
 *Página de planejamento. O código do portal vive em `wyd-portal/` (`src/`, site Next.js), fora de
-`planejamento-0.1.0/`. As 19 páginas e 22 rotas de API da implementação estão em
+`planejamento-0.1.0/`. As 19 páginas e 23 rotas de API da implementação estão em
 `arquitetura/rotas-e-permissoes.md` §7.*
 ## Decisão registrada
 

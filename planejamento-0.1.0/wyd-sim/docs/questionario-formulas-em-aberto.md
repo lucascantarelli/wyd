@@ -10,7 +10,9 @@
 declarado provisório e a calibrar; em `LSIM-09`, o dono decidiu em 2026-12-14 esperar a fonte antes de
 implementar e, em 2026-12-17, adotou a expressão A como fonte/decisão final. Em `LSIM-10`, a resposta
 "completo, 100% implementado" foi esclarecida na opção B: o conteúdo entrega o divisor efetivo e o
-`sim` só o aplica; o cálculo da escala fica fora do crate. As três (economia, movimento e taxa
+`sim` só o aplica; o cálculo da escala ficava fora do crate. **Revisão de 2026-12-31:** o dono pediu
+a matemática oficial do 7662 e o cálculo do divisor passou para `dominio/drop.rs`
+(`MobKilled.cpp:2758-2887`). As três (economia, movimento e taxa
 efetiva de drop) foram implementadas ou fechadas na `S3` em 2026-12-17; nenhum coeficiente foi
 escolhido por estimativa.
 

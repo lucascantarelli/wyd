@@ -152,6 +152,14 @@ pub fn preparar_dois_canais(
     preparar_com_canais(client_dir, backup_dir, host, [HOST_CANAL_1, HOST_CANAL_2])
 }
 
+pub fn preparar_troca_canal(
+    client_dir: &Path,
+    backup_dir: &Path,
+    host: &str,
+    canal2: &str,
+) -> Result<Preparo, String> {
+    preparar_com_canais(client_dir, backup_dir, host, [host, canal2])
+}
 fn preparar_com_canais(
     client_dir: &Path,
     backup_dir: &Path,

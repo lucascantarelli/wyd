@@ -38,7 +38,7 @@ workspace). Os números incluem testes inline (`#[test]`/`#[tokio::test]`) e ext
 Features PostgreSQL (não contadas no default; listadas pelos planos e pela matriz de 2026-12-23):
 `wyd-admin --features pg --test sistema` = **97** (total 276 com pg); `wyd-server --features pg
 --test sistema` = **20** (total 447 com pg). `wyd-launcher-ui`: 66 testes em 3 arquivos
-(`tests/estado.rs` 13, `tests/comando.rs` 50, `tests/guardas.rs` 3), sem inline, Windows-only.
+(`tests/estado.rs` 13, `tests/comando.rs` 50, `tests/qualidade/guardas.rs` 3), sem inline, Windows-only.
 
 Medição posterior (2026-12-27, revisão de olhos frescos): `wyd-server` passou a 449 testes de lib
 (+1 teste de acesso ao baú em `testes_visibilidade/bau.rs`) e 21 de contrato; as contagens desta
@@ -54,10 +54,10 @@ divergência é de documentação, não de código (`V`).
 - **Unitários inline:** `src/**/testes.rs`/`mod.rs` (e módulos `testes_*` em `wyd-server/cpsock`)
   mais os alvos `tests/unidade.rs` de `wyd-db` e `wyd-core`/`wyd-launcher`. Todo pacote tem lib
   unitária; `wyd-captura` testa em `src/testes/{mod,canal,fechar,sessao,start}.rs` (54) e tem
-  `tests/guarda.rs` (2) e `tests/integracao.rs` (2).
+  `tests/qualidade/guardas.rs` (2) e `tests/integracao.rs` (2).
 - **Contrato:** `tests/contrato.rs` (ou árvore `tests/contrato/`) em `admin`, `bots`, `db`,
-  `launcher`, `protocol`, `server`, `sim`; `tests/guardas.rs`/`guarda.rs` em `admin`, `db`,
-  `net` e `wyd-captura`; `tests/contrato/guardas.rs` em `protocol` e `sim`; `tests/guardas.rs`
+  `launcher`, `protocol`, `server`, `sim`; `tests/qualidade/guardas.rs` em `admin`, `db`,
+  `net` e `wyd-captura`; `tests/qualidade/guardas.rs` em `protocol` e `sim`; `tests/qualidade/guardas.rs`
   também em `wyd-launcher-ui` (Windows) e `guarda` em `wyd-launcher` (`importacao.rs`).
 - **Integração:** `tests/integracao.rs`/`tests/integracao/` em `captura`, `launcher`, `net`,
   `protocol`, `server`; `tests/adaptador_tokio.rs`, `rede.rs`, `sessao.rs`, `carga.rs` em `net`;
@@ -107,7 +107,7 @@ que o PIN não aparece em log.
 
 | Nível | Arquivos/estado | Prova |
 |---|---|---|
-| Unitário | `tests/unidade/guarda.test.ts`, `gateway-sessoes.test.ts`, `gateway-http.test.ts`, `password.test.ts`, `dominio-auth.test.ts`, `adaptadores.test.ts`, `casos-de-uso.test.ts` — 7 arquivos, 60 testes (`V` 2026-12-28: `npm run test:cov` 115 verdes no total; `gateway-http.test.ts` 14) | validação, papel, hash Argon2 real, TOTP/staff/sessão, domínio, adaptadores HTTP/gateway, casos de uso, guarda de 300 linhas e erros |
+| Unitário | `tests/qualidade/guarda.test.ts`, `gateway-sessoes.test.ts`, `gateway-http.test.ts`, `password.test.ts`, `dominio-auth.test.ts`, `adaptadores.test.ts`, `casos-de-uso.test.ts` — 7 arquivos, 60 testes (`V` 2026-12-28: `npm run test:cov` 115 verdes no total; `gateway-http.test.ts` 14) | validação, papel, hash Argon2 real, TOTP/staff/sessão, domínio, adaptadores HTTP/gateway, casos de uso, guarda de 300 linhas e erros |
 | Interação | `tests/interacao/componentes-cliente.test.tsx` — 1 arquivo, 15 testes (`V` 2026-12-27: dentro dos 114 do `make next-cov`; arquivo com `@vitest-environment jsdom`) | handlers de `submit`/`click` dos formulários cliente (Login, Register, Recover, Reset, Verify, LogoutButton, ApiForm, ActionButton) e `useEffect`/`click` do ThemeToggle, com `fetch` e `window.location` falsos; `jsdom` 31.3.0 em `devDependencies` |
 | Contrato | `tests/contrato/abuso-auth-portal.mjs`; roteiro `npm run test:contrato:abuso` no CI (`V` 2026-12-26: `make next-test-integration` verde, 4 testes) | envelope/status e abuso de auth |
 | E2E Node | `tests/e2e/` com 12 scripts `.mjs` (admin, atlas, busca, fronteira-papel, home, item, mercado, noticias, personagem, planejamento, rankings, run) + `comum/setup.mjs` | F1–F11 contra `wyd-admin` real e PostgreSQL 17; fronteira `wyd_portal` com `42501`/`coin=0`/`201`; `V` 2026-12-28: `fronteira-papel.mjs` e `run.mjs` verdes contra `wyd_test` (§14) |
@@ -208,8 +208,7 @@ e `e2e-fronteira.test.mjs`), o que indica remoção nesta branch de refatoraçã
 workflows. Consequência (`H`, não executei CI): os jobs citados não podem passar neste HEAD;
 localmente não é possível reproduzir `node --test`, `ruff`, `gate` nem `shellcheck` do CI. Não
 alterei CI, `Makefile` ou `wyd-ops` (restrição da revisão). Decisão do dono: restaurar os arquivos
-de `origin/develop` ou atualizar workflows/Makefile; até lá, `testes-analise.md` §7 e
-`automacao-analise.md` §7 registram o bloqueio.
+de `origin/develop` ou atualizar workflows/Makefile; até lá, esta seção registra o bloqueio.
 
 ## 8. Achados de contratos, segurança, logs e fixtures
 
@@ -258,8 +257,8 @@ golden) não são testes que possam ser fechados nesta revisão; as decisões `P
 | `pre-commit run --all-files` | todos os 12 hooks `Passed` (format/lint/typecheck/build Rust e Next.js, whitespace/EOF/YAML/JSON/merge); sem supressão |
 | Plano de migração Python aprovado + F1 (15 testes, cobertura 95%, ruff/mypy) | `planejamento-0.1.0/wyd-client/docs/planos/migracao-automacao-python.md`; `wyd-client/automacoes/` |
 | `Action.speed` opção B (2 testes de domínio + 3 de movimento; `cargo test -p wyd-server --lib` 358/358 em 2026-12-26) | `crates/wyd-server/src/dominio/velocidade.rs`; `lacunas.md` §41.5 |
-| `REC-01ERRO`: retry em `Open-WydJogo`; parser PowerShell/ASCII | `automacao-analise.md` §9; `comum/wyd-comum.ps1` |
-| Guarda de 300 linhas em `src/` em todos os crates, com mutação 300/301 (`wyd-admin` 5, `wyd-db` 3, `wyd-captura` 2 testes de guarda) | `cargo test -p wyd-admin --test guarda` (5/5), `-p wyd-db --test guarda` (3/3), `-p wyd-captura --test guarda` (2/2) |
+| `REC-01ERRO`: retry em `Open-WydJogo`; parser PowerShell/ASCII | `testes-analise.md` §5; `comum/wyd-comum.ps1` |
+| Guarda de 300 linhas em `src/` em todos os crates, com mutação 300/301 (`wyd-admin` 5, `wyd-db` 3, `wyd-captura` 2 testes de guarda) | `cargo test -p wyd-admin --test qualidade` (5/5), `-p wyd-db --test qualidade` (3/3), `-p wyd-captura --test qualidade` (2/2) |
 | `wyd-captura` dividido em módulos: maior `src/` 292 linhas (`adapters.rs`), `main.rs` 91; testes em `src/testes/` | `cargo test -p wyd-captura` 58/58; clippy `-D warnings` verde |
 | `cargo-audit audit --deny warnings` em 511 dependências | `RC=0`, 0 vulnerabilidades e 0 avisos |
 | Cobertura Rust local (`cargo-llvm-cov 0.9.4`, 2026-12-26) | §6.1; `wyd-launcher` 84,14% → 87,88% com `tests/unidade/api_publica.rs` |
@@ -413,8 +412,8 @@ golden) não são testes que possam ser fechados nesta revisão; as decisões `P
   0 e contagens estáveis na segunda execução`; sete seeds e reexecução idempotente dos quatro seeds
   de ambiente passaram com a nova equipe oficial (10 personagens: Mortal + Arch nas contas
   `admin1`..`admin5`, vagas 2/3 vazias, `teste01` sem personagens).
-- `cargo test -p wyd-server --lib dominio::gm` → 4/4 verdes (parser dos comandos `+teleport`,
-  `+goto`, `+set`, `+item`, `+heal`, `+notice`, `+save`).
+- `cargo test -p wyd-server --lib dominio::gm` → 4/4 verdes (parser dos comandos canônicos
+  `/gm move`, `/gm goto`, `/gm set`, `/gm item`, `/gm heal`, `/gm notice`, `/gm save`).
 - `cargo check -p wyd-server --all-targets` → RC 0, sem warnings; e2e `login_com_dsn.rs` adaptado
   para a conta oficial `admin1`/vaga 0 (`Aegis`) com senha por ambiente, sem PIN fixo.
 - **Não executado nesta rodada (`P`/`H`):** testes de integração do handler GM em loopback/PG,
@@ -427,7 +426,7 @@ golden) não são testes que possam ser fechados nesta revisão; as decisões `P
 - `make db-seeds-check` (`TMPDIR=/tmp`) → OK, 7 consultas em 0 e contagens estáveis na segunda
   execução.
 - `cargo test -p wyd-core --test unidade` → 70/70 (3 de `arch`); `cargo test -p wyd-server --lib arch` → 8/8.
-- `cargo test -p wyd-server --test contrato` → 21/21; `cargo test -p wyd-db --test guarda` →
+- `cargo test -p wyd-server --test contrato` → 21/21; `cargo test -p wyd-db --test qualidade` →
   verde, todos os módulos de produção ≤300 linhas e importações para dentro das camadas.
 - `db-init` no `wyd_test` → 43 migrations aplicadas, `content_version` 9, 3 quests e 10
   `quest_step`; `cargo test -p wyd-server --features pg --test sistema arch` → 6/6

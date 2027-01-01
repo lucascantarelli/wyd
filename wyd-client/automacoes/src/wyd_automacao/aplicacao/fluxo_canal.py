@@ -105,10 +105,40 @@ def salvar_tela(
         return ""
 
 
+def salvar_tela_rotulada(
+    *,
+    tela: Tela,
+    janela: Janela,
+    relogio: Relogio,
+    handle: int,
+    ev_dir: Path,
+    nome: str,
+    salvar: bool,
+    arquivos: Arquivos,
+    svg: list[str],
+    rotulo: str,
+) -> str:
+    """Salva a tela e registra o nome do PNG em `svg` quando gerado."""
+    caminho = salvar_tela(
+        tela=tela,
+        janela=janela,
+        relogio=relogio,
+        handle=handle,
+        ev_dir=ev_dir,
+        nome=nome,
+        salvar=salvar,
+        arquivos=arquivos,
+    )
+    if caminho:
+        svg.append(f"{rotulo}_tela='{Path(caminho).name}'")
+    return caminho
+
+
 def preparar_sessao_canal(
     *,
     captura: Captura,
     arquivos: Arquivos,
+    relogio: Relogio,
     session_id: str,
     scenario: str,
     client_dir: Path,
@@ -120,6 +150,7 @@ def preparar_sessao_canal(
     listen: str,
     peer: str,
     dois_canais: bool = True,
+    canal2_host: str = "",
     hashes_originais: Mapping[str, str] = HASHES_ORIGINAIS,
 ) -> SessaoCaptura:
     """Sobe uma sessao de captura sem checar ECAP de outra sessao (dois clientes)."""
@@ -129,6 +160,8 @@ def preparar_sessao_canal(
         capture_root=capture_root,
         session_id=session_id,
     )
+    restaurador = RestauradorCliente(arquivos, originais_dir, relogio, hashes_originais)
+    restaurador.restaurar(client_dir, capture_root=capture_root)
     if not garantir_backup(
         arquivos=arquivos,
         originais_dir=originais_dir,
@@ -150,6 +183,7 @@ def preparar_sessao_canal(
         listen=listen,
         peer=peer,
         dois_canais=dois_canais,
+        canal2_host=canal2_host,
         sem_cliente_secs=900,
         max_sessao_secs=3600,
         ocioso_secs=600,
@@ -637,6 +671,9 @@ def parar_sessao_cliente(
     if arquivos.eh_arquivo(session_dir / "capture.wydcap") and arquivos.eh_arquivo(cli):
         verify_exit = captura.verificar(cli, capture_root, sessao.session_id, TEMPO_STOP_FINAL_S)
         restore_exit = captura.restaurar(cli, capture_root, sessao.session_id, TEMPO_STOP_FINAL_S)
+    # A CLI repoe o backup da sessao; o original validado tem a palavra final.
+    with suppress(Exception):
+        restaurador.restaurar(client_dir, session_dir=session_dir, capture_root=capture_root)
     ficha_path = session_dir / "ficha.md"
     ficha: FichaCaptura | None = None
     if arquivos.eh_arquivo(ficha_path):

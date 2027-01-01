@@ -42,12 +42,12 @@ pub fn exp_apply(exp: i64, nivel_atacante: i32, nivel_alvo: i32) -> i64 {
 
 /// Ajustes de evento e bônus do abate conforme `MobKilled.cpp`.
 ///
-/// Os eventos globais (`KefraLive`, `DOUBLEMODE`) e os bônus de personagem
-/// (`ExpBonus`/fada, RvR) não têm fonte completa no modelo atual; os campos ficam
-/// zerados em produção e a ordem da fórmula é coberta por testes puros.
+/// Os eventos globais (`KefraLive`, `DOUBLEMODE`), o RvR e o `g_pFairyContent`
+/// não têm fonte no modelo atual; ficam zerados em produção. O bônus de EXP da
+/// fada em `Equip[13]` chega em `exp_bonus` pelo servidor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ContextoDeAbate {
-    /// `ExpBonus` do atacante; só aplica com `1..=499`.
+    /// `ExpBonus` do atacante (fada + itens de grau 7 + itens com gema Coral); só aplica com `1..=499`.
     pub exp_bonus: i64,
     /// `g_pFairyContent[0]` somado ao `ExpBonus` quando o bônus é válido.
     pub fada: i64,

@@ -6,6 +6,7 @@
 pub mod adicionais;
 pub mod atributos;
 pub mod bau;
+pub mod bonus;
 pub mod comercio;
 pub mod gm;
 pub mod id;
@@ -16,5 +17,6 @@ pub mod posicao;
 pub mod quest;
 pub mod recompensa;
 pub mod sessao;
+pub mod skill;
 pub mod sorteio;
 pub mod troca;

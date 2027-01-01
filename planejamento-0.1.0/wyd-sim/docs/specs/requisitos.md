@@ -7,7 +7,7 @@
 **Estado:** proposto (2026-11-25); `LSIM-01`–`LSIM-04` fechadas e implementadas para dano, acerto,
 drop, economia e deslocamento (2026-12-07 e `S3` em 2026-12-17, com fixture), e `S4`/`S5`/`S3`
 aplicadas em 2026-12-17 com `tests/cenario/paridade.rs`, `tests/fixtures/cenario/cenario.json`,
-`tests/contrato/guardas.rs` + `guardas/regras.rs` e `tests/aplicacao.rs` (70 testes verdes; `src/`
+`tests/qualidade/guardas.rs` + `guardas/regras.rs` e `tests/aplicacao.rs` (70 testes verdes; `src/`
 sem IO/dependência de produção e `src/`/`tests/` no teto de 300 por nome). `LSIM-08`/`LSIM-09`
 fechadas; o plano de camadas do `wyd-sim` está concluído.
 
@@ -64,7 +64,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-SIM-nnn` (
 | RNF-SIM-001 | Determinismo em todas as plataformas | mesmo vetor → mesma saída |
 | RNF-SIM-002 | Aritmética inteira | sem f64 em estado/economia |
 | RNF-SIM-003 | Overflow verificado | teste de overflow |
-| RNF-SIM-004 | Sem I/O/estado/RNG/relógio | guarda automática em `tests/contrato/guardas.rs` (22 termos proibidos em `src/`, comentários e `#[cfg(test)]` ignorados, `Cargo.toml` sem dependência de produção) |
+| RNF-SIM-004 | Sem I/O/estado/RNG/relógio | guarda automática em `tests/qualidade/guardas.rs` (22 termos proibidos em `src/`, comentários e `#[cfg(test)]` ignorados, `Cargo.toml` sem dependência de produção) |
 | RNF-SIM-005 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
 | RNF-SIM-006 | Sem número inventado | valor sem fonte é `H` |
 
@@ -73,7 +73,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-SIM-nnn` (
 vetores); `RF-SIM-004`/`RF-SIM-005` entraram na `S3` (2026-12-17: `dominio/economia.rs::repasse` e
 `dominio/movimento.rs::deslocamento`, com casos de uso em `tests/aplicacao.rs`); `RF-SIM-007` também é
 provado no alvo `tests/cenario.rs` contra `tests/fixtures/cenario/cenario.json` (`S4`, 2026-12-17); a
-`S5` adicionou `tests/contrato/guardas.rs` + `tests/contrato/guardas/regras.rs` (7 testes:
+`S5` adicionou `tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs` (7 testes:
 IO/dependências em `src/` e teto de 300 em `src/` e `tests/`, reprovando pelo nome em 300/301/302
 determinístico), com `cargo test -p wyd-sim --all-targets`: 70 testes verdes (34 lib, 4 aplicação, 1
 cenário, 30 contrato, 1 propriedade) e `cargo doc --no-deps -p wyd-sim` verde.*

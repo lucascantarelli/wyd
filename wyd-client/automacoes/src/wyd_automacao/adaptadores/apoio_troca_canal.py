@@ -8,11 +8,14 @@ cliente concluir a troca.
 from __future__ import annotations
 
 import contextlib
+import ctypes
 import socket
 import threading
 import time
+from typing import Any, cast
 
 from wyd_automacao.adaptadores.tunel_loopback import TunelLoopback
+from wyd_automacao.dominio.canais_binario import HOST_CANAL2_TROCA
 
 
 class _EcoUdp:
@@ -43,8 +46,8 @@ class _EcoUdp:
         self._thread.join(timeout=1.0)
 
 
-class ApoioTrocaCanal:
-    """TCP/UDP do canal 2 em `127.0.0.2:8281`."""
+class ApoioTrocaCanalLocal:
+    """TCP/UDP do canal 2 em `127.0.0.3:8281`."""
 
     def __init__(self, peer_canal2: str) -> None:
         host, sep, porta = peer_canal2.rpartition(":")
@@ -53,14 +56,14 @@ class ApoioTrocaCanal:
         self._tunel = TunelLoopback(
             host,
             int(porta),
-            escuta_host="127.0.0.2",
+            escuta_host=HOST_CANAL2_TROCA,
             escuta_porta=8281,
         )
         self._udp: list[_EcoUdp] = []
         limite = time.monotonic() + 5.0
         while True:
             try:
-                self._udp.append(_EcoUdp("127.0.0.2", 8281))
+                self._udp.append(_EcoUdp(HOST_CANAL2_TROCA, 8281))
                 break
             except OSError:
                 if time.monotonic() >= limite:
@@ -71,3 +74,12 @@ class ApoioTrocaCanal:
         for eco in self._udp:
             eco.fechar()
         self._tunel.fechar()
+
+    @staticmethod
+    def postar_evento(handle: int, mensagem: int, wparam: int, lparam: int) -> bool:
+        """Envia mensagem da janela do cliente (teste do evento de rede)."""
+        try:
+            windll = cast(Any, ctypes).windll
+            return bool(windll.user32.PostMessageW(handle, mensagem, wparam, lparam))
+        except Exception:
+            return False

@@ -15,7 +15,7 @@ fn i64_para_i16(valor: i64) -> Option<i16> {
     i16::try_from(valor).ok()
 }
 
-/// Converte `+set <campo> <valor>` em ajuste absoluto validado.
+/// Converte `/gm set <campo> <valor>` em ajuste absoluto validado.
 ///
 /// # Errors
 ///
@@ -84,9 +84,9 @@ pub(super) fn de_set(
         }
         CampoGm::SaveMana => {
             if valor > 255 {
-                return Err("GM: save_mana fora de 0..255");
+                return Err("GM: savemana fora de 0..255");
             }
-            ajuste.save_mana = Some(i64_para_i16(valor).ok_or("GM: save_mana invalido")?);
+            ajuste.save_mana = Some(i64_para_i16(valor).ok_or("GM: savemana invalido")?);
         }
         CampoGm::Str => ajuste.strength = Some(i64_para_i16(valor).ok_or("GM: str invalido")?),
         CampoGm::Int => ajuste.intelligence = Some(i64_para_i16(valor).ok_or("GM: int invalido")?),
@@ -96,9 +96,9 @@ pub(super) fn de_set(
         CampoGm::Damage => ajuste.damage = Some(i64_para_i32(valor).ok_or("GM: damage invalido")?),
         CampoGm::AttackRun => {
             if valor > 255 {
-                return Err("GM: attack_run fora de 0..255");
+                return Err("GM: attackrun fora de 0..255");
             }
-            ajuste.attack_run = Some(i64_para_i16(valor).ok_or("GM: attack_run invalido")?);
+            ajuste.attack_run = Some(i64_para_i16(valor).ok_or("GM: attackrun invalido")?);
         }
         CampoGm::Cp => {
             if !(-75..=75).contains(&valor) {

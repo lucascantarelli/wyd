@@ -5,6 +5,7 @@ use super::{bau, commit, conteudo, leitura, ponte, quest, AdaptadorCore};
 use crate::adaptador::postgres::conta as conta_sql;
 use crate::adaptador::postgres::pin as pin_sql;
 use crate::adaptador::postgres::ResultadoPinBanco;
+use wyd_core::modelo::bonus::AlteracaoDeBonus;
 use wyd_core::modelo::gm::GmAjuste;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::porta::core_repository::StoreError;
@@ -45,7 +46,7 @@ impl AdaptadorCore {
         ponte::bloquear(conteudo::catalogo_de_loja(&self.pool))
     }
 
-    /// Lê as skills habilitadas de `content.skill_catalog` para o cálculo do ataque.
+    /// Lê as skills habilitadas de `content.skill_catalog` para ataque e aprendizado.
     ///
     /// # Errors
     ///
@@ -114,6 +115,24 @@ impl AdaptadorCore {
     ) -> Result<(), StoreError> {
         ponte::bloquear(commit::aplicar_gm(
             &self.pool, sessao, conta, personagem, ajuste,
+        ))
+    }
+
+    /// Persiste a alocação de pontos de `_MSG_ApplyBonus` em uma transação.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a sessão/personagem não confere, o CAS diverge
+    /// ou a escrita falha; nada muda em caso de erro.
+    pub fn aplicar_bonus(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        alteracao: &AlteracaoDeBonus,
+    ) -> Result<(), StoreError> {
+        ponte::bloquear(commit::aplicar_bonus(
+            &self.pool, sessao, conta, personagem, alteracao,
         ))
     }
 

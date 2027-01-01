@@ -3,7 +3,7 @@
 //! Comandos de GM pelo sussurro ao alvo `gm` em processo real + PostgreSQL 17.
 //!
 //! Cobre o gate da feature flag (`gm-commands`), o papel de staff em `game.account.role`,
-//! o teleporte para a arena de Armia em `(2135, 2147)` e o ajuste persistido por `+set`/`+item`.
+//! o teleporte para a arena de Armia em `(2135, 2147)` e o ajuste persistido por `set`/`item`.
 //! As respostas são lidas do fio CPSock e o efeito é conferido direto nas tabelas do jogo.
 
 use std::io::Write;
@@ -106,7 +106,7 @@ fn processo_real_recusa_comando_gm_com_flag_desligada_e_nao_altera_o_banco() {
     let processo = Processo::subir_com(&contas, &url_wyd_game(&base), 1, None, FEATURES_SEM_GM);
     let mut stream = entrar_em_cena(&processo, &cenario.login);
 
-    enviar_whisper(&mut stream, "+heal");
+    enviar_whisper(&mut stream, "heal");
     let (texto, anteriores) = ler_ate_painel(&mut stream);
     assert!(
         anteriores.is_empty(),
@@ -139,7 +139,7 @@ fn processo_real_recusa_comando_gm_para_conta_sem_papel_de_staff() {
     let processo = Processo::subir_com(&contas, &url_wyd_game(&base), 1, None, FEATURES_GM);
     let mut stream = entrar_em_cena(&processo, &cenario.login);
 
-    enviar_whisper(&mut stream, "+set magic 4321");
+    enviar_whisper(&mut stream, "set magic 4321");
     let (texto, anteriores) = ler_ate_painel(&mut stream);
     assert!(
         anteriores.is_empty(),
@@ -172,7 +172,7 @@ fn processo_real_teleporta_staff_para_a_arena_de_armia() {
     let processo = Processo::subir_com(&contas, &url_wyd_game(&base), 1, None, FEATURES_GM);
     let mut stream = entrar_em_cena(&processo, &cenario.login);
 
-    enviar_whisper(&mut stream, "+teleport 2135 2147");
+    enviar_whisper(&mut stream, "move 2135,2147");
     let (texto, anteriores) = ler_ate_painel(&mut stream);
     assert_eq!(texto, "GM: teleportado");
     let action = anteriores
@@ -186,7 +186,7 @@ fn processo_real_teleporta_staff_para_a_arena_de_armia() {
         (2135, 2147),
         "arena de Armia"
     );
-    let linha = processo.esperar_linha("comando=teleport resultado=ok");
+    let linha = processo.esperar_linha("comando=move resultado=ok");
     assert!(linha.contains("x=2135 y=2147"), "{linha}");
 
     drop(stream);
@@ -216,13 +216,13 @@ fn processo_real_persiste_ajuste_de_set_e_item_com_respostas_no_fio() {
     let processo = Processo::subir_com(&contas, &url_wyd_game(&base), 1, None, FEATURES_GM);
     let mut stream = entrar_em_cena(&processo, &cenario.login);
 
-    enviar_whisper(&mut stream, "+set magic 4321");
+    enviar_whisper(&mut stream, "set magic 4321");
     let (texto, anteriores) = ler_ate_painel(&mut stream);
     assert_eq!(texto, "GM: ok");
     let etc = anteriores
         .iter()
         .find(|resposta| resposta.opcode == UpdateEtc::OPCODE.wire())
-        .expect("UpdateEtc do +set");
+        .expect("UpdateEtc do set");
     let etc = UpdateEtc::decode_checked(&etc.pacote).expect("UpdateEtc");
     assert_eq!(etc.magic, 4321);
     processo.esperar_linha("comando=set resultado=ok");
@@ -233,16 +233,16 @@ fn processo_real_persiste_ajuste_de_set_e_item_com_respostas_no_fio() {
             .await
             .expect("magic persistido")
     });
-    assert_eq!(magic, 4321, "+set persiste em game.character");
+    assert_eq!(magic, 4321, "set persiste em game.character");
 
-    enviar_whisper(&mut stream, "+item 3003 2");
+    enviar_whisper(&mut stream, "item 3003 2");
     let (texto, anteriores) = ler_ate_painel(&mut stream);
     assert_eq!(texto, "GM: ok");
     assert!(
         anteriores
             .iter()
             .any(|resposta| resposta.opcode == UpdateEtc::OPCODE.wire()),
-        "+item envia UpdateEtc"
+        "item envia UpdateEtc"
     );
     // O handler confirma o ajuste e em seguida envia o `SendItem` do slot alterado.
     let mut send = None;
@@ -253,7 +253,7 @@ fn processo_real_persiste_ajuste_de_set_e_item_com_respostas_no_fio() {
             break;
         }
     }
-    let send = send.expect("SendItem do +item");
+    let send = send.expect("SendItem do item");
     let send = SendItem::decode_checked(&send.pacote).expect("SendItem");
     assert_eq!(send.inv_type, 1, "mochila");
     assert_eq!(send.slot, 1, "segunda vaga da mochila");
@@ -276,7 +276,7 @@ fn processo_real_persiste_ajuste_de_set_e_item_com_respostas_no_fio() {
     assert_eq!(
         (item, qty),
         (3003, 2),
-        "+item persiste em game.character_item"
+        "item persiste em game.character_item"
     );
 
     encerrar(&runtime, &setup, &cenario, processo, stream);

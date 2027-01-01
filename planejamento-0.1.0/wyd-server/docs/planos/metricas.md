@@ -77,7 +77,7 @@ saturação, velocidade máxima no destino, entidade ausente sem tick e drenagem
 A `R4` moveu CPSock, HTTP, arquivo, memória, PostgreSQL, ECAP e peer para
 `src/adaptador/`, separou `src/infra/{log,metricas}.rs` e `src/bootstrap/{configuracao,composicao,processo,servicos}.rs`,
 e ligou o `wyd-core` em `bootstrap/composicao` (`MotorDoCanal` cria `Simulacao` e avança tick no boot e por
-conexão). A guarda `tests/contrato/dominio.rs` cobre `dominio/`/`aplicacao/`/`porta/`; `tests/contrato/adaptadores.rs`
+conexão). A guarda `tests/qualidade/dominio.rs` cobre `dominio/`/`aplicacao/`/`porta/`; `tests/contrato/adaptadores.rs`
 cobre os módulos da árvore, a ligação do core e do sim e o teto de 300 linhas (maiores arquivos: `adaptador/entrada/cpsock/testes_selecao.rs`, `testes_rede.rs` e `selecao.rs`, 300; `bootstrap/composicao.rs`, `testes_pin.rs` e `testes_personagem.rs`, 299; `testes_troca/repo.rs`, 297).
 A `R5` adicionou `bootstrap/contas.rs` (6 testes unitários, 277 linhas), o `--ready` no healthcheck do
 container (2 testes de parsing em `bootstrap/configuracao`, 1 em `saude`) e o contrato de Compose/Dockerfile
@@ -86,7 +86,7 @@ o e2e `tests/e2e/login_dois_canais.rs` para provar health/ready/métricas e cont
 (mais 401 com token errado) nos dois canais e adicionou 1 teste de contrato para a URL de métricas do
 portal e as URLs de controle no Compose; a prova real de stack observou login correto/errado nos dois
 canais, respostas 200 de health/ready/métricas/controle de dentro da rede e a página de monitoramento
-do portal sem “Não medido”. A `R7` adicionou `tests/contrato/importacao.rs` (2 testes do grafo de
+do portal sem “Não medido”. A `R7` adicionou `tests/qualidade/importacao.rs` (2 testes do grafo de
 imports entre camadas) e ampliou `tests/contrato/adaptadores.rs` (4 testes; a guarda de teto reprova
 pelo nome do módulo em árvore sintética), além de revisar o `.env.example` e as páginas do servidor;
 são 28 arquivos em `tests/`; o estado atual é 422 testes listados sem `pg` e 442 com `--features pg` (20 de sistema, executados em PostgreSQL 17 descartável em 2026-12-23), como no painel; a revisão de visibilidade/concorrência (2026-12-22/23) soma 35 testes em `testes_visibilidade/` (33 de fio + 2 de domínio), com fila FIFO por sessão, escritor lento/falho e concorrência por barreira. A revisão da N3 do `wyd-net` (2026-12-17) adicionou o recuo de aceite no listener CPSock e 3 testes em `cpsock/testes_rede.rs` (10 no módulo). Em 2026-12-16, `bootstrap/composicao` ligou

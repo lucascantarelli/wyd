@@ -5,10 +5,14 @@ use wyd_core::modelo::id::SessionId;
 use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo};
 use wyd_core::modelo::posicao::Ponto;
 
+use super::super::conexao::Escritor;
 use super::super::despacho::PRAZO_DESPACHO;
 use super::super::resposta;
 use super::fila::Quadro;
+use super::mobs::MobEmCena;
 use super::CentralDeCena;
+use crate::dominio::npc::{MAX_MOB, MAX_USER};
+use crate::dominio::visibilidade::na_vista;
 
 fn i16_de_i32(valor: i32) -> i16 {
     i16::try_from(valor).unwrap_or(if valor < 0 { i16::MIN } else { i16::MAX })
@@ -86,8 +90,10 @@ fn aplicar_no_resumo(personagem: &mut PersonagemResumo, ajuste: &GmAjuste) {
         for (destino, valor) in personagem.special.iter_mut().zip(especiais) {
             *destino = i16_de_i32(valor);
         }
-        let score = &mut personagem.current_score.special;
-        *score = personagem.special;
+        // `score::recalcular` parte de `base_score`; sem atualizar os dois scores o
+        // ajuste some no próximo `UpdateScore`.
+        personagem.base_score.special = personagem.special;
+        personagem.current_score.special = personagem.special;
     }
     if let Some(cp) = ajuste.cp {
         personagem.cp = cp;
@@ -133,6 +139,94 @@ impl CentralDeCena {
         Some(item.personagem.clone())
     }
 
+    /// Sessões em cena com o escritor de cada uma, em ordem estável por identificador.
+    pub(in crate::adaptador::entrada::cpsock) fn sessoes_em_cena(
+        &self,
+    ) -> Vec<(SessionId, Escritor)> {
+        let mut itens: Vec<_> = self
+            .trancar()
+            .iter()
+            .map(|(sessao, item)| (*sessao, item.escritor.clone()))
+            .collect();
+        itens.sort_by_key(|(sessao, _)| sessao.get());
+        itens
+    }
+
+    /// Escritor de uma sessão em cena, se ela ainda estiver registrada.
+    pub(in crate::adaptador::entrada::cpsock) fn escritor_da_sessao(
+        &self,
+        sessao: SessionId,
+    ) -> Option<Escritor> {
+        self.trancar()
+            .get(&sessao)
+            .map(|item| item.escritor.clone())
+    }
+
+    /// Encerra o socket de uma sessão pelo nome do personagem em cena.
+    pub(in crate::adaptador::entrada::cpsock) fn encerrar_sessao_por_nome(
+        &self,
+        nome: &str,
+    ) -> Option<SessionId> {
+        let (sessao, escritor) = {
+            let mapa = self.trancar();
+            let (id, item) = mapa
+                .iter()
+                .find(|(_, item)| item.personagem.name.eq_ignore_ascii_case(nome))?;
+            (*id, item.escritor.clone())
+        };
+        let _ = escritor.encerrar();
+        Some(sessao)
+    }
+
+    /// Cria um mob combatente a partir do template em cena, na posição indicada.
+    pub(in crate::adaptador::entrada::cpsock) fn criar_mob_em_cena(
+        &self,
+        template_mob_id: u16,
+        posicao: Ponto,
+    ) -> Option<u16> {
+        let template = self
+            .npcs
+            .iter()
+            .find(|npc| npc.mob_id == template_mob_id && npc.eh_mob_combatente())?
+            .clone();
+        let novo_id = {
+            let mobs = super::mobs::trancar_mobs(self);
+            (MAX_USER + 1..MAX_MOB)
+                .find(|id| !mobs.contem(*id) && !self.npcs.iter().any(|npc| npc.mob_id == *id))?
+        };
+        let mut novo = template.clone();
+        novo.mob_id = novo_id;
+        novo.posicao = posicao;
+        let criar = super::super::resposta_npc::create_mob_npc(&novo).ok()?;
+        let hp = if template.score.hp > 0 {
+            template.score.hp
+        } else {
+            template.score.max_hp.max(1)
+        };
+        {
+            let mut mobs = super::mobs::trancar_mobs(self);
+            mobs.inserir(
+                novo_id,
+                MobEmCena {
+                    score: template.score,
+                    posicao,
+                    hp,
+                    exp_reward: template.exp_reward,
+                    coin_reward: template.coin_reward,
+                    carry: template.carry,
+                    vivo: true,
+                },
+            );
+        }
+        let mapa = self.trancar();
+        for item in mapa.values() {
+            if na_vista(item.posicao, posicao) {
+                item.fila.enviar(vec![Quadro::Criar(criar)]);
+            }
+        }
+        Some(novo_id)
+    }
+
     /// Envia `MessagePanel` para todas as sessões em cena; devolve quantas receberam.
     pub(in crate::adaptador::entrada::cpsock) fn anunciar_painel_gm(&self, texto: &str) -> usize {
         let escritores: Vec<_> = self
@@ -173,3 +267,6 @@ impl CentralDeCena {
         true
     }
 }
+
+#[cfg(test)]
+mod testes;

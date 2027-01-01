@@ -106,6 +106,14 @@ pub(super) async fn salvar_recompensa(
     )
     .await
     .map_err(|e| map_erro_sql(&e))?;
+    if let Some(bonus) = &save.bonus_de_nivel {
+        let alteradas = personagem::character_bonus_update(conn, cid, aid, bonus)
+            .await
+            .map_err(|e| map_erro_sql(&e))?;
+        if alteradas != 1 {
+            return Err(StoreError::VersionConflict);
+        }
+    }
     let alteradas = personagem::character_reward_update(
         conn,
         cid,

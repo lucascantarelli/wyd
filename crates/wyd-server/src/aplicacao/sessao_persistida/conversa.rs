@@ -38,6 +38,20 @@ impl SessoesDoCanal {
         }
     }
 
+    /// Silencia ou libera o chat de um personagem pelo nome; `false` se ausente.
+    pub(crate) fn definir_mudo_global(&self, nome: &str, ativo: bool) -> bool {
+        self.conversa
+            .as_ref()
+            .is_some_and(|conversa| conversa.definir_mudo(nome.as_bytes(), ativo))
+    }
+
+    /// Alterna o snoop do chat do alvo para a sessão do GM; `None` se o alvo falta.
+    pub(crate) fn alternar_snoop(&self, sessao: SessionId, nome: &str) -> Option<bool> {
+        self.conversa
+            .as_ref()
+            .and_then(|conversa| conversa.alternar_snoop(sessao, nome.as_bytes()))
+    }
+
     /// Processa uma linha de `_MSG_MessageChat` da sessão em cena.
     ///
     /// # Errors

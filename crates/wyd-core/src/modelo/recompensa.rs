@@ -61,6 +61,31 @@ impl ChaosSave {
     }
 }
 
+/// Bônus de nível persistido junto da recompensa de abate (Mortal).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BonusDeNivel {
+    /// `game.character.score_bonus` esperado antes da operação.
+    pub score_bonus_expected: i32,
+    /// `game.character.score_bonus` depois da operação.
+    pub score_bonus_after: i32,
+    /// `game.character.special_bonus` esperado antes da operação.
+    pub special_bonus_expected: i32,
+    /// `game.character.special_bonus` depois da operação.
+    pub special_bonus_after: i32,
+    /// `game.character.skill_bonus` esperado antes da operação.
+    pub skill_bonus_expected: i32,
+    /// `game.character.skill_bonus` depois da operação.
+    pub skill_bonus_after: i32,
+    /// `game.character_scores.base_ac` esperado antes da operação.
+    pub base_ac_expected: i32,
+    /// `game.character_scores.base_ac` depois da operação.
+    pub base_ac_after: i32,
+    /// `game.character_scores.current_ac` esperado antes da operação.
+    pub current_ac_expected: i32,
+    /// `game.character_scores.current_ac` depois da operação.
+    pub current_ac_after: i32,
+}
+
 /// Recompensa atômica de um abate: EXP/nível/ouro do personagem e drops.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CharacterRewardSave {
@@ -83,4 +108,6 @@ pub struct CharacterRewardSave {
     pub equip: Option<EquipItemChange>,
     /// Mudança de CP/streaks aplicada na mesma transação; `None` quando não há.
     pub chaos: Option<ChaosSave>,
+    /// Bônus de nível Mortal; `None` sem subida ou em tier fora do escopo.
+    pub bonus_de_nivel: Option<BonusDeNivel>,
 }

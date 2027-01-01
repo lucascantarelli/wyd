@@ -1,38 +1,33 @@
 //! Porta de persistência de sessão/personagem do canal.
 //!
-//! O core define os snapshots e erros do contrato C4; o `wyd-db` implementa o SQL; o servidor
-//! consome esta porta para abrir a sessão no login, selecionar personagem e liberar no fim da
-//! conexão, sem conhecer driver nem tabela.
+//! O core define snapshots/erros do contrato C4, o `wyd-db` implementa o SQL e o servidor usa
+//! esta porta para abrir, selecionar e liberar a sessão sem conhecer driver nem tabela.
 
 use wyd_core::dominio::arch::{ConsumoDeArch, CriacaoDeArchGravada, EstadoDeArch, QuestArch};
+use wyd_core::modelo::bonus::AlteracaoDeBonus;
 use wyd_core::modelo::gm::GmAjuste;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
 use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
+use wyd_core::modelo::skill::AlteracaoDeSkill;
 use wyd_core::porta::core_repository::{InvariantViolation, StoreError};
 
 use super::bau::{MoedaDoBau, MovimentoDoBau};
 use super::quest::AlteracaoDeQuest;
-use crate::dominio::canal_regras::{ConfiguracaoDoCanal, EstadoDoCanal, PapelDoCanal};
+use crate::dominio::canal_regras::EstadoDoCanal;
 use crate::dominio::conversa::AtributosDeChat;
 use crate::dominio::personagem::NovoPersonagem;
 use crate::dominio::quest::EstadoDaQuest;
+use crate::dominio::skill_master::DadosDeSkillMaster;
 
 pub use super::troca::TrocaDePersonagem;
 
 /// Persistência de sessão e personagem usada pelo canal.
 pub trait RepositorioSessao: Send + Sync {
-    /// Resolve a conta ativa pelo login normalizado; ausência é `Ok(None)`.
-    ///
-    /// # Errors
-    /// Devolve [`StoreError::Unavailable`] quando a leitura falha.
+    /// Resolve a conta ativa pelo login; ausência é `Ok(None)`; falha é [`StoreError::Unavailable`].
     fn conta_por_login(&self, login: &str) -> Result<Option<AccountId>, StoreError>;
-
-    /// Abre uma sessão viva para a conta no canal e com a versão do cliente.
-    ///
-    /// # Errors
-    /// Devolve os erros tipados do contrato C4.
+    /// Abre uma sessão viva para a conta no canal com a versão do cliente (erros C4).
     fn abrir_sessao(
         &self,
         conta: AccountId,
@@ -40,67 +35,37 @@ pub trait RepositorioSessao: Send + Sync {
         canal: i16,
         versao_cliente: i32,
     ) -> Result<SessionSnapshot, StoreError>;
-
-    /// Seleciona o personagem em uma sessão viva ainda sem personagem.
-    ///
-    /// # Errors
-    /// Devolve os erros tipados do contrato C4.
+    /// Seleciona o personagem em uma sessão viva ainda sem personagem (erros C4).
     fn selecionar_personagem(
         &self,
         sessao: SessionId,
         conta: AccountId,
         personagem: CharacterId,
     ) -> Result<(), StoreError>;
-
-    /// Libera a sessão uma vez com o motivo informado.
-    ///
-    /// # Errors
-    /// Devolve os erros tipados do contrato C4.
+    /// Libera a sessão uma vez com o motivo informado (erros C4).
     fn liberar_sessao(&self, sessao: SessionId, motivo: ReleaseReason) -> Result<(), StoreError>;
-
-    /// Lê a sessão pelo identificador; ausência é `Ok(None)`.
-    ///
-    /// # Errors
-    /// Devolve [`StoreError::Unavailable`] quando a leitura falha.
+    /// Lê a sessão pelo identificador; ausência é `Ok(None)`; falha é [`StoreError::Unavailable`].
     fn carregar_sessao(&self, sessao: SessionId) -> Result<Option<SessionSnapshot>, StoreError>;
-
     /// Lê o personagem escopado à conta; outra conta ou excluído é `Ok(None)`.
-    ///
-    /// # Errors
-    /// Devolve [`StoreError`] quando a leitura falha.
     fn carregar_personagem(
         &self,
         personagem: CharacterId,
         conta: AccountId,
     ) -> Result<Option<CharacterSnapshot>, StoreError>;
 
-    /// Lê a configuração e a presença do canal no grupo.
-    ///
-    /// Dublês herdam canal normal disponível; o adaptador real lê `game.server_channel`.
-    ///
-    /// # Errors
-    /// Devolve [`StoreError`] quando a leitura falha ou a linha é inválida.
+    /// Lê a configuração/presença do canal; dublês herdam canal normal disponível.
     fn estado_do_canal(
         &self,
         _grupo: i16,
         _canal: i16,
     ) -> Result<Option<EstadoDoCanal>, StoreError> {
-        Ok(Some(EstadoDoCanal {
-            configuracao: ConfiguracaoDoCanal {
-                enabled: true,
-                max_players: i32::MAX,
-                maintenance: false,
-                papel: PapelDoCanal::Normal,
-            },
-            sessoes_vivas: 0,
-        }))
+        Ok(Some(EstadoDoCanal::padrao()))
     }
     /// Lista os personagens vivos da conta na ordem da vaga da tela de seleção.
     ///
     /// # Errors
     /// Devolve [`StoreError::Unavailable`] quando a leitura falha.
     fn listar_personagens(&self, conta: AccountId) -> Result<Vec<PersonagemResumo>, StoreError>;
-
     /// Lê moeda e itens do baú juntos; falha de leitura vira [`StoreError`].
     fn carregar_bau(&self, _conta: AccountId) -> Result<BauDeConta, StoreError> {
         Ok(BauDeConta::default())
@@ -295,6 +260,38 @@ pub trait RepositorioSessao: Send + Sync {
         _conta: AccountId,
         _personagem: CharacterId,
         _ajuste: GmAjuste,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::InvariantViolation(InvariantViolation::Other))
+    }
+    /// Persiste `_MSG_ApplyBonus` em uma transação (CAS e locks de sessão/personagem).
+    fn aplicar_bonus(
+        &self,
+        _sessao: SessionId,
+        _conta: AccountId,
+        _personagem: CharacterId,
+        _alteracao: AlteracaoDeBonus,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::InvariantViolation(InvariantViolation::Other))
+    }
+    /// Lê os requisitos de skill do `ApplyBonus` tipo 2; ausência/desabilitado é `Ok(None)`.
+    ///
+    /// Dublês sem conteúdo herdam `Ok(None)` (fail-closed).
+    ///
+    /// # Errors
+    /// Devolve [`StoreError`] quando a leitura falha.
+    fn dados_de_skill_master(
+        &self,
+        _detail: i16,
+    ) -> Result<Option<DadosDeSkillMaster>, StoreError> {
+        Ok(None)
+    }
+    /// Persiste o aprendizado de skill do `ApplyBonus` tipo 2 em uma transação.
+    fn aplicar_skill(
+        &self,
+        _sessao: SessionId,
+        _conta: AccountId,
+        _personagem: CharacterId,
+        _alteracao: AlteracaoDeSkill,
     ) -> Result<(), StoreError> {
         Err(StoreError::InvariantViolation(InvariantViolation::Other))
     }

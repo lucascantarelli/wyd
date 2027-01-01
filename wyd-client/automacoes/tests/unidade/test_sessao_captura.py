@@ -246,6 +246,21 @@ def test_parar_sessao_para_captura_verifica_e_limpa(tmp_path: Path) -> None:
     assert encerramento.launcher_ativo is False
 
 
+def test_parar_sessao_restaura_originais_depois_do_restore_da_cli(tmp_path: Path) -> None:
+    c = cenario_captura(tmp_path)
+    captura = CapturaFalsa(criar_captura=True, ficha=FICHA_COMPLETA)
+    sessao, captura, processos, relogio = _preparar(c, captura=captura)
+    captura.ao_restaurar = lambda: (c.client_dir / "serverlist.bin").write_bytes(
+        b"backup-adaptado-antigo"
+    )
+    encerramento = _parar(c, captura=captura, processos=processos, relogio=relogio, sessao=sessao)
+    assert encerramento.parada.serverlist_original is True
+    assert encerramento.parada.arquivos_originais is True
+    assert (
+        ArquivosSistema().hash_sha256(c.client_dir / "serverlist.bin") == c.hashes["serverlist.bin"]
+    )
+
+
 def test_parar_sessao_com_ecap_ativo_para_antes_e_limpa(tmp_path: Path) -> None:
     c = cenario_captura(tmp_path)
     captura = CapturaFalsa(criar_captura=True, ficha=FICHA_COMPLETA)

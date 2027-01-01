@@ -85,9 +85,7 @@ class _BackendJanelaWin32:
         frente = self._gui.GetForegroundWindow()
         atual = ctypes.windll.kernel32.GetCurrentThreadId()  # type: ignore[attr-defined]
         alvo_tid, _ = self._processo.GetWindowThreadProcessId(handle)
-        frente_tid = (
-            self._processo.GetWindowThreadProcessId(frente)[0] if frente else 0
-        )
+        frente_tid = self._processo.GetWindowThreadProcessId(frente)[0] if frente else 0
         presos: list[int] = []
         for tid in (frente_tid, alvo_tid):
             if (

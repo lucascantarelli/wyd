@@ -12,6 +12,7 @@ from wyd_automacao.adaptadores import captura as captura_mod
 from wyd_automacao.adaptadores.captura import CapturaCliSistema
 from wyd_automacao.adaptadores.config import ambiente
 from wyd_automacao.adaptadores.config.credenciais import (
+    CredenciaisAdminSistema,
     CredenciaisAmbienteSistema,
     interpretar_env,
 )
@@ -87,6 +88,21 @@ def test_credenciais_arquivo_ausente_levanta_erro(
         monkeypatch.delenv(chave, raising=False)
     with pytest.raises(RuntimeError, match=r"arquivo \.env ilegivel"):
         CredenciaisAmbienteSistema(env_file=tmp_path / ".env").obter()
+
+
+def test_credenciais_admin_por_indice_e_erro_fora_da_lista(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("WYD_ADMIN_ACCOUNTS", '["admin1", "admin2"]')
+    monkeypatch.setenv("WYD_ADMIN_ACCOUNTS_PASSWORD", "senha")
+    monkeypatch.setenv("WYD_ADMIN_ACCOUNTS_PIN", "123456")
+    sistema = CredenciaisAdminSistema(env_file=Path("ignorado"))
+    assert sistema.obter_b().usuario == "admin1"
+    assert sistema.obter_indice(1) == Credenciais(usuario="admin2", senha="senha", pin="123456")
+    with pytest.raises(RuntimeError, match="indice 2"):
+        sistema.obter_indice(2)
+    with pytest.raises(RuntimeError, match="indice -1"):
+        sistema.obter_indice(-1)
 
 
 def test_credenciais_repo_invalido_levanta_erro(monkeypatch: pytest.MonkeyPatch) -> None:

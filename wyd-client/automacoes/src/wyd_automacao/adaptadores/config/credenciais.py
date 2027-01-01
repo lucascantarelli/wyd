@@ -98,29 +98,32 @@ class CredenciaisAmbienteSistema:
         )
 
 
-def _primeira_conta(bruto: str) -> str:
+def _contas_admin(bruto: str) -> list[str]:
     try:
         parsed: object = json.loads(bruto)
     except ValueError:
         parsed = None
-    if isinstance(parsed, list) and parsed:
-        return str(parsed[0])
+    if isinstance(parsed, list):
+        return [str(item) for item in parsed if str(item)]
     if isinstance(parsed, str):
-        return parsed
-    contas = [item for item in re.split(r"[,;\s]+", bruto) if item]
-    return contas[0] if contas else ""
+        return [parsed] if parsed else []
+    return [item for item in re.split(r"[,;\s]+", bruto) if item]
 
 
 class CredenciaisAdminSistema(CredenciaisAmbienteSistema):
-    """Le as credenciais do cliente B (`Get-CredenciaisClienteB`)."""
+    """Le as credenciais das contas de `WYD_ADMIN_ACCOUNTS`."""
 
-    def obter_b(self) -> Credenciais:
-        """Primeira conta de `WYD_ADMIN_ACCOUNTS` com senha e PIN proprios."""
-        usuario = _primeira_conta(self.obter_chave("WYD_ADMIN_ACCOUNTS"))
-        if not usuario:
-            raise RuntimeError("WYD_ADMIN_ACCOUNTS vazio no .env")
+    def obter_indice(self, indice: int) -> Credenciais:
+        """Conta de indice informado em `WYD_ADMIN_ACCOUNTS`, com senha e PIN."""
+        contas = _contas_admin(self.obter_chave("WYD_ADMIN_ACCOUNTS"))
+        if indice < 0 or indice >= len(contas):
+            raise RuntimeError(f"WYD_ADMIN_ACCOUNTS sem conta no indice {indice}")
         return Credenciais(
-            usuario=usuario,
+            usuario=contas[indice],
             senha=self.obter_chave("WYD_ADMIN_ACCOUNTS_PASSWORD"),
             pin=self.obter_chave("WYD_ADMIN_ACCOUNTS_PIN"),
         )
+
+    def obter_b(self) -> Credenciais:
+        """Primeira conta de `WYD_ADMIN_ACCOUNTS` com senha e PIN proprios."""
+        return self.obter_indice(0)

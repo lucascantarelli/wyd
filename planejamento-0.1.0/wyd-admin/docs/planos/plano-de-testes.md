@@ -4,7 +4,7 @@
 > Base: `AGENTS.md` §8; [contrato C4](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [ações](../specs/acoes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/componentes.md)
 > Revisado em: 2026-12-19
 
-**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/sistema/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/sistema/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/sistema/economia.rs`) implementado em 2026-12-01; alvo de kick e broadcast (`tests/sistema/kick_broadcast.rs`) implementado em 2026-12-01; alvo de auditoria (`tests/sistema/auditoria.rs`) e job de cobertura (`coverage-admin`) implementados em 2026-12-01; testes do transporte HTTP (`servidor/testes.rs`, 7) acrescentados em 2026-12-18, o da escrita dentro do prazo total e os seis de bordas de leitura em 2026-12-19 (14 em `servidor/testes.rs`) e os dois de teto de conexões e constantes em `servidor/testes/conexoes.rs` (16 no total); a guarda de prazos SQL do caminho `pg` entrou em `tests/guarda.rs` em 2026-12-19 (4 testes de guarda) e o alvo `sistema` passou 97/97 em PostgreSQL 17 descartável no mesmo dia.
+**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/sistema/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/sistema/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/sistema/economia.rs`) implementado em 2026-12-01; alvo de kick e broadcast (`tests/sistema/kick_broadcast.rs`) implementado em 2026-12-01; alvo de auditoria (`tests/sistema/auditoria.rs`) e job de cobertura (`coverage-admin`) implementados em 2026-12-01; testes do transporte HTTP (`servidor/testes.rs`, 7) acrescentados em 2026-12-18, o da escrita dentro do prazo total e os seis de bordas de leitura em 2026-12-19 (14 em `servidor/testes.rs`) e os dois de teto de conexões e constantes em `servidor/testes/conexoes.rs` (16 no total); a guarda de prazos SQL do caminho `pg` entrou em `tests/qualidade/guardas.rs` em 2026-12-19 (4 testes de guarda) e o alvo `sistema` passou 97/97 em PostgreSQL 17 descartável no mesmo dia.
 
 ## Pirâmide e alvos
 **Medido em 2026-12-13:** os assuntos PostgreSQL moram num alvo só — `tests/sistema.rs`, com
@@ -15,7 +15,7 @@ A feature `pg` continua no manifesto; a exigência dela mora em cada assunto
 autenticação, idempotência, ações e leitura; `tests/sistema/papel.rs` cobre `401`, `403` e o `GRANT`
 real do `wyd_admin`.
 
-**Guarda de arquitetura (P6):** `tests/guarda.rs` prova por nome de módulo que `src/` não referencia
+**Guarda de arquitetura (P6):** `tests/qualidade/guardas.rs` prova por nome de módulo que `src/` não referencia
 `sqlx::` diretamente, que `src/dominio/` não importa IO, reprova módulos acima de 300 linhas e confere
 os literais `SET LOCAL statement_timeout = '2s'` e `SET LOCAL lock_timeout = '1500ms'` de
 `wyd-db` contra `PRAZO_TRANSACAO`, `PRAZO_CONTROLE` e `wyd_db::porta::conteudo::PRAZO`, inclusive
@@ -28,7 +28,7 @@ executa `integracao_pg`, `custodia`, `canais`, `economia`, `kick_broadcast` e `a
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
 | Unitário | `http`, `auth`, `idempotencia` | validação, papel, hash canônico, mapeamento de erro; em `http/servidor/testes.rs` e `http/servidor/testes/conexoes.rs`, limites de 16 KiB/2 MiB, `Content-Length` inválido/conflitante/overflow, cabeçalho e corpo truncados, prazo total de 5 s incluindo a escrita, respostas 400/408/413/504, escrita bloqueada que fecha em timeout, teto de 32 conexões simultâneas com a excedente aguardando vaga e conferência por constante dos prazos/limites documentados | funções puras, dublês e streams em memória, sem banco |
-| Guarda | `tests/guarda.rs` | arquitetura em camadas (`sqlx::` fora de `src/`, IO fora de `dominio/`, teto de 300 linhas) e literais SQL de prazo do caminho `pg` (`statement_timeout` 2 s, `lock_timeout` 1500 ms) contra as constantes documentadas | leitura dos fontes, sem banco |
+| Guarda | `tests/qualidade/guardas.rs` | arquitetura em camadas (`sqlx::` fora de `src/`, IO fora de `dominio/`, teto de 300 linhas) e literais SQL de prazo do caminho `pg` (`statement_timeout` 2 s, `lock_timeout` 1500 ms) contra as constantes documentadas | leitura dos fontes, sem banco |
 | Contrato | `tests/contrato.rs` | cada rota devolve o envelope e o status de §3/§4 | banco efêmero por teste |
 | Integração | `tests/acoes.rs` | escrita, ledger, auditoria e rollback | banco efêmero + fixture de conta/canal |
 | Integração | `tests/idempotencia.rs` | replay, conflito, duas requisições simultâneas | banco efêmero |

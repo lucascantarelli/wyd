@@ -23,6 +23,20 @@
 	"lldb.launch.sourceLanguages": ["rust"],
 
 	// =========================================================================
+	// 2. PYTHON (automação do cliente: uv + Ruff + pytest)
+	// O venv é o do `uv sync` em wyd-client/automacoes; sem este caminho a extensão
+	// de testes procura o Python do sistema e não enxerga os testes do pacote.
+	// =========================================================================
+	"python.defaultInterpreterPath": "${workspaceFolder}/wyd-client/automacoes/.venv/bin/python",
+	"python.analysis.extraPaths": [
+		"${workspaceFolder}/wyd-client/automacoes/src"
+	],
+	"python.testing.pytestEnabled": true,
+	"python.testing.unittestEnabled": false,
+	"python.testing.pytestArgs": ["tests"],
+	"python.testing.cwd": "${workspaceFolder}/wyd-client/automacoes",
+
+	// =========================================================================
 	// 3. TYPESCRIPT / WEB / TESTES (Biome + TSServer + Vitest + Playwright)
 	// =========================================================================
 	"js/ts.tsserver.maxMemory": 2048,
@@ -82,6 +96,10 @@
 	},
 	"[toml]": {
 		"editor.defaultFormatter": "tamasfe.even-better-toml",
+		"editor.formatOnSave": true
+	},
+	"[python]": {
+		"editor.defaultFormatter": "charliermarsh.ruff",
 		"editor.formatOnSave": true
 	},
 

@@ -172,7 +172,7 @@ o comando no processo, sem consumo pelo loop de sessão de jogo (consumo fechado
 
 ## 8. Fechamento da R7 (2026-12-15)
 
-A `R7` fechou a guarda final sem antecipar escopo: `tests/contrato/importacao.rs` (2 testes) guarda o
+A `R7` fechou a guarda final sem antecipar escopo: `tests/qualidade/importacao.rs` (2 testes) guarda o
 grafo de importação entre camadas (o código de produção não cita `crate::` fora das camadas
 permitidas; `dominio` não importa, `aplicacao` importa `dominio`/`porta`, `porta` importa `dominio`,
 `infra` importa `porta`, `adaptador` importa as camadas internas/`status`, `bootstrap` compõe e os
@@ -1181,7 +1181,7 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   cobre os dois CNFs e o teste PostgreSQL cobre item duplicado com rollback (sem personagem nem
   satelites parciais). Passaram: `cargo test -p wyd-protocol --test integracao` (6),
   `cargo test -p wyd-server --lib personagem` (12), `--test contrato` (21), `cargo test -p wyd-db
-  --lib` (121), `--test guarda` (2), `cargo test -p wyd-db --test sistema personagem_criacao` (1),
+  --lib` (121), `--test qualidade` (2), `cargo test -p wyd-db --test sistema personagem_criacao` (1),
   alem de `cargo clippy -p wyd-server -p wyd-db -p wyd-protocol --all-targets -- -D warnings`,
   `cargo fmt ... -- --check` e `git diff --check` limpos. A `lower()` do PostgreSQL local usa
   `en_US.utf8` (`CAÇADORA` -> `caçadora`), sem divergencia para acentos. Sem commit/push.
@@ -1228,7 +1228,7 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   `personagem_criacao::criar_grava_basemob_inventario_e_excluir_libera_sessao_viva` agora provoca
   vaga ocupada com outro nome (`CharacterSlotTaken`) e nome ocupado em outra vaga
   (`CharacterNameTaken`), alem do rollback de item duplicado. A spec de criacao/selecao registra o
-  mapeamento. Passaram `cargo test -p wyd-db --lib` (122), `--test guarda` (2) e `--test sistema
+  mapeamento. Passaram `cargo test -p wyd-db --lib` (122), `--test qualidade` (2) e `--test sistema
   personagem_criacao` (1); `cargo clippy -p wyd-core -p wyd-db -p wyd-server --all-targets -- -D
   warnings`, `cargo fmt ... -- --check` e `git diff --check` limpos. Sem mudar schema/protocolo; sem
   commit/push.
@@ -1393,7 +1393,7 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   `cargo test -p wyd-server --features pg --test sistema pin_pg` (1/1) e
   `... pin_processo_pg` (1/1, processo real com cadastro pelo fio, 5 falhas, bloqueio, auditoria e
   reinicio do processo ainda recusando o PIN correto); `cargo test -p wyd-server --all-targets`,
-  `cargo test -p wyd-db --test guarda` (2/2, teto de 300 linhas), `cargo fmt -p wyd-db -p
+  `cargo test -p wyd-db --test qualidade` (2/2, teto de 300 linhas), `cargo fmt -p wyd-db -p
   wyd-server -- --check` e `cargo clippy -p wyd-db -p wyd-server --all-targets -- -D warnings` (com
   e sem `--features pg`) verdes. A suite PostgreSQL completa `--test sistema` teve 10/16 verdes e 6
   falhas preexistentes fora do PIN: 4 assercoes antigas de `equip[0].effect` (o response agora
@@ -1433,7 +1433,7 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   um `Conferido`, com um unico hash e uma unica auditoria; e `pin_hash` com prefixo argon2id mas
   invalido e recusado sem sobrescrita. Resultados em PostgreSQL 17 descartavel: `cargo test -p
   wyd-server --features pg --test sistema pin_pg` (3/3) e `... pin_processo_pg` (1/1); `cargo test
-  -p wyd-server --lib pin` (26/26), `cargo test -p wyd-db --test guarda` (2/2), `cargo fmt -p wyd-db
+  -p wyd-server --lib pin` (26/26), `cargo test -p wyd-db --test qualidade` (2/2), `cargo fmt -p wyd-db
   -p wyd-server -- --check`, `cargo clippy -p wyd-db -p wyd-server --all-targets -- -D warnings` (com
   e sem `--features pg`) e `git diff --check` verdes. `senha-numerica.md` §7 atualizado; sem
   commit/push.
@@ -1456,7 +1456,7 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   - `seeds/personagens.sql` deslocava o kit em um slot (sem rosto em 0, armaduras em 0..4, arma em
     5, capa/brinco em 7/10), não gravava mochila (`Carry[0..3]`) nem kill mark (7 itens nos mortais,
     9 nos GMs), usava `refine_pity` no slot 5, e o Aprendiz tinha stats/EXP/velocidade inventados.
-  - **Lojas NPC (V):** `content.npc_shop_item` tem 6.704 linhas em 549 NPCs; 6.529 apontam para item
+  - **Lojas NPC (V):** `content.npc_shop_item` tem 6.608 linhas em 545 NPCs; 6.433 apontam para item
     do catálogo e 175 (53 NPCs) para 21 índices vazios do item-list (`5339` x134), preservados de
     propósito para manter a posição dos slots (`conteudo.sql:18243+`); 86 linhas de catálogo têm
     `base_price = 0` (itens de evento/quest, ex.: `Bolsa_da_Sorte` 4104 x574) e 3.663 têm
@@ -2659,8 +2659,7 @@ fixas, com `CitySpawnX/Y` e `CityLimitX1/Y1/X2/Y2` em `g_pGuildZone`:
 ## 44. Revisão de 2026-12-23: e2e com PIN, recuperação sob interrupção e automação (2026-12-23)
 
 **Estado:** revisão executada em 2026-12-23; sem alteração de CI e sem commit/push nesta rodada.
-Achados registrados em [`automacao-analise.md`](../../../automacao-analise.md) e
-[`testes-analise.md`](../../../testes-analise.md).
+Achados registrados em [`testes-analise.md`](../../../testes-analise.md) §5 (automação) e §7/§14.
 
 - **`login_com_dsn` com a conta semeada que tem PIN (`V`):** o e2e passou a ler o PIN de
   `WYD_SERVER_LOGIN_PIN` somente quando `game.account.pin_hash IS NOT NULL` e envia
@@ -2698,8 +2697,8 @@ Achados registrados em [`automacao-analise.md`](../../../automacao-analise.md) e
   `comum/wyd-dois-clientes.ps1` (remoção de ~1.080 linhas duplicadas), os wrappers de recuperação
   viraram camada fina sobre `comum/wyd-comum.ps1::Invoke-WydRecuperacaoEstado`, prints de
   depuração e função morta saíram, e a navegação do teleporte ficou simplificada. A análise de
-  PS1 × Python e os achados residuais estão em `automacao-analise.md`; o raio-x de testes está em
-  `testes-analise.md`. O `executar.sh` e os `.ps1` seguem com sintaxe validada (`bash -n`, parser
+  PS1 × Python e os achados residuais estão em `testes-analise.md` §5; o raio-x de testes está em
+  `testes-analise.md` §2 e §14. O `executar.sh` e os `.ps1` seguem com sintaxe validada (`bash -n`, parser
   PowerShell 5.1 `PS_CHECK erros=0`).
 
 ## 45. Retomada das implementações: cidade viva (NPCs e lojas) e mapa do loop (2026-12-27)
@@ -2738,15 +2737,15 @@ preço-base/override e transação atômica; `merchant=2` abre o baú da conta c
   1.983/1.983; os 8 aliases fora da tabela ficam de fora. Fica como asset do servidor (mesmo padrão de
   `crates/wyd-server/assets/basemob/`, recuperado de `4a53d027` para as 4 classes) e o `sha256` é validado
   contra `content.npc_template` ao carregar. O schema não muda nesta rodada.
-- `content.npc_definition`: 6.113 linhas em 2026-12-30 (6.100 do insumo + 11 `custom` 6301–6311 do Campo de Treinamento + 2 `custom` do Arch 6312–6313 pela `0043`),
-  6.099 com `generator_index`; 549 NPCs com loja (`merchant` 1: 81 NPCs/1.090 linhas; `merchant` 19: 8/192).
+- `content.npc_definition`: 6.109 linhas após a limpeza de 2026-12-31 (6.100 do insumo − 4 Skillmasters duplicados fora de Armia + 11 `custom` 6301–6311 do Campo de Treinamento + 2 `custom` do Arch 6312–6313 pela `0043`),
+  6.095 com `generator_index`; 545 NPCs com loja (`merchant` 1: 89 NPCs/1.090 linhas; `merchant` 19: 4/96).
   Os treinadores do Campo de Treinamento são `merchant` 36/40/41 (NPCs 6301–6303) e o chefe 6304 é `merchant`
   100: não são loja, e o diálogo/quest deles entra na frente 5. Os demais códigos de `merchant` sem handler
   ficam sem interação até a frente correspondente. O spawn filtra `enabled` e `map_id`; `generator_index`
   fica no DTO/modelo para o gerador/respawn posterior (filtrar por ele excluiria as lojas da cidade e os 12 NPCs
   `custom` do Campo de Treinamento, incluindo os treinadores 6301–6311).
-- `content.npc_shop_item`: 6.704 linhas; 1.282 em 89 NPCs com `merchant IN (1, 19)`; 15 linhas sem item no
-  catálogo e 325 apontam item com `base_price = 0` (preservar a posição dos slots; item fora do catálogo
+- `content.npc_shop_item`: 6.608 linhas; 1.186 em 93 NPCs com `merchant IN (1, 19)`; 175 linhas sem item no
+  catálogo e 1.987 apontam item com `base_price = 0` (preservar a posição dos slots; item fora do catálogo
   não é comprável).
 - `content.map_definition` só tem `map_id = 0` (`Armia`, spawn `(2096, 2096)`); o Campo de Treinamento
   (NPCs 6301–6311) e os treinadores estão nesse mapa — a frente 1 não depende do catálogo completo.
@@ -2782,7 +2781,7 @@ preço-base/override e transação atômica; `merchant=2` abre o baú da conta c
    Testes: domínio (manifesto 1.983, parse de Acessorios/FirstTrainer/Ferreiro, hash/template/posição/ID),
    aplicação com `FonteDeNpcs` falsa, boot fail-closed com DSN inalcançável e CPSock em loopback (seleção, passo
    e teleporte com NPCs na vista/fora dela); `cargo test -p wyd-server --lib` (370), `--test contrato` (21),
-   `cargo test -p wyd-db --lib` (122) e `--test guarda` (3) verdes.
+   `cargo test -p wyd-db --lib` (122) e `--test qualidade` (3) verdes.
 3. **Loja (`G-08`):** handler `_MSG_REQShopList` (0x027B) → `_MSG_ShopList` (0x017C) montado de
    `content.npc_shop_item` (27 slots; `merchant=1` → `ShopType=1`; `merchant=19` → `ShopType=3`;
    `merchant=2` → baú; `merchant=100` → quest). Os treinadores do Campo de Treinamento usam `merchant`
@@ -2860,7 +2859,7 @@ preço-base/override e transação atômica; `merchant=2` abre o baú da conta c
    venda, saldo, slot ocupado, voláteis, fora da vista e merchant 19) e teste PostgreSQL de UoW adicionado
    em `wyd-db/tests/sistema/core_repository.rs` (compilado; não executado neste ambiente sem PostgreSQL).
    `cargo test -p wyd-server --lib` (398), `--test contrato` (21), `wyd-protocol --lib` (75), `wyd-db --lib`
-   (122) e `--test guarda` (3) verdes.
+   (122) e `--test qualidade` (3) verdes.
 
    **Entrega do baú (`merchant=2`, 2026-12-27):** `dominio::npc::loja::atender(2, _)` devolve
    `AcaoDeLoja::AbrirBau`; o CPSock (`selecao::loja`) exige personagem em cena, NPC em
@@ -3171,8 +3170,13 @@ pendentes; o respawn e o respawn automático de 180 s estão entregues.
 passou a aplicar, na ordem de `MobKilled.cpp:1363-1381`, `ExpBonus` + fada (somente `1..=499`), RvR
 (+5%), evento novato (+25% para nível legado <100), `DOUBLEMODE` (×2), `KefraLive` (÷2 quando zero)
 e o ajuste final de novato (+15%/-15%). A cobertura pura
-`bonus_de_evento_segue_a_ordem_da_referencia` trava a ordem e os limites; os campos de
-`ContextoDeAbate` ficam zerados em produção até existir fonte do bônus/evento no resumo.
+`bonus_de_evento_segue_a_ordem_da_referencia` trava a ordem e os limites. Em produção,
+`mobs.rs::exp_base` preenche `ContextoDeAbate::exp_bonus` com o bônus de EXP da fada em
+`Equip[13]` (`fadas::bonus(...).exp`), mais `+2` por item de grau 7 (`content.item_catalog.grade`
+carregado no catálogo do servidor) e `+2` por item com gema Coral (`gem_effect == 3`;
+`itemGem == 2` em `CMob.cpp:824-873`), antes do rateio da equipe; os eventos globais
+(`KefraLive`, `NewbieEventServer`, `DOUBLEMODE`), o RvR e `g_pFairyContent[0]` seguem zerados
+até existir fonte no resumo.
 
 **Motion e CreateMob do level-up (2026-12-28, `V`):** `payload/motion.rs` porta `_MSG_Motion`
 (`0x036a`, 20 B: `Motion@12` u16, `Parm@14` u16, `NotUsed@16` i32; referência OpenWYD
@@ -3553,17 +3557,30 @@ testes em `vida_apoio.rs`/`vida_familiares.rs`/`cena_selecao.rs`. `cargo clippy 
 ## 48. Comandos de GM por sussurro e equipe oficial de testes (2026-12-29, `V`/`P`)
 
 **Implementado (`V`):**
-- **Protocolo:** `MessageWhisper` ao alvo `gm` (ou `/GM`) com texto iniciado por `+`, como nas
-  referências WYD legadas. Nenhum comportamento normal do jogo muda com a flag desligada.
+- **Protocolo:** o cliente 7662 envia `/gm <comando>` como `MessageWhisper` ao alvo `gm`, com o
+  restante da linha no texto (`move 2095,2050`). O servidor aceita somente o alvo `gm` e os
+  comandos canônicos abaixo, sem prefixo `+` e sem aliases. Nenhum comportamento normal do jogo
+  muda com a flag desligada.
 - **Gate:** feature flag `gm-commands` ligada por `WYD_SERVER_GM_COMMANDS=1` (também `true`,
   `on`, `yes`) + `game.account.role IN ('moderator', 'admin')` na conta do personagem em cena.
   Produção fica desligada por padrão; auditoria em log `result=gm_comando`/`result=gm_recusado`
   com sessão, conta, comando e resultado, sem segredo nem texto livre da mensagem.
-- **Comandos:** `+teleport x y` (`+tp`, `+trn`), `+goto nome`, `+set campo valor`
+- **Comandos:** `/gm move x,y`, `/gm goto nome`, `/gm set [alvo] campo valor`
   (`level`, `exp`, `coin`, `hp`, `mp`, `magic`, `learned`, `skillbonus`, `scorebonus`,
   `specialbonus`, `critical`, `savemana`, `str`, `int`, `dex`, `con`, `ac`, `damage`,
-  `attackrun`, `cp`, `special1..4`), `+item index [qty]` (`+give`), `+heal`, `+notice texto`,
-  `+save`.
+  `attackrun`, `cp`, `special1..4`), `/gm item index [qty]`, `/gm heal`, `/gm notice texto`,
+  `/gm save`, `/gm kick nome`, `/gm mute nome [on|off]`, `/gm snoop nome`, `/gm allsummon`,
+  `/gm create mob_id`.
+- **Extras e `/gm save` (`V`, 2027-01-01):** `kick` encerra a conexão do alvo; `mute` silencia
+  ou libera o chat global; `snoop` alterna a cópia do chat do alvo para a sessão do GM;
+  `allsummon` teleporta os personagens em cena para a posição do GM; `create` cria mob combatente
+  do template na posição do GM; `set alvo campo valor` aplica e persiste em outro personagem em
+  cena. `/gm save` executa o checkpoint do canal (`persistir_gm`) e responde "GM: estado
+  persistido" somente quando a posição da sessão foi gravada; falha de checkpoint responde
+  "GM: falha ao persistir". Evidência em `tests/sistema/gm_extras_pg.rs` e nos testes de parser
+  `dominio::gm::testes`; no fio, o mesmo teste prova que o alvo silenciado recebe
+  "Voce esta silenciado" e não entrega o `/g`, e que o `snoop` entrega ao GM o chat local do alvo
+  fora de alcance enquanto desligado não entrega.
 - **Persistência e cena:** cada ajuste é gravado na transação de `game.character`/status/scores/
   special/chaos/item via `AdaptadorCore::aplicar_gm`; a cena recebe `UpdateScore`, `SendItem`,
   `MessagePanel` e o teleporte responde `Action` de viagem, com validação de slot e limites.
@@ -3576,18 +3593,110 @@ testes em `vida_apoio.rs`/`vida_familiares.rs`/`cena_selecao.rs`. `cargo clippy 
   ambiente (`WYD_E2E_ADMIN_PASSWORD`/`WYD_ADMIN_ACCOUNTS_PASSWORD`, vaga 0 `Aegis`).
 - **Armia:** o respawn oficial `(2096, 2096)` já está fixado em `dominio/cidade.rs` e nos
   testes de `Restart`/entrada em cena; o teste de PvP deve teleportar do respawn oficial para o
-  local de teste com `+teleport 2135 2147` (ou `+teleport 2123 2144`).
+  local de teste com `/gm move 2135,2147` (ou `/gm move 2123,2144`).
 - **Evidência desta rodada:** `cargo test -p wyd-server --lib dominio::gm` — 4/4;
   `cargo check -p wyd-server --all-targets` — sem erros; `make db-seeds-check`
   (`wyd-ops/scripts/ci/seeds-aceite.sh`) — `OK`, 7 consultas em 0 e contagens estáveis na segunda
   execução com os novos seeds.
+- **Atualização 2026-12-31 (`V`):** sintaxe canônica `/gm <comando>` sem `+` e sem aliases;
+  `cargo test -p wyd-server --lib dominio::gm::testes` — 4/4; `cargo check -p wyd-server
+  --all-targets --features pg` — RC 0; automação `pytest` (21 testes) e `ruff` verdes; captura
+  real `captura-gm-2026-12-31-01` (`F-habilidades`) registrou `result=gm_comando sessao=114
+  conta=2 comando=move resultado=ok x=2095 y=2050` e `gm_teleport_ok=True`; a captura fechou
+  `ok=false` porque o Skillmaster não abriu (`skillmaster_aberto=False`, §53); a sessão posterior
+  `captura-skillmaster-2026-12-31-02` repetiu `result=gm_comando sessao=115 conta=2 comando=move
+  resultado=ok x=2095 y=2050` e abriu o Skillmaster (`skillmaster_aberto=True`, §53), com `ok=false`
+  por `arquivos_originais=false`.
+- **Captura `F-gm` (2026-12-31, `V`):** a sessão real `captura-gm-2026-12-31-04` (`F-gm`,
+  `sessao_servidor=117`) exercitou no cliente 7662 `/gm set hp 1`, `/gm heal`,
+  `/gm notice captura gm`, `/gm item 3003 2`, `/gm save` e `/gm goto Aegis`; todas as linhas
+  `result=gm_comando sessao=117 conta=2 comando=<nome> resultado=ok` foram confirmadas
+  (`gm_comandos_ok=True`, `acao_ok=true`; `notice destinos=1`; `goto x=2096 y=2096`), com telas
+  `06-gm-set.png`..`11-gm-goto.png` e painéis `GM: ok`, `GM: aviso enviado` e `[GM] captura gm` no
+  cliente. A captura fechou `captura_completa=true` (`verify=0`, `restore=0`), mas `ok=false` por
+  `arquivos_originais=false` (fora do GM). A automação usa a ação `gm_comandos`; o cliente reabre o
+  chat com `/` residual depois de um comando de barra, então ela limpa o campo com `BACKSPACE` antes
+  de digitar cada `/gm`.
+- **Fechamento dos originais (2026-12-31, `V`):** a captura `captura-gm-2026-12-31-04` fechou com
+  `arquivos_originais=false` porque o `serverlist.bin` do cliente estava adaptado de uma sessão
+  anterior (`305485…` em vez de `d835aef9…`): `preparar_sessao_canal` não restaurava o cliente antes
+  do `start`, e `wyd-captura restore` repunha o backup adaptado da sessão depois do restaurador
+  Python. `preparar_sessao_canal` passou a restaurar o cliente antes do backup/`start`;
+  `parar_sessao` e `parar_sessao_cliente` reaplicam o restaurador validado depois do `restore` da
+  CLI. A captura real `captura-gm-2026-12-31-05` (`F-gm`, `sessao_servidor=118`) repetiu os seis
+  comandos GM e fechou `ok=true` (`acao_ok=true`, `arquivos_originais=true`, `verify=0`,
+  `restore=0`), com `serverlist_sha256_antes` original `d835aef9…`; evidências em
+  `D:\WYD\evidencias\captura-gm-2026-12-31-05\`.
 
 **Pendências declaradas (`P`, sem fingir fechamento):**
-- Os comandos extras do conjunto de referência (`kick`, `mute`, `snoop`, `allsummon`, `create`,
-  `set` de outros alvos) e os testes de fio completos do handler (flag desligada, conta sem papel,
-  `teleport`/`+set` em loopback) ainda não têm cobertura de integração nesta rodada; o parser e a
-  compilação estão verdes. Captura com o cliente 7662 real do sussurro GM e do `MessagePanel`
-  segue `H` (sem cliente real disponível).
+- **Testes de integração GM (`V`, 2026-12-31):** `cargo test -p wyd-server --features pg --test
+  sistema gm_pg:: -- --nocapture --test-threads=1`, com `WYD_SERVER_TEST_URL` exportada do `.env`
+  para o PostgreSQL local `wyd` (sem imprimir DSN), terminou **4 passed, 0 failed, 0 ignored** em
+  11,32 s (56 testes filtrados): flag desligada recusa com `motivo=flag_desligada` e banco intacto;
+  conta sem papel recusa com `motivo=sem_permissao` e banco intacto; `move 2135,2147` responde
+  `Action` e `comando=move resultado=ok` e persiste `(2135,2147)`; `set magic 4321` e `item 3003 2`
+  respondem `UpdateEtc`/`SendItem` e persistem `magic=4321` e `(3003,2)` na vaga 17. O parser, a
+  compilação e os testes de unidade seguem verdes. Os comandos extras do conjunto de referência
+  (`kick`, `mute`, `snoop`, `allsummon`, `create`, `set` de outros alvos) seguem sem teste de fio em
+  `tests/sistema/gm_pg.rs`. A captura com o cliente 7662 real confirmou `/gm move 2095,2050` (`V`)
+  e os seis comandos acima (`V`), com `MessagePanel` observado no cliente. As três pendências `H`
+  restantes foram fechadas em 2026-12-31 (abaixo); `goto` para alvo distinto e as recusas no
+  cliente 7662 estão cobertos.
+- **Fechamento das pendências `H` de GM no cliente 7662 (2026-12-31, `V`):**
+  - **Recusa por flag desligada:** `captura-gm-recusa-flag-2026-12-31-01` (sessão 123) enviou
+    `/gm heal` com `WYD_SERVER_GM_COMMANDS=0` e confirmou
+    `result=gm_recusado sessao=123 motivo=flag_desligada`; a tela `06-gm-recusa.png` mostra
+    `GM: comando indisponivel`; `ok=true`, `arquivos_originais=true`; a flag foi restaurada para `1`.
+  - **Recusa por conta sem papel:** `captura-gm-recusa-papel-2026-12-31-01` (sessão 124) enviou
+    `/gm heal` com `admin1` rebaixado a `player` e confirmou
+    `result=gm_recusado sessao=124 conta=2 personagem=1 motivo=sem_permissao`; a tela mostra
+    `GM: sem permissao`; `ok=true`, `arquivos_originais=true`; `admin1` foi restaurado e verificado
+    como `moderator`.
+  - **`notice`/`goto` com segundo cliente:** `captura-gm-dois-clientes-2026-12-31-01` (A = sessão
+    125, `admin1`/`Aegis`; B = sessão 126, `admin2`/`Sylph`) confirmou em B
+    `/gm move 2135,2147` (`resultado=ok x=2135 y=2147`), em A
+    `/gm notice aviso dois clientes` (`resultado=ok destinos=2`) com
+    `[GM] aviso dois clientes` na tela de B (`cliente-b/08-b-notice.png`) e em A
+    `/gm goto Sylph` (`resultado=ok x=2135 y=2147`; `09-a-goto.png`/`09-b-goto.png`); `Aegis` ficou
+    em `(2135,2147) version=104` no banco e ambos os clientes foram restaurados; `ok=true`,
+    `arquivos_originais_a/b=true`.
+  - **Persistência do `save` após relogin:** `captura-gm-save-2026-12-31-03` (sessão 130) confirmou
+    `/gm set level 399`, `/gm move 2145,2147` e `/gm save` (`resultado=ok`), com banco após a sessão
+    em `level=399`, `exp=3817000000`, `pos=(2145,2147)`, `version=114`.
+    `captura-gm-relogin-2026-12-31-03` (sessão 131) confirmou `em_cena` em `(2096,2096)` e a tela
+    `06-relogin-mundo.png` mostra `Nv 399 Aegis`, provando que o estado salvo sobreviveu ao relogin;
+    em seguida `/gm set level 400` e `/gm move 2096,2096` restauraram o personagem (`level=400`,
+    `exp=4000000000`, `pos=(2096,2096)`, `version=117`). `ok=true`, `arquivos_originais=true`.
+    Regra observada: `posicao_de_entrada` (`dominio/cidade.rs`) usa o spawn de Armia `(2096,2096)`
+    quando `last_city=0`, então a posição salva no banco não é a posição de entrada nesse caso; a
+    persistência foi provada pelo nível visível na tela e no banco. A tentativa
+    `captura-gm-save-2026-12-31-02` usou `set hp` e o HP voltou ao máximo antes da consulta; o fluxo
+    passou a usar `level` para a prova visível.
+  - **Posição salva restaurada com `last_city` diferente de 0:** `captura-gm-save-2026-12-31-04`
+    (sessão 135) confirmou `/gm set level 399`, `/gm move 2145,2147` e `/gm save` (`resultado=ok`),
+    com banco após a sessão em `level=399`, `exp=3817000000`, `pos=(2145,2147)`, `last_city=0`,
+    `version=124`. Para o relogin, o setup local ajustou `last_city=4` (Noatum legado, aceito pelo
+    CHECK 0–4 e ignorado como spawn por `posicao_de_entrada`) no personagem 1 (`Aegis`), mantendo
+    `pos=(2145,2147)`. `captura-gm-relogin-2026-12-31-04` (sessão 136, `--relogin-entrada
+    2145,2147`) confirmou `em_cena sessao=136 ... pos_x=2145 pos_y=2147`, com
+    `gm_relogin_entrada_esperada=2145,2147`, `gm_relogin_entrada_ok=True` e tela
+    `06-relogin-mundo.png`; `/gm set level 400` e `/gm move 2096,2096` restauraram o personagem e o
+    banco final ficou `level=400`, `exp=4000000000`, `pos=(2096,2096)`, `last_city=0`, `version=127`.
+    A sessão fechou `ok=true`, `arquivos_originais=true`, `verify=0`, `restore=0`; evidências em
+    `D:\WYD\evidencias\captura-gm-relogin-2026-12-31-04`. Fica confirmado que, com `last_city`
+    diferente de 0 (aqui o valor legado 4), a posição salva por `/gm save` é a posição de entrada
+    restaurada no mundo; com `last_city=0`, a entrada continua usando o spawn de Armia `(2096,2096)`.
+- **Capturas reais e segunda leitura (`V`, 2027-01-01):** `servidor-2027-01-01-03` (`F-servidor`,
+  `complete=true`, 21 registros, login e cena no peer local; `acao_ok=false` por
+  `troca_canal=sem_peer_canal2`) e `cidade-2027-01-01-01` (`F-cidade`, `ok=true`,
+  `complete=true`, 22 registros, login/cena) foram executadas via `wyd-automacao`; `verify`
+  exit 0 nas duas e as fichas registram só as medições da segunda leitura (SHA-256, `verify`,
+  `events.jsonl`), com assinatura e veredito reservados ao QA designado. A
+  `skillmaster-2026-12-31-05` recebeu o mesmo registro de medições em
+  `segunda-leitura.md` (`verify` exit 0, 69 registros, backups conferem, telas revisadas);
+  assinatura e veredito seguem reservados ao QA designado. Golden,
+  anonimização e a troca de canal com `peer_canal2` seguem pendentes (`P`). O fio real de
+  `MSG_Trade`/`MSG_Party*` de `party`/`trade` continua `H`.
 - `party` (`G-04`) e `trade` (`G-06`): regra pura, estado de sessão, fluxo de convite/aceite/saída
   e liderança, ofertas/duas confirmações/cancelamento e transferência atômica de itens/ouro no
   PostgreSQL foram implementados e testados (`party_trade` no core, `testes_social` e
@@ -3622,7 +3731,7 @@ testes em `vida_apoio.rs`/`vida_familiares.rs`/`cena_selecao.rs`. `cargo clippy 
   pg --test sistema arch` passou 6/6 (`arch_pg`, `arch_extra_pg` com rollback forçado, vaga 1
   soft-deletada e concorrência, e `arch_processo_pg`) e `level_item_pg` passou 3/3 (entrega de
   prêmio, mochila cheia com fila e refino 3). `cargo test -p wyd-core --test unidade arch` 3/3,
-  `cargo test -p wyd-server --lib arch` 8/8, `cargo test -p wyd-db --test guarda` 3/3 e
+  `cargo test -p wyd-server --lib arch` 8/8, `cargo test -p wyd-db --test qualidade` 3/3 e
   `cargo test -p wyd-server --test contrato` 21/21 verdes.
 - **Refino na fila de entrega (`H`):** o fallback `ops.delivery_queue` registra apenas a avaliação;
   persistir refino exige coluna aditiva futura (`item_refine smallint NOT NULL DEFAULT 0`), não
@@ -3736,3 +3845,230 @@ consumo, Arch e `version` juntos (coberto por `arch_extra_pg` com rollback forç
   sem prova local; não são enviados no `STRUCT_ITEM`.
 - Tela de seleção do cliente 7662 não foi capturada com o gold/skills corrigidos; a correção de
   `character_special`/bonus precisa de confirmação visual no cliente real (`P`).
+
+---
+
+## 51. Fase 3 — `_MSG_ApplyBonus` tipos 0 e 1 (2026-12-31, `V`/`H`/`P`)
+
+**Dono do registro:** este `lacunas.md` (servidor). Regra pura:
+`crates/wyd-server/src/dominio/apply_bonus.rs`; handler:
+`crates/wyd-server/src/adaptador/entrada/cpsock/selecao/{despacho.rs,bonus.rs}`; persistência:
+`crates/wyd-core/src/modelo/bonus.rs`, `crates/wyd-db/src/adaptador/postgres/core_repository/commit/bonus.rs`
+e `RepositorioSessao::aplicar_bonus`; plano: `planejamento-0.1.0/wyd-server/docs/planos/fase-3-apply-bonus.md`.
+
+**Verificado (`V`):**
+- **Regra (tipos 0/1):** tipo 0 gasta `100` pontos se `score_bonus >= 300` e `1` se `score_bonus > 0`
+  (senão `SomenteScore`), valida `detail` 0..3 e soma o atributo; INT/CON somam `2×pontos` a
+  `base_score.max_mp/max_hp` e o `current_score` é recalculado por `dominio::score::recalcular`.
+  Tipo 1 valida `detail` 0..3, teto por nível `3 × level_db >> 1` (o banco guarda 1-based), cap
+  200 ou 255 conforme o bit 7/15/23 do índice 1/2/3 em `learned_skill_mask`; sem pontos devolve
+  `SomenteEtc`. Morto, detalhe fora da faixa, atributo no limite e especial no limite devolvem
+  decisão tipada sem mutação. O tipo 2 é roteado pelo handler da Fase 5 (§53) antes de
+  `apply_bonus::decidir`, que mantém `Ignorar("tipo_fora_do_escopo")` para chamadas diretas.
+- **Fio e respostas:** `Opcode::ApplyBonus` (`0x0277`) roteado em `selecao/despacho.rs`; gates de
+  sessão/personagem em cena/vivo/corpo válido; tipo 0 envia `UpdateEtc` (48 B) antes de
+  `UpdateScore` (152 B); tipo 1 envia `UpdateScore` antes de `UpdateEtc`; o `UpdateScore` vai ao
+  sujeito e aos observadores que o veem com `HEADER.ID` do sujeito; tipo 0 sem pontos envia só
+  `UpdateScore` e tipo 1 sem pontos só `UpdateEtc` (ordem e `SendScore`/`SendEtc` de
+  `_MSG_ApplyBonus.cpp`); recusa/corpo inválido/sem seleção/morto só loga e não responde.
+- **Persistência atômica:** `AlteracaoDeBonus` carrega expected/after de `score_bonus` e
+  `special_bonus`, além de `atributos`, `especial` e `vida_max`; `commit/bonus.rs` trava
+  sessão/personagem, faz CAS em `game.character` (`score_bonus`/`special_bonus`), atualiza
+  `game.character_scores.base_*/current_*`, faz upsert de `game.character_special`, atualiza
+  `game.character_status.hp_max/mp_max` quando INT/CON mudam o máximo e chama
+  `character_touch_version` na mesma transação; `CommitUncertain` devolve `Erro::Persistencia`
+  sem reenvio; falha comum não altera a cena.
+- **Testes:** 6 unitários em `dominio/apply_bonus/testes.rs` (saldo 299/300, INT/CON base+corrente,
+  STR/DEX sem máximo, morto/detalhe/limite, `3×level_db`, caps 200/255 e bits 7/15/23, tipo 2 e
+  desconhecido); 3 loopbacks em `testes_visibilidade/bonus.rs` (tipo 0 + multicast +
+  `SomenteScore`; tipo 1 com recusa sem gastar + `SomenteEtc` + tipo 2 ignorado; corpo
+  inválido/sem seleção/morto); 1 sistema PostgreSQL em `tests/sistema/bonus_pg.rs` (tipo 0 STR e
+  CON com status, tipo 1 em `character_special`, rollback por CHECK em atributo inválido sem
+  alterar linhas), executado contra o PostgreSQL 17 do Compose local via `WYD_DB_TEST_DSN` (DSN
+  não exposta). `dominio::apply_bonus` 6/6; `testes_visibilidade::bonus` 3/3; `bonus_pg` 1/1.
+- **Revisão com olhos frescos (2026-12-31, `V`):** o handler deixou de duplicar o gate de morte
+  (o domínio devolve `Recusar("morto")`); `PlanoDeBonus.tipo` foi removido e o handler usa o
+  `bonus_type` do pedido; `commit/bonus.rs` confere `rows_affected == 1` em `character_scores`,
+  `character_status` e `character_touch_version`; não restam campos `coin`, `skill_bonus` ou
+  `learned_skill_mask` em `AlteracaoDeBonus`. 6 unitários, 3 loopbacks, `bonus_pg` 1/1 e contrato
+  21/21 reexecutados verdes; `pre-commit run --all-files` com os 12 hooks `Passed`.
+
+**Hipóteses abertas (`H`/`P`):**
+- **Textos de recusa (`H`):** `g_pMessageStringTable`/`notify` do legado não estão no repositório;
+  o servidor só registra `result=applybonus_recusado`/`result=applybonus_ignorado`.
+- **Celestial/Subcelestial e `ClassMaster` (`H`):** `+3×400` no teto de maestria e
+  `myskillbonus=1500` dependem do modelo de tier/linhagem e ficam fora da Fase 3.
+- **Fase 5 (`H`/`P`):** tipo 2 (Skillmaster), gate SOUL (`Limite_da_Alma` 102 só Mortal) e
+  pré-requisitos fail-closed de `g_pItemList[5000+idx]`/`game.character_skill` foram entregues na
+  §53 pelo plano `planejamento-0.1.0/wyd-server/docs/planos/fase-5-skillmaster-soul.md`.
+  `AlteracaoDeBonus` também não carrega `skill_bonus`, `learned_skill_mask` nem `coin`, pois os
+  tipos 0/1 não alteram esses campos; a moeda da 8ª skill entra no tipo 2.
+- **Captura 7662 (`H`):** o cliente real ainda não foi exercitado para `ApplyBonus`/mensagens de
+  teto.
+- **Bônus de nível (`H`/`P`):** a concessão de `score_bonus`/`special_bonus`/`skill_bonus` e AC no
+  level-up (`MobKilled.cpp`/Go) não pertence à Fase 3; a fatia Mortal foi entregue na Fase 3.1
+  (§52). A seed/criação define os saldos iniciais.
+
+---
+
+## 52. Fase 3.1 — Bônus de nível do Mortal (2026-12-31, `V`/`H`/`P`)
+
+**Dono do registro:** este `lacunas.md` (servidor). Regra pura: `crates/wyd-server/src/dominio/nivel.rs`;
+modelo: `crates/wyd-core/src/modelo/{personagem.rs,recompensa.rs}`; persistência:
+`crates/wyd-db/src/adaptador/postgres/{core_repository/commit/recompensa.rs,personagem/recompensa.rs}`;
+plano: `planejamento-0.1.0/wyd-server/docs/planos/bonus-de-nivel.md`.
+
+**Verificado (`V`):**
+- **Tier e escopo:** `PersonagemResumo.tier` (`Tier::{Mortal, Arch, Outro}`) é lido de
+  `game.character.tier`; só `Mortal` recebe os bônus. `Arch`, God/Subcelestial/God2/Nightmare e
+  valores desconhecidos ficam sem bônus (`H` até o modelo completo de tier). A regra não muta o
+  resumo quando não há subida, tier fora do escopo, classe inválida ou nível fora de 1..400.
+- **Regra Mortal:** `ScoreBonus` = `leveluse - totaluse` (piso zero), com nível 0-based
+  (`level_db - 1`), atributos-base de `BaseSIDCHM` (sem equipamento) e breakpoints 254/299/354;
+  `SpecialBonus += 2` por nível; `SkillBonus += 3` por nível até DB 200 e `+4` a partir do DB 201;
+  `base_ac`/`current_ac += 1` por nível. Nível 400 sem gasto dá `ScoreBonus = 3360` e
+  `SkillBonus = 1397`; o `skill_bonus = 897` da seed permanece compatível com 500 pontos gastos.
+  O resumo final recalcula o score corrente quando há base válida e preserva HP/MP correntes.
+- **Abate e respostas:** `conceder_com_exp` aplica o plano de nível quando há subida Mortal e grava
+  `BonusDeNivel` no `CharacterRewardSave`; `acumular` combina expected do primeiro abate com after
+  do último. `UpdateEtc` mostra `score_bonus`, `special_bonus` e `skill_bonus`; `UpdateScore` traz
+  o AC novo; `dublê` de `recarga` aplica os mesmos campos.
+- **Persistência atômica:** `character_bonus_update` atualiza `game.character.score_bonus`,
+  `special_bonus` e `skill_bonus` com CAS dos esperados e `game.character_scores.base_ac` e
+  `current_ac` com CAS dos esperados; divergência devolve `VersionConflict` e a transação faz
+  rollback. `recompensa_valida` exige o bloco apenas com subida de nível e valores não negativos e
+  monotônicos. Sem migration; schema e rotas inalterados.
+- **Testes:** 5 unitários em `dominio/nivel/testes.rs`; loopback de level-up (3/3 com
+  `premio_nivel`) e `dominio::score` 7/7; PostgreSQL real `tests/sistema/bonus_nivel_pg.rs` 1/1
+  (bônus/AC persistidos e rollback por CAS divergente) via Compose local com `WYD_DB_TEST_DSN`
+  sem expor a DSN; `salvar_recompensa` 4/4 no core; contrato 21/21; `pre-commit run --all-files`
+  com os 12 hooks `Passed`.
+
+**Hipóteses abertas (`H`/`P`):**
+- **Arch/Celestial (`H`):** fórmula de Arch/Celestial, `MortalLevel` do Arch, `+3×400` e
+  `ClassMaster` dependem do modelo de tier completo.
+- **Cura cheia e status (`H`):** o level-up não cura HP/MP cheios nem persiste
+  `character_status.hp/mp/hp_max/mp_max`; a Fase 2 continua derivando MaxHp/MaxMp do nível.
+- **Skill derivado (`V`):** `BASE_GetBonusSkillPoint` por skills aprendidas foi entregue na §54;
+  `skill_bonus` desta fatia é o incremento de nível do C++.
+- **Captura 7662 (`H`):** o cliente real ainda não foi exercitado para level-up/`UpdateEtc`/`UpdateScore`.
+
+---
+
+## 53. Fase 5 — `ApplyBonus` tipo 2 (Skillmaster) e gate SOUL (2026-12-31, `V`/`H`/`P`)
+
+**Dono do registro:** este `lacunas.md` (servidor). Regra pura: `crates/wyd-server/src/dominio/skill_master.rs`;
+modelo: `crates/wyd-core/src/modelo/skill.rs`; leitura/transação:
+`crates/wyd-db/src/adaptador/postgres/core_repository/{conteudo_skill.rs,commit/skill.rs}`; handler:
+`crates/wyd-server/src/adaptador/entrada/cpsock/selecao/bonus_skill.rs`; porta:
+`RepositorioSessao::{dados_de_skill_master,aplicar_skill}`; plano:
+`planejamento-0.1.0/wyd-server/docs/planos/fase-5-skillmaster-soul.md`.
+
+**Verificado (`V`):**
+- **Fonte fail-closed (decisão do dono):** `dados_de_skill_master(Detail)` lê `content.item_catalog`
+  (`item_index = Detail`, habilitada) e `content.skill_catalog` (`skill_index = Detail - 5000`,
+  `enabled`), com `req_level/req_str/req_int/req_dex/req_con` e `skill_point`; no seed `5000` dá
+  skill 0/custo 24/requisitos 0 e `5102` devolve `None` (fora de 5000..5095). Linha
+  ausente/desabilitada, índice divergente, custo ou requisito inválido devolvem
+  `DadoAusente`/`DadoInvalido`; sem migration.
+- **Regra e SOUL:** `gate_soul` recusa `skill_index == 102` fora de `Mortal`
+  (`SoulSomenteMortal`, log `motivo=soul_somente_mortal`), inclusive `Detail 5102`, antes da
+  checagem de faixa; em Mortal `5102` continua `DetalheForaDaFaixa` (Sephira 97–101/241 não
+  sofrem o gate). A regra valida classe (`skill_index / 24`), bit já aprendido, custo
+  (`skill_point <= skill_bonus`), 8º/16º/24º slot (7 bits anteriores, nenhum bit 7/15/23 ligado,
+  50.000.000 de ouro), nível e `Special[1..3]` contra `req_int/req_dex/req_con`; `req_str` só é
+  lido/validado. O aprendizado liga o bit, debita `skill_point`, cobra ouro só nos slots especiais
+  e recalcula o `current_score`.
+- **Fio, persistência e respostas:** `ApplyBonus` tipo 2 valida `hp > 0` e `TargetID` em
+  `MAX_USER..MAX_MOB` (fora disso ignora sem resposta); sucesso persiste `learned_skill_mask`,
+  `skill_bonus`, `coin`, `game.character_scores` correntes e `game.character_skill` (upsert com
+  `GREATEST(mastery, 300)`) em transação com CAS e `character_touch_version`; falha/`CommitUncertain`
+  não muta a cena (`CommitUncertain` vira `Erro::Persistencia`); resposta `UpdateScore` +
+  `UpdateEtc`, com `UpdateScore` multicast aos observadores. Recusa loga
+  `result=applybonus_recusado` e, quando `RecusaSkill::mensagem_cliente()` tem texto legado, responde
+  `MessagePanel` (ID 0, CP1252) sem gravar; as recusas sem texto legado (`DetalheForaDaFaixa`,
+  `DadoAusente`, `DadoInvalido`, `SoulSomenteMortal`, morte, alvo fora da faixa e falha de
+  leitura/persistência) só logam.
+- **Testes:** 7 unitários em `dominio/skill_master/testes.rs` (6) e `testes_textos.rs` (1);
+  4 loopbacks em `testes_visibilidade/skill_master.rs` (sucesso com máscara/pontos sem ouro, 8º slot
+  com 50.000.000, SOUL em Arch sem resposta/sessão viva e recusa `JaAprendida` com `MessagePanel` ID 0
+  em CP1252 sem gravar); `testes_visibilidade::bonus` 3/3; PostgreSQL real
+  `tests/sistema/bonus_skill_pg.rs` 1/1 (lê 5000/5102, grava e prova rollback por CHECK de
+  `skill_index` e CAS divergente) via Compose local com `WYD_DB_TEST_DSN` sem expor a DSN; contrato
+  21/21. Nesta revisão, `cargo test -p wyd-server --lib skill_master` — 11/11 (`V`).
+- **Textos de recusa (`V`):** `RecusaSkill::mensagem_cliente()` usa os textos exatos de
+  `Language.txt` (blob `70668d5d…`) e `_MSG_ApplyBonus.cpp` para classe diferente, já aprendida,
+  ponto de skill insuficiente, 8º/16º/24º slot (anteriores e já usado), ouro insuficiente, nível e
+  especiais; o typo legado de `SlotEspecialExigeAnteriores` foi preservado. `None` para fora da
+  faixa, dado ausente/inválido e SOUL. `bonus_skill.rs` envia   `MessagePanel` ID 0 quando há texto.
+- **Captura real 7662 (`V`, 2026-12-31):** `skillmaster-2026-12-31-05` (`F-habilidades`,
+  `sessao_servidor=134`, cliente 7662 com relay dev-only injetando `ApplyBonus` tipo 2
+  `type=0x0277`/18 B) abriu os 4 Skillmasters reais de Armia (`merchant=19`, `shop_type=3`,
+  `itens=24`): Foema alvo 1150, Mestre Archi 3782, ForeLearner 1371, Cap.Cavaleiros 1029. Sucesso
+  no TK com `detail=5000` -> `result=applybonus ... skill_bonus=873 learned_skill_mask=127
+  coin=1000000000`; repetição -> `motivo=ja_aprendida`; `detail=5024/5048/5072` nos outros 3 ->
+  `motivo=classe_diferente`. Banco pós-captura: personagem 1 com `learned_skill_mask=127`,
+  `skill_bonus=873`, `coin=1000000000`, `version=122`, e `game.character_skill` com `skill_index=0`.
+  A captura fechou `ok=true`, `arquivos_originais=true`, `verify=0`, `restore=0`. Quatro
+  Skillmasters duplicados fora de Armia (ids 37, 263, 464 e 2843, em `Campo_de_Treino`, com 96
+  slots de loja) foram removidos do seed e do banco local (`content.npc_definition` 6.109;
+  `content.npc_shop_item` 6.608; 4 Skillmasters restantes); o baú `guarda_carga_4227` id 1212
+  `(2104,2050)` (`merchant=2`) foi mantido.
+
+- **Revisão (2026-12-31):** `bonus_skill.rs` não chama mais `pode_aprender` antes de
+  `aplicar_aprendizado`; `aplicar_aprendizado` recebe `Option<&DadosDeSkillMaster>` e valida uma
+  única vez por `pode_aprender`, preservando `SoulSomenteMortal` para `Detail 5102` em Arch mesmo
+  sem dado de catálogo. Plano atualizado com as assinaturas/arquivos reais; o teste de tipo 2
+  antigo em `testes_visibilidade::bonus.rs` virou tipo desconhecido.
+
+**Hipóteses abertas (`H`/`P`):**
+- **Textos/UI e `TargetID` (`V`/`P`):** os textos legados estão implementados no servidor (`V` em
+  `testes_textos.rs` e no loopback de `MessagePanel`) e foram exibidos no cliente 7662 na sessão
+  `skillmaster-2026-12-31-05` (`V`: `MessagePanel` ID 0, por exemplo "Não pode aprender
+  habilidades de outra classe."). O `TargetID` usado no fio foi o `target` de `result=loja_aberta`
+  (1150/3782/1371/1029). A segunda leitura independente está preparada em
+  `D:/WYD/capture/skillmaster-2026-12-31-05/segunda-leitura.md` e aguarda a assinatura do QA; o
+  aceite/golden da sessão 05 seguem `P`.
+- **Origem Sephira e `ClassMaster` (`H`):** livro/quest/drop das Sephira, Celebração/Subcelestial,
+  respec, 9ª–12ª skills e uso/cooldown de skill ficam fora da Fase 5.
+
+---
+
+## 54. Derivação de `skill_bonus` por skills aprendidas (2026-12-31, `V`/`H`/`P`)
+
+**Dono do registro:** este `lacunas.md` (servidor). Regra pura:
+`crates/wyd-server/src/dominio/skill_bonus.rs`; leitura:
+`crates/wyd-db/src/adaptador/postgres/core_repository/conteudo_skill.rs`; adaptador:
+`crates/wyd-server/src/adaptador/saida/postgres/sessao/derivacao.rs`; plano:
+`planejamento-0.1.0/wyd-server/docs/planos/skill-bonus-derivado.md`.
+
+**Verificado (`V`):**
+- **Fórmula:** `derivar_skill_bonus` usa nível 0-based (`level_db - 1`), `+3` por nível, `+1`
+  por nível acima de 199, `+112` para `Arch` e subtrai o custo das skills aprendidas; piso zero.
+  Mortal 400 sem skills dá `1397`, Arch `1509`; com as Sephira do seed (custo `500`) dá
+  `897`/`1009`; `PilulaOrc` soma `9` por parâmetro explícito (padrão `false`).
+- **Fonte do custo:** `game.character_skill` é a fonte das skills aprendidas no modelo atual
+  (classe + Sephira); `custo_de_skills_aprendidas` soma `content.skill_catalog.skill_point`;
+  catálogo ausente devolve `None` e preserva o `skill_bonus` persistido. A máscara `% 24` da
+  seed não é usada como índice de custo.
+- **Aplicação:** `SessaoPostgres` deriva na leitura de `listar_personagens`, `criar_personagem`
+  e `excluir_personagem` e grava o derivado em `game.character.skill_bonus` quando diverge do
+  persistido (`sincronizar_skill_bonus`, condicional ao valor lido, incrementa `version`; se outra
+  escrita concorrente mudou o campo devolve `VersionConflict` sem sobrescrever); assim o CAS de
+  `ApplyBonus` e level-up vê o mesmo valor no resumo e no banco. `Tier::Outro`, classe fora de
+  `0..=3`, nível `< 1` e custo negativo não derivam (`H`).
+- **Testes:** 5 unitários em `dominio/skill_bonus/testes.rs`; PostgreSQL real
+  `tests/sistema/skill_bonus_pg.rs` 3/3 (Mortal/Arch com e sem Sephira sincronizam o persistido;
+  personagem com `skill_bonus = 1` antigo vira `27` na leitura, aprende skill 0 com CAS `27 -> 3`
+  e sobe de nível 10 -> 11 com CAS `3 -> 6`; skill sem linha em `content.skill_catalog` preserva o
+  persistido `55` sem gravar); `sessao_processo_pg::conferir_estado_no_fio` atualizado para
+  `skill_bonus = 42` (nível 42, skill 5 custo 81); lib 590/590 e contrato 21/21 verdes.
+  `bonus_skill_pg` e `bonus_nivel_pg` verdes.
+
+**Hipóteses abertas (`H`/`P`):**
+- **`PilulaOrc` (`H`):** flag do item 470/quest não existe no modelo; a regra aceita o
+  parâmetro e o adaptador passa `false`.
+- **`Tier::Outro`/`ClassMaster` (`H`):** God/Subcelestial/God2/Nightmare e `+1500` permanecem
+  sem derivação até o modelo de tier completo.
+- **Sincronização parcial (`H`):** `PilulaOrc` e `Tier::Outro`/`ClassMaster` não derivam nem
+  sincronizam; nesses casos o persistido segue no CAS.

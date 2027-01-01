@@ -30,7 +30,16 @@ fn create_character_do_fio_persiste_e_responde_cnf_new_character() {
     let cnf = CNFNewCharacter::decode_checked(&pacote).expect("CNFNewCharacter");
     assert_eq!(&cnf.sel.name[2][..9], b"AutoTeste");
     assert_eq!(cnf.sel.score[2].level, 0, "nível 1 no banco sai 0 no fio");
-    assert_eq!(cnf.sel.score[2].max_hp, 77);
+    assert_eq!(
+        (
+            cnf.sel.score[2].max_hp,
+            cnf.sel.score[2].max_mp,
+            cnf.sel.score[2].hp,
+            cnf.sel.score[2].mp
+        ),
+        (154, 122, 77, 61),
+        "77/61 base dobrado por BASE_GetCurrentScore"
+    );
     assert_eq!(cnf.sel.equip[2][0].index, 31);
     assert_eq!(repo.nomes(), vec![String::from("AutoTeste")]);
 
@@ -118,8 +127,8 @@ fn create_character_das_quatro_classes_responde_ficha_inicial_completa() {
                 cnf.sel.score[2].hp,
                 cnf.sel.score[2].mp
             ),
-            (hp, mp, hp, mp),
-            "classe {classe} status"
+            (hp * 2, mp * 2, hp, mp),
+            "classe {classe} status recalculado"
         );
         assert_eq!(
             [
@@ -162,7 +171,12 @@ fn create_character_das_quatro_classes_responde_ficha_inicial_completa() {
         assert_eq!((mob.spx, mob.spy), (2096, 2096), "classe {classe} retorno");
         assert_eq!(mob.current_score.level, 0, "classe {classe} nível");
         assert_eq!(mob.base_score.level, 0, "classe {classe} nível base");
-        for score in [&mob.base_score, &mob.current_score] {
+        let status_base = (hp, mp, hp, mp);
+        let status_corrente = (hp * 2, mp * 2, hp, mp);
+        for (score, status) in [
+            (&mob.base_score, status_base),
+            (&mob.current_score, status_corrente),
+        ] {
             assert_eq!(
                 (score.ac, score.damage),
                 (4, 5),
@@ -170,7 +184,7 @@ fn create_character_das_quatro_classes_responde_ficha_inicial_completa() {
             );
             assert_eq!(
                 (score.max_hp, score.max_mp, score.hp, score.mp),
-                (hp, mp, hp, mp),
+                status,
                 "classe {classe} status"
             );
             assert_eq!(

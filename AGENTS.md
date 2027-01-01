@@ -53,7 +53,7 @@ depois de verificada na fonte nova.
 | `wyd-protocol` | biblioteca com codec, opcodes, payloads e goldens; handshake de fio ainda não provado por captura |
 | `wyd-docs` | site Zensical em `wyd-docs/` (configuração em `wyd-docs/zensical.toml`); build estrito via `make doc-build` |
 | `wyd-admin` | API interna com 11 rotas de ação, 3 utilitárias, autenticação, idempotência e testes PostgreSQL |
-| `wyd-portal` | Next.js com 19 páginas e 22 rotas de API; domínio em `src/dominio/`, casos de uso em `src/aplicacao/`, adaptadores em `src/adaptadores/`, sessão/argon2/TOTP em `src/auth/` e composição em `src/bootstrap/`; o SQL vive no gateway `wyd-admin` |
+| `wyd-portal` | Next.js com 19 páginas e 23 rotas de API; domínio em `src/dominio/`, casos de uso em `src/aplicacao/`, adaptadores em `src/adaptadores/`, sessão/argon2/TOTP em `src/auth/` e composição em `src/bootstrap/`; o SQL vive no gateway `wyd-admin` |
 | Código Rust | workspace Cargo único na raiz (`ADR-OPS-0001`): 10 pacotes em `crates/` (`wyd-db`, `wyd-admin`, `wyd-server`, `wyd-net`, `wyd-core`, `wyd-sim`, `wyd-bots`, `wyd-protocol`, `wyd-launcher`, `wyd-launcher-ui`), mais a CLI `wyd-captura` em `wyd-client/tools/`, e um `Cargo.lock`; `rust-toolchain.toml` e `Makefile` na raiz |
 | `wyd-client` | CLI de captura `wyd-captura` em `wyd-client/tools/` (membro do workspace, 58 testes verdes em 2026-12-26 (54 unitários, 2 de integração e 2 da guarda de 300 linhas), com `contas` gerando/conferindo `contas.seed`/`contas.dev` a partir do `.env`, suporte a duas sessões ECAP em loopbacks distintos e cliente TCP de controle com prazos e erro tipificado); os arquivos do cliente ficam fora do repositório; o `captura executar` da automação cobre `F-login` (recusa), `F-cena`, `F-movimento`, `F-habilidades` e `F-guilda`; capturas de 2026-12-30 em `D:\WYD\capture` (9 completas, 0 aceitas) prontas para segunda leitura, com índice em `D:\WYD\capture\LEIAME.md` |
 | CI | `.github/workflows/ci.yml` executa código, banco, documentação, segurança, portal e imagem; `pages.yml` publica o site em `develop`; `code-stable.yml` sinaliza `stable`; `images.yml` verifica frescor de digest; `release.yml` e `issue-status.yml` são runs próprios. O detalhe vigente é de `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` |
@@ -285,8 +285,10 @@ escopo.
   automação e documente o comando; não contorne com script temporário.
 - **Disco local: use a unidade D:.** Arquivo de build, teste, log, captura e diagnóstico mora em
   `D:`, que tem espaço sobrando; a unidade `C:` guarda o sistema e a imagem do WSL e não pode encher.
-  No WSL, `~/.cargo/config.toml` aponta `target-dir` para `/mnt/d/wyd-build/target` e `TMPDIR` para
-  `/mnt/d/wyd-build/tmp`; no Windows, `D:\WYD` e `D:\wyd-client` já são o padrão. Nada de build,
+  No WSL, `~/.cargo/config.toml` aponta `target-dir` para `/mnt/d/wyd-build/target` e   `TMPDIR` para `/mnt/d/wyd-build/tmp`; no Windows, `D:\WYD` e `D:\wyd-client` já são o padrão. No WSL, o
+  shell de login exporta `TMPDIR` em DrvFs e o capture do pytest fica lento ou falha nesse mount; os
+  alvos Python do Makefile (`py-test`, `py-test-windows`, `py-cov`) trocam `TMPDIR`/`--basetemp` para
+  `/var/tmp/wyd-pytest` (ext4, fora do repositório) e removem o resíduo ao final. Nada de build,
   log, dump ou executável de diagnóstico em `C:`, em `%TEMP%` do Windows ou em `/tmp` do WSL. Ao
   fim de build, teste ou captura, apague o resíduo (diretório `target/`, temporários, dumps, logs e
   binários de diagnóstico) antes de encerrar a tarefa; resíduo que sobra é limpo na hora, não no fim

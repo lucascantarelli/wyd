@@ -17,7 +17,7 @@ no contrato disponível: cenários de login e movimento (seleção + `Action`) e
 `adaptador/cliente/cpsock` e CLI `login`/`movimento` em `bootstrap/jogo`, provados contra o adaptador
 real do `wyd-server` em loopback com feliz, recusa e isolamento sem `sleep` (`tests/jogo.rs`);
 combate, skill, item, trade, quest, morte e canal ficam `H` em `LBOT-05`. A `B6` foi aplicada em
-2026-12-16: `tests/contrato/guardas.rs` (4 testes, registrado em `tests/contrato.rs`) guarda importação
+2026-12-16: `tests/qualidade.rs` + `tests/qualidade/guardas.rs` (4 testes, alvo `qualidade`) guarda importação
 entre camadas (inclui `lib.rs`/`main.rs`), dependências/termos por camada (inclui `sqlx`) e o teto de
 300 linhas que reprova pelo nome, com prova sintética de 300 aceito/301 reprovado
 (`dominio/grande.rs (301 linhas)`). São 79 testes verdes (33 lib, 11 contrato,
@@ -83,7 +83,7 @@ não repete número.
   item, trade, quest, morte e canal ficam `H` (`LBOT-05`) porque o servidor ainda não oferece contrato
   de fio para essas famílias.
 - **`B6` feita (2026-12-16):** no marco da B6, 59 testes verdes (31 lib, 11 contrato, 2 cpsock, 4 jogo, 11 sistema),
-  6 `.rs` de teste (1422 linhas) e `cargo doc --no-deps` verde; `tests/contrato/guardas.rs` guarda
+  6 `.rs` de teste (1422 linhas) e `cargo doc --no-deps` verde; `tests/qualidade/guardas.rs` guarda
   importação entre camadas, dependências/termos por camada e o teto de 300 linhas que reprova pelo nome
   (`dominio/grande.rs (301 linhas)` na árvore sintética de 300/301); métricas, plano de testes e manual
   (`modulos.md`) atualizados. O plano `B0`–`B6` está concluído e não há próximo item executável no

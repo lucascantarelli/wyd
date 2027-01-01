@@ -51,3 +51,11 @@ class ControleRelayHttp:
             return ResultadoControleRelay(ok=False, erro=erro or f"http {codigo}")
         dados = self._json(corpo)
         return ResultadoControleRelay(ok=bool(dados.get("ok")), conteudo=corpo)
+
+    def applybonus(self, detail: int, target_id: int, client_id: int) -> ResultadoControleRelay:
+        url = f"{self._url}/applybonus?detail={detail}&target={target_id}&client_id={client_id}"
+        codigo, corpo, erro = self._get(url, timeout=8.0)
+        if codigo != 200:
+            return ResultadoControleRelay(ok=False, erro=erro or f"http {codigo}")
+        dados = self._json(corpo)
+        return ResultadoControleRelay(ok=bool(dados.get("ok")), conteudo=corpo)

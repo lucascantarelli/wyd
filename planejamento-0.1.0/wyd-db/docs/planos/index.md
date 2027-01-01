@@ -2,15 +2,15 @@
 > Público: Produto, arquitetura e operação do `wyd-db`
 > Dono: equipe do `wyd-db`
 > Base: `wyd-db-0.1.0.md` §6.9; `proposta-paginas.md` §6 e §8; `docs/convencoes.md`; `lacunas.md` §6.6
-> Revisado em: 2026-12-13
+> Revisado em: 2026-12-31
 
 **Estado:** proposto (2026-11-22)
 
 Plano é **decisão de como fazer**, não decisão de arquitetura: ele diz a ordem, o critério de saída e
 quem executa, e não substitui o dono do schema, da migration ou do requisito. Esta página é o mapa
-dos doze planos da pasta e responde qual deles governa a fase atual.
+dos treze planos da pasta e responde qual deles governa a fase atual.
 
-## 1. Os doze planos
+## 1. Os treze planos
 
 | Plano | Pergunta | Estado |
 |---|---|---|
@@ -26,11 +26,12 @@ dos doze planos da pasta e responde qual deles governa a fase atual.
 | [`proposta-reorganizacao-em-camadas.md`](proposta-reorganizacao-em-camadas.md) | como o crate se divide em domínio, porta, aplicação e adaptador? | proposto (2026-12-11; `D5`–`D7` respondidas) |
 | [`proposta-auditoria-do-banco.md`](proposta-auditoria-do-banco.md) | o banco está modelado, indexado, íntegro e seguro, e como ficam a série nova e os seeds? | **aceito (2026-12-12)**; `B1`–`B4` entregues, `B5` sem pendência executável (2026-12-17) |
 | [`plano-seeds-dev.md`](plano-seeds-dev.md) | que dado de desenvolvimento entra nos quatro seeds de ambiente, com vínculo? | **aceito (2026-12-13)**; quatro seeds aplicados pelo `db-init` |
-| [`perfil-dos-personagens-admin.md`](perfil-dos-personagens-admin.md) | o que exatamente a seed de personagens das contas admin grava no banco? | proposto (revisado 2026-12-31); aguardando aceite do dono |
+| [`perfil-dos-personagens-admin.md`](perfil-dos-personagens-admin.md) | o que exatamente a seed de personagens das contas admin grava no banco? | **aceito (2026-12-31)**; D-P1..D-P13 fechadas |
 
-As doze páginas estão escritas: a auditoria foi aceita em 2026-12-12, o plano de seeds em 2026-12-13 e
-a proposta de reorganização em camadas registra `W0`–`W5` concluídas; as demais fecharam até
-2026-11-29. O estado de recorte ou de escrita é o de `proposta-paginas.md` §6; esta página só o reflete.
+As treze páginas estão escritas: a auditoria foi aceita em 2026-12-12, o plano de seeds em 2026-12-13,
+o perfil dos personagens admin foi aceito em 2026-12-31 e a proposta de reorganização
+em camadas registra `W0`–`W5` concluídas; as demais fecharam até 2026-11-29. O estado de recorte ou
+de escrita é o de `proposta-paginas.md` §6; esta página só o reflete.
 
 ## 2. Qual plano é vigente
 
@@ -45,8 +46,8 @@ timeline única (`D-A`, fechada em 2026-11-19).
 | execução da série | [`plano-de-implantacao.md`](plano-de-implantacao.md), [`plano-de-dados-e-seeds.md`](plano-de-dados-e-seeds.md) e [`plano-de-qualidade-e-gates.md`](plano-de-qualidade-e-gates.md) | ordem, dado inicial e aceite |
 | operação | [`plano-de-manutencao.md`](plano-de-manutencao.md) | rotina, vacuum, backup e crescimento |
 
-Nenhum plano é `aceito`: todos são `proposto`/`P`. A fase muda por decisão do dono, não por esta
-tabela.
+Nem todo plano é `aceito`: a auditoria, o plano de seeds e o perfil dos personagens admin estão
+aceitos; os demais são `proposto`/`P` ou recorte. A fase muda por decisão do dono, não por esta tabela.
 
 ## 3. Como um plano é aprovado e revisado
 

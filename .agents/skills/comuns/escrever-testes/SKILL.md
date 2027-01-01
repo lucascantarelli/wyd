@@ -38,9 +38,10 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
    - **unidade** — função pura, regra, parser, DTO; sem rede, banco, relógio real ou arquivo temporário;
    - **integração** — crate/CLI com PostgreSQL, Compose ou árvore real; marcada como tal;
    - **contrato** — API, migration, pacote ou schema que outro sistema consome;
+   - **qualidade** — guarda estática do código (teto de 300 linhas, camadas, pureza, nomenclatura): mora em `tests/qualidade/` em todos os projetos, nunca em `tests/contrato/` ou `tests/unidade/`; não testa comportamento de negócio;
    - **ponta a ponta** — fluxo completo com cliente ou navegador; só quando o risco está na integração.
 3. **Rust.** `#[cfg(test)]` no módulo para unidade; `crates/<crate>/tests/` quando o `Cargo.toml` já
-   declara o alvo. Teste que exige PostgreSQL usa a feature `pg` e roda no PostgreSQL local já
+   declara o alvo; guardas estáticas no alvo `tests/qualidade.rs` com os assuntos em `tests/qualidade/`. Teste que exige PostgreSQL usa a feature `pg` e roda no PostgreSQL local já
    atualizado (Compose `db`): exporte os DSNs das variáveis do `.env` (`WYD_DB_TEST_URL`/
    `WYD_DB_TEST_DSN`, `WYD_ADMIN_TEST_URL`, `WYD_DB_URL_ADMIN`, `WYD_SERVER_TEST_URL`, `DATABASE_URL`)
    sem imprimir valores; não suba ambiente descartável. Teste destrutivo (`TRUNCATE`, `down/up` de
@@ -54,8 +55,10 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
    `WYD_TEST_ADMIN_URL`, `SESSION_SECRET`).
 4. **Python.** A automação do cliente mora em `wyd-client/automacoes/` e roda com `uv`/pytest:
    `make py-test` (unidade e contrato), `make py-test-windows` (suite completa no Windows) e
-   `make py-cov` (piso de 80% total e 90% em `dominio/`). Scripts Python fora dessa pasta seguem a
-   skill `escrever-codigo-python`. Teste que dirige o cliente real registra o que não rodou; não
+   `make py-cov` (piso de 80% total e 90% em `dominio/`). No WSL, use os alvos do Makefile em vez
+   de `uv run pytest` direto no shell de login: eles trocam `TMPDIR`/`--basetemp` do DrvFs para
+   `/var/tmp/wyd-pytest` (ext4, fora do repositório) e limpam o resíduo. Scripts Python fora dessa pasta seguem a skill
+   `escrever-codigo-python`. Teste que dirige o cliente real registra o que não rodou; não
    simule a tela para chamar de E2E real.
 5. **Next.js.** Use os alvos do Makefile: `make next-test-unit`, `make next-test-integration` e
  `make next-test-e2e`; o build é `make next-build`. A suíte mora em `wyd-portal/tests/`.
@@ -78,6 +81,7 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 | unidade Rust | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make rust-test-unit` |
 | integração Rust | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make rust-test-integration` |
 | contrato | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `crates/wyd-db/tests/contrato/` |
+| qualidade | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3.1 | `crates/<crate>/tests/qualidade/` |
 | Next.js | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `make next-test-unit` / `make next-test-integration` / `make next-test-e2e` |
 | determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | duas execuções de `cargo test --workspace --exclude wyd-launcher-ui` com o mesmo resultado |
 | fixture e factory | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | `crates/<crate>/tests/` (factory do sistema) |

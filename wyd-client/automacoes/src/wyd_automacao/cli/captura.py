@@ -11,6 +11,7 @@ from typing import Annotated
 
 import typer
 
+from wyd_automacao.adaptadores.apoio_troca_canal import ApoioTrocaCanalLocal
 from wyd_automacao.adaptadores.arquivo import ArquivosSistema
 from wyd_automacao.adaptadores.captura import CapturaCliSistema
 from wyd_automacao.adaptadores.config import ambiente
@@ -18,6 +19,7 @@ from wyd_automacao.adaptadores.config.credenciais import (
     CredenciaisAdminSistema,
     CredenciaisAmbienteSistema,
 )
+from wyd_automacao.adaptadores.controle_relay_fluxo import ControleRelayHttp
 from wyd_automacao.adaptadores.guarda import GuardaSistema
 from wyd_automacao.adaptadores.log_servidor import CAMINHO_PADRAO as LOG_SERVIDOR_PADRAO
 from wyd_automacao.adaptadores.log_servidor import LogServidorSistema
@@ -360,6 +362,9 @@ def executar(
     health_url: Annotated[
         str | None, typer.Option("--health-url", help="Health do canal (WYD_CAPTURE_HEALTH_URL)")
     ] = None,
+    relay_ctl: Annotated[
+        str | None, typer.Option("--relay-ctl", help="Controle HTTP do relay dev-only")
+    ] = None,
     canal: Annotated[int, typer.Option("--canal", help="Canal 1 ou 2")] = 1,
     slot: Annotated[int, typer.Option("--slot", help="Vaga do personagem (0..3)")] = 0,
     conta: Annotated[
@@ -369,6 +374,13 @@ def executar(
         bool,
         typer.Option("--credencial-invalida", help="Envia senha sintetica invalida (recusa)"),
     ] = False,
+    relogin_entrada: Annotated[
+        str | None,
+        typer.Option(
+            "--relogin-entrada",
+            help="Posicao x,y esperada na entrada do F-gm-relogin (padrao 2096,2096)",
+        ),
+    ] = None,
     operador: Annotated[str, typer.Option("--operador", help="Operador na ficha")] = (
         "Automacao Dev"
     ),
@@ -396,6 +408,12 @@ def executar(
         raise typer.BadParameter("slot deve ser 0..3")
     if conta not in ("admin", "player"):
         raise typer.BadParameter("conta deve ser admin ou player")
+    entrada_relogin: tuple[int, int] | None = None
+    if relogin_entrada is not None:
+        partes = relogin_entrada.strip().split(",")
+        if len(partes) != 2 or any(not re.fullmatch(r"-?\d+", parte.strip()) for parte in partes):
+            raise typer.BadParameter("relogin-entrada deve ser x,y")
+        entrada_relogin = (int(partes[0].strip()), int(partes[1].strip()))
     relogio = RelogioSistema()
     arquivos = ArquivosSistema()
     efetivo_client = client_dir or ambiente.client_dir_padrao()
@@ -406,6 +424,9 @@ def executar(
     efetivo_peer_canal2 = peer_canal2 or os.environ.get("WYD_CAPTURE_PEER_CANAL2") or ""
     efetivo_health = (
         health_url or os.environ.get("WYD_CAPTURE_HEALTH_URL") or "http://127.0.0.1:7101/health"
+    )
+    efetivo_relay_ctl = (
+        relay_ctl or os.environ.get("WYD_CAPTURE_RELAY_CTL") or "http://127.0.0.1:18291"
     )
     credenciais = CredenciaisAmbienteSistema(env_file=env_file).obter()
     admin = CredenciaisAdminSistema(env_file=env_file).obter_b() if conta == "admin" else None
@@ -429,6 +450,7 @@ def executar(
         slot=slot,
         credencial_invalida=credencial_invalida,
         salvar_evidencias=not sem_salvar_evidencias,
+        relogin_entrada=entrada_relogin,
     )
     cred_efetiva = admin if admin is not None else credenciais
     try:
@@ -453,6 +475,8 @@ def executar(
             arquivos=arquivos,
             relogio=relogio,
             ocr=OcrWinRt(),
+            controle_relay=ControleRelayHttp(efetivo_relay_ctl),
+            abrir_apoio_troca_canal=ApoioTrocaCanalLocal,
         )
     finally:
         with suppress(Exception):

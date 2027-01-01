@@ -1,6 +1,6 @@
 # Plano do `wyd-portal`: camadas e acesso pelo Compose
 
-> Pergunta: "como o `wyd-portal` fica organizado em domínio, aplicação, adaptadores e infraestrutura, com que nomes, e em que ordem isso é refeito sem quebrar as 19 páginas, 22 rotas de API e o contrato de fronteira, e como ele fica acessível pelo Compose no navegador?"
+> Pergunta: "como o `wyd-portal` fica organizado em domínio, aplicação, adaptadores e infraestrutura, com que nomes, e em que ordem isso é refeito sem quebrar as 19 páginas, 23 rotas de API e o contrato de fronteira, e como ele fica acessível pelo Compose no navegador?"
 > Público: desenvolvimento, arquitetura e QA do `wyd-portal`
 > Dono: equipe do `wyd-portal`
 > Base: [plano diretor](../../wyd-portal-0.1.0.md); [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/componentes.md); [fronteira](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/fronteira.md); [proposta de gateway central](../proposta-gateway-central.md); [reorganização do wyd-admin](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do wyd-db](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
@@ -76,7 +76,7 @@ mede.
 | 113 chamadas `.query` em 16 arquivos | `grep -rn '\.query' wyd-portal/src --include='*.ts' \| wc -l` |
 | 12 arquivos importam `@/banco/db` | `grep -rl 'from "@/banco/db"' wyd-portal/src` |
 | 50 comandos de escrita em `portal`/`ops` | `grep -rn 'INSERT INTO portal\.\|UPDATE portal\.\|INSERT INTO ops\.' wyd-portal/src` |
-| 19 páginas Next.js e 22 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` |
+| 19 páginas Next.js e 23 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` |
 | `src/banco/db.ts` é o único adapter de banco | `ls wyd-portal/src/banco` |
 | `src/cache/`, `src/monitoramento/` e `src/observabilidade/` têm só `.gitkeep` | `find wyd-portal/src/{cache,monitoramento,observabilidade} -type f` |
 | `bff/dominio/` tem 9 entradas (8 arquivos + `mercado/`) | `ls wyd-portal/bff/dominio` |
@@ -403,7 +403,7 @@ teste.
 | `P3` aplicação e HTTP | portas, casos de uso, `adaptadores/entrada/http/*`, `bootstrap/*`; `bff/` deixa de existir | cada handler com um motivo para mudar; `Rota` com identificador tipado |
 | `P4` fronteira gateway | move SQL por agregado para o gateway (G1–G5); portal apaga `banco/*` e perde `pg` | **feito (2026-12-13):** `pg` e `.query(` fora de `src/`; E2E contra o `wyd-admin` real |
 | `P5` limpeza e documentos | remove alias, atualiza `fronteira.md`, `componentes.md`, `plano-de-testes.md`, ADR e portal | **feito (2026-12-13):** `afirmar` no lugar de `assert`; docs sem o caminho antigo `bff/dominio/`; `npm run typecheck` e `test:unit` verdes |
-| `P6` guarda | teste de importação: `pg` fora de `src/`, `dominio` sem IO, módulo acima de 300 linhas listado | **feito (2026-12-13):** 5 testes em `tests/unidade/guarda.test.ts`; reprovam citando o módulo |
+| `P6` guarda | teste de importação: `pg` fora de `src/`, `dominio` sem IO, módulo acima de 300 linhas listado | **feito (2026-12-13):** 5 testes em `tests/qualidade/guarda.test.ts`; reprovam citando o módulo |
 | `P7` Compose e browser | reusa as imagens de `wyd-ops/`, sobe `db → db-init → admin → portal` e prova `http://127.0.0.1:${WYD_PORTAL_PORT:-3000}` | **feito (2026-12-14):** §8.1; duas subidas a partir de volume vazio, HTTP e browser verdes |
 
 `P0` roda antes de tudo porque conserta a fronteira quebrada do portal e remove código morto; sem

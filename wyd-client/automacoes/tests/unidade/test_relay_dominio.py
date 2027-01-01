@@ -4,6 +4,7 @@ import pytest
 
 from wyd_automacao.dominio.relay import (
     TIPO_ACTION,
+    TIPO_APPLYBONUS,
     TIPO_ATTACK_ONE,
     TIPO_REMOVE_MOB,
     TIPO_RESTART,
@@ -13,6 +14,7 @@ from wyd_automacao.dominio.relay import (
     descrever_direcao,
     descrever_inject,
     descrever_s2c_action,
+    quadro_applybonus,
     quadros_kill,
     tabela_chaves_de_rust,
 )
@@ -92,6 +94,23 @@ def test_quadros_kill_tem_formato_do_legado() -> None:
     assert info_remove.identificador == 123
     assert info_remove.tamanho == 16
     assert info_remove.claro[12:] == struct.pack("<i", 1)
+
+
+def test_quadro_applybonus_tipo_2_tem_formato_do_legado() -> None:
+    quadro = quadro_applybonus(
+        detail=5000,
+        target_id=1036,
+        client_id=115,
+        key_word=0x23,
+        tick=0,
+        tabela=TABELA,
+    )
+    info = decodificar_quadro(quadro, TABELA)
+    assert info is not None
+    assert info.tipo == TIPO_APPLYBONUS
+    assert info.identificador == 115
+    assert info.tamanho == 18
+    assert struct.unpack_from("<hhH", info.claro, 12) == (2, 5000, 1036)
 
 
 def test_acao_s2c_e_descricoes() -> None:

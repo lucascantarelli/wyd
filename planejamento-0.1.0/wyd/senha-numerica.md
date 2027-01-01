@@ -321,7 +321,7 @@ sistema pin_processo_pg` passou 1 teste do processo real `wyd-server` com cadast
 5 recusas (`PinIncorreto` até a 5ª, `PinBloqueado`), auditoria e reinício do processo ainda recusando
 o PIN correto como `PinBloqueado`. Também passaram `cargo fmt -p wyd-db -p wyd-server -- --check`,
 `cargo clippy -p wyd-db -p wyd-server --all-targets -- -D warnings` (com e sem `--features pg`),
-`cargo test -p wyd-server --all-targets` e `cargo test -p wyd-db --test guarda` (teto de 300 linhas,
+`cargo test -p wyd-server --all-targets` e `cargo test -p wyd-db --test qualidade` (teto de 300 linhas,
 2 testes); a suíte PostgreSQL completa `--test sistema` teve 10/16 verdes e 6 falhas preexistentes
 fora do PIN (4 asserções de `equip[0].effect` em `troca_canal`/`sessao_processo` e 2 testes antigos
 que esperam `result=aceito` após fechar sem PIN; comportamento restabelecido para conta sem PIN em
@@ -341,6 +341,6 @@ pelo servidor no momento da troca. Medido em PostgreSQL 17 descartável: `pin_pg
 permanece o mesmo após tentativa errada e correta, sem nova auditoria de cadastro; cadastro
 concorrente com um único hash e uma única auditoria; hash inválido no banco é recusado e
 preservado) e `pin_processo_pg` 1/1; `cargo test -p wyd-server --lib pin` 26/26, `cargo test -p
-wyd-db --test guarda` 2/2, `cargo fmt -p wyd-db -p wyd-server -- --check`, `cargo clippy -p wyd-db -p
+wyd-db --test qualidade` 2/2, `cargo fmt -p wyd-db -p wyd-server -- --check`, `cargo clippy -p wyd-db -p
 wyd-server --all-targets -- -D warnings` (com e sem `--features pg`) e `git diff --check` verdes.
 Sem commit/push.

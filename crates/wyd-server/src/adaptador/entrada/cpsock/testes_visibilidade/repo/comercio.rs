@@ -1,5 +1,6 @@
 //! Estado de comércio e do baú da conta e servidores de teste com catálogo/npcs.
 
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use wyd_core::dominio::arch::{EstadoDeArch, QuestArch};
@@ -9,11 +10,13 @@ use wyd_core::porta::core_repository::StoreError;
 
 use crate::dominio::personagem::NovoPersonagem;
 use crate::dominio::quest::{EstadoDaQuest, Progresso};
+use crate::dominio::skill_master::DadosDeSkillMaster;
 use crate::porta::bau::{LocalDeItem, MoedaDoBau, MovimentoDoBau};
 use crate::porta::quest::AlteracaoDeQuest;
 use crate::porta::repositorio_sessao::TrocaDePersonagem;
 
 mod servidores;
+mod skill;
 pub(crate) use servidores::{
     servidor_com_dois_clientes_com_npcs, servidor_com_dois_clientes_com_npcs_e_bau,
     servidor_com_dois_clientes_com_npcs_e_bau_e_personagem,
@@ -46,6 +49,7 @@ pub(crate) struct ComercioDeTeste {
     pub(crate) recompensas: Mutex<Vec<CharacterRewardSave>>,
     pub(crate) persistidos: Mutex<Vec<PersonagemResumo>>,
     pub(crate) premio_de_nivel: Mutex<Option<ItemResumo>>,
+    pub(crate) skills_master: Mutex<HashMap<i16, DadosDeSkillMaster>>,
 }
 
 impl ComercioDeTeste {

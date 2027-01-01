@@ -53,7 +53,7 @@
 
 | Opção | Impacto | Custo | Testes necessários |
 |---|---|---|---|
-| **A (recomendada)** — `dominio/cidade.rs` puro no `wyd-server` com as 5 cidades fixas, seus limites e spawns | Regra testável sem banco; IDs 0–4 iguais à referência; sem dependência de `content_version`. Os valores do cliente 7662 continuam `H` até a validação real. | Baixo: 1 módulo puro + testes; passa nas guardas de importação e no teto de 300 linhas. | Tabela das 5 cidades; limites inclusivos (bordas/cantos) e fora; `cidade_em(posicao)` e `spawn_de(0..4)`; ID inválido recusado; guardas de contrato (`tests/contrato/dominio.rs`, `importacao.rs`). |
+| **A (recomendada)** — `dominio/cidade.rs` puro no `wyd-server` com as 5 cidades fixas, seus limites e spawns | Regra testável sem banco; IDs 0–4 iguais à referência; sem dependência de `content_version`. Os valores do cliente 7662 continuam `H` até a validação real. | Baixo: 1 módulo puro + testes; passa nas guardas de importação e no teto de 300 linhas. | Tabela das 5 cidades; limites inclusivos (bordas/cantos) e fora; `cidade_em(posicao)` e `spawn_de(0..4)`; ID inválido recusado; guardas de contrato (`tests/qualidade/dominio.rs`, `importacao.rs`). |
 | **B** — `content`/`game.city` | Fonte única de conteúdo, mas `game.city` hoje tem 4 linhas sem coordenadas nem Nippleheim; exige ampliar schema/seed e aproxima a decisão de `G-09`/`LCORE-14`/`C5`, fora das fatias atuais. | Alto: migration/DDL, curadoria de seed, `content_version`, porta/adaptador no servidor, testes PostgreSQL e documentação publicada. | Migration e seed com 5 cidades e constraints; leitura pelo servidor; compatibilidade de `content_version`; e2e com PostgreSQL; atualização das páginas publicadas. |
 
 ## 4. D3 — Usar jitter no spawn?

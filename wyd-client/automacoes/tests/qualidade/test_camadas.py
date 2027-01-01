@@ -11,6 +11,7 @@ LEGADOS_ACIMA_DO_TETO = {
     "adaptadores/simulacao_login.py",
     "adaptadores/windows/suite_login.py",
     "aplicacao/fluxo_canal.py",
+    "aplicacao/fluxo_captura.py",
     "aplicacao/fluxo_login.py",
     "aplicacao/fluxo_restart.py",
     "aplicacao/fluxo_visibilidade.py",

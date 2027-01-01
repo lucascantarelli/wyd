@@ -17,7 +17,7 @@ sendo o registro de lacuna.
 |---|---|---|
 | PostgreSQL 17, quatro schemas (`content`, `game`, `portal`, `ops`) | nenhuma página promete outro SGBD, schema `public` de domínio ou tabela sem schema | `padrao-banco.md` §1 (`P-01`, `P-02`) |
 | seis papéis de cluster, criados **fora** da série | página de migration não cria papel nem senha; o `GRANT` de objeto é da série, o papel é do provisionamento | `ADR-DB-0001`; `src/provision/spec.md` §2 |
-| a série da `0.1.0` **aplica do zero** (medida em 2026-12-23) | o medido é 40 arquivos, 110 tabelas, ledger em 40 e `SCHEMA_VERSION = 40` | `plano-migrations.md` §2–§3; `runner_pg` (`serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao`) |
+| a série da `0.1.0` **aplica do zero** (medida em 2026-12-23; recontada em 2026-12-31) | o medido é 43 arquivos, 111 tabelas, ledger em 43 e `SCHEMA_VERSION = 43` | `plano-migrations.md` §2–§3; `runner_pg` (`serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao`) |
 | `SCHEMA_VERSION` acompanha o topo da série | o contrato compara o valor com a última migration | `plano-migrations.md` §6 |
 | catálogo de banco não existe | cobertura e contagem de coluna não são medidas por catálogo; o que há é o DDL confirmado | `wyd-db-0.1.0.md` §1.2; `lacunas.md` `M20` |
 | `planejamento-0.1.0/` é documentação | nenhum `.sql`, `.py`, `.rs` ou artefato executável nasce nesta árvore; script de conferência mora em `wyd-docs/` ou `tools/` | `AGENTS.md` §5, item 6 |

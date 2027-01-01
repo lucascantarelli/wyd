@@ -12,7 +12,7 @@
 > as recusas por motivo do CPSock continuam bloqueados por `LPRT-03`/EPROD e não são prometidos. A pauta em
 > `../checklist-aceite-donos.md` §2 e os documentos donos registram as respostas. Em 2026-12-16 a `B5`
 > cobriu login e movimento no contrato CPSock disponível e a `B6` fechou a guarda de importação/teto de
-> 300 linhas por nome (`tests/contrato/guardas.rs`) e a documentação; o plano `B0`–`B6` está concluído.
+> 300 linhas por nome (`tests/qualidade/guardas.rs`) e a documentação; o plano `B0`–`B6` está concluído.
 > As famílias de jogo ainda sem contrato de fio ficam em `LBOT-05` (bloqueada) e `LBOT-03` segue fechada
 > no escopo de processo, com a medição de jogo pendente. **Fila em 2026-12-17 (`V`):** não há item
 > desbloqueado; `LBOT-05` depende de contrato CPSock no `wyd-server` para combate, skill, item, trade,
@@ -91,12 +91,12 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q6` D2 | **A** — piso do CI desce para 80% | as fases `B4`–`B6` foram aplicadas em 2026-12-16 com o CI intacto; a mudança do piso segue pendente na entrada de CI do bots (fora desta fila) |
 | `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 75% de ramo passa a ter passo |
-| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje (maior `adaptador/cliente/cpsock.rs`, 281); a guarda entrou na `B6` (`tests/contrato/guardas.rs`) |
+| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje (maior `adaptador/cliente/cpsock.rs`, 281); a guarda entrou na `B6` (`tests/qualidade/guardas.rs`) |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `B0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
-| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo foi aplicada na `B6` (`tests/contrato/guardas.rs`, prova sintética 300/301; inclui `lib.rs`/`main.rs` e `sqlx`) |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo foi aplicada na `B6` (`tests/qualidade/guardas.rs`, prova sintética 300/301; inclui `lib.rs`/`main.rs` e `sqlx`) |
 
 ## Revisão de 2026-12-18 — cliente HTTP
 

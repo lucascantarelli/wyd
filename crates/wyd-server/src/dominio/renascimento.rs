@@ -233,6 +233,7 @@ pub fn save_de_penalidade(
         items: Vec::new(),
         equip,
         chaos: None,
+        bonus_de_nivel: None,
     })
 }
 

@@ -91,6 +91,7 @@ class CapturaFalsa:
         self.criar_captura = criar_captura
         self.ficha = ficha
         self.ao_parar: Callable[[], None] | None = None
+        self.ao_restaurar: Callable[[], None] | None = None
 
     def iniciar(
         self,
@@ -171,6 +172,8 @@ class CapturaFalsa:
     ) -> int:
         _ = (executavel, capture_root)
         self.restauracoes.append((sessao, timeout_segundos))
+        if self.ao_restaurar is not None:
+            self.ao_restaurar()
         return 0
 
     def finalizar_inicio(self, sessao: SessaoCaptura) -> None:

@@ -18,7 +18,6 @@ use super::conexao::Conexao;
 use super::conversa as conversa_do_cpsock;
 use super::resposta;
 use super::servidor::log;
-use super::troca;
 use super::visibilidade::CentralDeCena;
 use super::Erro;
 
@@ -29,7 +28,10 @@ mod ataque;
 mod ataque_apoio;
 mod ataque_nyerds;
 pub(super) mod bau;
+mod bonus;
+mod bonus_skill;
 pub(super) mod comercio;
+mod despacho;
 mod item;
 mod loja;
 mod movimento;
@@ -77,72 +79,18 @@ fn selecionar(
             *slot_em_cena,
         );
     }
-    if opcode == Some(Opcode::MessageChat) {
-        return super::chat::tratar(&escritor, sessoes, aberta, &pedido, *slot_em_cena);
-    }
-    if opcode == Some(Opcode::Action) {
-        return tratar_action(&escritor, sessoes, aberta, &pedido, cena);
-    }
-    if matches!(
-        opcode,
-        Some(Opcode::Attack | Opcode::AttackOne | Opcode::AttackTwo)
-    ) {
-        return ataque::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
-    }
-    if opcode == Some(Opcode::ReqTeleport) {
-        return super::teleporte::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
-    }
-    if opcode == Some(Opcode::Restart) {
-        return super::restart::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
-    }
-    if opcode == Some(Opcode::REQShopList) {
-        return loja::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
-    }
-    if opcode == Some(Opcode::Quest) {
-        return quest::tratar(
-            &escritor,
+    let tratado = {
+        let mut contexto = despacho::Contexto {
+            escritor: &escritor,
             sessoes,
             aberta,
-            *slot_em_cena,
-            &pedido,
             cena,
-            personagens,
-        );
-    }
-    if matches!(opcode, Some(Opcode::Buy | Opcode::Sell)) {
-        return comercio::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
-    }
-    if opcode == Some(Opcode::UseItem) {
-        return item::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
-    }
-    if matches!(
-        opcode,
-        Some(Opcode::TradingItem | Opcode::Deposit | Opcode::Withdraw)
-    ) {
-        return bau::tratar(&escritor, sessoes, aberta, *slot_em_cena, &pedido, cena);
-    }
-    if opcode == Some(Opcode::ChangeCity) {
-        super::cidade::tratar(aberta, &pedido);
-        return Ok(());
-    }
-    if super::logout::eh_pedido_logout(&pedido) {
-        return super::logout::tratar(&escritor, aberta, &pedido, *slot_em_cena, encerrar);
-    }
-    if opcode == Some(Opcode::MessageWhisper) {
-        return troca::atender_srv(
-            &escritor,
-            sessoes,
-            aberta,
-            &pedido,
-            *slot_em_cena,
-            cena,
-            encerrar,
-        );
-    }
-    if opcode != Some(Opcode::CharacterLogin) {
-        let tamanho = pedido.pacote.len();
-        let aviso = format!("result=tolerado camada=selecao size={tamanho}");
-        log("info", "login", &aviso);
+            personagens: &mut *personagens,
+            encerrar: &mut *encerrar,
+        };
+        despacho::tratar(&mut contexto, &pedido, *slot_em_cena)?
+    };
+    if tratado {
         return Ok(());
     }
     let login = match CharacterLogin::decode_client(&pedido.pacote) {

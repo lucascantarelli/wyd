@@ -43,7 +43,7 @@ A `S1` cobriu zero, saturação/overflow, arredondamento, erros e fixou `FORMULA
 separou acerto de dano e deixou `scenario` sem cálculo, chamando `aplicacao/resolver_ataque`; a `S4`
 separou `cenario/{entrada,execucao,relatorio}` (mantendo `scenario` como fachada) e provou repetição,
 hash `cf856b3680e44e50`, versão e agregação de vida na fixture de paridade; a `S5` adicionou
-`tests/contrato/guardas.rs` + `tests/contrato/guardas/regras.rs` (7 testes): varredura de IO/rede/processo/ambiente
+`tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs` (7 testes): varredura de IO/rede/processo/ambiente
 (22 termos) e dependências de produção em `src/`, e teto de 300 em `src/` e `tests/`, reprovando pelo nome
 em ordem determinística (300 aceito, 301/302 reprovados), com `cargo doc --no-deps -p wyd-sim` verde.
 O plano de camadas está concluído (`S0`–`S5`) e não há item pendente executável no `wyd-sim`; falta apenas
@@ -60,8 +60,9 @@ de dano.
 `LSIM-01`–`LSIM-04` foram decididas pelo dono, com o registro em
 `Decisões do `wyd-sim (`planejamento-0.1.0/wyd-sim/docs/proposta-decisoes-sim.md`), e não são reabertas. A
 decisão de `LSIM-03` já tem fixtures para dano, acerto, drop, economia e movimento; `LSIM-08`/`LSIM-09`
-foram implementadas na `S3` (com o parâmetro de economia ainda provisório), e `LSIM-10` fica com o
-conteúdo. `LSIM-05`–`LSIM-07` fecharam em 2026-12-06 como decisão de escopo; o estado de cada lacuna
+foram implementadas na `S3` (com o parâmetro de economia ainda provisório), e `LSIM-10` foi revista
+em 2026-12-31: o cálculo oficial do divisor mora em `dominio/drop.rs` (`MobKilled.cpp:2758-2887`) e o
+conteúdo segue entregando `Carry` e `content.item_catalog.grade`. `LSIM-05`–`LSIM-07` fecharam em 2026-12-06 como decisão de escopo; o estado de cada lacuna
 continua em `lacunas.md`.
 
 ## Mapa de páginas

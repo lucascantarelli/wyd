@@ -156,10 +156,11 @@ login deriva de `(Con − base) × 2`, então banco e pacote continuam idêntico
 tetos de referência: `3 × (nível + 1) ÷ 2` por atributo e 200 — 255 quando a skill de linha
 correspondente já foi aprendida (`Detail` 1/2/3 → bits 7/15/23). Fica em `character_special`
 e volta no `STRUCT_MOB` (`BaseScore`/`CurrentScore.Special`). O `Special[4]` do
-`_MSG_UpdateScore` é a sentinela `0xCC` do `SendScore`, não a maestria. **Fora:** o ganho de
-pontos por nível (`CMob.cpp:1128/1142`, +2) e o bônus celestial (`+3 × 400` no limite) —
-`ClassMaster` CELESTIAL/SCELESTIAL ainda não existe nesta stack; até lá os pontos entram por
-concessão, com o mesmo caminho de validação e gravação.
+`_MSG_UpdateScore` é a sentinela `0xCC` do `SendScore`, não a maestria. O Mortal recebe o ganho de pontos por nível da Fase 3.1 (`+2` de `special_bonus`, `+3/+4` de
+`skill_bonus` e `score_bonus`/AC por `CMob.cpp:1128/1142`), conforme
+`planejamento-0.1.0/wyd-server/docs/planos/bonus-de-nivel.md`. **Fora:** o bônus celestial
+(`+3 × 400` no limite) — `ClassMaster` CELESTIAL/SCELESTIAL ainda não existe nesta stack; até
+lá os pontos entram por concessão, com o mesmo caminho de validação e gravação.
 
 Cada classe tem **três linhagens**, cada linhagem tem **oito skills base + 9ª, 10ª, 11ª e
 12ª**, e um personagem pode ter **24 skills** no total. **CONFIRMADO**.

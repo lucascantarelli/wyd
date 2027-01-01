@@ -24,6 +24,7 @@ from wyd_automacao.dominio.relay import (
     descrever_direcao,
     descrever_inject,
     descrever_s2c_action,
+    quadro_applybonus,
     quadros_kill,
     tabela_chaves_de_rust,
 )
@@ -237,6 +238,28 @@ class ServidorRelay:
             await conexao.cliente.drain()
         self.emitir(descrever_inject(rotulo, quadro, info))
 
+    async def applybonus(self, detail: int, target_id: int, client_id: int) -> bool:
+        conexao = self._atual
+        if conexao is None:
+            self.emitir("INJECT falhou: sem conexao ativa")
+            return False
+        quadro = quadro_applybonus(
+            detail=detail,
+            target_id=target_id,
+            client_id=client_id,
+            key_word=conexao.ultimo_kw,
+            tick=0,
+            tabela=self.tabela,
+        )
+        info = decodificar_quadro(quadro, self.tabela)
+        if info is None:
+            raise ValueError("quadro ApplyBonus invalido")
+        async with conexao.trava_cliente:
+            conexao.peer.write(quadro)
+            await conexao.peer.drain()
+        self.emitir(descrever_inject("ApplyBonus-tipo2", quadro, info))
+        return True
+
     async def kill(self, client_id: int, damage: int) -> bool:
         conexao = self._atual
         if conexao is None:
@@ -274,6 +297,32 @@ class ServidorRelay:
                                 except Exception:
                                     ok = False
                             payload = {"ok": ok, "client_id": cid, "damage": dmg}
+                        except ValueError:
+                            payload = {"ok": False, "erro": "parametros invalidos"}
+                    elif parsed.path == "/applybonus":
+                        try:
+                            detail = int(consulta.get("detail", ["0"])[0])
+                            target = int(consulta.get("target", ["0"])[0])
+                            cid = int(consulta.get("client_id", ["0"])[0])
+                            if detail <= 0 or target <= 0 or cid <= 0:
+                                raise ValueError("parametros invalidos")
+                            loop = servidor._loop
+                            if loop is None:
+                                ok = False
+                            else:
+                                futuro = asyncio.run_coroutine_threadsafe(
+                                    servidor.applybonus(detail, target, cid), loop
+                                )
+                                try:
+                                    ok = bool(futuro.result(timeout=5))
+                                except Exception:
+                                    ok = False
+                            payload = {
+                                "ok": ok,
+                                "detail": detail,
+                                "target": target,
+                                "client_id": cid,
+                            }
                         except ValueError:
                             payload = {"ok": False, "erro": "parametros invalidos"}
                     else:

@@ -374,7 +374,7 @@ limitador; as §4.6.3/§4.6.4 já registram recusas por motivo; o item 9 tem a r
 desta página e a instrução de fechamento do dono na solicitação de 2026-12-17). A `N3` e a `N4` foram
 fechadas em 2026-12-17, com verificações pós-`N3` na §4.6.3 e pós-`N4` na §4.6.4 (transporte Tokio,
 63 testes na `N4` (78 no estado atual), cobertura e loopback com recusas/timeout); a `N5` fechou em 2026-12-17 com a guarda de
-importação/300 linhas (`tests/guardas.rs` + `tests/guardas/regras.rs`) e 68 testes na `N5`; a revisão da
+importação/300 linhas (`tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs`) e 68 testes na `N5`; a revisão da
 `N4` (2026-12-18) corrigiu o prazo total do handshake, adicionou testes de handshake lento e de serialização
 de escritores concorrentes, reordenou runtime/listener no CPSock, trocou `key_word` para `Acquire`/`Release`,
 aplicou o prazo ocioso medido à escrita do `EscritorTokio` e de `ConexaoDeRede::escrever` e cobriu EOF prematuro em `ler_exato`;

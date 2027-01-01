@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from wyd_automacao.adaptadores.apoio_troca_canal import ApoioTrocaCanal
 from wyd_automacao.aplicacao.fluxo_canal import (
     _PADRAO_PROXYING,
     ESPERA_PROXYING_S,
@@ -23,6 +22,15 @@ from wyd_automacao.aplicacao.fluxo_canal import (
     salvar_tela,
     selecionar_servidor,
 )
+from wyd_automacao.aplicacao.fluxo_gm import (
+    executar_acao_gm_comandos,
+    executar_acao_gm_recusa,
+)
+from wyd_automacao.aplicacao.fluxo_gm_persistencia import (
+    executar_acao_gm_relogin,
+    executar_acao_gm_save,
+)
+from wyd_automacao.aplicacao.fluxo_skillmaster import executar_acao_skillmaster
 from wyd_automacao.aplicacao.launcher import ProcessoJanela
 from wyd_automacao.aplicacao.navegacao import navegar_rota_visibilidade
 from wyd_automacao.aplicacao.sessao_captura import Encerramento
@@ -32,6 +40,7 @@ from wyd_automacao.aplicacao.ui import (
     focar,
     limpar_campo_cliente,
 )
+from wyd_automacao.dominio.canais_binario import HOST_CANAL2_TROCA
 from wyd_automacao.dominio.coordenadas import (
     C_CAMPO_ID,
     C_CAMPO_SENHA,
@@ -50,8 +59,10 @@ from wyd_automacao.dominio.roteiro_captura import CenarioCaptura
 from wyd_automacao.dominio.sessao import SessaoCaptura
 from wyd_automacao.dominio.tela import pixel_portal_claro
 from wyd_automacao.dominio.teleporte import ultima_posicao_vis
+from wyd_automacao.portas.apoio_troca_canal import ApoioTrocaCanal
 from wyd_automacao.portas.arquivo import Arquivos
 from wyd_automacao.portas.captura import Captura
+from wyd_automacao.portas.controle_relay_fluxo import ControleRelayFluxo
 from wyd_automacao.portas.entrada import Entrada
 from wyd_automacao.portas.janela import Janela
 from wyd_automacao.portas.log_servidor import LogServidor
@@ -90,6 +101,7 @@ class DependenciasCapturaMundo:
     slot: int = 0
     credencial_invalida: bool = False
     salvar_evidencias: bool = True
+    relogin_entrada: tuple[int, int] | None = None
     hashes_originais: Mapping[str, str] = HASHES_ORIGINAIS
 
     def modelo_x(self) -> int:
@@ -574,77 +586,10 @@ def _acao_esc_personagem(
     return achado
 
 
-def _debug_mem_troca(handle: int, svg: list[str], marca: str) -> None:
-    import ctypes
-    from ctypes import wintypes
-
-    try:
-        pid = wintypes.DWORD()
-        ctypes.windll.user32.GetWindowThreadProcessId(handle, ctypes.byref(pid))
-        k32 = ctypes.windll.kernel32
-        k32.OpenProcess.restype = wintypes.HANDLE
-        processo = k32.OpenProcess(0x0410, False, pid.value)
-
-        def ler(endereco: int, tamanho: int) -> bytes:
-            buf = ctypes.create_string_buffer(tamanho)
-            lidos = ctypes.c_size_t()
-            ok = k32.ReadProcessMemory(
-                processo, ctypes.c_void_p(endereco), buf, tamanho, ctypes.byref(lidos)
-            )
-            return buf.raw[: lidos.value] if ok else b""
-
-        def dword(endereco: int) -> int | None:
-            dados = ler(endereco, 4)
-            return int.from_bytes(dados, "little") if len(dados) == 4 else None
-
-        def texto(endereco: int, tamanho: int = 64) -> str:
-            return ler(endereco, tamanho).split(b"\0", 1)[0].decode("latin-1", "replace")
-
-        conexao = dword(0x277C01C)
-        aberta = dword(conexao) if conexao else None
-        objeto = dword(0x6F0AB0)
-        fila = dword(objeto + 0x26E58) if objeto else None
-        estado = dword(objeto + 0x24) if objeto else None
-        quando = dword(objeto + 0x26E54) if objeto else None
-        usuario = dword(0x277C024)
-        grupo = dword(usuario + 0x2179C) if usuario else None
-        canal = dword(usuario + 0x217A0) if usuario else None
-        destino_net = dword(0x277C018)
-        destino = texto(destino_net + 0x60) if destino_net else ""
-        tabela: list[str] = []
-        if grupo is not None:
-            for g in range(max(0, grupo - 1), min(10, grupo + 2)):
-                for c in range(4):
-                    valor = texto(0x11D8CB8 + g * 0x2C0 + c * 0x40, 48)
-                    tabela.append(f"g{g}c{c}={valor!r}")
-        k32.CloseHandle(processo)
-        import subprocess
-
-        net = subprocess.run(
-            ["netstat", "-ano", "-p", "tcp"], capture_output=True, text=True, timeout=5
-        ).stdout
-        sockets = [
-            " ".join(linha.split()) for linha in net.splitlines() if ":8281" in linha
-        ]
-        proc = subprocess.run(
-            ["tasklist", "/FI", "IMAGENAME eq wyd-capture-endpoint.exe"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        ).stdout
-        vivo = "wyd-capture-endpoint.exe" in proc
-        svg.append(
-            f"{marca}: conn=0x{conexao or 0:x} aberta={aberta} fila={fila} "
-            f"estado={estado} quando={quando} grupo={grupo} canal={canal} "
-            f"destino={destino!r} tabela={tabela} ecap_vivo={vivo} sockets={sockets}"
-        )
-    except Exception as erro:  # noqa: BLE001 - diagnostico temporario
-        svg.append(f"{marca}: erro={erro}")
-
-
 def _acao_esc_servidor(
     *,
     deps: DependenciasCapturaMundo,
+    abrir_apoio_troca_canal: Callable[[str], ApoioTrocaCanal] | None,
     log_canal: LogServidor,
     log_canal2: LogServidor | None,
     janela: Janela,
@@ -659,13 +604,16 @@ def _acao_esc_servidor(
     if log_canal2 is None or not deps.peer_canal2:
         svg.append("troca_canal=sem_peer_canal2")
         return False
+    if abrir_apoio_troca_canal is None:
+        svg.append("troca_canal=sem_apoio")
+        return False
 
     def ler2() -> tuple[str, ...]:
         return log_canal2.linhas()
 
     desde = len(log_canal.linhas())
     desde2 = len(ler2())
-    apoio = ApoioTrocaCanal(deps.peer_canal2)
+    apoio = abrir_apoio_troca_canal(deps.peer_canal2)
     try:
         _abrir_menu_esc(
             deps=deps,
@@ -691,7 +639,7 @@ def _acao_esc_servidor(
         )
         focar(janela, cron, handle)
         clicar_cliente(janela, entrada, handle, *C_MENU_SERVIDOR_WYD2)
-        cron.dormir(0.8)
+        cron.dormir(0.4)
         salvar_tela(
             tela=tela,
             janela=janela,
@@ -702,26 +650,33 @@ def _acao_esc_servidor(
             salvar=deps.salvar_evidencias,
             arquivos=arquivos,
         )
-        focar(janela, cron, handle)
-        clicar_cliente(janela, entrada, handle, *C_MENU_SERVIDOR_WYD2)
         achado, linha = _esperar_padrao(
             ler_log=lambda: log_canal.linhas(),
             desde=desde,
             padrao=r"result=troca_(emitida|recusada)|troca de canal",
-            timeout_s=5.0,
+            timeout_s=2.0,
             relogio=cron,
         )
+        if not achado:
+            focar(janela, cron, handle)
+            clicar_cliente(janela, entrada, handle, *C_MENU_SERVIDOR_WYD2)
+            achado, linha = _esperar_padrao(
+                ler_log=lambda: log_canal.linhas(),
+                desde=desde,
+                padrao=r"result=troca_(emitida|recusada)|troca de canal",
+                timeout_s=2.0,
+                relogio=cron,
+            )
         if not achado:
             svg.append("troca_canal=nao_observada")
             return False
         svg.append(f"troca_canal='{linha}'")
-        cron.dormir(0.5)
+        if "troca_emitida" not in linha:
+            return False
+        cron.dormir(1.0)
         focar(janela, cron, handle)
         entrada.tecla("ESC")
-        cron.dormir(0.8)
-        focar(janela, cron, handle)
-        entrada.tecla("ESC")
-        cron.dormir(0.8)
+        cron.dormir(0.4)
         salvar_tela(
             tela=tela,
             janela=janela,
@@ -732,20 +687,18 @@ def _acao_esc_servidor(
             salvar=deps.salvar_evidencias,
             arquivos=arquivos,
         )
-        _debug_mem_troca(handle, svg, "mem_esc")
-        achado2 = False
-        linha2 = ""
-        for indice in range(4):
-            achado2, linha2 = _esperar_padrao(
-                ler_log=ler2,
-                desde=desde2,
-                padrao=r"result=(token_aceito|troca_recusada)",
-                timeout_s=5.0,
-                relogio=cron,
-            )
-            if achado2:
-                break
-            _debug_mem_troca(handle, svg, f"mem_espera_{indice}")
+        # O fechamento do socket nao gera dispatch `(0, NULL)` neste build do cliente
+        # (`0x54cf88` e um `jmp`); a mensagem de janela `0x401` executa o replay que
+        # reabre a conexao no canal 2 (sessao -30: `token_aceito`).
+        enviou = apoio.postar_evento(handle, 0x401, 0, 0)
+        svg.append(f"post_401={enviou}")
+        achado2, linha2 = _esperar_padrao(
+            ler_log=ler2,
+            desde=desde2,
+            padrao=r"result=(token_aceito|troca_recusada)",
+            timeout_s=20.0,
+            relogio=cron,
+        )
         cron.dormir(1.0)
         salvar_tela(
             tela=tela,
@@ -757,7 +710,6 @@ def _acao_esc_servidor(
             salvar=deps.salvar_evidencias,
             arquivos=arquivos,
         )
-        _debug_mem_troca(handle, svg, "mem_fim")
         if not achado2:
             svg.append("canal2_transicao=nao_observada")
             return False
@@ -843,6 +795,8 @@ def executar_fluxo_captura(
     arquivos: Arquivos,
     relogio: Relogio,
     ocr: Ocr | None = None,
+    controle_relay: ControleRelayFluxo | None = None,
+    abrir_apoio_troca_canal: Callable[[str], ApoioTrocaCanal] | None = None,
 ) -> ResultadoCapturaMundo:
     """Executa uma captura completa de cenario no mundo real."""
     cron = RelogioMedido(relogio)
@@ -886,6 +840,7 @@ def executar_fluxo_captura(
         sessao = preparar_sessao_canal(
             captura=captura,
             arquivos=arquivos,
+            relogio=cron,
             session_id=deps.sessao_id,
             scenario=deps.cenario.nome,
             client_dir=deps.client_dir,
@@ -896,7 +851,8 @@ def executar_fluxo_captura(
             operator=deps.operador,
             listen=deps.listen,
             peer=deps.peer,
-            dois_canais=bool(deps.peer_canal2),
+            dois_canais=False,
+            canal2_host=HOST_CANAL2_TROCA if deps.peer_canal2 else "",
             hashes_originais=deps.hashes_originais,
         )
         resumo["etapa"] = "cliente"
@@ -960,6 +916,7 @@ def executar_fluxo_captura(
                     acao_ok = (
                         _acao_esc_servidor(
                             deps=deps,
+                            abrir_apoio_troca_canal=abrir_apoio_troca_canal,
                             log_canal=log_canal,
                             log_canal2=log_canal2,
                             janela=janela,
@@ -987,6 +944,94 @@ def executar_fluxo_captura(
                             handle=handle,
                             sessao_servidor=sessao_servidor,
                             svg=svg,
+                        )
+                        and acao_ok
+                    )
+                elif acao == "skillmaster":
+                    acao_ok = (
+                        executar_acao_skillmaster(
+                            log_canal=log_canal,
+                            controle_relay=controle_relay,
+                            janela=janela,
+                            entrada=entrada,
+                            tela=tela,
+                            arquivos=arquivos,
+                            relogio=relogio,
+                            handle=handle,
+                            sessao_servidor=sessao_servidor,
+                            ev_dir=ev_dir,
+                            salvar=deps.salvar_evidencias,
+                            svg=svg,
+                        )
+                        and acao_ok
+                    )
+                elif acao == "gm_comandos":
+                    acao_ok = (
+                        executar_acao_gm_comandos(
+                            log_canal=log_canal,
+                            janela=janela,
+                            entrada=entrada,
+                            tela=tela,
+                            arquivos=arquivos,
+                            relogio=relogio,
+                            handle=handle,
+                            sessao_servidor=sessao_servidor,
+                            ev_dir=ev_dir,
+                            salvar=deps.salvar_evidencias,
+                            svg=svg,
+                        )
+                        and acao_ok
+                    )
+                elif acao == "gm_recusa":
+                    acao_ok = (
+                        executar_acao_gm_recusa(
+                            log_canal=log_canal,
+                            janela=janela,
+                            entrada=entrada,
+                            tela=tela,
+                            arquivos=arquivos,
+                            relogio=relogio,
+                            handle=handle,
+                            sessao_servidor=sessao_servidor,
+                            ev_dir=ev_dir,
+                            salvar=deps.salvar_evidencias,
+                            svg=svg,
+                        )
+                        and acao_ok
+                    )
+                elif acao == "gm_save":
+                    acao_ok = (
+                        executar_acao_gm_save(
+                            log_canal=log_canal,
+                            janela=janela,
+                            entrada=entrada,
+                            tela=tela,
+                            arquivos=arquivos,
+                            relogio=relogio,
+                            handle=handle,
+                            sessao_servidor=sessao_servidor,
+                            ev_dir=ev_dir,
+                            salvar=deps.salvar_evidencias,
+                            svg=svg,
+                        )
+                        and acao_ok
+                    )
+                elif acao == "gm_relogin":
+                    acao_ok = (
+                        executar_acao_gm_relogin(
+                            log_canal=log_canal,
+                            janela=janela,
+                            entrada=entrada,
+                            tela=tela,
+                            arquivos=arquivos,
+                            relogio=relogio,
+                            handle=handle,
+                            sessao_servidor=sessao_servidor,
+                            linha_em_cena=linha_em_cena,
+                            ev_dir=ev_dir,
+                            salvar=deps.salvar_evidencias,
+                            svg=svg,
+                            entrada_esperada=deps.relogin_entrada,
                         )
                         and acao_ok
                     )

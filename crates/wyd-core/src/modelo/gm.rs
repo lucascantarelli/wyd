@@ -17,7 +17,7 @@ pub struct GmMudancaDeItem {
     pub after: Option<ItemResumo>,
 }
 
-/// Conjunto de campos absolutos aplicados pelo comando `+set`/`+item`.
+/// Conjunto de campos absolutos aplicados pelos comandos `/gm set` e `/gm item`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct GmAjuste {
     /// Nível (`1..=400`).

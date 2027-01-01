@@ -9,7 +9,7 @@
 > Base medida em 2026-11-20: `planejamento-0.1.0/wyd-portal/` tinha **2 arquivos** (`.gitkeep` e
 > `wyd-portal-prompt.md`, 148 linhas) e nenhuma página de planejamento. Nada de código existia em
 > `wyd-portal/` naquela data. Em **2026-12-04** o portal é um site Next.js com as 12 fatias F0–F11
-> entregues (PR #336; F0 `#160` e F1–F11 `#161`–`#171`): 19 páginas, 22 rotas de API, domínio em `src/dominio/` e casos de uso em `src/aplicacao/`,
+> entregues (PR #336; F0 `#160` e F1–F11 `#161`–`#171`): 19 páginas, 23 rotas de API, domínio em `src/dominio/` e casos de uso em `src/aplicacao/`,
 > E2E em `tests/e2e/planejamento.mjs` e job `portal` no CI.
 >
 > Referência, nunca fonte: o prompt do portal (`wyd-portal-prompt.md`) é **orientação de produto**
@@ -81,7 +81,7 @@ Medido em 2026-12-04, neste diretório:
 | Requisitos não funcionais | 10 | `docs/specs/requisitos.md` §5 (7 de 2026-11-20 + 3 de armaria e mercado) |
 | Lacunas abertas | 0 | `lacunas.md` §1 (10 fechadas, `LAC-POR-01` a `LAC-POR-10`; `LAC-POR-10` fechada em 2026-12-06) |
 | Rotas mapeadas | 50 | `docs/arquitetura/rotas-e-permissoes.md` §2–§3 (43 até 2026-11-22 + 7 de armaria/mercado) |
-| Rotas implementadas | 19 páginas + 22 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` (2026-12-04) |
+| Rotas implementadas | 19 páginas + 23 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` (2026-12-31: inclui `/api/health`) |
 | Tabelas do `wyd-db` citadas | 52 (51 com DDL) + views; as 11 do mercado têm DDL no lote `0034`; as quatro views de armaria têm DDL no `0029` desde o PR #336, as duas da home/ranking no `0037` (2026-12-08) e as dez leituras de `game` do portal no `0038` (2026-12-10) | `docs/arquitetura/consumo-do-banco.md` §7 e §7.1 |
 | Issues | **0 abertas, 12 entregues** | `gh issue list --label area/wyd-portal --state all` (2026-12-04); F0 #160 e F1–F11 #161–#171 fechadas |
 

@@ -105,6 +105,7 @@ services:
       WYD_SERVER_CONTROL_TLS_CA: /run/wyd/certs/ca.crt
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
       WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
+      WYD_SERVER_GM_COMMANDS: ${WYD_SERVER_GM_COMMANDS:-}
       # O dreno usa o papel de runtime `wyd_game` dentro da rede `wyd`.
       WYD_DB_URL_GAME: postgres://wyd_game:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       WYD_SERVER_DELIVERY_INTERVAL_MS: ${WYD_SERVER_DELIVERY_INTERVAL_MS:-1000}
@@ -156,6 +157,7 @@ services:
       WYD_SERVER_CONTROL_TLS_CA: /run/wyd/certs/ca.crt
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
       WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
+      WYD_SERVER_GM_COMMANDS: ${WYD_SERVER_GM_COMMANDS:-}
       # O dreno usa o papel de runtime `wyd_game` dentro da rede `wyd`.
       WYD_DB_URL_GAME: postgres://wyd_game:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       WYD_SERVER_DELIVERY_INTERVAL_MS: ${WYD_SERVER_DELIVERY_INTERVAL_MS:-1000}

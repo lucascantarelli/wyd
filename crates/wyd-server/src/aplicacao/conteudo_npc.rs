@@ -139,6 +139,7 @@ mod testes {
             compra_override: None,
             venda_override: None,
             volatil: false,
+            grade: 0,
         }];
         let (npcs, catalogo) = carregar_mapa_com_loja(
             0,

@@ -1,4 +1,4 @@
-//! Handler CPSock dos comandos de GM (`MessageWhisper` ao alvo `gm`, prefixo `+`).
+//! Handler CPSock dos comandos de GM (`MessageWhisper` ao alvo `gm`, `/gm <comando>`).
 //!
 //! Gate: feature flag `gm-commands` (`WYD_SERVER_GM_COMMANDS=1`) + conta com
 //! papel `moderator`/`admin` em `game.account.role` (`atributos_de_chat.staff`).
@@ -8,21 +8,20 @@
 mod ajuste;
 mod auditoria;
 mod deslocamento;
+mod execucao;
+mod extra;
 
 use wyd_core::modelo::id::SessionId;
-use wyd_core::modelo::posicao::Ponto;
 use wyd_protocol::payload::MessageWhisper;
 
-use crate::aplicacao::sessao_persistida::{ErroSessaoPersistida, SessaoAberta, SessoesDoCanal};
-use crate::dominio::gm::{self, ComandoGm, RecusaGm};
+use crate::aplicacao::sessao_persistida::{SessaoAberta, SessoesDoCanal};
+use crate::dominio::gm::{self, RecusaGm};
 
 use super::conexao::Escritor;
 use super::resposta;
 use super::servidor::log;
 use super::visibilidade::CentralDeCena;
 use super::Erro;
-use auditoria::{auditar, nome_do_comando};
-use deslocamento::mover_para;
 
 pub(super) fn tratar(
     escritor: &Escritor,
@@ -94,7 +93,7 @@ pub(super) fn tratar(
             return painel(escritor, key_word, "GM: falha ao validar permissao");
         }
     }
-    executar(
+    execucao::executar(
         escritor,
         sessoes,
         aberta,
@@ -116,156 +115,4 @@ fn recusar(escritor: &Escritor, key_word: u8, sessao: SessionId, motivo: &str) -
 
 fn painel(escritor: &Escritor, key_word: u8, texto: &str) -> Result<(), Erro> {
     resposta::responder_mensagem_painel(escritor, key_word, texto)
-}
-
-fn executar(
-    escritor: &Escritor,
-    sessoes: &SessoesDoCanal,
-    aberta: &SessaoAberta,
-    key_word: u8,
-    cena: &CentralDeCena,
-    personagem: &wyd_core::modelo::personagem::PersonagemResumo,
-    comando: ComandoGm,
-) -> Result<(), Erro> {
-    let sessao = aberta.session_id;
-    let nome_comando = nome_do_comando(&comando);
-    match comando {
-        ComandoGm::Teleport { x, y } => mover_para(
-            escritor,
-            sessoes,
-            aberta,
-            key_word,
-            cena,
-            "teleport",
-            Ponto::novo(x, y),
-        ),
-        ComandoGm::Goto { alvo } => {
-            let Some((_, destino)) = cena.sessao_por_nome(&alvo) else {
-                auditar(aberta, sessao, "goto", "alvo_ausente", None);
-                return painel(escritor, key_word, "GM: alvo nao encontrado");
-            };
-            mover_para(
-                escritor, sessoes, aberta, key_word, cena, "goto", destino,
-            )
-        }
-        ComandoGm::Set { campo, valor } => {
-            let ajuste = match ajuste::de_set(campo, valor, personagem) {
-                Ok(ajuste) => ajuste,
-                Err(mensagem) => {
-                    auditar(aberta, sessao, "set", "valor_invalido", None);
-                    return painel(escritor, key_word, mensagem);
-                }
-            };
-            aplicar(escritor, sessoes, aberta, key_word, cena, &ajuste, "set")
-        }
-        ComandoGm::Item { index, qty } => {
-            let ajuste = match ajuste::de_item(index, qty, personagem) {
-                Ok(ajuste) => ajuste,
-                Err(mensagem) => {
-                    auditar(aberta, sessao, "item", "mochila_cheia", None);
-                    return painel(escritor, key_word, mensagem);
-                }
-            };
-            aplicar(escritor, sessoes, aberta, key_word, cena, &ajuste, "item")?;
-            if let Some(mudanca) = &ajuste.item {
-                let slot = i16::from(mudanca.slot.saturating_sub(16));
-                let item = mudanca.after.unwrap_or_default();
-                super::resposta_comercio::responder_send_item_carry(
-                    escritor,
-                    key_word,
-                    super::selecao::client_id(sessao),
-                    slot,
-                    item,
-                    personagem.class,
-                )?;
-            }
-            Ok(())
-        }
-        ComandoGm::Heal => {
-            let ajuste = wyd_core::modelo::gm::GmAjuste {
-                hp: Some(personagem.hp_max),
-                mp: Some(personagem.mp_max),
-                ..Default::default()
-            };
-            aplicar(escritor, sessoes, aberta, key_word, cena, &ajuste, "heal")
-        }
-        ComandoGm::Notice { texto } => {
-            let destinos = cena.anunciar_painel_gm(&format!("[GM] {texto}"));
-            log(
-                "info",
-                "login",
-                &format!(
-                    "result=gm_comando sessao={} conta={} comando=notice resultado=ok destinos={destinos}",
-                    sessao.get(),
-                    aberta.account_id.get()
-                ),
-            );
-            painel(escritor, key_word, "GM: aviso enviado")
-        }
-        ComandoGm::Save => {
-            auditar(aberta, sessao, "save", "ok", None);
-            painel(escritor, key_word, "GM: estado persistido")
-        }
-    }
-    .inspect_err(|_erro| {
-        log(
-            "warn",
-            "login",
-            &format!(
-                "result=gm_comando sessao={} comando={nome_comando} resultado=erro",
-                sessao.get()
-            ),
-        );
-    })
-}
-
-fn aplicar(
-    escritor: &Escritor,
-    sessoes: &SessoesDoCanal,
-    aberta: &SessaoAberta,
-    key_word: u8,
-    cena: &CentralDeCena,
-    ajuste: &wyd_core::modelo::gm::GmAjuste,
-    comando: &str,
-) -> Result<(), Erro> {
-    let sessao = aberta.session_id;
-    let Some(personagem) = cena.personagem_da_sessao(sessao) else {
-        return painel(escritor, key_word, "GM: personagem ausente");
-    };
-    match sessoes.aplicar_gm(sessao, aberta.account_id, personagem.character_id, ajuste) {
-        Ok(()) => {}
-        Err(erro) => {
-            log(
-                "warn",
-                "login",
-                &format!(
-                    "result=gm_comando sessao={} conta={} comando={comando} resultado=persistencia_recusada erro={erro}",
-                    sessao.get(),
-                    aberta.account_id.get()
-                ),
-            );
-            if matches!(
-                erro,
-                ErroSessaoPersistida::Persistencia(
-                    wyd_core::porta::core_repository::StoreError::CommitUncertain
-                )
-            ) {
-                return Err(Erro::Persistencia(format!("gm incerto: {erro}")));
-            }
-            return painel(escritor, key_word, "GM: falha ao persistir");
-        }
-    }
-    let Some(updated) = cena.aplicar_ajuste_gm(sessao, ajuste) else {
-        auditar(aberta, sessao, comando, "cena_ausente", None);
-        return painel(escritor, key_word, "GM: cena indisponivel");
-    };
-    cena.anunciar_ajuste_gm(sessao);
-    super::resposta_comercio::responder_update_etc(
-        escritor,
-        key_word,
-        super::selecao::client_id(sessao),
-        &updated,
-    )?;
-    auditar(aberta, sessao, comando, "ok", None);
-    painel(escritor, key_word, "GM: ok")
 }

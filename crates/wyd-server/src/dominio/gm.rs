@@ -1,14 +1,14 @@
 //! Interpretação pura dos comandos de GM enviados por sussurro ao alvo `gm`.
 //!
-//! O comando usa o prefixo `+` (referência WYD legado: sussurro para `gm` com
-//! `+comando`) e não altera o comportamento normal do jogo quando a feature flag
-//! de teste está desligada. A autorização (papel `moderator`/`admin` em
-//! `game.account.role` + flag) fica no caso de uso; aqui só se interpreta texto.
+//! O cliente 7662 transforma `/gm <comando>` em `MessageWhisper` ao alvo `gm`
+//! com o restante da linha no texto (`move 2095,2050`). A autorização
+//! (papel `moderator`/`admin` em `game.account.role` + flag) fica no caso de
+//! uso; aqui só se interpreta texto.
 
 /// Flag de processamento dos comandos de GM (desligada por padrão).
 pub const FEATURE_GM_COMMANDS: &str = "gm-commands";
 
-/// Campo aceito por `+set <campo> <valor>`.
+/// Campo aceito por `/gm set <campo> <valor>`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CampoGm {
     /// Nível.
@@ -62,30 +62,30 @@ pub enum CampoGm {
 }
 
 impl CampoGm {
-    /// Resolve o nome do campo (sem diferenciar caixa).
+    /// Resolve o nome canônico do campo (sem diferenciar caixa).
     #[must_use]
     pub fn de_nome(nome: &str) -> Option<Self> {
         Some(match nome.to_ascii_lowercase().as_str() {
-            "level" | "nivel" => Self::Level,
-            "exp" | "experiencia" => Self::Exp,
-            "coin" | "ouro" => Self::Coin,
+            "level" => Self::Level,
+            "exp" => Self::Exp,
+            "coin" => Self::Coin,
             "hp" => Self::Hp,
             "mp" => Self::Mp,
-            "magic" | "magia" => Self::Magic,
+            "magic" => Self::Magic,
             "learned" => Self::Learned,
-            "skillbonus" | "skill_bonus" => Self::SkillBonus,
-            "scorebonus" | "score_bonus" => Self::ScoreBonus,
-            "specialbonus" | "special_bonus" => Self::SpecialBonus,
-            "critical" | "critico" => Self::Critical,
-            "savemana" | "save_mana" => Self::SaveMana,
-            "str" | "forca" => Self::Str,
-            "int" | "inteligencia" => Self::Int,
-            "dex" | "destreza" => Self::Dex,
-            "con" | "constituicao" => Self::Con,
-            "ac" | "armadura" => Self::Ac,
-            "damage" | "dano" => Self::Damage,
-            "attackrun" | "attack_run" => Self::AttackRun,
-            "cp" | "chaos" => Self::Cp,
+            "skillbonus" => Self::SkillBonus,
+            "scorebonus" => Self::ScoreBonus,
+            "specialbonus" => Self::SpecialBonus,
+            "critical" => Self::Critical,
+            "savemana" => Self::SaveMana,
+            "str" => Self::Str,
+            "int" => Self::Int,
+            "dex" => Self::Dex,
+            "con" => Self::Con,
+            "ac" => Self::Ac,
+            "damage" => Self::Damage,
+            "attackrun" => Self::AttackRun,
+            "cp" => Self::Cp,
             "special1" => Self::Special1,
             "special2" => Self::Special2,
             "special3" => Self::Special3,
@@ -110,8 +110,10 @@ pub enum ComandoGm {
         /// Nome do alvo.
         alvo: String,
     },
-    /// Ajusta um campo do personagem.
+    /// Ajusta um campo do personagem executante ou de outro personagem em cena.
     Set {
+        /// Nome do personagem alvo; `None` ajusta o próprio executante.
+        alvo: Option<String>,
         /// Campo ajustado.
         campo: CampoGm,
         /// Valor absoluto.
@@ -131,14 +133,38 @@ pub enum ComandoGm {
         /// Texto do aviso.
         texto: String,
     },
-    /// Confirma que o estado já é persistido a cada comando; sem alteração.
+    /// Persiste imediatamente o estado do personagem executante.
     Save,
+    /// Encerra a conexão de outro personagem em cena.
+    Kick {
+        /// Nome do alvo.
+        alvo: String,
+    },
+    /// Silencia ou libera o chat de outro personagem em cena.
+    Mute {
+        /// Nome do alvo.
+        alvo: String,
+        /// `true` para silenciar; `false` para liberar.
+        ativo: bool,
+    },
+    /// Alterna a cópia do chat de outro personagem para o executante.
+    Snoop {
+        /// Nome do alvo.
+        alvo: String,
+    },
+    /// Teleporta todos os personagens em cena para a posição do executante.
+    AllSummon,
+    /// Cria um mob combatente na posição do executante.
+    Create {
+        /// `MobID` do template em cena.
+        mob_id: u16,
+    },
 }
 
 /// Falha de interpretação de um sussurro de comando.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RecusaGm {
-    /// Texto vazio ou sem `+comando`.
+    /// Texto vazio ou sem comando.
     Vazio,
     /// Comando desconhecido.
     Desconhecido(String),
@@ -151,106 +177,15 @@ impl RecusaGm {
     #[must_use]
     pub fn mensagem(&self) -> &'static str {
         match self {
-            Self::Vazio => "GM: use +comando",
+            Self::Vazio => "GM: use /gm comando",
             Self::Desconhecido(_) => "GM: comando desconhecido",
             Self::UsoInvalido => "GM: uso invalido",
         }
     }
 }
 
-/// `true` quando o sussurro é endereçado ao alvo `gm` e começa com `+`.
-#[must_use]
-pub fn eh_sussurro_gm(alvo: &[u8], texto: &[u8]) -> bool {
-    let alvo = alvo.trim_ascii();
-    let alvo = alvo.strip_prefix(b"/").unwrap_or(alvo);
-    alvo.eq_ignore_ascii_case(b"gm") && texto.trim_ascii().starts_with(b"+")
-}
-
-/// Interpreta o texto de um sussurro de GM (inclui o prefixo `+`).
-pub fn interpretar(texto: &[u8]) -> Result<ComandoGm, RecusaGm> {
-    let texto = std::str::from_utf8(texto).map_err(|_| RecusaGm::UsoInvalido)?;
-    let texto = texto.trim().trim_start_matches('+').trim();
-    if texto.is_empty() {
-        return Err(RecusaGm::Vazio);
-    }
-    let mut partes = texto.split_whitespace();
-    let primeiro = partes.next().unwrap_or("");
-    let comando = primeiro.to_ascii_lowercase();
-    match comando.as_str() {
-        "teleport" | "tp" | "trn" => {
-            let x = inteiro(partes.next())?;
-            let y = inteiro(partes.next())?;
-            if partes.next().is_some() || !(0..=32_767).contains(&x) || !(0..=32_767).contains(&y) {
-                return Err(RecusaGm::UsoInvalido);
-            }
-            Ok(ComandoGm::Teleport {
-                x: i32::try_from(x).map_err(|_| RecusaGm::UsoInvalido)?,
-                y: i32::try_from(y).map_err(|_| RecusaGm::UsoInvalido)?,
-            })
-        }
-        "goto" => {
-            let alvo = partes.collect::<Vec<_>>().join(" ");
-            if alvo.is_empty() || alvo.len() > 16 {
-                return Err(RecusaGm::UsoInvalido);
-            }
-            Ok(ComandoGm::Goto { alvo })
-        }
-        "set" => {
-            let campo =
-                CampoGm::de_nome(partes.next().unwrap_or("")).ok_or(RecusaGm::UsoInvalido)?;
-            let valor = inteiro(partes.next())?;
-            if partes.next().is_some() || valor < 0 {
-                return Err(RecusaGm::UsoInvalido);
-            }
-            Ok(ComandoGm::Set { campo, valor })
-        }
-        "item" | "give" => {
-            let index = inteiro(partes.next())?;
-            if !(1..=32_767).contains(&index) {
-                return Err(RecusaGm::UsoInvalido);
-            }
-            let qty = match partes.next() {
-                Some(valor) => inteiro(Some(valor))?,
-                None => 1,
-            };
-            if partes.next().is_some() || !(1..=9999).contains(&qty) {
-                return Err(RecusaGm::UsoInvalido);
-            }
-            Ok(ComandoGm::Item {
-                index: i16::try_from(index).map_err(|_| RecusaGm::UsoInvalido)?,
-                qty: i32::try_from(qty).map_err(|_| RecusaGm::UsoInvalido)?,
-            })
-        }
-        "heal" | "curar" => {
-            if partes.next().is_some() {
-                return Err(RecusaGm::UsoInvalido);
-            }
-            Ok(ComandoGm::Heal)
-        }
-        "notice" | "aviso" => {
-            let texto = texto[primeiro.len()..].trim();
-            if texto.is_empty() {
-                return Err(RecusaGm::UsoInvalido);
-            }
-            Ok(ComandoGm::Notice {
-                texto: texto.to_owned(),
-            })
-        }
-        "save" | "salvar" => {
-            if partes.next().is_some() {
-                return Err(RecusaGm::UsoInvalido);
-            }
-            Ok(ComandoGm::Save)
-        }
-        outro => Err(RecusaGm::Desconhecido(outro.to_owned())),
-    }
-}
-
-fn inteiro(valor: Option<&str>) -> Result<i64, RecusaGm> {
-    valor
-        .and_then(|texto| texto.parse::<i64>().ok())
-        .ok_or(RecusaGm::UsoInvalido)
-}
+mod entrada;
+pub use entrada::{eh_sussurro_gm, interpretar};
 
 #[cfg(test)]
 mod testes;

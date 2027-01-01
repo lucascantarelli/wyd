@@ -169,7 +169,7 @@ impl CentralDeCena {
             let Some(atacante_ref) = mapa.get(&sessao) else {
                 break;
             };
-            let exp_total = mobs::exp_base(&atacante_ref.personagem, &abate.mob);
+            let exp_total = mobs::exp_base(&atacante_ref.personagem, &abate.mob, &self.catalogo);
             let nivel_matador = atacante_ref.personagem.level;
             let mut ids = dados.party.clone();
             if !ids.contains(&sessao) {

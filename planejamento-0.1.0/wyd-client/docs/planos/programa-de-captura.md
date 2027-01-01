@@ -192,10 +192,37 @@ básicas (`F-login` → `F-cena` → `F-inventario`).
 | 16 | **`F-cidade`** | cidade viva: spawn de NPC em Armia, `REQShopList`/`ShopList`, `Buy`/`Sell` e baú `merchant=2` (`TradingItem`/`Deposit`/`Withdraw`/`CloseCargo`) (`lacunas.md` §45) | layout dos frames de NPC/loja/baú, preços, recusa sem ouro, ordem `Buy`/`UpdateEtc`/`SendItem` e moeda do baú | `F-inventario`; servidor com `wyd_test`/seeds atuais e NPCs do mapa 0 |
 | 17 | **`F-treino`** | Campo de Treinamento: diálogo dos treinadores/chefe (`merchant` 36/40/41/100), quest de 4 etapas e recompensa (`lacunas.md` §45) | literal do diálogo, aceite/progresso/conclusão e estado de `character_quest` como segunda leitura | `F-cidade`; personagem Aprendiz no Campo |
 | 18 | **`F-regeneracao`** | regeneração natural de HP/MP, poções 400–409 e familiares 753/769/1726 (`lacunas.md` §47) | valores de tela de HP/MP, `SetHpMp`/`UpdateScore`, `SendItem` da poção, Nyerds sem `RemoveMob::DEATH` | `F-combate`; itens de poção e familiar no inventário; `PotionDelay` observável |
-| 19 | **`F-gm`** | comandos de GM por sussurro (`+teleport`, `+set`, `+item`, `+heal`, `+notice`, `+save`) e `MessagePanel` (`lacunas.md` §48) | `MessageWhisper` ao alvo `gm`/`/GM`, respostas de cena e persistência; flag `WYD_SERVER_GM_COMMANDS=1` e conta `moderator`/`admin` | `F-cena`; servidor com a flag ligada; conta admin oficial |
+| 19 | **`F-gm`** | comandos de GM por sussurro (`/gm move x,y`, `/gm goto`, `/gm set`, `/gm item`, `/gm heal`, `/gm notice`, `/gm save`) e `MessagePanel` (`lacunas.md` §48) | `MessageWhisper` ao alvo `gm`, respostas de cena e persistência; flag `WYD_SERVER_GM_COMMANDS=1` e conta `moderator`/`admin`; ações automáticas `gm_comandos`, `gm_recusa` (flag/papel), `gm_save`/`gm_relogin` e `gm dois-clientes` (`move`/`notice`/`goto` entre A/B) | `F-cena`; servidor com a flag ligada; conta admin oficial (`Aegis` na vaga 0); segundo cliente `client-b` (`Sylph` na vaga 0) |
 | 20 | **`F-arch`** | fluxo Mortal→Arch: Oráculo (`merchant=131`), Rei (`merchant=132`), quests `a_procura_da_vida_eterna`/`um_novo_comeco`, Pedra 1742, Sephirot 1760..1763 e refresh `CNFNewCharacter` (`lacunas.md` §49) | `_MSG_Quest` com `confirm=0`/`confirm!=0`, fala pelo `mob_id`, `SendItem` do consumo, Arch na vaga 1 e lista atualizada sem novo login | `F-treino`; personagem Mortal com os itens de objetivo e de criação; NPCs 6312/6313 no seed |
 | 21 | **`F-pvp`** | PvP em cidade/Arena_PvP, morte, `Restart` e chaos (`lacunas.md` §46) | `Attack` em `Arena_PvP` de Armia, `RemoveMob::DEATH`, tela de morte, `Restart` com penalidade e `Action Effect=1` | `F-combate`; dois clientes em canais/loopbacks distintos; personagens no respawn oficial `(2096,2096)` e teleporte GM para a arena |
 | — | **`F-troca`** / **`F-party`** | fio de `MSG_Trade` e `MSG_Party*` (`G-04`/`G-06`, `lacunas.md` §48) | **bloqueado**: o domínio/sessão e a persistência existem, mas o handler de fio/frames não está implementado; não há passo executável no cliente | captura/layout `H` e handler CPSock antes de abrir guia; guilda segue igualmente sem handler |
+
+**`F-gm` — pendências `H` de 2026-12-31 fechadas (`V`):** `captura-gm-recusa-flag-2026-12-31-01`
+(sessão 123, `motivo=flag_desligada`), `captura-gm-recusa-papel-2026-12-31-01` (sessão 124,
+`motivo=sem_permissao`), `captura-gm-dois-clientes-2026-12-31-01` (A=125/B=126, `notice` com
+`destinos=2` visível em B e `goto Sylph` em `2135,2147`), `captura-gm-save-2026-12-31-03`
+(sessão 130, `level=399`, `pos=2145,2147`, `version=114`) e
+`captura-gm-relogin-2026-12-31-03` (sessão 131, `em_cena` em `2096,2096`, tela com `Nv 399 Aegis`,
+restauração para `level=400`/`2096,2096`/`version=117`) fecharam `ok=true`,
+`arquivos_originais=true`, `verify=0`, `restore=0`. Em seguida,
+`captura-gm-save-2026-12-31-04` (sessão 135) salvou `level=399`/`pos=2145,2147`/`version=124`, o
+setup local ajustou `last_city=4` (Noatum legado) e `captura-gm-relogin-2026-12-31-04` (sessão 136,
+`--relogin-entrada 2145,2147`) confirmou `em_cena` em `pos_x=2145 pos_y=2147`, com restauração
+para `level=400`/`pos=2096,2096`/`last_city=0`/`version=127` (`ok=true`, `arquivos_originais=true`,
+`verify=0`, `restore=0`). Fica registrada a regra de entrada: `last_city=0` → spawn `(2096,2096)` e
+`last_city=4` legado → posição salva (`posicao_de_entrada`); o aceite/golden e a segunda leitura
+seguem pendentes.
+
+**`F-habilidades` — pendência `H` fechada em 2026-12-31 (`V`):** `skillmaster-2026-12-31-05`
+(`F-habilidades`, `sessao_servidor=134`) abriu os 4 Skillmasters reais de Armia e enviou `ApplyBonus`
+tipo 2 pelo relay dev-only: sucesso no `Cap.Cavaleiros` (`detail=5000`, `skill_bonus=873`,
+`learned_skill_mask=127`, `coin=1000000000`) e recusas `ja_aprendida` (repetição do 5000) e
+`classe_diferente` (`detail=5024/5048/5072` nos outros 3). Fechou `ok=true`,
+`arquivos_originais=true`, `verify=0`, `restore=0`; telas em
+`D:/WYD/evidencias/captura-skillmaster-2026-12-31-05`. Quatro Skillmasters duplicados fora de Armia
+(ids 37, 263, 464 e 2843) foram removidos do seed e do banco; uso/cooldown de skill seguem `H` e a
+segunda leitura está preparada em `D:/WYD/capture/skillmaster-2026-12-31-05/segunda-leitura.md`,
+aguardando a assinatura do QA.
 
 **Fora de escopo desta rodada:** os `H` de montaria, refino (`EF_SANC`/fila de entrega), `SameClan`/`Guilty`/
 guerra de PvP e progressão do Arch além da ficha base (`+8`/nível 370) não têm caminho implementado no

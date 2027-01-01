@@ -109,6 +109,7 @@ pub(super) fn catalogo() -> Arc<CatalogoDeLoja> {
                 compra_override: None,
                 venda_override: None,
                 volatil: false,
+                grade: 0,
             },
             LinhaDeCatalogo {
                 item_index: 1553,
@@ -116,6 +117,7 @@ pub(super) fn catalogo() -> Arc<CatalogoDeLoja> {
                 compra_override: None,
                 venda_override: None,
                 volatil: false,
+                grade: 3,
             },
             LinhaDeCatalogo {
                 item_index: 2000,
@@ -123,6 +125,7 @@ pub(super) fn catalogo() -> Arc<CatalogoDeLoja> {
                 compra_override: Some(1_000),
                 venda_override: Some(700),
                 volatil: false,
+                grade: 2,
             },
             LinhaDeCatalogo {
                 item_index: 400,
@@ -130,6 +133,7 @@ pub(super) fn catalogo() -> Arc<CatalogoDeLoja> {
                 compra_override: None,
                 venda_override: None,
                 volatil: true,
+                grade: 0,
             },
         ])
         .expect("catálogo"),

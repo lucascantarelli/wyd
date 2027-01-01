@@ -19,7 +19,7 @@
 > `ListenerTokio`/`ConexaoDeRede`/`RuntimeTokio`/`EscritorTokio` sobre o perfil medido, sem duplicar
 > regra no adaptador; a verificação pós-`N4` em loopback está na §4.6.4 da medição (bots,
 > `TooManyTotal`, `TimeoutHandshake`, `TimeoutIdle` e HTTP sem erros). A `N5` foi fechada em 2026-12-17:
-> `tests/guardas.rs` (5 testes) e `tests/guardas/regras.rs` guardam a fronteira de importação/camadas, o
+> `tests/qualidade/guardas.rs` (5 testes) e `tests/qualidade/guardas/regras.rs` guardam a fronteira de importação/camadas, o
 > confinamento do `tokio` em `adaptador/tokio` e o teto de 300 linhas de `src/`. A revisão da `N4`
 > (2026-12-18) corrigiu o prazo total do handshake (bytes durante o handshake não renovam
 > `TimeoutHandshake`), adicionou testes de handshake lento e de serialização de escritores concorrentes,
@@ -103,12 +103,12 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 80% de ramo passa a ter passo |
 | `Q10` `tests/` | **A** — fora do denominador | regex de `tests/` no relatório deste crate |
-| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje; a guarda foi executada na `N5` (`tests/guardas.rs`/`tests/guardas/regras.rs`, 2026-12-17) |
+| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje; a guarda foi executada na `N5` (`tests/qualidade/guardas.rs`/`tests/qualidade/guardas/regras.rs`, 2026-12-17) |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `N0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
-| `Q19` guarda | **A** — teste na fase de guarda | a guarda foi executada na `N5` (`tests/guardas.rs`/`tests/guardas/regras.rs`): reprova pelo caminho do módulo, com árvore sintética 300 aceito/301 reprovado |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda foi executada na `N5` (`tests/qualidade/guardas.rs`/`tests/qualidade/guardas/regras.rs`): reprova pelo caminho do módulo, com árvore sintética 300 aceito/301 reprovado |
 
 ## 6. Decisão registrada — como medir o limite
 

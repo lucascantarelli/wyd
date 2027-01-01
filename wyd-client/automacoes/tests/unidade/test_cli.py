@@ -27,6 +27,7 @@ def test_sem_argumentos_mostra_ajuda() -> None:
     resultado = runner.invoke(app, [])
     assert "diagnostico" in resultado.output
     assert "captura" in resultado.output
+    assert "gm" in resultado.output
     assert "launcher" in resultado.output
     assert "relay" in resultado.output
     assert "login" in resultado.output
@@ -54,6 +55,13 @@ def test_ajuda_dos_subcomandos() -> None:
     assert "--intervalo-s" in observar.output
     assert "--parada" in observar.output
     assert "--max-pngs" in observar.output
+    gm = runner.invoke(app, ["gm", "--help"])
+    assert gm.exit_code == 0
+    assert "dois-clientes" in gm.output
+    gm_dois = runner.invoke(app, ["gm", "dois-clientes", "--help"])
+    assert gm_dois.exit_code == 0
+    assert "--alvo-b" in gm_dois.output
+    assert "--log-servidor" in gm_dois.output
 
 
 def test_sombra_observar_exige_windows(monkeypatch: pytest.MonkeyPatch) -> None:

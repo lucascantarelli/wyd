@@ -94,12 +94,11 @@ fn score_para_wire(score: &ScoreResumo, classe: i16) -> StructScore {
 }
 
 pub(super) fn score_corrente(personagem: &PersonagemResumo) -> StructScore {
-    let mut score = score_para_wire(&personagem.current_score, personagem.class);
+    let recalculado = crate::dominio::score::tem_base(personagem)
+        .then(|| crate::dominio::score::recalcular(personagem));
+    let origem = recalculado.as_ref().unwrap_or(&personagem.current_score);
+    let mut score = score_para_wire(origem, personagem.class);
     score.level = nivel_para_wire(personagem.level);
-    score.max_hp = personagem.hp_max;
-    score.max_mp = personagem.mp_max;
-    score.hp = personagem.hp;
-    score.mp = personagem.mp;
     score.attack_run = attack_run_com_montaria(score.attack_run, personagem.equip[14].index > 0);
     score
 }

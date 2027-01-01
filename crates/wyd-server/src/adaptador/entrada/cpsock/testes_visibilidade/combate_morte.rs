@@ -53,6 +53,10 @@ fn atacante_de_abate() -> PersonagemResumo {
     atacante.coin = 1_000;
     atacante.current_score.level = 1;
     atacante.base_score.level = 1;
+    atacante.base_score.strength = 8;
+    atacante.base_score.intelligence = 9;
+    atacante.base_score.dexterity = 13;
+    atacante.base_score.constitution = 6;
     atacante.current_score.ac = 0;
     atacante.current_score.dexterity = 0;
     atacante.critical = 0;

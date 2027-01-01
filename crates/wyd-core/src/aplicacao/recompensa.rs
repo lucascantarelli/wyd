@@ -9,7 +9,9 @@ use std::collections::HashSet;
 
 use crate::modelo::id::{AccountId, CharacterId, SessionId};
 use crate::modelo::personagem::ItemResumo;
-use crate::modelo::recompensa::{CarryItemChange, ChaosSave, CharacterRewardSave, EquipItemChange};
+use crate::modelo::recompensa::{
+    BonusDeNivel, CarryItemChange, ChaosSave, CharacterRewardSave, EquipItemChange,
+};
 use crate::modelo::sessao::{CommitReceipt, Operacao, UnitOfWork};
 use crate::porta::core_repository::{CoreRepository, InvariantViolation, StoreError};
 
@@ -96,6 +98,13 @@ fn recompensa_valida(save: &CharacterRewardSave) -> bool {
     {
         return false;
     }
+    if save
+        .bonus_de_nivel
+        .as_ref()
+        .is_some_and(|bonus| save.level_after <= save.level_expected || !bonus_valido(bonus))
+    {
+        return false;
+    }
     let mudou_chaos = save.chaos.as_ref().is_some_and(ChaosSave::mudou);
     if save.exp_after == save.exp_expected
         && save.level_after == save.level_expected
@@ -110,6 +119,18 @@ fn recompensa_valida(save: &CharacterRewardSave) -> bool {
     save.items.iter().all(|mudanca| {
         mudanca.slot <= MAX_SLOT_MOCHILA && slots.insert(mudanca.slot) && mudanca_valida(mudanca)
     })
+}
+
+fn bonus_valido(bonus: &BonusDeNivel) -> bool {
+    [
+        (bonus.score_bonus_expected, bonus.score_bonus_after),
+        (bonus.special_bonus_expected, bonus.special_bonus_after),
+        (bonus.skill_bonus_expected, bonus.skill_bonus_after),
+        (bonus.base_ac_expected, bonus.base_ac_after),
+        (bonus.current_ac_expected, bonus.current_ac_after),
+    ]
+    .into_iter()
+    .all(|(expected, after)| expected >= 0 && after >= expected)
 }
 
 fn chaos_valido(chaos: &ChaosSave) -> bool {

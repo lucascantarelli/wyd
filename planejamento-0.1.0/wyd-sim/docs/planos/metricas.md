@@ -33,8 +33,8 @@ Comandos executados na raiz do repositório.
 | linhas em `crates/wyd-sim/src` | **1321** | `find crates/wyd-sim/src -name '*.rs' -exec cat {} + \| wc -l` |
 | arquivos `.rs` em `crates/wyd-sim/tests` | **11** | `find crates/wyd-sim/tests -name '*.rs' \| wc -l` |
 | linhas em `crates/wyd-sim/tests` (`.rs`) | **1083** | `find crates/wyd-sim/tests -name '*.rs' -exec wc -l {} +` |
-| módulos acima de 300 linhas em `src/` e `tests/` | **0** | guarda em `tests/contrato/guardas.rs` |
-| dependências de produção no `Cargo.toml` | **0** | guarda em `tests/contrato/guardas.rs` |
+| módulos acima de 300 linhas em `src/` e `tests/` | **0** | guarda em `tests/qualidade/guardas.rs` |
+| dependências de produção no `Cargo.toml` | **0** | guarda em `tests/qualidade/guardas.rs` |
 | funções públicas de domínio | **29** | `grep -rho 'pub fn ' crates/wyd-sim/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** | `grep -c '\[\[test\]\]' crates/wyd-sim/Cargo.toml` |
 | alvos de teste `.rs` em `crates/wyd-sim/tests/` | **4** | `find crates/wyd-sim/tests -maxdepth 1 -name '*.rs' \| wc -l` |
@@ -62,8 +62,8 @@ Comandos executados na raiz do repositório.
   casos de uso `aplicacao/{resolver_drop,calcular_progressao}.rs` provados em `tests/aplicacao.rs`; a
   `S4` separou `cenario/{entrada,execucao,relatorio}` da fachada `scenario` e adicionou a fixture de
   paridade `tests/fixtures/cenario/cenario.json` com repetição, hash e agregação de vida em
-  `tests/cenario/paridade.rs`; a `S5` adicionou `tests/contrato/guardas.rs` e
-  `tests/contrato/guardas/regras.rs` (7 testes) com IO/dependências proibidos em `src/` e teto de 300
+  `tests/cenario/paridade.rs`; a `S5` adicionou `tests/qualidade/guardas.rs` e
+  `tests/qualidade/guardas/regras.rs` (7 testes) com IO/dependências proibidos em `src/` e teto de 300
   em `src/` e `tests/`, reprovando pelo nome (300 aceito; 301/302 reprovados) de forma determinística;
   `cargo doc --no-deps -p wyd-sim` verde; as entradas são inteiros sem sinal. `fixtures` saiu de `src/`
   e os auxiliares de leitura vivem em `tests/comum/mod.rs`.

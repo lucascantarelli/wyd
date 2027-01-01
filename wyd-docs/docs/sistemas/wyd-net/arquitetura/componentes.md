@@ -184,7 +184,7 @@ o mesmo perfil sem duplicar regra, a suíte foi a 63 testes na `N4` (78 no estad
 linhas/89,77% de regiões (novos módulos 76,27–100% de linhas; medição histórica, remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções); a verificação pós-`N4` está na §4.6.4
 (`login` 208 ms, 11ª conexão `TooManyTotal` em 0,001 s, handshake 10,003 s com `TimeoutHandshake`, sessão
 ociosa 120,012 s com `TimeoutIdle` e escada HTTP 1/10/25/50/100/200 sem erros). A `N5` fechou em 2026-12-17
-com `tests/guardas.rs` (5 testes) + `tests/guardas/regras.rs`: a varredura real de `src/` prova ausência de
+com `tests/qualidade/guardas.rs` (5 testes) + `tests/qualidade/guardas/regras.rs`: a varredura real de `src/` prova ausência de
 violação de importação/camada, `tokio` de produção só em `adaptador/tokio`, IO/relógio proibido fora do
 adaptador e nenhum dos 35 `.rs` acima de 300 (maior `adaptador/tokio/servidor.rs`, 273); árvore sintética prova
 reprovação por caminho/linha e teto 300 aceito/301–302 reprovados; `cargo test -p wyd-net` tem 78 testes
@@ -197,7 +197,7 @@ plano `N0`–`N5` está concluído e não há próximo item executável desbloqu
 
 ## Guardas de fronteira e teto (`N5`)
 
-- **Onde:** `tests/guardas.rs` (5 testes) e `tests/guardas/regras.rs`; o teste lê `src/` com `std::fs` de fora das camadas.
+- **Onde:** `tests/qualidade/guardas.rs` (5 testes) e `tests/qualidade/guardas/regras.rs`; o teste lê `src/` com `std::fs` de fora das camadas.
 - **Importação/camada:** `modelo`, `dominio`, `porta`, `aplicacao`, `adaptador/tokio`, `observability`, `protocol_bridge`, `validacao`, `error` e fachadas de compatibilidade têm listas de módulos internos permitidos; `aplicacao` não importa `adaptador`/`observability`, `porta` não conhece driver, `modelo`/`dominio`/`porta`/`aplicacao` não usam `tokio` nem IO/relógio de sistema (`Instant`/`SystemTime`, `std::fs`/`process`/`env`, `TcpStream`/`TcpListener`/`UdpSocket`), e `adaptador/tokio` não importa `dominio`.
 - **Tokio de produção:** só em `src/adaptador/tokio/`; a guarda reprova `tokio::`, `use tokio` e `use tokio::{...}` em qualquer outro módulo e prova o formato pelo caminho do módulo.
 - **Teto de 300:** vale para `src/` (`Q11`/`Q18`; `tests/` são fixtures); reprova pelo nome e contagem (`src/dominio/grande.rs (301 linhas)`), com árvore sintética determinística 300 aceito/301–302 reprovados.
@@ -263,6 +263,6 @@ crates/wyd-net/tests/
 
 *Página de arquitetura. As unidades existem em `crates/wyd-net/src/` (35 `.rs`, 2775 linhas, 89 funções
 públicas, maior `adaptador/tokio/servidor.rs` com 273 linhas; 6 alvos `adaptador_tokio`/`carga`/`guardas`/`integracao`/`rede`/`sessao`
-+ `tests/guardas/regras.rs` e 78 testes verdes no crate: 29 lib, 17 `adaptador_tokio`, 1 carga, 5 guardas, 12 integração, 10 rede, 4 sessão); o
++ `tests/qualidade/guardas/regras.rs` e 78 testes verdes no crate: 29 lib, 17 `adaptador_tokio`, 1 carga, 5 guardas, 12 integração, 10 rede, 4 sessão); o
 handshake real segue sem golden de captura (lacunas `LPRT-03`/`LPRT-06` fechadas como decisão de
 escopo/registro em 2026-12-16).*

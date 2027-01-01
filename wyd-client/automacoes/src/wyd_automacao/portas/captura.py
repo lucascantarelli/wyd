@@ -24,6 +24,7 @@ class Captura(Protocol):
         listen: str | None = None,
         peer: str | None = None,
         dois_canais: bool = False,
+        canal2_host: str = "",
         sem_cliente_secs: int = 600,
         max_sessao_secs: int = 1800,
         ocioso_secs: int = 300,

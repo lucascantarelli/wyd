@@ -48,6 +48,20 @@ pub trait ConversaNoCanal: Send + Sync {
     /// Atualiza o vínculo de party da sessão para o canal de chat (`G-04`/`G-05`).
     fn atualizar_party(&self, _sessao: SessionId, _party: Option<u64>) {}
 
+    /// Silencia (`true`) ou libera (`false`) o chat de um personagem pelo nome.
+    ///
+    /// Devolve `false` quando o personagem não está conectado.
+    fn definir_mudo(&self, _nome: &[u8], _ativo: bool) -> bool {
+        false
+    }
+
+    /// Alterna a cópia do chat de um personagem pelo nome para a sessão do GM.
+    ///
+    /// Devolve `None` quando o alvo não está conectado; `Some(true)` liga e `Some(false)` desliga.
+    fn alternar_snoop(&self, _sessao: SessionId, _nome: &[u8]) -> Option<bool> {
+        None
+    }
+
     /// Processa uma linha recebida do cliente sem nunca logar o texto.
     ///
     /// # Errors

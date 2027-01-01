@@ -16,6 +16,7 @@ fn linha(
         compra_override,
         venda_override,
         volatil,
+        grade: 0,
     }
 }
 
@@ -69,6 +70,13 @@ fn catalogo_valida_linhas_e_calcula_compra_e_venda() {
     assert!(catalogo.volatil(400));
     assert!(!catalogo.volatil(591));
     assert_eq!(catalogo.preco_compra(999), None);
+    let com_grau = LinhaDeCatalogo {
+        grade: 7,
+        ..linha(100, 0, None, None, false)
+    };
+    let catalogo = CatalogoDeLoja::de_linhas(&[com_grau]).expect("catálogo com grau");
+    assert_eq!(catalogo.grade(100), Some(7));
+    assert_eq!(catalogo.grade(591), None);
     assert_eq!(preco_de_venda_do_base(-10), 0);
 
     let invalidos = [
@@ -77,6 +85,10 @@ fn catalogo_valida_linhas_e_calcula_compra_e_venda() {
         linha(1, -1, None, None, false),
         linha(1, 0, Some(-1), None, false),
         linha(1, 0, None, Some(-1), false),
+        LinhaDeCatalogo {
+            grade: -1,
+            ..linha(1, 0, None, None, false)
+        },
     ];
     for caso in invalidos {
         assert!(

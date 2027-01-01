@@ -236,6 +236,9 @@ def parar_sessao(
     if arquivos.eh_arquivo(session_dir / "capture.wydcap") and arquivos.eh_arquivo(cli):
         verify_exit = captura.verificar(cli, capture_root, sessao.session_id, TEMPO_STOP_FINAL_S)
         restore_exit = captura.restaurar(cli, capture_root, sessao.session_id, TEMPO_STOP_FINAL_S)
+    # A CLI repoe o backup da sessao; o original validado tem a palavra final.
+    with suppress(Exception):
+        restaurador.restaurar(client_dir, session_dir=session_dir, capture_root=capture_root)
     ficha_path = session_dir / "ficha.md"
     ficha: FichaCaptura | None = None
     if arquivos.eh_arquivo(ficha_path):

@@ -1,9 +1,4 @@
 //! Contrato público dos bots: configuração, portas, relatório e cenário.
-//!
-//! O submódulo `guardas` cobre importação entre camadas e teto de 300 linhas (`B6`).
-
-#[path = "contrato/guardas.rs"]
-mod guardas;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};

@@ -42,9 +42,12 @@ Este documento é o mapa operacional. As **52 regiões** abaixo vêm do insumo
 
 **CONFIRMADO** (central Kersef, "(MAPA) ARMIA"; wiki de NPCs).
 
-> No seed os quatro Skillmasters existem de verdade: **Foema Anciã**, **Troll_Caçador**,
-> **Mestre Archi**, **ForeLearner**, **Capitão Cavaleiros** — e o NPC de recompensa de guarda
-> (`guard_spawn`, 5 guardas de Tauron) está em Armia.
+> No seed os quatro Skillmasters reais ficam em Armia: **Foema Anciã** `(2094,2126)` (id 152),
+> **Cap. Cavaleiros** `(2144,2120)` (id 30), **Mestre Archi** `(2077,2123)` (id 2786) e
+> **ForeLearner** `(2130,2125)` (id 374); o NPC de recompensa de guarda (`guard_spawn`, 5 guardas de
+> Tauron) está em Armia. Quatro Skillmasters duplicados fora de Armia (ids 37, 263, 464 e 2843, em
+> `Campo_de_Treino`) foram removidos do seed e do banco em 2026-12-31; o baú `guarda_carga_4227`
+> (id 1212, `(2104,2050)`, `merchant=2`) não é Skillmaster e foi mantido.
 
 ---
 

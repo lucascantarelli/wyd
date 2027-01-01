@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-bots`
 > Dono: equipe do wyd-bots
 
-**Estado:** implementado em 2026-12-16, revisado em 2026-12-18 (`B0`–`B6` aplicadas: `environment` virou porta + adaptador local; `modelo/` e `dominio/` puros sem rede; portas de cliente, relógio e saída com `aplicacao/` e `bootstrap/`; `http` interno migrou para `adaptador/cliente/http`; a `B4` trouxe o cliente CPSock de login e os adaptadores de relatório texto/JSON; a `B5` trouxe os cenários de login e movimento contra o CPSock real; a `B6` fechou a guarda de importação/teto de 300 por nome em `tests/contrato/guardas.rs`; o cliente CPSock valida os payloads de resposta pelo `wyd-protocol`; em 2026-12-18 o cliente HTTP ganhou `ConfiguracaoHttp`, leitura em streaming e `ErroHttp`, e o cliente CPSock ganhou prazo total único em `cpsock/prazo.rs`; 79 testes verdes: 33 lib, 11 contrato, 12 cpsock, 5 jogo, 18 sistema).
+**Estado:** implementado em 2026-12-16, revisado em 2026-12-18 (`B0`–`B6` aplicadas: `environment` virou porta + adaptador local; `modelo/` e `dominio/` puros sem rede; portas de cliente, relógio e saída com `aplicacao/` e `bootstrap/`; `http` interno migrou para `adaptador/cliente/http`; a `B4` trouxe o cliente CPSock de login e os adaptadores de relatório texto/JSON; a `B5` trouxe os cenários de login e movimento contra o CPSock real; a `B6` fechou a guarda de importação/teto de 300 por nome em `tests/qualidade/guardas.rs`; o cliente CPSock valida os payloads de resposta pelo `wyd-protocol`; em 2026-12-18 o cliente HTTP ganhou `ConfiguracaoHttp`, leitura em streaming e `ErroHttp`, e o cliente CPSock ganhou prazo total único em `cpsock/prazo.rs`; 79 testes verdes: 33 lib, 11 contrato, 12 cpsock, 5 jogo, 18 sistema).
 
 ## `modelo` e `dominio` (`B2`)
 
@@ -67,7 +67,7 @@
 
 ## Guardas (`B6`)
 
-- **Arquivo:** `tests/contrato/guardas.rs` (4 testes, registrado em `tests/contrato.rs`; o alvo `contrato` fica com 11 testes).
+- **Arquivo:** `tests/qualidade.rs` + `tests/qualidade/guardas.rs` (4 testes; alvo `qualidade` próprio, separado do alvo `contrato`, que fica com 11 testes).
 - **Regras:** varre `src/` e prova em pasta sintética que `modelo`, `dominio`, `reporting`, `porta`, `aplicacao`, `adaptador`, `bootstrap`, `lib.rs` e `main.rs` só importam as camadas permitidas; `wyd_sim`/`wyd_protocol` ficam restritos a `adaptador/`; `main.rs` só usa `wyd_bots::bootstrap`; termos proibidos por camada (por exemplo `std::` em `modelo`/`dominio`/`reporting`, `std::env` em `porta`/`aplicacao`/`adaptador`, `sqlx` em todas as camadas e rede/arquivo em `bootstrap`/`main.rs`) e teto de 300 linhas com reprovação pelo nome do módulo.
 - **Provas:** `camadas_so_importam_para_dentro` e `nenhum_modulo_passou_de_300_linhas` leem `src/` (incluindo subpastas); `guarda_de_importacao_reprova_modulo_camada_e_dependencia` e `guarda_de_teto_reprova_pelo_nome_do_modulo` usam pasta temporária (300 aceito, 301 reprovado como `dominio/grande.rs (301 linhas)`), sem `sleep`; a prova sintética cobre `lib.rs`, `main.rs`, `sqlx` em `aplicacao`, `wyd_sim` fora de `adaptador/` e comentário com `#[cfg(test)]`.
 
@@ -139,7 +139,7 @@ crates/wyd-bots/src/
 └── reporting/mod.rs
 crates/wyd-bots/tests/
 ├── contrato.rs
-├── contrato/guardas.rs
+├── qualidade/guardas.rs
 ├── cpsock.rs
 ├── jogo.rs
 ├── jogo/suporte.rs

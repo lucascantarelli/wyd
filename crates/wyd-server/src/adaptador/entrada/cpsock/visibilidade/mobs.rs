@@ -9,18 +9,21 @@ use std::collections::HashMap;
 use std::sync::{Arc, MutexGuard};
 
 use wyd_core::dominio::combate::{AlvoDeGolpe, GeradorMsvc};
-use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo};
-use wyd_core::modelo::recompensa::{CarryItemChange, CharacterRewardSave};
-use wyd_sim::dominio::drop::{divisor_base, drops, SLOTS_DE_CARRY};
+use wyd_core::modelo::personagem::PersonagemResumo;
+use wyd_core::modelo::recompensa::CharacterRewardSave;
+use wyd_sim::dominio::drop::SLOTS_DE_CARRY;
+use wyd_sim::dominio::fadas;
 use wyd_sim::dominio::progressao::aplicar_ganho_de_exp;
 use wyd_sim::dominio::recompensa::{exp_do_abate, ouro_do_abate, ContextoDeAbate, TETO_DE_MOEDA};
 
-use crate::dominio::basemob::EF_AMOUNT;
 use crate::dominio::comercio_npc::CatalogoDeLoja;
+use crate::dominio::nivel;
 use crate::dominio::npc::{ItemNpc, NpcPronto, ScoreNpc};
 use crate::dominio::progressao::{curva_mortal, teto_exp_mortal};
 use crate::infra::metricas_operacoes::MetricasDeOperacoes;
 use wyd_core::modelo::posicao::Ponto;
+
+mod drop;
 
 pub(super) fn trancar_mobs(central: &super::CentralDeCena) -> MutexGuard<'_, MobsEmCena> {
     central
@@ -94,6 +97,14 @@ impl MobsEmCena {
     pub(super) fn obter_mut(&mut self, mob_id: u16) -> Option<&mut MobEmCena> {
         self.mapa.get_mut(&mob_id)
     }
+
+    pub(super) fn inserir(&mut self, mob_id: u16, mob: MobEmCena) {
+        self.mapa.insert(mob_id, mob);
+    }
+
+    pub(super) fn contem(&self, mob_id: u16) -> bool {
+        self.mapa.contains_key(&mob_id)
+    }
 }
 
 /// Converte o score do mob no alvo da fórmula de golpe (`e_jogador = false`).
@@ -113,46 +124,46 @@ pub(super) fn alvo_de_mob(mob: &MobEmCena) -> AlvoDeGolpe {
     }
 }
 
-fn item_do_drop(item: ItemNpc) -> ItemResumo {
-    let qty = item
-        .effects
-        .iter()
-        .find(|par| par[0] == EF_AMOUNT)
-        .map_or(1, |par| i32::from(par[1]).max(1));
-    ItemResumo {
-        index: item.index,
-        qty,
-        ..ItemResumo::VAZIO
+/// Grau de item que soma `+2` ao `ExpBonus` (`CMob.cpp:837-838`).
+const GRAU_DE_EXP: i16 = 7;
+/// Gema Coral no modelo persistido (`gem_effect` 1–4 = Diamante, Esmeralda,
+/// Coral, Garnet); no `CMob.cpp` é `itemGem == 2` (`BASE_GetItemGem` 0-based).
+const GEMA_CORAL: u8 = 3;
+/// Acréscimo de `ExpBonus` por item de grau 7 ou com gema Coral (`CMob.cpp:838,870`).
+const EXP_BONUS_POR_ITEM: i64 = 2;
+
+/// `ExpBonus` do matador: bônus de EXP da fada (`Equip[13]`) mais `+2` por item
+/// de grau 7 e `+2` por item com gema Coral nos 16 slots de `Equip`.
+fn exp_bonus(atacante: &PersonagemResumo, catalogo: &CatalogoDeLoja) -> i64 {
+    let mut bonus = i64::from(fadas::bonus(atacante.equip[fadas::SLOT_FAMILIAR].index).exp);
+    for item in &atacante.equip {
+        if item.index <= 0 {
+            continue;
+        }
+        if catalogo.grade(item.index) == Some(GRAU_DE_EXP) {
+            bonus = bonus.saturating_add(EXP_BONUS_POR_ITEM);
+        }
+        if item.gem_effect == GEMA_CORAL {
+            bonus = bonus.saturating_add(EXP_BONUS_POR_ITEM);
+        }
     }
+    bonus
 }
 
-fn drop_valido(item: ItemNpc, catalogo: &CatalogoDeLoja) -> bool {
-    item.index > 390 && item.index != 454 && catalogo.contem(item.index)
-}
-
-fn primeiro_slot_livre(carry: &[ItemResumo; SLOTS_DE_CARRY]) -> Option<usize> {
-    carry
-        .iter()
-        .position(|item| item.index == 0 && item.qty == 0)
-}
-
-fn sortear_drop(rng: &mut GeradorMsvc, slot: usize, item: ItemNpc) -> Option<ItemResumo> {
-    let divisor = divisor_base(u8::try_from(slot).unwrap_or(0));
-    let roll = rng.proximo() % divisor.raw().max(1);
-    if slot == 11 || drops(divisor, roll) {
-        Some(item_do_drop(item))
-    } else {
-        None
-    }
-}
-
-pub(super) fn exp_base(atacante: &PersonagemResumo, mob: &MobEmCena) -> i64 {
+pub(super) fn exp_base(
+    atacante: &PersonagemResumo,
+    mob: &MobEmCena,
+    catalogo: &CatalogoDeLoja,
+) -> i64 {
     let nivel_legado = atacante.level.max(1) - 1;
     exp_do_abate(
         mob.exp_reward,
         nivel_legado,
         mob.score.level,
-        ContextoDeAbate::default(),
+        ContextoDeAbate {
+            exp_bonus: exp_bonus(atacante, catalogo),
+            ..ContextoDeAbate::default()
+        },
     )
 }
 
@@ -170,55 +181,11 @@ fn aplicar_exp_ganha(atacante: &mut PersonagemResumo, exp_ganho: i64) -> (i64, i
     (i64::try_from(total).unwrap_or(i64::MAX), i32::from(nivel))
 }
 
-fn sortear_itens(
-    atacante: &mut PersonagemResumo,
-    mob: &MobEmCena,
-    rng: &mut GeradorMsvc,
-    catalogo: &CatalogoDeLoja,
-) -> Vec<CarryItemChange> {
-    let mut mudancas = Vec::new();
-    let mut grupo_escolhido = false;
-    for (slot, item_npc) in mob.carry.iter().copied().enumerate() {
-        if !drop_valido(item_npc, catalogo) {
-            continue;
-        }
-        if (8..=11).contains(&slot) {
-            if grupo_escolhido {
-                continue;
-            }
-            if let Some(item) = sortear_drop(rng, slot, item_npc) {
-                grupo_escolhido = true;
-                if let Some(livre) = primeiro_slot_livre(&atacante.carry) {
-                    atacante.carry[livre] = item;
-                    mudancas.push(CarryItemChange {
-                        slot: u8::try_from(livre).unwrap_or(0),
-                        expected_item: None,
-                        after_item: Some(item),
-                    });
-                }
-            }
-            continue;
-        }
-        if let Some(item) = sortear_drop(rng, slot, item_npc) {
-            if let Some(livre) = primeiro_slot_livre(&atacante.carry) {
-                atacante.carry[livre] = item;
-                mudancas.push(CarryItemChange {
-                    slot: u8::try_from(livre).unwrap_or(0),
-                    expected_item: None,
-                    after_item: Some(item),
-                });
-            }
-        }
-    }
-    mudancas
-}
-
-/// Aplica a recompensa do abate ao atacante e devolve o CAS a persistir.
+/// Aplica ao personagem uma EXP já calculada (solo ou cota da equipe) e rola
+/// ouro/drops do abate; devolve o CAS a persistir.
 ///
 /// Retorna `None` quando nada mudou ou o estado inicial está fora da faixa
 /// aceita pelo core; o chamador não persiste nem responde `UpdateEtc`.
-/// Aplica ao personagem uma EXP já calculada (solo ou cota da equipe) e rola
-/// ouro/drops do abate; devolve o CAS a persistir.
 pub(super) fn conceder_com_exp(
     atacante: &mut PersonagemResumo,
     mob: &MobEmCena,
@@ -237,7 +204,7 @@ pub(super) fn conceder_com_exp(
         rng.proximo()
     });
     let coin_after = coin_expected.saturating_add(ouro).min(TETO_DE_MOEDA);
-    let itens = sortear_itens(atacante, mob, rng, catalogo);
+    let itens = drop::sortear_itens(atacante, mob, rng, catalogo);
     if exp_after == exp_expected
         && level_after == level_expected
         && coin_after == coin_expected
@@ -245,11 +212,20 @@ pub(super) fn conceder_com_exp(
     {
         return None;
     }
-    atacante.exp = exp_after;
-    atacante.level = level_after;
-    atacante.current_score.level = level_after;
-    atacante.base_score.level = level_after;
-    atacante.coin = coin_after;
+    let plano_nivel = nivel::decidir_bonus_de_nivel(atacante, level_after);
+    let bonus_de_nivel = plano_nivel.as_ref().map(|plano| plano.bonus);
+    if let Some(plano) = plano_nivel {
+        let mut depois = plano.depois;
+        depois.exp = exp_after;
+        depois.coin = coin_after;
+        *atacante = depois;
+    } else {
+        atacante.exp = exp_after;
+        atacante.level = level_after;
+        atacante.current_score.level = level_after;
+        atacante.base_score.level = level_after;
+        atacante.coin = coin_after;
+    }
     Some(CharacterRewardSave {
         exp_expected,
         exp_after,
@@ -260,6 +236,7 @@ pub(super) fn conceder_com_exp(
         items: itens,
         equip: None,
         chaos: None,
+        bonus_de_nivel,
     })
 }
 
@@ -272,6 +249,21 @@ pub(super) fn acumular(destino: &mut Option<CharacterRewardSave>, nova: Characte
             acumulada.level_after = nova.level_after;
             acumulada.coin_after = nova.coin_after;
             acumulada.items.extend(nova.items);
+            if let Some(novo_bonus) = nova.bonus_de_nivel {
+                match &mut acumulada.bonus_de_nivel {
+                    Some(atual) => {
+                        atual.score_bonus_after = novo_bonus.score_bonus_after;
+                        atual.special_bonus_after = novo_bonus.special_bonus_after;
+                        atual.skill_bonus_after = novo_bonus.skill_bonus_after;
+                        atual.base_ac_after = novo_bonus.base_ac_after;
+                        atual.current_ac_after = novo_bonus.current_ac_after;
+                    }
+                    None => acumulada.bonus_de_nivel = Some(novo_bonus),
+                }
+            }
         }
     }
 }
+
+#[cfg(test)]
+mod testes;

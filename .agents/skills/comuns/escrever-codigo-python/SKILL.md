@@ -34,7 +34,10 @@ teste determinístico que não finge executar o cliente real quando ele não est
 - Ler o `pyproject.toml` e o módulo existente que a mudança toca; no cliente, ler também o teste de
   unidade/contrato correspondente e o roteiro de exercício real quando houver.
 - `uv` disponível para `uv run pytest`, `uv run ruff`, `uv run mypy` e `uv run coverage` (alvos
-  `py-sync`, `py-fmt`, `py-lint`, `py-typecheck`, `py-test`, `py-cov` do Makefile).
+  `py-sync`, `py-fmt`, `py-lint`, `py-typecheck`, `py-test`, `py-cov` do Makefile). No WSL, o shell
+  de login exporta `TMPDIR` em DrvFs; use `make py-test`, `make py-test-windows` ou `make py-cov`,
+  que trocam `TMPDIR`/`--basetemp` para `/var/tmp/wyd-pytest` (ext4, fora do repositório) e limpam
+  o resíduo.
 - Cliente 7662 real, launcher e tela só entram nos testes marcados de Windows/real; o que exige
   sessão gráfica não vira teste unitário com mock de input de tela.
 

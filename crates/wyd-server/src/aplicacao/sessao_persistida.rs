@@ -23,6 +23,7 @@ use crate::porta::relogio::RelogioDeParede;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
 mod arch;
+mod bonus;
 mod comercio;
 mod conversa;
 mod erros;

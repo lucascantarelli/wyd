@@ -5,7 +5,7 @@
 > Revisado em: 2026-12-08
 
 Este é o **único controle** do andamento da documentação da série `migrations/`. Ele diz, para
-cada um dos 40 arquivos planejados, qual página deve existir, quantas tabelas o arquivo cria (`—` quando
+cada um dos 43 arquivos planejados, qual página deve existir, quantas tabelas o arquivo cria (`—` quando
 o arquivo é só seed) e se há bloqueio para escrevê-la. O plano (`plano-migrations.md`) é o dono da
 **ordem e do escopo**; o texto DDL fechado é dono de `ddl-confirmado.md`; a **decisão** de cada
 bloqueio é dona de `lacunas.md`. Aqui não se decide nada: aqui se acompanha.
@@ -81,7 +81,7 @@ aplica a derivação por domínio e cita esta seção, nunca o valor. Aqui ficam
 tabela e o **estado de cada arquivo** (§2). Regra nova de derivação entra só aqui; estado novo (a
 palavra) é decisão de `convencoes` e aparece nas duas na mesma entrega.
 
-## 2. Checklist (40 arquivos; 110 tabelas)
+## 2. Checklist (43 arquivos; 111 tabelas)
 
 O `0012` fechou em 2026-11-20 com o desenho de `ddl-confirmado.md` §5.16 e a decisão `M25` (dreno por
 `SKIP LOCKED`, expurgo de 30 dias), e o `0030` fechou na mesma data, com o desenho de §5.15 aprovado
@@ -109,6 +109,10 @@ medidas (6.100 NPCs no `0020`, 6.111 na série com os 11 do `0027`).
 6313 Rei); `content.npc_definition` fecha em **6.113** linhas e `content_version` em **9**.
 As medições datadas abaixo (2026-12-07/2026-12-08) preservam o valor da época (6.111 e
 `content_version = 7`).
+
+**Atualização de 2026-12-31:** 4 Skillmasters duplicados fora de Armia (ids 37, 263, 464 e 2843) e
+seus 96 slots de loja foram removidos de `conteudo.sql`; `content.npc_definition` fecha em **6.109**
+e `content.npc_shop_item` em **6.608**.
 
 **Política de `grade`/`unique`/nome (2026-12-03):** `LCLI-06` fechou; a decisão está no cabeçalho do
 `0017` e em `planejamento-0.1.0/wyd-client/docs/specs/formato-itemlist-e-itemname.md` §2.9, §3.4 e §4,
@@ -207,13 +211,13 @@ o token, que é rota e emissor, não coluna).
 | Arquivos planejados | 40 | medido em `crates/wyd-db/migrations/` (40 `.sql`, 2026-12-23); a série passou de 39 para 40 com a `0040` |
 | Tabelas planejadas | 110 | soma da coluna `Tab.` acima |
 | Arquivos de seed | 0 na série | saíram dela em `B3`; hoje são 7 arquivos em `crates/wyd-db/seeds/` |
-| Páginas `concluída` hoje | 40 | `0001` a `0040`; as seis páginas de seed não existem mais |
+| Páginas `concluída` hoje | 43 | `0001` a `0043` (atualizado em 2026-12-31; inclui `0041`–`0043`); as seis páginas de seed não existem mais |
 | Páginas `pronta` (a escrever) | 0 | — |
 | Arquivos aguardando aprovação | 0 | os cinco lotes de 2026-11-21 foram aprovados |
 | Arquivos com DDL parcial | 0 | — |
 | Arquivos bloqueados | 0 | — (a aceitação editorial é estado da página, não do arquivo) |
-| Soma que fecha | 40 | 40 `concluída` + 0 `pronta` + 0 `aguardando aprovação` + 0 `parcial` + 0 `bloqueada` |
-| Tabelas com DDL fechado | 110 de 110 | `ddl-confirmado.md` §1 |
+| Soma que fecha | 43 | 43 `concluída` + 0 `pronta` + 0 `aguardando aprovação` + 0 `parcial` + 0 `bloqueada` |
+| Tabelas com DDL fechado | 111 de 111 | `ddl-confirmado.md` §1 |
 | Tabelas desenhadas e não confirmadas | 0 | — (as 20 de `0022`, `0025`, `0026` e `0028` foram aprovadas em 2026-11-21 e as 12 de `0033`/`0034` em 2026-11-22) |
 
 **Medido em 2026-12-06:** a série tem 36 arquivos `.sql`; a cadeia aplica do zero em PostgreSQL 17

@@ -29,7 +29,7 @@ O navegador nunca fala com o PostgreSQL: quem fala é o servidor do portal. A fr
 | entrega de item e ouro | fila `ops.delivery_queue` | worker em `crates/wyd-server/src/adaptador/saida/postgres/entrega.rs` |
 
 Volume do que seria movido: `grep -rn '\.query' wyd-portal/src --include='*.ts' | wc -l` = 128 chamadas
-em 16 arquivos, sobre 22 rotas de API e 19 páginas. Dois E2E (`tests/e2e/planejamento.mjs` e
+em 16 arquivos, sobre 23 rotas de API e 19 páginas. Dois E2E (`tests/e2e/planejamento.mjs` e
 `tests/e2e/fronteira-papel.mjs`) abrem conexão própria no PostgreSQL e teriam de mudar de forma.
 
 ## 2. Prática usual, dita sem enfeite

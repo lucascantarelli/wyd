@@ -88,8 +88,12 @@ pub(crate) fn iniciar(args: &[String]) -> Result<(), String> {
         .unwrap_or_else(|| format!("127.0.0.1:{}", adapters::PORTA_DO_CLIENTE));
     let adaptador = flag(args, "--adapter");
     let dois_canais = dois_canais_pedido(args);
+    let canal2_host = flag(args, "--canal2-host");
     if dois_canais && adaptador.is_none() {
         return Err("--dois-canais exige --adapter serverlist-7662".into());
+    }
+    if dois_canais && canal2_host.is_some() {
+        return Err("--dois-canais e --canal2-host são exclusivos".into());
     }
     let dir_cliente = if let Some(nome) = adaptador.as_deref() {
         if nome != adapters::ADAPTADOR {
@@ -185,6 +189,8 @@ pub(crate) fn iniciar(args: &[String]) -> Result<(), String> {
             let resultado = adapters::host_do_listen(&listen_efetivo).and_then(|host| {
                 if dois_canais {
                     adapters::preparar_dois_canais(dir_cliente, &dir.join("originais"), &host)
+                } else if let Some(c2) = canal2_host.as_deref() {
+                    adapters::preparar_troca_canal(dir_cliente, &dir.join("originais"), &host, c2)
                 } else {
                     adapters::preparar(dir_cliente, &dir.join("originais"), &host)
                 }

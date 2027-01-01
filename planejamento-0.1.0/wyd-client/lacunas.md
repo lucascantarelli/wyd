@@ -170,10 +170,10 @@ passou `VIS-01`..`VIS-04`, capturas e limpeza, mas `VIS-05` falhou nas 4 (A fora
 rodaram e o operador segue necessario no portal/`Confirmar`. Evidencias fora do repo em
 `%LOCALAPPDATA%\WYD\automacoes\evidencias\gate-f6-sombra-restart-visibilidade-20261224-130132\`;
 os `.ps1` legados e `.github/` ficaram intactos.
-- **Automação:** `automacao-analise.md` §9 registra a investigação do `REC-01ERRO` de 2026-12-21
+- **Automação:** `testes-analise.md` §5 registra a investigação do `REC-01ERRO` de 2026-12-21
   (launcher não abriu `WYD` em 25 s; retry de clique com refoco em `Open-WydJogo`, não reexecutado no
-  cliente real nesta rodada) e §10 registra a correção de `.vscode` (task de PostgreSQL removida,
-  comentário de `make py-cov` corrigido). A contagem de lacunas segue 7 fechadas e 0 bloqueadas.
+  cliente real nesta rodada) e a revisão de 2026-12-24 em `GAP_INVENTORY.md` registra a correção de
+  `.vscode` (task de PostgreSQL removida, comentário de `make py-cov` corrigido). A contagem de lacunas segue 7 fechadas e 0 bloqueadas.
 - **`Action.speed`** é lacuna do `wyd-server` (`lacunas.md` §41.5), não deste sistema; a opção B
   foi aprovada e implementada lá em 2026-12-24.
 ---

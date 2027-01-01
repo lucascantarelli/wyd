@@ -49,8 +49,8 @@ CENARIOS: dict[str, CenarioCaptura] = {
     ),
     "F-habilidades": CenarioCaptura(
         nome="F-habilidades",
-        acoes=(),
-        descricao="evidencia negativa: entra no mundo sem janela de habilidade com payload",
+        acoes=("skillmaster",),
+        descricao="abre o NPC Skillmaster e exercita ApplyBonus tipo 2 (sucesso e recusas)",
     ),
     "F-guilda": CenarioCaptura(
         nome="F-guilda",
@@ -104,8 +104,23 @@ CENARIOS: dict[str, CenarioCaptura] = {
     ),
     "F-gm": CenarioCaptura(
         nome="F-gm",
-        acoes=(),
-        descricao="captura base (login e cena); comandos GM exigem operador no cliente",
+        acoes=("gm_comandos",),
+        descricao="exercita /gm heal, notice, set, item, save e goto no cliente real",
+    ),
+    "F-gm-recusa": CenarioCaptura(
+        nome="F-gm-recusa",
+        acoes=("gm_recusa",),
+        descricao="envia /gm heal e confirma recusa por flag desligada ou conta sem papel",
+    ),
+    "F-gm-save": CenarioCaptura(
+        nome="F-gm-save",
+        acoes=("gm_save",),
+        descricao="ajusta nivel, move para 2145,2147 e envia /gm save antes do relogin",
+    ),
+    "F-gm-relogin": CenarioCaptura(
+        nome="F-gm-relogin",
+        acoes=("gm_relogin",),
+        descricao="confirma entrada no spawn apos relogin e restaura nivel e posicao",
     ),
     "F-arch": CenarioCaptura(
         nome="F-arch",
@@ -124,6 +139,11 @@ ACOES_CONHECIDAS: tuple[str, ...] = (
     "mover",
     "esc_personagem",
     "esc_servidor",
+    "skillmaster",
+    "gm_comandos",
+    "gm_recusa",
+    "gm_save",
+    "gm_relogin",
 )
 
 

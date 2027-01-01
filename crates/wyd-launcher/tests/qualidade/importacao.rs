@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use super::modelo_dominio::{arquivos_rust, relativo, violacoes_de_pureza};
+use super::apoio::{arquivos_rust, relativo, violacoes_de_pureza};
 
 const TETO_DE_LINHAS: usize = 300;
 

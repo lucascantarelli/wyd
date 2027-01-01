@@ -29,6 +29,10 @@ def ultima_posicao_vis(linhas: Iterable[str], sessao_id: int) -> UltimaPosicaoVi
         rf"result=(?:teleporte|restart) sessao={sessao}"
         r" pos_x=(-?\d+) pos_y=(-?\d+) destino_x=(-?\d+) destino_y=(-?\d+)"
     )
+    gm_teleporte = re.compile(
+        rf"result=gm_comando sessao={sessao}\b.*\bcomando=(?:move|goto) resultado=ok"
+        r" (?:destinos=\d+ )?x=(-?\d+) y=(-?\d+)(?:\s|$)"
+    )
     x: int | None = None
     y: int | None = None
     linha_atual = ""
@@ -49,6 +53,12 @@ def ultima_posicao_vis(linhas: Iterable[str], sessao_id: int) -> UltimaPosicaoVi
         if achado_destino is not None:
             x = int(achado_destino.group(3))
             y = int(achado_destino.group(4))
+            linha_atual = linha
+            continue
+        achado_gm = gm_teleporte.search(linha)
+        if achado_gm is not None:
+            x = int(achado_gm.group(1))
+            y = int(achado_gm.group(2))
             linha_atual = linha
     if x is None or y is None:
         return UltimaPosicaoVis(ok=False, x=0, y=0, linha="")

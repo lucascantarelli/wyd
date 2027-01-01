@@ -12,9 +12,11 @@
 //! o trait bloqueia.
 
 mod api;
+mod api_skill;
 mod bau;
 mod commit;
 mod conteudo;
+mod conteudo_skill;
 mod erros;
 mod handoff;
 mod insercao;
@@ -29,6 +31,7 @@ pub use conteudo::{
     ConteudoNpcBanco, DefinicaoNpcBanco, ItemCatalogoBanco, ItemLojaBanco, SkillCatalogoBanco,
     TemplateNpcBanco,
 };
+pub use conteudo_skill::DadosSkillMasterBanco;
 pub use personagem::{PersonagemItemNovo, PersonagemNovo};
 pub use quest::EstadoQuestBanco;
 pub use tipos::{AtributosDeChatBanco, CanalBanco};

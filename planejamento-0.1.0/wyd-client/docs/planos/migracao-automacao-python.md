@@ -3,7 +3,7 @@
 > Pergunta: "como planejar a migração completa da automação Windows do `wyd-client` para Python, com bibliotecas atuais, arquitetura, CLI, testes, logs, evidências e expansão futura, sem quebrar o comportamento já validado?"
 > Público: dono do produto, `wyd-client`, `wyd-ops` (quando o CI puder ser alterado) e operador da automação
 > Dono: `wyd-client`; aprovação de caminho, dependências e fases pelo dono do produto
-> Base: `automacao-analise.md` §2/§6; `testes-analise.md`; `wyd-client/automacoes/client/`; `escrever-codigo-python`; estrutura de pastas §2.4
+> Base: `testes-analise.md` §2/§5/§14; `wyd-client/automacoes/client/`; `escrever-codigo-python`; estrutura de pastas §2.4
 > Revisado em: 2026-12-24
 
 **Estado:** **aprovado; F1–F7 executadas em 2026-12-24** (F3/F5/F6 com gate real no Windows/cliente 7662; a F7 removeu `client/`, converteu os testes de contrato para fixtures congeladas e tem gate real parcial registrado na §19: banco/guarda ok, `login testar` real executado e `restart validar`/`visibilidade validar` corrigidos apos falha no health `/ready`, ainda sem rodada real completa) — o dono
@@ -205,7 +205,8 @@ sem decisão; os cenários ficam em `pytest` com nomes e marcadores claros.
   limpeza (`finally` + estado preservado + código de saída 130/143).
 - **Concorrência:** lock de execução por sessão (arquivo de lock) para impedir duas automações
   simultâneas na mesma máquina; PIDs das árvores iniciadas ficam no estado para que a recuperação
-  encerre só o que a execução criou (corrige A-1/A-2/A-3 de `automacao-analise.md`).
+  encerre só o que a execução criou (corrige A-1/A-2/A-3 da análise de automação de 2026-12-23,
+  absorvida em `testes-analise.md` §5).
 - **Sem tarefas órfãs:** `TaskGroup`/`anyio` estruturado; subprocessos sempre aguardados e
   encerrados em `finally`; sem `create_task` solto.
 

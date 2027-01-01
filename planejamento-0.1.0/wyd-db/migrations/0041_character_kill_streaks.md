@@ -15,7 +15,7 @@ real, com o mesmo nome do arquivo.
 | Número | `0041` (`V`) |
 | Arquivo | `crates/wyd-db/migrations/0041_character_kill_streaks.sql` |
 | Schema | `game` (altera `game.character_chaos`) |
-| Posição | 41 de 41 — último da série (`V`) |
+| Posição | 41 de 43 (`V`; atualizado em 2026-12-31) |
 | Depende de | `0008` (`game.character_chaos`) |
 | É dependência de | nada na série |
 | Tabelas criadas | 0 |

@@ -66,6 +66,7 @@ if [ "${WYD_DB_SEED:-0}" = "1" ]; then
     # aqui e exportados para o `psql`. Nenhum seed versionado guarda senha, PIN nem hash
     # de credencial.
     : "${WYD_ADMIN_EMAIL:?defina WYD_ADMIN_EMAIL no .env do db-init}"
+    : "${WYD_ADMIN_EMAILS:?defina WYD_ADMIN_EMAILS no .env do db-init}"
     : "${WYD_ADMIN_PASSWORD:?defina WYD_ADMIN_PASSWORD no .env do db-init}"
     : "${WYD_ADMIN_ACCOUNTS:?defina WYD_ADMIN_ACCOUNTS no .env do db-init}"
     : "${WYD_ADMIN_ACCOUNTS_PASSWORD:?defina WYD_ADMIN_ACCOUNTS_PASSWORD no .env do db-init}"
@@ -73,7 +74,7 @@ if [ "${WYD_DB_SEED:-0}" = "1" ]; then
     WYD_ADMIN_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_ADMIN_PASSWORD")
     WYD_ADMIN_ACCOUNTS_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_ADMIN_ACCOUNTS_PASSWORD")
     WYD_ADMIN_ACCOUNTS_PIN_HASH=$(wyd-db hash-senha "$WYD_ADMIN_ACCOUNTS_PIN")
-    export WYD_ADMIN_EMAIL WYD_ADMIN_ACCOUNTS
+    export WYD_ADMIN_EMAIL WYD_ADMIN_EMAILS WYD_ADMIN_ACCOUNTS
     export WYD_ADMIN_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PIN_HASH
     # `conteudo.sql` é dado de referência e carrega a versão em `content.content_version`. Se a
     # linha existe, o bloco de referência já rodou e repetir só produziria `duplicate key`
@@ -87,7 +88,7 @@ if [ "${WYD_DB_SEED:-0}" = "1" ]; then
     else
         echo "db-init: seed de referência já presente, pulado"
     fi
-    # staff.sql` não fica atrás do marcador de conteúdo: se a pessoa ou a conta
+    # `staff.sql` não fica atrás do marcador de conteúdo: se a pessoa ou a conta
     # foram apagadas de um banco parcial, elas precisam voltar antes das seeds de ambiente.
     # Todas as seeds abaixo usam chave natural ou `ON CONFLICT` e podem rodar de novo.
     for arquivo in canais.sql staff.sql portal.sql personagens.sql mercado.sql admin.sql; do

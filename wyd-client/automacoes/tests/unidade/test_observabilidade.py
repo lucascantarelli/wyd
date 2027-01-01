@@ -49,6 +49,9 @@ def test_saida_json_nao_vaza_segredo(capsys: pytest.CaptureFixture[str]) -> None
     assert "nao-pode-sair" not in capturado
 
 
-def test_saida_humana_configura_sem_erro() -> None:
+def test_saida_humana_configura_sem_erro(capsys: pytest.CaptureFixture[str]) -> None:
     configurar_logs(json_saida=False)
-    structlog.get_logger().info("teste-humano", senha="x")
+    structlog.get_logger().info("teste-humano", senha="nao-pode-sair")
+    capturado = capsys.readouterr().out
+    assert "teste-humano" in capturado
+    assert "nao-pode-sair" not in capturado

@@ -1,19 +1,22 @@
 //! Implementação da porta [`RepositorioSessao`] sobre [`super::SessaoPostgres`].
 
+use wyd_core::aplicacao::vida;
 use wyd_core::dominio::arch::{ConsumoDeArch, CriacaoDeArchGravada, EstadoDeArch, QuestArch};
+use wyd_core::modelo::bonus::AlteracaoDeBonus;
 use wyd_core::modelo::gm::GmAjuste;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::{BauDeConta, ItemBau, PersonagemResumo};
 use wyd_core::modelo::recompensa::CharacterRewardSave;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
-use wyd_core::porta::core_repository::{CoreRepository, InvariantViolation, StoreError};
+use wyd_core::modelo::skill::AlteracaoDeSkill;
+use wyd_core::porta::core_repository::{CoreRepository, StoreError};
 
-use super::bau;
-use super::{gm, personagem, quest, troca, SessaoPostgres};
-use crate::dominio::canal_regras::{ConfiguracaoDoCanal, EstadoDoCanal, PapelDoCanal};
+use super::{bau, bonus, canal, derivacao, gm, personagem, quest, skill, troca, SessaoPostgres};
+use crate::dominio::canal_regras::EstadoDoCanal;
 use crate::dominio::conversa::AtributosDeChat;
 use crate::dominio::personagem::NovoPersonagem;
 use crate::dominio::quest::EstadoDaQuest;
+use crate::dominio::skill_master::DadosDeSkillMaster;
 use crate::porta::bau::{MoedaDoBau, MovimentoDoBau};
 use crate::porta::quest::AlteracaoDeQuest;
 use crate::porta::repositorio_sessao::{RepositorioSessao, TrocaDePersonagem};
@@ -76,7 +79,7 @@ impl RepositorioSessao for SessaoPostgres {
         self.em_contexto(|| self.core().load_character(personagem, conta))
     }
     fn listar_personagens(&self, conta: AccountId) -> Result<Vec<PersonagemResumo>, StoreError> {
-        self.em_contexto(|| self.core().listar_personagens(conta))
+        derivacao::listar(self, conta)
     }
     fn carregar_bau(&self, conta: AccountId) -> Result<BauDeConta, StoreError> {
         self.em_contexto(|| self.core().bau_da_conta(conta))
@@ -97,7 +100,7 @@ impl RepositorioSessao for SessaoPostgres {
         novo: NovoPersonagem,
     ) -> Result<Vec<PersonagemResumo>, StoreError> {
         let banco = personagem::banco_de(&novo);
-        self.em_contexto(|| self.core().criar_personagem(conta, &banco))
+        derivacao::criar(self, conta, &banco)
     }
     fn estado_de_arch(&self, personagem: CharacterId) -> Result<Option<EstadoDeArch>, StoreError> {
         self.em_contexto(|| self.core().estado_de_arch(personagem))
@@ -130,7 +133,7 @@ impl RepositorioSessao for SessaoPostgres {
         slot: i16,
         nome: &str,
     ) -> Result<Vec<PersonagemResumo>, StoreError> {
-        self.em_contexto(|| self.core().excluir_personagem(conta, slot, nome))
+        derivacao::excluir(self, conta, slot, nome)
     }
     fn abrir_sessao_com_troca(
         &self,
@@ -221,14 +224,7 @@ impl RepositorioSessao for SessaoPostgres {
         hp: i32,
     ) -> Result<(), StoreError> {
         self.em_contexto(|| {
-            let mut repositorio = self.core();
-            wyd_core::aplicacao::vida::salvar_hp_personagem(
-                &mut repositorio,
-                sessao,
-                personagem,
-                hp,
-            )
-            .map(|_| ())
+            vida::salvar_hp_personagem(&mut self.core(), sessao, personagem, hp).map(|_| ())
         })
     }
     fn salvar_mp(
@@ -239,14 +235,7 @@ impl RepositorioSessao for SessaoPostgres {
         mp: i32,
     ) -> Result<(), StoreError> {
         self.em_contexto(|| {
-            let mut repositorio = self.core();
-            wyd_core::aplicacao::vida::salvar_mp_personagem(
-                &mut repositorio,
-                sessao,
-                personagem,
-                mp,
-            )
-            .map(|_| ())
+            vida::salvar_mp_personagem(&mut self.core(), sessao, personagem, mp).map(|_| ())
         })
     }
     fn salvar_recompensa(
@@ -277,24 +266,31 @@ impl RepositorioSessao for SessaoPostgres {
     ) -> Result<(), StoreError> {
         gm::aplicar(self, sessao, conta, personagem, ajuste)
     }
+    fn aplicar_bonus(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        alteracao: AlteracaoDeBonus,
+    ) -> Result<(), StoreError> {
+        bonus::aplicar(self, sessao, conta, personagem, alteracao)
+    }
+    fn dados_de_skill_master(
+        &self,
+        detalhe: i16,
+    ) -> Result<Option<DadosDeSkillMaster>, StoreError> {
+        skill::dados(self, detalhe)
+    }
+    fn aplicar_skill(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        alteracao: AlteracaoDeSkill,
+    ) -> Result<(), StoreError> {
+        skill::aplicar(self, sessao, conta, personagem, alteracao)
+    }
     fn estado_do_canal(&self, grupo: i16, canal: i16) -> Result<Option<EstadoDoCanal>, StoreError> {
-        self.em_contexto(|| {
-            let Some(linha) = self.core().canal_do_grupo(grupo, canal)? else {
-                return Ok(None);
-            };
-            let papel = PapelDoCanal::de_texto(&linha.role)
-                .ok_or(StoreError::InvariantViolation(InvariantViolation::Other))?;
-            let sessoes_vivas = u32::try_from(linha.sessoes_vivas)
-                .map_err(|_| StoreError::InvariantViolation(InvariantViolation::Other))?;
-            Ok(Some(EstadoDoCanal {
-                configuracao: ConfiguracaoDoCanal {
-                    enabled: linha.enabled,
-                    max_players: linha.max_players,
-                    maintenance: linha.maintenance,
-                    papel,
-                },
-                sessoes_vivas,
-            }))
-        })
+        canal::estado(self, grupo, canal)
     }
 }

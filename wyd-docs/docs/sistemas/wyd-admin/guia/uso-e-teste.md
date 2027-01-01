@@ -88,7 +88,7 @@ resposta usa o restante desse mesmo prazo total, sem novo prazo; escrita lenta t
 O servidor aceita até 32 conexões simultâneas; com o teto cheio, a conexão excedente espera na fila
 do sistema e é atendida quando uma vaga fica livre, sem nova tarefa. O teste de constantes confere
 5 s, 2 s, 1,5 s, 3,5 s (kick/broadcast), 30 s de aquisição, 10 conexões de pool, 10/30 min de
-ociosidade/vida do pool, 16 KiB, 2 MiB e 32 conexões; a guarda `tests/guarda.rs` confere os 18
+ociosidade/vida do pool, 16 KiB, 2 MiB e 32 conexões; a guarda `tests/qualidade/guardas.rs` confere os 18
 literais `SET LOCAL statement_timeout = '2s'` e `lock_timeout = '1500ms'` de `wyd-db` contra essas
 constantes, inclusive no caminho `pg`.
 
@@ -110,7 +110,7 @@ conteúdo), passou **97 testes, 0 falhas**; o banco de desenvolvimento não foi 
 | unitários da lib | sonda, autenticação, validação, idempotência, log, cliente de controle e transporte HTTP (limites de 16 KiB/2 MiB, `Content-Length` inválido/conflitante/overflow, truncamento, prazo total de 5 s incluindo a escrita, respostas 400/408/413/504 em `servidor/testes.rs`, 14 testes; teto de 32 conexões com espera da excedente e constantes de prazos/limites em `servidor/testes/conexoes.rs`, 2 testes; 16 no total) | testes, dos quais 60 em `http`, `V` |
 | `tests/contrato.rs` + `tests/contrato/*` | envelope, autenticação, idempotência, ações e leitura | implementado |
 | `tests/sistema.rs` + `tests/sistema/*` | escrita, auditoria, rollback, replay, concorrência, custódia, canais, economia, kick/broadcast, auditoria, sessão do portal e processo | implementado; cenários em PostgreSQL 17 com `--features pg` |
-| `tests/guarda.rs` | `sqlx::` fora de `src/`, teto de 300 linhas, IO fora de `dominio/` e prazos SQL do caminho `pg` contra as constantes documentadas | implementado (4 testes) |
+| `tests/qualidade/guardas.rs` | `sqlx::` fora de `src/`, teto de 300 linhas, IO fora de `dominio/` e prazos SQL do caminho `pg` contra as constantes documentadas | implementado (4 testes) |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),
 barreira de transação em vez de `sleep`, nenhum estado global e nenhum `SKIP` silencioso. Cobertura de

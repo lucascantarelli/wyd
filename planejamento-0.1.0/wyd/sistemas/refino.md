@@ -173,6 +173,15 @@ O efeito **não é definitivo**: ele pode ser trocado usando a **gema correspond
 NPC. Vale para **item Anct** e para **item +10 ou superior**. A troca **não destrói** o item
 e pode ser repetida quantas vezes quiser, desde que o item esteja no nível exigido.
 
+**Gema e joia são itens diferentes (`V` 2026-12-31, `_MSG_UseItem.cpp:3889-4200` e
+`_MSG_CombineItem.cpp:92`):** a **gema** (itens `3386`–`3389`, `EF_VOLATILE` 180–183) troca o
+efeito do item já refinado; a **joia** (`2441`–`2444`, Diamante, Esmeralda, Coral e Garnet) é
+insumo da **combinação Anct** e da Ailyn, que escolhe o efeito da peça nova. Os dois usam a mesma
+ordem de efeito: `0` Diamante (drop), `1` Esmeralda (perfuração), `2` Coral (EXP), `3` Garnet
+(absorção), gravada em `EF_SANC` (`230 + efeito` a +10, `234 + efeito` a +11 etc.). No modelo
+do banco, `gem_effect` é `0` sem gema e `1`–`4` na ordem Diamante, Esmeralda, Coral, Garnet; a
+gema Coral é `gem_effect == 3` e soma `+2` de `ExpBonus` no abate (`CMob.cpp:870`).
+
 **Escala (fecha a lacuna do +10 pra cima):** perfuração e absorção **escalam linearmente**,
 **40 por nível acima de +9**:
 

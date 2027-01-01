@@ -10,6 +10,7 @@ pub mod combate;
 pub mod dano;
 pub mod drop;
 pub mod economia;
+pub mod fadas;
 pub mod movimento;
 pub mod progressao;
 pub mod recompensa;

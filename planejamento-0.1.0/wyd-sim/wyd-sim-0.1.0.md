@@ -27,15 +27,16 @@ terreno neutro `10 000`), com `modelo/dinheiro.rs`, fixtures `economy.json` (7 v
 `aplicacao/{resolver_drop,calcular_progressao}.rs` provados em `tests/aplicacao.rs` (4 testes); a
 `S4` separou `cenario/{entrada,execucao,relatorio}.rs`, manteve `scenario` como fachada e provou a
 paridade em `tests/cenario/paridade.rs` contra `tests/fixtures/cenario/cenario.json` (hash
-`cf856b3680e44e50`, repetição e agregação de vida); a `S5` adicionou `tests/contrato/guardas.rs` +
-`tests/contrato/guardas/regras.rs` (7 testes) com varredura de IO/rede/processo/ambiente e
+`cf856b3680e44e50`, repetição e agregação de vida); a `S5` adicionou `tests/qualidade/guardas.rs` +
+`tests/qualidade/guardas/regras.rs` (7 testes) com varredura de IO/rede/processo/ambiente e
 dependências de produção em `src/` e teto de 300 em `src/` e `tests/`, reprovando pelo nome de forma
 determinística (300 aceito, 301/302 reprovados), e `cargo doc --no-deps -p wyd-sim` verde. O plano de
 camadas do `wyd-sim` (`S0`–`S5`) está concluído e não há item pendente executável no crate; a `N5` do
-`wyd-net` fechou em 2026-12-17 (guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes na `N5` e 78 no estado atual após as revisões em 2026-12-18; cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções) e o plano `N0`–`N5` do `wyd-net` está concluído; não há próximo item executável desbloqueado na fila (evidência em `wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2/§4.6.3/§4.6.4 e no plano do `wyd-net` §5/§6). O piso de 90% no
+`wyd-net` fechou em 2026-12-17 (guarda de importação/300 linhas em `tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs`; 68 testes na `N5` e 78 no estado atual após as revisões em 2026-12-18; cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções) e o plano `N0`–`N5` do `wyd-net` está concluído; não há próximo item executável desbloqueado na fila (evidência em `wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2/§4.6.3/§4.6.4 e no plano do `wyd-net` §5/§6). O piso de 90% no
 CI não foi alterado (CI intacto). O dono respondeu em 2026-12-14: `LSIM-08` ficou com parâmetro
 provisório, `LSIM-09` esperava a fonte (adotada como expressão A em 2026-12-17) e `LSIM-10` ficou na
-opção B: o conteúdo entrega o divisor efetivo e o `sim` o aplica; o histórico está no `lacunas.md`
+opção B: o conteúdo entrega o divisor efetivo e o `sim` o aplica; em 2026-12-31 o dono reviu
+`LSIM-10` para a matemática oficial do 7662 no `sim` (`dominio/drop.rs`); o histórico está no `lacunas.md`
 §5 e §6. Os **7 `RF-SIM` + 6 `RNF-SIM`** estão em
 `docs/specs/requisitos.md` e o roadmap tem DoD por fatia desde 2026-11-25. Este sistema existe para que a
 regra de jogo não seja inventada por estimativa.
@@ -61,19 +62,19 @@ chamadas: a mesma entrada produz a mesma saída.
 
 | # | Contrato | Direção | Forma | Garantia | Dono | Estado |
 |---|---|---|---|---|---|---|
-| M1 | função de cálculo | sim ← `wyd-core` | função pura, sem I/O | determinística; mesma entrada, mesma saída | `wyd-sim` | **implementado** (`V`, 2026-12-17: 70 testes, guarda de IO em `tests/contrato/guardas.rs`) |
+| M1 | função de cálculo | sim ← `wyd-core` | função pura, sem I/O | determinística; mesma entrada, mesma saída | `wyd-sim` | **implementado** (`V`, 2026-12-17: 70 testes, guarda de IO em `tests/qualidade/guardas.rs`) |
 | M2 | origem dos coeficientes | sim ← `content` | valor tipado lido pelo chamador | nenhum coeficiente dentro do código sem fonte | `wyd-db` | **proposto** |
 | M3 | versão do cálculo | sim declara | `formula_version` próprio + `content_version` usado, na resposta | mudança de fórmula é rastreável | `wyd-sim` + `wyd-db` | **decidido** `LSIM-02` (`Q-SIM-2` = A, 2026-11-23) |
 | M4 | prova de determinismo | sim → QA | fixtures JSON versionadas com entrada, saída esperada e identificador da versão de fórmula | reprova quando diverge | QA + `wyd-sim` | **implementado** `LSIM-03` (`Q-SIM-3` = A) para dano, acerto e drop (`V`, 2026-12-07), economia e movimento (`economy.json`, `movement.json`, `S3`, 2026-12-17) e para o cenário de paridade (`tests/fixtures/cenario/cenario.json`, `S4`, 2026-12-17) |
 
-**Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-SIM` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-SIM` + 6 `RNF-SIM`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LSIM-01`–`LSIM-04` fechadas; dano, acerto e drop implementados com fixtures; `S0`/`S1`/`S2` aplicadas em 2026-12-15 e `S3`/`S4`/`S5` em 2026-12-17 (70 testes verdes; `tests/contrato/guardas.rs` cobre IO e teto de 300); `S3` fechou com `economy` e `movement` e o plano de camadas está concluído (sem pendente executável no `wyd-sim`).
+**Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-SIM` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-SIM` + 6 `RNF-SIM`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LSIM-01`–`LSIM-04` fechadas; dano, acerto e drop implementados com fixtures; `S0`/`S1`/`S2` aplicadas em 2026-12-15 e `S3`/`S4`/`S5` em 2026-12-17 (70 testes verdes; `tests/qualidade/guardas.rs` cobre IO e teto de 300); `S3` fechou com `economy` e `movement` e o plano de camadas está concluído (sem pendente executável no `wyd-sim`).
 
 ## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-29)
 
 | Medida | Valor | Comando |
 |---|---:|---|
 | Páginas de planejamento | 14 | `find planejamento-0.1.0/wyd-sim -name '*.md'` (2026-12-07) |
-| Arquivos de código e prova | 54 | `find crates/wyd-sim -type f` sem `target/` (2026-12-17): `Cargo.toml`, 36 módulos em `src/`, 11 arquivos `.rs` de teste em 4 alvos (1083 linhas, incluindo `tests/aplicacao.rs`, `tests/contrato/guardas.rs` e `tests/contrato/guardas/regras.rs`), fixture de cenário e 5 fixtures JSON de fórmula |
+| Arquivos de código e prova | 54 | `find crates/wyd-sim -type f` sem `target/` (2026-12-17): `Cargo.toml`, 36 módulos em `src/`, 11 arquivos `.rs` de teste em 4 alvos (1083 linhas, incluindo `tests/aplicacao.rs`, `tests/qualidade/guardas.rs` e `tests/qualidade/guardas/regras.rs`), fixture de cenário e 5 fixtures JSON de fórmula |
 | Fórmulas com fixture executada | 5 | dano, acerto, drop, economia e movimento em `cargo test -p wyd-sim --all-targets` (2026-12-17) |
 | Issues no GitHub | 4 abertas | `gh issue list --label area/wyd-sim --state all`, 2026-11-29 (4 abertas, 0 fechadas) |
 
@@ -99,11 +100,12 @@ exibição. As decisões estão em `docs/proposta-decisoes-sim.md` §4.
 propriedade). A `S3` devolveu `economy` e `movement` com `LSIM-08`/`LSIM-09` fechadas e adicionou os
 casos de uso `aplicacao/{resolver_drop,calcular_progressao}.rs`; a `S4` separou o cenário em
 `cenario/{entrada,execucao,relatorio}` e adicionou `tests/cenario/paridade.rs` com fixture versionada;
-a `S5` adicionou `tests/contrato/guardas.rs` + `tests/contrato/guardas/regras.rs` (IO/dependências em
+a `S5` adicionou `tests/qualidade/guardas.rs` + `tests/qualidade/guardas/regras.rs` (IO/dependências em
 `src/` e teto de 300 em `src/` e `tests/`, rejeição determinística por nome). O drop implementado é a
 regra do **7662** (divisor, `roll % divisor == 0`), não a variante de 1..1.000.000 por item que o
-módulo do `acervo de referência do jogo` adotava citando a mesma seção. `LSIM-10` ficou na opção B: o
-conteúdo entrega o divisor efetivo, sem cálculo de escala no `sim`. `LSIM-08` segue com parâmetro
+módulo do `acervo de referência do jogo` adotava citando a mesma seção. `LSIM-10` foi revista em
+2026-12-31: o cálculo oficial do divisor (`divisor_efetivo`, escala por nível, bônus do matador e
+`Rsv & 4`, de `MobKilled.cpp:2758-2887`) mora em `dominio/drop.rs`. `LSIM-08` segue com parâmetro
 provisório e a calibrar; `LSIM-09` foi fechada em 2026-12-17 com a expressão A adotada pelo dono.
 
 ## 6. Verificação para sair do papel

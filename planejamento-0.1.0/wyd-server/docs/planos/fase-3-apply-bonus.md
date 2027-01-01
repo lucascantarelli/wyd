@@ -98,3 +98,32 @@ e `cargo check --all-targets --all-features` verdes. O cliente 7662 real fica `H
 - Tipo 2 (Skillmaster) e regra da SOUL: Fase 5.
 - Reconfiguração de atributos por NPC e respec.
 - `ClassMaster` Celestial/Subcelestial, bônus `+3×400` e mensagens de chat específicas.
+
+## 6. Execução (2026-12-31, `V`/`H`/`P`)
+
+- **Entregue (`V`):** `dominio/apply_bonus.rs` (tipos 0/1; tipo 2 fica `Ignorar`), handler
+  `selecao/bonus.rs` e roteamento em `selecao/despacho.rs`; `AlteracaoDeBonus` em
+  `wyd-core/src/modelo/bonus.rs`; `RepositorioSessao::aplicar_bonus` (nome real da operação; o
+  plano citava `salvar_bonus` como exemplo) e `commit/bonus.rs`.
+- **Decisões de execução (`V`):** o teto de maestria usa `3 × personagem.level` (o resumo carrega
+  o nível 1-based do banco, equivalente ao `Level + 1` 0-based da referência); INT/CON atualizam
+  `base_score.max_mp/max_hp` e persistem `character_status.hp_max/mp_max` via `vida_max`; tipo 0
+  sem pontos responde só `UpdateScore` e tipo 1 sem pontos só `UpdateEtc`, como no C++
+  (`SendScore`/`SendEtc`), enquanto as recusas de regra não respondem; respostas mantêm a ordem
+  `UpdateEtc`→`UpdateScore` (tipo 0) e `UpdateScore`→`UpdateEtc` (tipo 1), com `UpdateScore`
+  multicast aos observadores que veem o sujeito. Textos legados continuam `H`. Os tipos 0/1 não
+  alteram `skill_bonus`, `learned_skill_mask` nem `coin`; `AlteracaoDeBonus` cobre só
+  `score_bonus`, `special_bonus`, atributos, especiais e `vida_max` (o plano citava `coin` na
+  transação; a Fase 5 o inclui ao cobrar a 8ª skill).
+- **Testes (`V`):** 6 unitários (`dominio::apply_bonus`), 3 loopbacks
+  (`testes_visibilidade::bonus`) e 1 sistema PostgreSQL real (`tests/sistema/bonus_pg.rs`, base
+  local do Compose com `WYD_DB_TEST_DSN` sem expor a DSN). Detalhes e `H` em
+  `planejamento-0.1.0/wyd-server/lacunas.md` §51.
+- **Revisão com olhos frescos (2026-12-31, `V`):** removido o gate duplicado de `hp <= 0` do
+  handler; o domínio devolve `Recusar("morto")` e a recusa é logada uma única vez. Removido
+  `PlanoDeBonus.tipo`, pois o handler já tem o `bonus_type` do pedido. `commit/bonus.rs` passou a
+  exigir `rows_affected == 1` em `character_scores`, `character_status` e
+  `character_touch_version`. `AlteracaoDeBonus` mantém somente os campos usados pelos tipos 0/1
+  (`score_bonus`, `special_bonus`, atributos, especiais e `vida_max`), sem `coin`, `skill_bonus`
+  ou `learned_skill_mask`. Reexecutados 6 unitários, 3 loopbacks, 1 PostgreSQL (`bonus_pg`) e
+  contrato 21/21; `pre-commit run --all-files` com os 12 hooks `Passed`.

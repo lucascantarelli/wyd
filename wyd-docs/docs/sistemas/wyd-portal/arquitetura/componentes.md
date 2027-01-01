@@ -98,7 +98,7 @@ candidato registrado da revisão completa.
 
 ```text
 wyd-portal/
-├── src/app/              # 19 páginas e 22 rotas de API
+├── src/app/              # 19 páginas e 23 rotas de API
 ├── src/app/admin/_components/  # uma seção administrativa por arquivo; a rota só despacha
 ├── src/auth/             # sessão, senha, staff e TOTP
 ├── src/dominio/          # regra pura de conta, conteúdo, armaria, mercado, CMS e admin

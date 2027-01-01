@@ -252,12 +252,12 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q3` fases | **A** — confirmar | `P0`–`P5` e o critério de saída valem |
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q7` cobertura | **A** — entrada com o gerado fora | a matriz do CI ganha `--ignore-filename-regex 'gerado'` e piso de 85% na fase `P0` (caminho isolado na `P4`) |
-| `Q11` teto | **A** — 300, alvo 150, guarda | na aceitação (2026-12-15) havia 2 arquivos escritos à mão acima do teto (`payload/mod.rs` 424, `wire/frame.rs` 307); a `P2` (2026-12-15) reduziu `payload/mod.rs` a 188 linhas e dividiu o enquadramento em `modelo/limites.rs` + `quadro/*`; a `P3` (2026-12-17) dividiu `selecao`/`estado_personagem`/`entrada_em_cena` e a `P4` isolou `gerado/`; a `P5` (2026-12-17) adicionou a guarda em `tests/contrato/guardas.rs` + `guardas/regras.rs`, que varre `src/` e dispensa `src/gerado/`; sem arquivo manual acima de 300; `gerado/opcodes.rs` (1.489) é a exceção declarada, fora do teto e da cobertura; os arquivos do comando gerador em `src/bin/gerar/` entram no teto e ficam ≤300 |
+| `Q11` teto | **A** — 300, alvo 150, guarda | na aceitação (2026-12-15) havia 2 arquivos escritos à mão acima do teto (`payload/mod.rs` 424, `wire/frame.rs` 307); a `P2` (2026-12-15) reduziu `payload/mod.rs` a 188 linhas e dividiu o enquadramento em `modelo/limites.rs` + `quadro/*`; a `P3` (2026-12-17) dividiu `selecao`/`estado_personagem`/`entrada_em_cena` e a `P4` isolou `gerado/`; a `P5` (2026-12-17) adicionou a guarda em `tests/qualidade/guardas.rs` + `guardas/regras.rs`, que varre `src/` e dispensa `src/gerado/`; sem arquivo manual acima de 300; `gerado/opcodes.rs` (1.489) é a exceção declarada, fora do teto e da cobertura; os arquivos do comando gerador em `src/bin/gerar/` entram no teto e ficam ≤300 |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `P0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
-| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo foi implementada em `tests/contrato/guardas.rs` na `P5` (2026-12-17) |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo foi implementada em `tests/qualidade/guardas.rs` na `P5` (2026-12-17) |
 | `Q20` gerado | **A** — exceção declarada | `gerado/opcodes.rs` fica fora do teto e da cobertura; a `P4` isolou `gerado/` em 2026-12-17 e a `P5` dispensa `src/gerado/` na guarda de 300 |
 
 ## 7. Decisão registrada — como obter a captura

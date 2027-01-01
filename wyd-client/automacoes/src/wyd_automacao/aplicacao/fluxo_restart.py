@@ -288,6 +288,7 @@ def executar_fluxo_restart(
         sessao_a = preparar_sessao_canal(
             captura=captura,
             arquivos=arquivos,
+            relogio=cron,
             session_id=id_sessao_a,
             scenario=deps.scenario,
             client_dir=deps.client_dir_a,

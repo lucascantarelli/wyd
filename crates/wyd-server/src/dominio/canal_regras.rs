@@ -107,6 +107,20 @@ pub struct EstadoDoCanal {
 }
 
 impl EstadoDoCanal {
+    /// Canal normal disponível e sem limite; usado por dublês sem leitura do banco.
+    #[must_use]
+    pub const fn padrao() -> Self {
+        Self {
+            configuracao: ConfiguracaoDoCanal {
+                enabled: true,
+                max_players: i32::MAX,
+                maintenance: false,
+                papel: PapelDoCanal::Normal,
+            },
+            sessoes_vivas: 0,
+        }
+    }
+
     /// Aplica a admissão do canal ao número de sessões vivas lido.
     ///
     /// # Errors

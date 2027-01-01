@@ -1,7 +1,7 @@
 # Plano da série de migrations 0.1.0 — do zero
 
-> **Estado: série materializada, aplicada e é a única.** Os **40 arquivos** estão em
-> `crates/wyd-db/migrations/` e a cadeia aplica do zero em PostgreSQL 17 (`0001`–`0040`, 110 tabelas,
+> **Estado: série materializada, aplicada e é a única.** Os **43 arquivos** estão em
+> `crates/wyd-db/migrations/` e a cadeia aplica do zero em PostgreSQL 17 (`0001`–`0043`, 111 tabelas,
 > `down` volta a zero). A série atual é a única; os **7 seeds** vivem em
 > `crates/wyd-db/seeds/`, fora da série. O `db-init` aplica **três** deles (`conteudo.sql`,
 > `dev.sql`, `staff.sql`) só com `WYD_DB_SEED=1`; `admin`, `mercado`, `personagens` e `portal`
@@ -9,18 +9,21 @@
 >
 > **Assina:** `padrao-banco.md` (schemas, nomes, tipos, constraints, roles, migrations).
 > **Fonte da série:** `crates/wyd-db/migrations/`.
-> **Medido em 2026-12-23:** 40 arquivos, 110 tabelas; 7 seeds em `crates/wyd-db/seeds/`.
+> **Medido em 2026-12-23:** 40 arquivos, 110 tabelas; **atualizado em 2026-12-31 (`V`):** 43 arquivos
+> (`0041_character_kill_streaks`, `0042_level_item_claim`, `0043_character_arch`), 111 tabelas e
+> `SCHEMA_VERSION = 43`; 7 seeds em `crates/wyd-db/seeds/`.
 
-Números deste plano são **medidos na série materializada** (`V`, 2026-12-23): **40 arquivos `NNNN_*.sql`
-(0001–0040), 110 tabelas e 7 seeds**. Os 110 `CREATE TABLE` são contados por
+Números deste plano são **medidos na série materializada** (`V`, recontados em 2026-12-31): **43 arquivos `NNNN_*.sql`
+(0001–0043), 111 tabelas e 7 seeds**. Os 111 `CREATE TABLE` são contados por
 `grep -h 'CREATE TABLE' crates/wyd-db/migrations/*.sql | wc -l`; os seeds são 7 arquivos em
 `crates/wyd-db/seeds/`, sem marcador `migrate:up`/`migrate:down` e sem linha na série.
 Aplicação limpa de 2026-12-13: `migrate: 37 aplicada(s), 0 pulada(s)` e 0 tabela ao fim do `down`.
 
-A numeração desta página é a da **B3** (33 arquivos sem seed) mais a cauda `0034`–`0040`
+A numeração desta página é a da **B3** (33 arquivos sem seed) mais a cauda `0034`–`0043`
 (`0034_custodia_listing_ref`, `0035_sessao_portal`, `0036_portal_gateway`,
-`0037_portal_consent_rotacao`, `0038_market_listing_vendedor_criado`, `0039_channel_handoff` e
-`0040_character_last_city`). O plano guarda a origem e a ordem; o DDL de cada arquivo vive em
+`0037_portal_consent_rotacao`, `0038_market_listing_vendedor_criado`, `0039_channel_handoff`,
+`0040_character_last_city`, `0041_character_kill_streaks`, `0042_level_item_claim` e
+`0043_character_arch`). O plano guarda a origem e a ordem; o DDL de cada arquivo vive em
 `ddl-confirmado.md` e na página `migrations/NNNN_*.md`, que são o dono do detalhe.
 
 ---
@@ -158,7 +161,7 @@ mesmo resultado de antes do PR.
 
 | Série | Onde | Estado |
 |---|---|---|
-| 0.1.0 | `crates/wyd-db/migrations/` | **viva**: `0001`–`0040`, 110 tabelas, aplicada no banco temporário de captura em 2026-12-23 |
+| 0.1.0 | `crates/wyd-db/migrations/` | **viva**: `0001`–`0043`, 111 tabelas (`SCHEMA_VERSION = 43`, 2026-12-31) |
 | seeds | `crates/wyd-db/seeds/` | **fora da série**: 7 arquivos, sem `migrate:up`/`migrate:down`; o `db-init` aplica `conteudo.sql`, `dev.sql` e `staff.sql` só com `WYD_DB_SEED=1`, e `admin`, `mercado`, `personagens` e `portal` são stubs vazios |
 
 O histórico do git é o rollback da série. Não há branch nem contagem fixa em ferramenta: o contrato `contrato_migrations` e o `runner_pg` leem a série viva.
@@ -176,7 +179,7 @@ O histórico do git é o rollback da série. Não há branch nem contagem fixa e
 - Sem `ALTER TABLE` no `up`; sem tabela partida entre arquivos; sem FK para arquivo posterior.
 - Seed **não** entra na série: fica em `crates/wyd-db/seeds/`, sem marcador de migration. O `db-init`
   roda `conteudo.sql`, `dev.sql` e `staff.sql` só com `WYD_DB_SEED=1` (§4).
-- A versão do schema é o total de arquivos aplicados no ledger: **40**. `SCHEMA_VERSION = 40` em
+- A versão do schema é o total de arquivos aplicados no ledger: **43**. `SCHEMA_VERSION = 43` em
   `crates/wyd-db/src/lib.rs` e o contrato `contrato_migrations` conferem o mesmo valor. `down` derruba **no
   mesmo arquivo** o que o `up` criou.
 - Arquivo aplicado é imutável: o runner compara arquivo e ledger e acusa drift (`src/migrate/spec.md`
@@ -191,7 +194,7 @@ entrega.
 
 ---
 
-## 3. A série (40 arquivos; 110 tabelas)
+## 3. A série (43 arquivos; 111 tabelas)
 **Sem arquivo no repositório:** `db/roles.sql` — caminho gerado por `provision render`; nenhum outro
 arquivo desta seção falta.
 
@@ -203,7 +206,7 @@ artefato gerado por `wyd-db provision render`, especificado em `src/provision/sp
 (**planejamento**) e decidido em ADR-DB-0001. Ela não entra nesta tabela nem na contagem, porque papel
 não é objeto do banco e não tem `up`/`down`.
 
-O andamento de cada uma destas 40 páginas é controlado em `migrations-checklist.md`, na raiz desta
+O andamento de cada uma destas 43 páginas é controlado em `migrations-checklist.md`, na raiz desta
 pasta de planejamento — e não em `migrations/`, que guarda só página de migration.
 
 | # | Arquivo | Tabelas criadas |
@@ -248,16 +251,23 @@ pasta de planejamento — e não em `migrations/`, que guarda só página de mig
 | 38 | `0038_market_listing_vendedor_criado.sql` | 0 |
 | 39 | `0039_channel_handoff.sql` | 1 |
 | 40 | `0040_character_last_city.sql` | 0 |
+| 41 | `0041_character_kill_streaks.sql` | 0 |
+| 42 | `0042_level_item_claim.sql` | 1 |
+| 43 | `0043_character_arch.sql` | 0 |
 
-Contagem por arquivo medida com `grep -c 'CREATE TABLE'`; soma **110 tabelas**.
+Contagem por arquivo medida com `grep -c 'CREATE TABLE'`; soma **111 tabelas**.
 
-**Total: 40 arquivos, 110 tabelas** e **7 seeds** em `crates/wyd-db/seeds/` (`admin`, `conteudo`,
+**Total: 43 arquivos, 111 tabelas** e **7 seeds** em `crates/wyd-db/seeds/` (`admin`, `conteudo`,
 `dev`, `mercado`, `personagens`, `portal` e `staff`).
 
-O `0029_game_character_save.sql` e o `0040_character_last_city.sql` são as **exceções registradas** à
-regra “sem `ALTER TABLE` no `up`” (`docs/specs/fluxos/carregamento-e-save.md` §Decisão): o save precisa
-de CAS e a última cidade precisa de coluna própria na mesma linha do personagem, e editar `0006`
-depois de checksumado seria drift. Ambos dependem de `0006` e não mudam a contagem de tabelas.
+O `0029_game_character_save.sql`, o `0040_character_last_city.sql`, o `0041_character_kill_streaks.sql` e
+o `0043_character_arch.sql` são as **exceções registradas** à regra “sem `ALTER TABLE` no `up`”
+(`docs/specs/fluxos/carregamento-e-save.md` §Decisão): o save precisa de CAS, a última cidade precisa de
+coluna própria na mesma linha do personagem, a `0041` acrescenta `cur_kill`/`tot_kill` a
+`game.character_chaos` e a `0043` acrescenta `arch_of_id`/`tem_arch_vivo` e gatilhos a `game.character`;
+editar os arquivos anteriores depois de checksumados seria drift. Todas dependem de arquivos anteriores
+e não mudam a contagem de tabelas; a `0042_level_item_claim.sql` cria `game.level_item_claim` (1 tabela)
+e concede `GRANT INSERT` em `ops.delivery_queue`.
 
 O `0024_portal_content.sql` nasceu da decisão de 2026-11-20 no `wyd-portal` (`LAC-POR-02`/`LAC-POR-03`):
 quatro tabelas em `portal` para notícia, banner, guia e versão de launcher. Ele vem **depois** de
@@ -265,7 +275,7 @@ quatro tabelas em `portal` para notícia, banner, guia e versão de launcher. El
 dependência. O `0025_portal_mfa.sql` fecha a última peça que o portal pedia:
 `portal.person_authenticator`, a credencial de segundo fator que `A20` reservou.
 
-**DDL fechado:** **os 40 arquivos** fecham inteiros — nenhum nome fica sem coluna desenhada e nenhum
+**DDL fechado:** **os 43 arquivos** fecham inteiros — nenhum nome fica sem coluna desenhada e nenhum
 aguarda aprovação —, com o texto completo em `ddl-confirmado.md`. Nome de tabela nesta lista **não** é
 DDL. Os seeds saíram da série para `crates/wyd-db/seeds/` (§4).
 
@@ -418,7 +428,7 @@ só no portal e `game.account.person_id NOT NULL` é a fronteira. As três fecha
 
 ## 6. Troca da série: concluída
 
-A série viva tem **40 arquivos** (`0001`–`0040`) em `crates/wyd-db/migrations/`; o rollback é `git revert` do commit da série ou a tag `pre-serie-0.1.0`. O dado de conteúdo vive em `crates/wyd-db/seeds/`.
+A série viva tem **43 arquivos** (`0001`–`0043`) em `crates/wyd-db/migrations/`; o rollback é `git revert` do commit da série ou a tag `pre-serie-0.1.0`. O dado de conteúdo vive em `crates/wyd-db/seeds/`.
 
 O que a troca deixou fora da série: os 7 seeds (`admin`, `conteudo`, `dev`, `mercado`, `personagens`,
 `portal`, `staff`). O `db-init` aplica `conteudo.sql`, `dev.sql` e `staff.sql` só com `WYD_DB_SEED=1`
@@ -429,8 +439,8 @@ stubs vazios. Nenhum deles tem marcador de migration nem linha no ledger.
 
 | Verificação | Critério |
 |---|---|
-| estrutura | 40 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
-| catálogo | 110 tabelas + 2 views no documento gerado, todas com schema, nota e fonte |
+| estrutura | 43 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
+| catálogo | 111 tabelas + 2 views no documento gerado, todas com schema, nota e fonte |
 | tipos | nenhum `serial`, `timestamp`, `money`, `varchar`, `enum` na série |
 | constraints | 100% nomeadas; toda constraint tem teste que a viola e recebe o erro esperado |
 | fronteira | `permission denied` para portal escrevendo em `game`; jogo lendo `portal.person` |

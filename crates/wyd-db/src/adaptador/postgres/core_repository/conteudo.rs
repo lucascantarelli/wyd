@@ -66,6 +66,8 @@ pub struct ItemCatalogoBanco {
     pub venda_override: Option<i64>,
     /// `true` quando `effect_names` contém `ef_volatile`.
     pub volatil: bool,
+    /// Grau do item (`content.item_catalog.grade`).
+    pub grade: i16,
 }
 
 /// Linha de `content.skill_catalog` necessária ao cálculo do ataque.
@@ -190,7 +192,7 @@ pub(super) async fn npcs_do_mapa(
 /// mais recente (desempate por `npc_id`) vale como override global (`H`).
 pub(super) async fn catalogo_de_loja(pool: &PgPool) -> Result<Vec<ItemCatalogoBanco>, StoreError> {
     let linhas = sqlx::query(
-        "SELECT c.item_index, c.base_price,\n                p.buy_price AS compra_override, p.sell_price AS venda_override,\n                ('ef_volatile' = ANY(c.effect_names)) AS volatil\n           FROM content.item_catalog c\n           LEFT JOIN (\n               SELECT DISTINCT ON (item_index) item_index, buy_price, sell_price\n                 FROM game.item_price\n                ORDER BY item_index, updated_at DESC, npc_id\n           ) p ON p.item_index = c.item_index\n          WHERE c.enabled\n          ORDER BY c.item_index",
+        "SELECT c.item_index, c.base_price,\n                p.buy_price AS compra_override, p.sell_price AS venda_override,\n                ('ef_volatile' = ANY(c.effect_names)) AS volatil, c.grade\n           FROM content.item_catalog c\n           LEFT JOIN (\n               SELECT DISTINCT ON (item_index) item_index, buy_price, sell_price\n                 FROM game.item_price\n                ORDER BY item_index, updated_at DESC, npc_id\n           ) p ON p.item_index = c.item_index\n          WHERE c.enabled\n          ORDER BY c.item_index",
     )
     .fetch_all(pool)
     .await
@@ -207,6 +209,7 @@ pub(super) async fn catalogo_de_loja(pool: &PgPool) -> Result<Vec<ItemCatalogoBa
                 .try_get("venda_override")
                 .map_err(|e| map_erro_sql(&e))?,
             volatil: linha.try_get("volatil").map_err(|e| map_erro_sql(&e))?,
+            grade: linha.try_get("grade").map_err(|e| map_erro_sql(&e))?,
         });
     }
     Ok(catalogo)

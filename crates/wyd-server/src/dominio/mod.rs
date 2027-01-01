@@ -4,6 +4,7 @@
 //! módulos adaptadores e no bootstrap. As regras recebem valores prontos e devolvem
 //! decisões tipadas.
 
+pub mod apply_bonus;
 pub mod arch_npc;
 pub mod basemob;
 pub mod bau;
@@ -18,13 +19,17 @@ pub mod encodacao;
 pub mod entrega;
 pub mod gm;
 pub mod login;
+pub mod nivel;
 pub mod npc;
 pub mod personagem;
 pub mod pin;
 pub mod progressao;
 pub mod quest;
 pub mod renascimento;
+pub mod score;
 pub mod sessao;
+pub mod skill_bonus;
+pub mod skill_master;
 pub mod teleporte;
 pub mod troca_canal;
 pub mod velocidade;

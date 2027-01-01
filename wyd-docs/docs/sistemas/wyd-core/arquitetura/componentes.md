@@ -2,12 +2,12 @@
 > Público: Desenvolvedor do `wyd-core`
 > Dono: equipe do wyd-core
 
-**Estado:** implementado em 2026-12-16 e ampliado em 2026-12-17 com `OpenSessionWithHandoff` (`C0`, `C1`, `C2`, `C3`, `C4` e `C6` aplicadas; o contrato C4 `CoreRepository`/`UnitOfWork` foi implementado em `modelo/sessao.rs`, `porta/core_repository.rs` e `aplicacao/sessao.rs`; nenhum marcador vazio; `modelo/` e `dominio/` por assunto com wrappers de compatibilidade; `aplicacao/tick.rs` e `sistema/*.rs` com a orquestração e um sistema por arquivo; `tests/unidade/guardas.rs` fecha importação, termos proibidos (drivers, I/O e SQL), dependência de produção do `Cargo.toml` e teto de 300 por nome; a persistência de entidades fica em `Simulacao::checkpoint` explícito no release (`LCORE-02`), sem gravação por tick, e o contrato C4 cobre sessão/personagem (incluindo `SaveCharacterPosition`) com dublês; 57 `.rs` em `src/`, 2715 linhas, maior 242 (`aplicacao/sessao.rs`), 74 funções `pub fn`; 68 testes verdes: 20 lib + 48 unidade em 8 arquivos; `tick.rs` 12, `portas.rs` 4, `guardas.rs` 6 e `sessao.rs` 15; `PortaDePersistencia` restrita a `salvar` e `RepositorioEmMemoria::carregar` no adaptador de teste; números em `planejamento-0.1.0/wyd-core/docs/planos/metricas.md`).
+**Estado:** implementado em 2026-12-16 e ampliado em 2026-12-17 com `OpenSessionWithHandoff` (`C0`, `C1`, `C2`, `C3`, `C4` e `C6` aplicadas; o contrato C4 `CoreRepository`/`UnitOfWork` foi implementado em `modelo/sessao.rs`, `porta/core_repository.rs` e `aplicacao/sessao.rs`; nenhum marcador vazio; `modelo/` e `dominio/` por assunto com wrappers de compatibilidade; `aplicacao/tick.rs` e `sistema/*.rs` com a orquestração e um sistema por arquivo; `tests/qualidade/guardas.rs` fecha importação, termos proibidos (drivers, I/O e SQL), dependência de produção do `Cargo.toml` e teto de 300 por nome; a persistência de entidades fica em `Simulacao::checkpoint` explícito no release (`LCORE-02`), sem gravação por tick, e o contrato C4 cobre sessão/personagem (incluindo `SaveCharacterPosition`) com dublês; 57 `.rs` em `src/`, 2715 linhas, maior 242 (`aplicacao/sessao.rs`), 74 funções `pub fn`; 68 testes verdes: 20 lib + 48 unidade em 8 arquivos; `tick.rs` 12, `portas.rs` 4, `guardas.rs` 6 e `sessao.rs` 15; `PortaDePersistencia` restrita a `salvar` e `RepositorioEmMemoria::carregar` no adaptador de teste; números em `planejamento-0.1.0/wyd-core/docs/planos/metricas.md`).
 
 ## `modelo` e `dominio` (`C2`)
 
 - **Responsabilidade:** tipos de valor em `modelo/{id,atributos,posicao,mundo,sessao,sorteio}.rs` e regra pura por assunto em `dominio/{personagem,combate,habilidade,missao,cena,ia}`.
-- **Invariantes:** `modelo` não contém regra; `dominio` não importa `porta`, `adaptador`, `tokio` ou `sqlx`; a fórmula de dano continua vindo do `wyd-sim`; a guarda da `C6` em `tests/unidade/guardas.rs` verifica essas proibições e o teto de 300 no estado atual.
+- **Invariantes:** `modelo` não contém regra; `dominio` não importa `porta`, `adaptador`, `tokio` ou `sqlx`; a fórmula de dano continua vindo do `wyd-sim`; a guarda da `C6` em `tests/qualidade/guardas.rs` verifica essas proibições e o teto de 300 no estado atual.
 - **Depende de:** `wyd-sim` (somente no reexport de dano), `modelo`.
 - **Testes:** inline nos módulos de domínio e em `tests/unidade/`.
 - **Risco:** alto — é a regra de jogo pura.
@@ -131,7 +131,7 @@
 
 ## Guardas de camadas e teto (`C6`, 2026-12-16)
 
-- **Responsabilidade:** `tests/unidade/guardas.rs` (6 testes) varre todos os `.rs` de `src/` e o
+- **Responsabilidade:** `tests/qualidade/guardas.rs` (6 testes) varre todos os `.rs` de `src/` e o
   `Cargo.toml` e valida importação entre camadas/domínio, termos proibidos (drivers, I/O e SQL),
   dependência de produção restrita a `wyd-sim` e teto de 300 linhas por módulo.
 - **Regras:** `modelo` só importa `modelo`; `dominio` importa `dominio`/`modelo` e `wyd_sim`; `porta`
