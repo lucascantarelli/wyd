@@ -206,3 +206,55 @@ fn morto_sobrevive_ao_timeout_ocioso_e_renasce_sozinho_aos_180_segundos() {
     super::timeout::espera_fechada(&mut b, Duration::from_secs(2));
     drop((a, b));
 }
+
+#[test]
+fn respawn_automatico_com_commit_incerto_fecha_a_conexao_e_libera_o_morto() {
+    let atacante = personagem_de("Aprendiz", 33, 7, (2300, 2300), 31_100, 50);
+    let mut alvo = personagem_de("Caçadora", 34, 8, (2302, 2300), 10, 0);
+    alvo.exp = 200_000;
+    alvo.level = 36;
+    alvo.cp = -55;
+    alvo.current_score.level = 36;
+    alvo.base_score.level = 36;
+    let relogio = RelogioFixo::novo(1_000);
+    let relogio_dyn: Arc<dyn RelogioDeParede> = relogio.clone();
+    let cena = Arc::new(CentralDeCena::nova().com_relogio(relogio_dyn));
+    let (bind, comercio, sessoes) = servidor_de_combate_dois_com_rede(
+        atacante,
+        alvo,
+        PerfilDeRede::medido(),
+        Arc::new(RelogioTokio::novo()),
+        cena.clone(),
+    );
+    let mut a = abrir(&bind, "teste01");
+    let mut b = abrir(&bind, "teste02");
+    selecionar(&mut a);
+    selecionar(&mut b);
+    ler_create_mob(&mut a, 12, (2302, 2300), b"Ca\xe7adora");
+    ler_pk_info(&mut a, 12, PKInfo::NORMAL);
+    ler_create_mob(&mut b, 11, (2300, 2300), b"Aprendiz");
+    ler_pk_info(&mut b, 11, PKInfo::NORMAL);
+
+    atacar_one(&mut a, 12, 921);
+    ler_remove_mob(&mut b, 12, RemoveMob::DEATH);
+    comercio.falhar_hp_uma_vez(
+        34,
+        wyd_core::porta::core_repository::StoreError::CommitUncertain,
+    );
+
+    relogio.avancar(180);
+    processar_respawn_automatico(&sessoes, &cena, 1_180);
+
+    super::timeout::espera_fechada(&mut b, Duration::from_secs(2));
+    assert!(
+        !cena.esta_morto(wyd_core::modelo::id::SessionId::novo(12)),
+        "o morto é liberado para o timeout normal depois da falha incerta"
+    );
+    assert!(
+        comercio
+            .personagem_persistido(34)
+            .is_none_or(|item| item.hp == 0),
+        "o HP 2 não foi confirmado quando o COMMIT ficou incerto"
+    );
+    drop((a, b));
+}

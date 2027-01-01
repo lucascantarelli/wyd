@@ -3165,9 +3165,8 @@ ordem de `Resist` persistido, PK/guilda/mapa e captura 7662; na recompensa ficam
 `DOUBLEMODE`) no servidor, overflow `int` e captura 7662 (`UpdateScore`, `Motion(14,3)` e `CreateMob` do
 level-up entregues pela referência/loopback, e o multicast do `CreateMob` aos observadores na vista
 entregue em `multicast_create_mob_level_up`, coberto por
-`level_up_multicast_create_mob_aos_observadores_na_vista`). `MobKilled` completo, eventos da
-recompensa e o restante de `G-03` (SameClan/Guilty/guerra/capa/item 753/1726/captura 7662) seguem
-pendentes; o respawn e o respawn automático de 180 s estão entregues.
+`level_up_multicast_create_mob_aos_observadores_na_vista`). `MobKilled` completo, eventos da recompensa e o restante de `G-03` (SameClan/Guilty/guerra/capa/captura 7662) seguem
+pendentes; o item de morte 753/1726 (`Equip[13]`, v. abaixo), o respawn e o respawn automático de 180 s estão entregues.
 
 **Bônus de EXP do abate (2026-12-28, `V` referência; `H` 7662):** `wyd-sim::dominio::recompensa`
 passou a aplicar, na ordem de `MobKilled.cpp:1363-1381`, `ExpBonus` + fada (somente `1..=499`), RvR
@@ -3467,6 +3466,18 @@ slot vazio, linha removida) cobrem a regra. O envio imediato de `SendItem` ao cl
 `cargo test -p wyd-server --test contrato` 21 e
 `cargo clippy -p wyd-core -p wyd-db -p wyd-server --all-targets -- -D warnings` verdes; a suíte
 `--features pg` não foi reexecutada nesta rodada.
+
+**Revisão de olhos frescos (2027-01-01, `V`):** `listener::processar_respawn_automatico` passou a
+liberar o morto (`esquecer_morto`) e encerrar o socket quando `renascer_automatico` devolve erro
+(`CommitUncertain` de `SaveCharacterHp`/`SaveCharacterReward`), igual ao `Restart` manual incerto;
+antes a sessão ficava em `renascendo` sem corpo em `mortos`, com o timeout ocioso renovado para
+sempre e sem respawn. O loopback
+`restart::automatico::respawn_automatico_com_commit_incerto_fecha_a_conexao_e_libera_o_morto`
+prova o EOF e a liberação; `cargo test -p wyd-server --lib respawn_automatico_com_commit_incerto`
+verde (1/1). A documentação de `G-03` passou a ter uma única redação: `g-03-pk-chaos-e-morte.md`
+§1 declara a regra vigente (`PKDrop` desligado, sem drop da mochila, item 753/1726 em `Equip[13]`)
+e as RFs/§3/§5 deixam de afirmar drop por faixa como regra atual; este registro tirou o item
+753/1726 da lista de pendências acima.
 
 ## 46. PvP em cidade e Arena_PvP de Armia (2026-12-28, `V` referência/cliente; `H` 7662)
 

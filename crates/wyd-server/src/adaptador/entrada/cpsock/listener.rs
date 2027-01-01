@@ -212,6 +212,7 @@ pub(in crate::adaptador::entrada::cpsock) fn processar_respawn_automatico(
         let RetiradaDoMorto::Retirado(corpo) = cena.retirar_morto(sessao) else {
             continue;
         };
+        let escritor = corpo.escritor.clone();
         if let Err(erro) = restart::renascer_automatico(sessoes, cena, sessao, *corpo) {
             log(
                 "warn",
@@ -221,6 +222,9 @@ pub(in crate::adaptador::entrada::cpsock) fn processar_respawn_automatico(
                     sessao.get()
                 ),
             );
+            // Igual ao `Restart` incerto: libera o morto e fecha a conexão.
+            cena.esquecer_morto(sessao);
+            let _ = escritor.encerrar();
         }
     }
 }

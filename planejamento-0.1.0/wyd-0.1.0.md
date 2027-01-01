@@ -221,7 +221,7 @@ explícita do time.
 - [x] Medir repositório, planejamento, GitHub e CI sem alterar nada.
 - [x] Reescrever `AGENTS.md` com hierarquia de fontes e invariantes.
 - [x] Registrar panorama neste arquivo.
-- [x] Criar memória de trabalho — hoje no MCP `freebuff-memory` (`usar-memoria`), sem arquivo no repositório.
+- [x] Criar memória de trabalho — hoje no MCP `freebuff-memory` (`usar-mcp`), sem arquivo no repositório.
 - [x] Criar skills `auditar-planejamento` e `planejar-sistema`, e o prompt de auditoria.
 
 **Verificação:** um agente novo consegue dizer o que está planejado, o que é referência e o que é proibido

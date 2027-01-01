@@ -12,6 +12,13 @@ a captura (ver §7).
 
 ## 1. Escopo decidido
 
+> **Regra vigente na referência (2026-12-28, `V` referência; `H` 7662):** o build de referência mantém
+> `PKDrop` desligado — a morte não tem chance de drop de item da mochila (`Carry`). O único item
+> tratado na morte é 753/1726 em `Equip[13]`, com carga em `EF_SANC`/`refine`, que cai um ponto por
+> morte e é limpo ao zerar (detalhes e provas em §7). As frases desta seção e das RFs abaixo
+> registram o escopo de 2026-12-06; onde citam drop por faixa, valem só como proposta não
+> implementada.
+
 A flag de PK é ativada manualmente (`/pk`) e desativa após tempo sem matar; há três faixas de chaos
 (baixo, médio, alto) com efeito em drop e respawn; a morte tira um percentual de EXP e pode dropar
 item; o chaos sobe automaticamente ao matar jogador de nível muito menor; o alvo é escolhido pelo
@@ -29,13 +36,14 @@ jogador em PK.
 - **Entrada:** mortes de jogador e disparidade de nível.
 - **Saída:** faixa baixa, média ou alta.
 - **Aceitação:** a faixa só muda por evento de PK; cada faixa altera drop e tempo de respawn conforme
-  a tabela do conteúdo.
+  a tabela do conteúdo (na referência não há drop de item nem tabela por faixa; ver §1 e §7).
 
 ### RF-PVP-003 — Penalidade de morte
 - **Entrada:** morte do personagem.
 - **Saída:** EXP reduzida e possível perda de item.
-- **Aceitação:** o percentual de EXP vem do conteúdo; a chance de drop de item depende da faixa de
-  chaos; personagem não perde nível por essa regra.
+- **Aceitação:** o percentual de EXP vem do conteúdo; não há drop de item da mochila (`PKDrop`
+  desligado; o item de morte 753/1726 em `Equip[13]` perde carga — §7); personagem não perde nível
+  por essa regra.
 
 ### RF-PVP-004 — Chaos automático por disparidade
 - **Entrada:** morte de jogador com nível muito menor.
@@ -49,8 +57,9 @@ jogador em PK.
 
 ## 3. Dados
 
-A faixa de chaos e a flag de PK são estado do personagem e persistem. A tabela de conteúdo guarda o
-tempo de flag, os percentuais de EXP e as chances de drop por faixa.
+A faixa de chaos e a flag de PK são estado do personagem e persistem. A tabela de conteúdo guardaria o
+tempo de flag, os percentuais de EXP e as chances de drop por faixa; na referência não existe essa
+tabela (`PKDrop` desligado, §7).
 
 ## 4. Fio e payloads
 
@@ -61,7 +70,8 @@ captura. O servidor decide a punição e o cliente só apresenta o resultado.
 
 - Percentual de EXP perdido por morte.
 - Tempo de flag sem matar.
-- Faixas de disparidade de nível e chance de drop por faixa.
+- Faixas de disparidade de nível e chance de drop por faixa (na referência a chance de drop não
+existe: `PKDrop` desligado, §7).
 
 ## 6. Evidência
 

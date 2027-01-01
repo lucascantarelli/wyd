@@ -630,3 +630,16 @@ igual à inicial mais operações aceitas e estado intacto em `VersionConflict` 
   verdes; `PilulaOrc` e
   `Tier::Outro`/`ClassMaster` continuam `H`. Detalhes em `wyd-server/lacunas.md` §54 e no plano
   `wyd-server/docs/planos/skill-bonus-derivado.md`.
+
+## Revisão de 2027-01-01 (olhos frescos)
+
+- **Respawn automático incerto (`V`):** `listener::processar_respawn_automatico` libera o morto e
+  encerra o socket quando `renascer_automatico` devolve erro (`CommitUncertain` do
+  `SaveCharacterHp`/`SaveCharacterReward`), igual ao `Restart` manual incerto; o loopback
+  `restart::automatico::respawn_automatico_com_commit_incerto_fecha_a_conexao_e_libera_o_morto`
+  prova o EOF e a liberação (`cargo test -p wyd-server --lib respawn_automatico_com_commit_incerto`,
+  1/1).
+- **G-03 com redação única (`V`):** `g-03-pk-chaos-e-morte.md` §1 fixa a regra vigente (`PKDrop`
+  desligado, sem drop da mochila, item de morte 753/1726 em `Equip[13]`) e as RFs/§3/§5 deixam de
+  afirmar drop/chance por faixa como regra atual; `lacunas.md` §45.3 tirou o item 753/1726 das
+  pendências. Detalhes em `wyd-server/lacunas.md` §45.4.
