@@ -37,8 +37,7 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - Executar testes de todas as funcionalidades já implementadas, para garantir que tudo esteja funcionando corretamente, e documentar os resultados dos testes.
 - Executar todas as capturas pendentes, segundas leituras, resolver tudo que estiver marcado como H, e documentar os resultados das capturas.
 - Automatizar todo o processo de captura e testes manuais no cliente, para garantir que tudo esteja funcionando corretamente, e documentar os resultados dos testes.
-- wyd-bots: tenho uma duvida sobre esse projeto, vc consegue logar vários bots, usando as funcionalidades do wyd-bots e fazer eles interagirem com o cliente, entre-si, com o jogador, por exemplo, logar a conta admin1 no cliente, com a automação e logar as demais contas admin2..admin30, via bots, para eles simularem jogadores reais ?, fazer grupo, leveling, quests, trocas, lojas, assumir uma população realista de jogadores, para testar o servidor, e documentar os resultados dos testes.
-- o projeto wyd-bots não deve ser prioridade, depois que vc executar completamente as análises, pesquisas, testes e capturas, vc deve executar o projeto wyd-bots, e fazer a anpalise de viabilidade para tudo que foi solicitado, wyd-bots, deve ser um motor de população real, com contas reais, somente sem abrir cliente, mas, com toda a interação com jogadores dentro do cliente, vamos ver se é possível e documentar.
+- wyd-bots: tenho uma duvida sobre esse projeto, vc consegue logar vários bots, usando as funcionalidades do wyd-bots e fazer eles interagirem com o cliente, entre-si, com o jogador, por exemplo, logar a conta admin1 no cliente, com a automação e logar as demais contas admin2..admin30, via bots, para eles simularem jogadores reais ?, fazer grupo, leveling, quests, trocas, lojas, assumir uma população realista de jogadores, para testar o servidor, fazer a analise de viabilidade para tudo que foi solicitado, wyd-bots, deve ser um motor de população real, com contas reais, somente sem abrir cliente, mas, com toda a interação com jogadores dentro do cliente, vamos ver se é possível e documentar.
 ## Documentação de referencia
     - [text](planejamento-0.1.0/wyd-db/)
     - [text](planejamento-0.1.0/wyd-portal/)
@@ -71,6 +70,8 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - Skills do projeto cloud e em .agentes/skills/*
 - Servidores MCP - memory e sequinthial think
 - Integraçõse do freebuff
+- Questions para tirar dúvidas com o operador
+- subagentes: `file-picker`,`code-reviewer`, `browser-use`, `thinker-with-files-gemini`, `researcher`, `test-runner`, `git-curator`, `shell-runner`, `project-scout`.
 - Pesquisas na internet sobre WYD, Rust, Next.js, Python, Node.js, bancos de dados relacionais e arquitetura de software.
 
 ## O que não fazer

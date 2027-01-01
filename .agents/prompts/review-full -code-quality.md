@@ -56,25 +56,43 @@ a análise deve ser feita em todos os projetos wyd-*
 - Analise as configurações do makefile, pre-commit, readme,agents,skills, configurações do vscode,extensões, procure por informações que precisem de atualizações/correções, obsoletas, duplicadas, não usadas, não documentadas, não testadas, não validadas.
 - executar pre-commit run --all-files e corrigir todos os problemas de linting, formatação, refatoração, testes e integração contínua, evitar uso de supressões de linting, formatação, refatoração, testes e integração contínua.
 - finalizar a revisão do com um question sobre os caminhos disponiveis de trabalho no projeto  e opções de seguir, incluir recomendação.
-## Links de referência
-    - [text](planejamento-0.1.0/wyd-db/docs/planos/*)
-    - [text](planejamento-0.1.0/wyd-portal/docs/planos/*)
-    - [text](planejamento-0.1.0/wyd-core/docs/planos/*)
-    - [text](planejamento-0.1.0/wyd-net/docs/planos/*)
-    - [text](planejamento-0.1.0/wyd-protocol/docs/planos/*)
-    - [text](planejamento-0.1.0/wyd-server/docs/planos/*)
-    - [text](planejamento-0.1.0/wyd-sim/docs/planos/*)
-    - [text](planejamento-0.1.0/wyd-bots/docs/planos/*)
-    - [text](planejamento-0.1.0/wyd-launcher/docs/*)
-    - [text](planejamento-0.1.0/wyd-launcher-ui/*)
+
+## Documentação de referencia
+    - [text](planejamento-0.1.0/wyd-db/)
+    - [text](planejamento-0.1.0/wyd-portal/)
+    - [text](planejamento-0.1.0/wyd-core/)
+    - [text](planejamento-0.1.0/wyd-net/docs/)
+    - [text](planejamento-0.1.0/wyd-protocol/)
+    - [text](planejamento-0.1.0/wyd-server/)
+    - [text](planejamento-0.1.0/wyd-sim/)
+    - [text](planejamento-0.1.0/wyd-bots/)
+    - [text](planejamento-0.1.0/wyd-launcher/)
+    - [text](planejamento-0.1.0/wyd-launcher-ui/)
+	- [text](planejamento-0.1.0/wyd-client/)
 - Gaps:
     - [text](planejamento-0.1.0/GAP_INVENTORY.md)
 - wyd:
     - [text](planejamento-0.1.0/wyd/)
+- Docs oficial
+	- [text](wyd-docs/)
+- Variáveis de ambiente
+    - [text](.env)
+- Ambiente windows:
+    - [text](D:\WYD)
+- Client:
+    - [text](D:\wyd-client\client)
+
+## Ferramentas disponiveis
+- Automação do cliente em wyd-client/automacoes
+- ferramentas de captura em wyd-client/tools
 - Freebuff docs
 - Skills do projeto cloud e em .agentes/skills/*
-- Servidores MCP
+- Servidores MCP - memory e sequinthial think
 - Integraçõse do freebuff
+- Questions para tirar dúvidas com o operador
+- subagentes: `file-picker`,`code-reviewer`, `browser-use`, `thinker-with-files-gemini`, `researcher`, `test-runner`, `git-curator`, `shell-runner`, `project-scout`.
+- Pesquisas na internet sobre WYD, Rust, Next.js, Python, Node.js, bancos de dados relacionais e arquitetura de software.
+
 
 ## O que não fazer
 - não manter informações obsoletas
