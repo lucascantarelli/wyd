@@ -11,10 +11,6 @@ name: labels
 # usa o mesmo caminho dos outros workflows.
 
 on:
-  schedule:
-    # Segunda, 07:30 UTC: depois do run semanal do `ci.yml` (06:00) e do sinal diário da toolchain
-    # (07:00), e antes do trabalho da semana.
-    - cron: "30 7 * * 1"
   workflow_dispatch:
 
 permissions:

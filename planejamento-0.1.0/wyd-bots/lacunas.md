@@ -64,7 +64,7 @@ sistema aprova.
 | `LBOT-05` | Quais famílias de jogo já têm contrato CPSock para virar cenário de bot? | o bot não pode inventar contrato nem regra de jogo; sem resposta autoritativa do servidor, o cenário vira teste falso | `wyd-server` + QA | bloqueada (2026-12-16: a `B5` cobre login e movimento com feliz, recusa e isolamento em `tests/jogo.rs`; combate, skill, item, trade, quest, morte e canal seguem `H` porque o CPSock do `wyd-server` ainda não oferece contrato de fio para essas famílias; desbloqueio: implementar e provar o contrato CPSock de cada família no `wyd-server`, com fixture/golden, e então criar o cenário correspondente no `wyd-bots`; em 2027-01-01 o plano aceitou as 6 famílias e as fases `B7`–`B12` de `docs/planos/populacao-de-bots-e-ia.md` §8) |
 | `LBOT-06` | Como logar até 29 bots no mesmo canal com o limite medido de 10 conexões por IP e 10 por shard? | o perfil fixo `PerfilDeRede::medido()` recusa a 11ª conexão; a população aceita não cabe sem override de dev/teste | `wyd-server` + `wyd-net` + QA | bloqueada (2027-01-01: decisão do operador = criar configuração de dev/teste por ambiente para `max_conexoes_por_ip`/`max_conexoes_por_shard`, mantendo o padrão 10; desbloqueio: implementar o override, preservar o padrão em teste e provar 29 conexões no perfil de teste; fase `S-BOT-0`) |
 | `LBOT-07` | Quais famílias de convivência não têm contrato de fio no CPSock e como resolvê-las? | party, trade entre jogadores, operações de guilda, loja pessoal, crafting/forja e guerras não têm handler/pacote completo; cenário agora seria teste falso | `wyd-server` + `wyd-protocol` + QA | bloqueada (2027-01-01: decisão do operador = incluir a implementação dos contratos de fio no `wyd-server` neste trabalho; desbloqueio: fase `S-BOT-1` com payload, handler, persistência e prova feliz/recusa/concorrência por família antes do cenário no `wyd-bots`) |
-| `LBOT-08` | O cliente CPSock do `wyd-bots` consegue manter uma sessão de jogador real (PIN, eventos, ações)? | hoje `cpsock.rs` só faz login sem PIN e um passo `Action`; as contas `admin*` têm PIN e o jogo exige loop de eventos e ações | `wyd-bots` | bloqueada (2027-01-01: decisão do operador = aceitar as 6 famílias e a população híbrida; desbloqueio: fases `B7` (sessão/PIN/fila de eventos) e `B8`–`B9` (ações de jogo) com testes em loopback) |
+| `LBOT-08` | O cliente CPSock do `wyd-bots` consegue manter uma sessão de jogador real (PIN, eventos, ações)? | hoje `cpsock.rs` só faz login sem PIN e um passo `Action`; as contas `admin*` têm PIN e o jogo exige loop de eventos e ações | `wyd-bots` | bloqueada (2027-01-01: decisão do operador = aceitar as 6 famílias e a população híbrida; desbloqueio: fases `B7` (sessão/PIN/fila de eventos) e `B8`–`B9` (ações de jogo) com testes em loopback; progresso: `B7.1` implementada em 2027-01-01 (`V`) em `porta/sessao_cpsock.rs`, sem alterar `login`/`mover`; `B7.2`–`B7.6` seguem) |
 | `LBOT-09` | Qual motor de decisão e IA local cabe na infraestrutura? | LLM por frame tem custo/latência incompatíveis; é preciso FSM determinística e LLM opcional barato | `wyd-bots` + `wyd-ops` | bloqueada (2027-01-01: decisão do operador = FSM determinística como motor principal + LLM opcional `qwen3:0.6b` via Ollama em compose dev/teste, fora do CI/produção, com fallback FSM; desbloqueio: fase `B11` com compose opcional, adaptador de decisão e teste com dublê/servidor real) |
 
 ## 2.1 Decisões de 2027-01-01 — população de bots e IA
@@ -86,6 +86,13 @@ somente o estado das lacunas.
 | Balanceamento | medir e reportar; ajuste de fórmula vira proposta para `wyd-core`/`wyd-sim` |
 | Interação com `admin1` | chat, movimento, combate PvE, loja NPC, quest e baú; party/trade/guilda após contrato de fio |
 | Registro e execução | página nova + este registro + `wyd-bots-0.1.0.md` + `GAP_INVENTORY.md`; implementação depois em issue/fase; commit local sem push |
+
+Em 2027-01-01 o operador aceitou também as cinco ideias novas propostas para a população: modo
+observador do `admin1`, relatório JSON sem segredos com métricas de sessão, reconexão com espera
+crescente e fim claro, limites de segurança por bot e prova curta de 29 sessões + reconexão. O
+detalhe, valor, risco e motivo ficam no plano dono
+([`populacao-de-bots-e-ia.md`](docs/planos/populacao-de-bots-e-ia.md) §5.6); esta página só
+registra a decisão.
 
 ## 3. O que não é lacuna deste sistema
 

@@ -9,8 +9,6 @@ name: code-stable
 # fica como ferramenta, fora do CI.
 
 on:
-  schedule:
-    - cron: "0 7 * * *"
   workflow_dispatch:
 
 permissions:

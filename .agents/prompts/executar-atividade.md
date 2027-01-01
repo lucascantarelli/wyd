@@ -32,7 +32,7 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - fazer engenharia reversa completa em todos os executaveis possiveis, referencias, fazer uma engenharia reversa completa e profunda.
 - Temos autorização completa de todos os responsáveis pelo jogo, podemos alterar tudo que quisermos, essa autorização foi concedida e pode ser utilizada.
 - extrair informações completa dos outros servidores, funcionalidades, comportamento, uso, etc.
-- mapear o que ainda não foi implementado no nosso servidor, planejar no nosso servidor, seguindo nossos padrões.
+- Documentar todo o conhecimento
 ## Documentação de referencia
     - [text](planejamento-0.1.0/wyd-db/)
     - [text](planejamento-0.1.0/wyd-portal/)
@@ -70,6 +70,7 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - Pesquisas na internet sobre WYD, Rust, Next.js, Python, Node.js, bancos de dados relacionais e arquitetura de software.
 
 ## O que não fazer
+- não executar nenhuma outra atividade fora do escopo, foco principal nas pesquisas
 - Subir uma infra independente fora do wsl
 - não manter informações obsoletas
 - não alterar nada no CI

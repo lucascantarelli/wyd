@@ -7,7 +7,8 @@
 > `LBOT-08`; [`s-bot-0-limite-de-rede.md`](../../../wyd-server/docs/planos/s-bot-0-limite-de-rede.md).
 > **Revisado em:** 2027-01-01.
 >
-> **Estado: planejado (`P`), sem código alterado nesta rodada.** Ordem obrigatória:
+> **Estado: em execução (`P`/`V`).** `B7.1` implementada e verificada em 2027-01-01 (`V`), sem
+> alterar o contrato de `login`/`mover`; `B7.2`–`B7.6` seguem planejadas. Ordem obrigatória:
 > `B7.1` → `B7.2` → `B7.3` → `B7.4` → `B7.5` → `B7.6`. `S-BOT-0` é independente e pode correr em
 > paralelo; o teste de 29 sessões de `B7.6` não depende do override de ambiente.
 
@@ -58,6 +59,13 @@
 - Testes: dublê de porta em memória prova ordem/entrega de eventos e timeout sem socket; `Debug`
   de credencial não contém senha/PIN; `cargo test -p wyd-bots` mantém os testes atuais verdes.
 - Aceite da fatia: tipos e porta compilam, testes puros passam, nenhum segredo em `Debug`/erro.
+
+**Implementado em 2027-01-01 (`V`):** `crates/wyd-bots/src/porta/sessao_cpsock.rs` (
+`CredencialCpsock`, `PortaDeSessaoCpsock`, eventos, motivos, `ErroDeSessao`, `PassoDeSessao` e
+`PrazoDaSessao`) e `porta/sessao_cpsock/testes.rs` com porta falsa em memória; `porta/mod.rs`
+exporta o módulo. Evidência: `cargo test -p wyd-bots` exit 0 (contrato, cpsock, jogo, qualidade e
+sistema verdes, incluindo as guardas de camadas e teto de 300 linhas), `cargo fmt --all --check`
+e `git diff --check` sem erro; `porta/cliente_cpsock.rs` e o adaptador atual não foram alterados.
 
 ### `B7.2` — `AccountSecure` e recusa de login no adaptador
 

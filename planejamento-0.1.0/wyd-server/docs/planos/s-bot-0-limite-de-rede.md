@@ -7,8 +7,10 @@
 > [`lacunas.md`](../../lacunas.md) `LSRV-06`; [`lacunas.md`](../../../wyd-net/lacunas.md) `LNET-05`.
 > **Revisado em:** 2027-01-01.
 >
-> **Estado: planejado (`P`), sem código alterado nesta rodada.** A decisão de 2027-01-01 aceita
+> **Estado: implementado e verificado em 2027-01-01 (`V`).** A decisão de 2027-01-01 aceita
 > override de dev/teste por ambiente, mantendo `PerfilDeRede::medido()` = 10/10 como padrão.
+> Evidência: testes de perfil, configuração e listener em loopback verdes; `cargo fmt --all
+> --check` e `git diff --check` sem erro.
 
 ## 1. Resultado esperado
 
@@ -58,9 +60,9 @@ Regras de contrato:
    `Result<Option<usize>, String>`), para testar sem disputa de ambiente; leitura final via
    `std::env::var`. O erro de parse cita só a variável assumida.
 3. **`crates/wyd-server/src/adaptador/entrada/cpsock/rede.rs`** — promover
-   `RedeCpsock::com_perfil_e_operacoes` de privado para `pub(crate)`, preservando
-   `medido_com_operacoes` como atalho para `PerfilDeRede::medido()`. Não duplicar validação: quem
-   valida é `ControleDeConexoes::novo` (`V`: `aplicacao/aceitar_conexao.rs`).
+   `RedeCpsock::com_perfil_e_operacoes` de privado para `pub(crate)` e remover o atalho antigo
+   `medido_com_operacoes`, que ficou sem uso. Não duplicar validação: quem valida é
+   `ControleDeConexoes::novo` (`V`: `aplicacao/aceitar_conexao.rs`).
 4. **`crates/wyd-server/src/bootstrap/servicos.rs::subir_login`** — trocar
    `RedeCpsock::medido_com_operacoes(...)` por perfil montado com os dois leitores e
    `RedeCpsock::com_perfil_e_operacoes(perfil, ...)`; propagar erro de configuração como falha de
@@ -83,9 +85,12 @@ Regras de contrato:
 | Contrato de ambiente | inspeção de `.env.example` e `docker-compose.yml` | nomes documentados, padrão 10 e passagem nos dois canais |
 
 Os testes de loopback usam o helper existente de `testes_rede.rs` (`subir`, `conectar`,
-`espera_conexoes_abertas`), sem `sleep`, com `PerfilDeRede` de teste; não dependem de PostgreSQL nem
-de rede externa. A execução local opcional no Compose de dev com 29 bots entra no aceite da fase
-`B10`/`B7`, não no teste unitário.
+`espera_conexoes_abertas`), com `PerfilDeRede` de teste; não dependem de PostgreSQL nem de rede
+externa. Execução em 2027-01-01 (`V`): `cargo test -p wyd-net perfil` verde;
+`cargo test -p wyd-server --lib testes_rede_limites` 2/2 verde;
+`cargo test -p wyd-server --lib perfil_de_rede` 2/2 verde; `cargo fmt --all --check` e
+`git diff --check` sem erro. A execução local opcional no Compose de dev com 29 bots entra no
+aceite da fase `B10`/`B7`, não no teste unitário.
 
 ## 5. Critério de aceite
 

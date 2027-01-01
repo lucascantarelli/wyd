@@ -180,6 +180,15 @@ as 11 novas com QA pendente) em `D:\WYD\capture`
 `D:\WYD\capture-incompletas` (quatro de cenário e três rodadas interrompidas do ajuste de recusa). Os cenários que exigem passos manuais no mundo (`B`, `C`, `F-combate`
 em diante e os `H` da §9), exceto os cinco cobertos pelo `captura executar`, seguem sem sessão nova.
 
+**Tentativa de captura de party/trade em 2027-01-01 (`V`):** a automação instalada em
+`D:\WYD\automacao-venv` (wheel de 2026-12-30) não tem roteiro para `F-party` nem `F-troca`:
+`captura executar --scenario F-party --sessao ...` e `captura executar --scenario F-troca --sessao ...`
+terminaram com exit 2 e `cenario sem roteiro automatico` (a lista de suportados não contém os dois);
+`tests/unidade/test_roteiro_captura.py` fixa que `F-troca` é desconhecido (`8 passed`). Os cenários
+existentes `F-comercio` e `F-chat` têm `acoes=()` (só login+cena) e não exercitam party/trade.
+Nenhuma sessão nova foi criada em `D:\WYD\capture`. Party e trade seguem bloqueados por falta de
+handler CPSock (`MSG_Party*`/`MSG_Trade`) e de roteiro na automação; nenhum layout foi implementado.
+
 ## 9. Capturas `H` das implementações de 2026-12-27 a 2026-12-30 (preparo 2026-12-30)
 
 Cada linha corresponde a uma implementação com comportamento marcado `H` até a captura real do cliente
@@ -195,7 +204,7 @@ básicas (`F-login` → `F-cena` → `F-inventario`).
 | 19 | **`F-gm`** | comandos de GM por sussurro (`/gm move x,y`, `/gm goto`, `/gm set`, `/gm item`, `/gm heal`, `/gm notice`, `/gm save`) e `MessagePanel` (`lacunas.md` §48) | `MessageWhisper` ao alvo `gm`, respostas de cena e persistência; flag `WYD_SERVER_GM_COMMANDS=1` e conta `moderator`/`admin`; ações automáticas `gm_comandos`, `gm_recusa` (flag/papel), `gm_save`/`gm_relogin` e `gm dois-clientes` (`move`/`notice`/`goto` entre A/B) | `F-cena`; servidor com a flag ligada; conta admin oficial (`Aegis` na vaga 0); segundo cliente `client-b` (`Sylph` na vaga 0) |
 | 20 | **`F-arch`** | fluxo Mortal→Arch: Oráculo (`merchant=131`), Rei (`merchant=132`), quests `a_procura_da_vida_eterna`/`um_novo_comeco`, Pedra 1742, Sephirot 1760..1763 e refresh `CNFNewCharacter` (`lacunas.md` §49) | `_MSG_Quest` com `confirm=0`/`confirm!=0`, fala pelo `mob_id`, `SendItem` do consumo, Arch na vaga 1 e lista atualizada sem novo login | `F-treino`; personagem Mortal com os itens de objetivo e de criação; NPCs 6312/6313 no seed |
 | 21 | **`F-pvp`** | PvP em cidade/Arena_PvP, morte, `Restart` e chaos (`lacunas.md` §46) | `Attack` em `Arena_PvP` de Armia, `RemoveMob::DEATH`, tela de morte, `Restart` com penalidade e `Action Effect=1` | `F-combate`; dois clientes em canais/loopbacks distintos; personagens no respawn oficial `(2096,2096)` e teleporte GM para a arena |
-| — | **`F-troca`** / **`F-party`** | fio de `MSG_Trade` e `MSG_Party*` (`G-04`/`G-06`, `lacunas.md` §48) | **bloqueado**: o domínio/sessão e a persistência existem, mas o handler de fio/frames não está implementado; não há passo executável no cliente | captura/layout `H` e handler CPSock antes de abrir guia; guilda segue igualmente sem handler |
+| — | **`F-troca`** / **`F-party`** | fio de `MSG_Trade` e `MSG_Party*` (`G-04`/`G-06`, `lacunas.md` §48) | **bloqueado**: o domínio/sessão e a persistência existem, mas o handler de fio/frames não está implementado; não há passo executável no cliente e a automação recusa os dois nomes (tentativa de 2027-01-01; ver §8) | captura/layout `H` e handler CPSock antes de abrir guia; guilda segue igualmente sem handler |
 
 **`F-gm` — pendências `H` de 2026-12-31 fechadas (`V`):** `captura-gm-recusa-flag-2026-12-31-01`
 (sessão 123, `motivo=flag_desligada`), `captura-gm-recusa-papel-2026-12-31-01` (sessão 124,

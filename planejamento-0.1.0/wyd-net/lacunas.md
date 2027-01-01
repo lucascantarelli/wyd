@@ -34,8 +34,8 @@
 > derivados de `PerfilDeRede`; `cpsock/testes_rede.rs` tem 10 testes; o plano `N0`–`N5` está concluído e
 > não há próximo item executável na fila. A revisão da escrita (2026-12-18) eliminou a isenção das primitivas cruas, inclusive na sonda: `Transporte::escrever_com_timeout(dados, prazo)` é a única escrita na porta; `escrever_na_metade_com_prazo` é o único primitivo de escrita no socket, compartilhado por `ConexaoTokio::escrever(dados, prazo)` e `EscritorTokio`; `ConexaoTokio::escritor` é `pub(crate)`, então o escritor público só nasce em `ConexaoDeRede` com o prazo ocioso do perfil; `EscritorTokio::escrever_com_limite` usa `min(prazo_ocioso, limite)`; `SessaoDeRede::escrever` deriva o prazo restante da fase, traduz o estouro para `Erro::Recusa` e renova a última atividade na sessão autenticada. Quatro testes em `tests/adaptador_tokio.rs` cobrem o caminho bloqueado em socket real (`EscritorTokio`/`ConexaoDeRede`, `SessaoDeRede` e `ConexaoTokio::escrever`), com espera máxima de 2 s e falha em menos de 1 s para o prazo de 50 ms; três em `tests/rede.rs` cobrem prazo restante autenticado, tradução de timeout e handshake. A sonda passou a conectar, escrever e ler pela porta `Transporte` com `PerfilDeRede::medido().timeout_handshake_ms`; `sondar_caminho` atende `/ready` no `wyd-server` e os testes da sonda e de `tests/adaptador_tokio.rs` não usam escrita crua; `cargo check -p wyd-net -p wyd-server -p wyd-admin --all-targets` = 0 (únicos crates do workspace que dependem de `wyd-net`); a revisão final (2026-12-18) deixou `cargo check --all-targets` do workspace = 0 ao remover o método obsoleto de consumo de troca de `crates/wyd-bots/tests/jogo/suporte.rs` e fechou o parser das guardas com testes dos ramos novos (`extern crate tokio`, `pub(crate) use`, `#[cfg(test)]` multilinha e `use` agrupado/multilinha). A suíte fica em 78 testes (10 em `tests/rede.rs`), `tests/` em 7 `.rs`/2679 linhas e `src/` em 35 `.rs`/2775 linhas/89 funções públicas. A pauta em
 > `../checklist-aceite-donos.md` §2 e os documentos donos registram as respostas. Em 2027-01-01,
-> `LNET-05` foi aberta para o override de limites de dev/teste da fase `S-BOT-0` (`P`), sem
-> alterar o padrão medido.
+> `LNET-05` foi aberta para o override de limites de dev/teste da fase `S-BOT-0` e fechada no
+> mesmo dia (`V`), sem alterar o padrão medido.
 
 ## 0. Como ler
 
@@ -51,10 +51,10 @@ Dono: `arquitetura` propõe, o dono do sistema aprova. Fechar lacuna sem o dono 
 
 | Grupo | Lacunas | Bloqueadas | Fechadas |
 |---|---:|---:|---:|
-| Conexão e limites | 3 | 1 | 2 |
+| Conexão e limites | 3 | 0 | 3 |
 | Sessão e identidade | 1 | 0 | 1 |
 | Operação | 1 | 0 | 1 |
-| **Total** | **5** | **1** | **4** |
+| **Total** | **5** | **0** | **5** |
 
 ## 2. Lacunas
 
@@ -64,7 +64,7 @@ Dono: `arquitetura` propõe, o dono do sistema aprova. Fechar lacuna sem o dono 
 | `LNET-02` | A versão de protocolo é negociada na sessão ou imposta pelo build do cliente? | `LPRT-09` fixou o build-alvo em 7662 + SHA-256 e esta lacuna decidiu a política: impor em vez de negociar evita tabela de compatibilidade sem prova e offset ambíguo | frente `wyd-client` + arquitetura | fechada (2026-11-23: decisão do dono, `Q-NET-2` opção **A** — impor o build-alvo 7662 no handshake, com erro tipado para build não suportado; registro em `docs/proposta-decisoes-net.md` §4 e §6; implementação verificada em 2026-12-17 (`V`): `PROTOCOL_VERSION` validado em `crates/wyd-server/src/dominio/login.rs::validar_versao` e gate em `aplicacao/autenticar_conta.rs`/`adaptador/entrada/cpsock/{servidor,troca}.rs`) |
 | `LNET-03` | Qual é o modelo de sessão: quantas conexões por conta, como se identifica a sessão e o que acontece na segunda conexão? | a regra já está fixada fora daqui — uma sessão viva por conta e a segunda recusada; resta ao transporte implementá-la, não escolher o modelo | arquitetura + produto | fechada (2026-11-23: `R6`/`D9` em `wyd-db/rascunho-accounts.md` §2/§6 e o índice `ux_session_viva_por_conta`; implementação verificada em 2026-12-17 (`V`): índice único `ux_session_viva_por_conta` em `0007_game_session.sql` e recusa `AlreadyPlaying` no fluxo CPSock/servidor) |
 | `LNET-04` | O que o transporte expõe como métrica e log, e o que nunca entra em log? | `wyd-ops` opera por Prometheus/Loki; logar payload ou credencial viola `AGENTS.md` §5, item 7 | frente `wyd-ops` | fechada (2026-11-23: **derivada das regras vigentes, sem escolha do usuário** — `X10` fixa `/metrics` Prometheus coletado pelo `wyd-ops`, `LAC-POR-06` fixa a fonte externa e `AGENTS.md` §5, item 7 proíbe payload/PII em log; o transporte expõe conexões, erros por tipo, bytes e latência e registra só metadados; nomes de métrica são implementação; registro em `docs/proposta-decisoes-net.md` §4 e §6) |
-| `LNET-05` | Como aceitar 29 conexões CPSock por IP/shard em dev/teste sem mudar o limite medido de 10/10 em produção? | a população híbrida de bots usa 29 contas CPSock; sem override, o listener recusa a 11ª conexão por IP/shard | `wyd-net` + `wyd-server`; QA do `wyd-bots` | bloqueada (2027-01-01: decisão do operador = override por ambiente em dev/teste, com o padrão 10 preservado; desbloqueio: fase `S-BOT-0` em [`s-bot-0-limite-de-rede.md`](../wyd-server/docs/planos/s-bot-0-limite-de-rede.md), com `PerfilDeRede::com_limites`, leitura em `bootstrap/configuracao.rs`, teste de 29 conexões em loopback e `.env.example`; sem código alterado ainda) |
+| `LNET-05` | Como aceitar 29 conexões CPSock por IP/shard em dev/teste sem mudar o limite medido de 10/10 em produção? | a população híbrida de bots usa 29 contas CPSock; sem override, o listener recusa a 11ª conexão por IP/shard | `wyd-net` + `wyd-server`; QA do `wyd-bots` | **fechada em 2027-01-01 (`V`)**: `PerfilDeRede::com_limites` em `modelo/perfil.rs`; leitura em `bootstrap/configuracao.rs`; aplicação em `subir_login` via `RedeCpsock::com_perfil_e_operacoes`; `.env.example` e `docker-compose.yml` atualizados; testes de padrão 10 e 29 conexões em loopback verdes (`testes_rede_limites.rs`) e de configuração verdes; plano em [`s-bot-0-limite-de-rede.md`](../wyd-server/docs/planos/s-bot-0-limite-de-rede.md) |
 
 ## 3. O que não é lacuna deste sistema
 

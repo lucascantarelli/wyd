@@ -5,3 +5,4 @@ pub mod cliente_cpsock;
 pub mod cliente_jogo;
 pub mod relogio;
 pub mod saida_relatorio;
+pub mod sessao_cpsock;

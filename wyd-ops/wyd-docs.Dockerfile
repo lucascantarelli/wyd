@@ -50,7 +50,11 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen
 FROM gate AS build
 
 # Se o Zensical reprovar o build (strict: link ou âncora), a imagem não é produzida.
-RUN uv run --frozen wyd-ops docs build --root /app \
+# O site tem projeto uv próprio (`wyd-docs/pyproject.toml` + `uv.lock`); o antigo
+# comando `wyd-ops docs build` foi removido com o gate de domínios.
+WORKDIR /app/wyd-docs
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen
+RUN uv run --frozen zensical build --clean --strict \
  && rm -rf /app/wyd-docs/.build
 
 # --- estágio 2: runtime -----------------------------------------------------

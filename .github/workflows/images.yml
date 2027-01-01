@@ -10,9 +10,6 @@ name: images
 # `notificar resultado` usa o mesmo caminho dos outros workflows.
 
 on:
-  schedule:
-    # Quarta, 07:00 UTC: depois do advisory semanal de segunda e antes do fim da semana.
-    - cron: "0 7 * * 3"
   workflow_dispatch:
 
 permissions:

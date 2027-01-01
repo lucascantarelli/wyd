@@ -214,6 +214,12 @@ essa proposta, permanecem `H`/`P`, sem cenário no `wyd-bots`, conforme a decis�
 5. **Crafting/guerras** — proposta separada; não contam como entregues em `S-BOT-1` até haver
    regra, captura/golden e prova.
 
+**Captura em 2027-01-01 (`V`):** a tentativa pela automação de captura não gerou sessões de
+party/trade: `F-party` e `F-troca` não têm roteiro automático (exit 2) e os cenários existentes não
+exercitam os opcodes. O resultado e a evidência ficam em
+[`programa-de-captura.md`](../../../wyd-client/docs/planos/programa-de-captura.md) §8; party e trade
+seguem sem captura/golden e sem layout implementado.
+
 Critério de aceite de cada família: `cargo test -p wyd-protocol` e `cargo test -p wyd-server`
 verdes com os testes de bytes, handler, recusa e concorrência; `cargo test -p wyd-server --features
 pg` verde quando houver persistência/troca; nenhum layout `UNVERIFIED` promovido sem captura;

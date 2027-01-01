@@ -34,14 +34,6 @@ impl RedeCpsock {
         Self::com_perfil(PerfilDeRede::medido(), metricas)
     }
 
-    /// Perfil padrão com os contadores de operação compartilhados com `/metrics`.
-    pub(crate) fn medido_com_operacoes(
-        metricas: Arc<MetricasNet>,
-        operacoes: Arc<MetricasDeOperacoes>,
-    ) -> Result<Self, ErroNet> {
-        Self::com_perfil_e_operacoes(PerfilDeRede::medido(), metricas, operacoes)
-    }
-
     /// Perfil injetado (configuração do chamador ou teste).
     pub(crate) fn com_perfil(
         perfil: PerfilDeRede,

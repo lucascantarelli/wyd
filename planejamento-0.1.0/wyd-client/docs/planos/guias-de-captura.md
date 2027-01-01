@@ -837,7 +837,10 @@ seguem fora até implementação.
 ### 21.7 Bloqueados sem passo executável
 
 `F-troca` e `F-party` não têm guia executável: o domínio/sessão e a persistência existem, mas o handler
-de fio de `MSG_Trade`/`MSG_Party*` não foi implementado (`lacunas.md` §48). Abrir esses cenários só
-depois do handler e da captura/layout `H`; guilda continua sem handler. Montaria, refino, `SameClan`,
+de fio de `MSG_Trade`/`MSG_Party*` não foi implementado (`lacunas.md` §48). A tentativa de 2027-01-01
+pela automação (`captura executar --scenario F-party/F-troca`) confirmou que os dois nomes não têm
+roteiro automático (exit 2, `cenario sem roteiro automatico`) e não gerou sessão; evidência em
+`programa-de-captura.md` §8. Abrir esses cenários só depois do handler e da captura/layout `H`; guilda
+continua sem handler. Montaria, refino, `SameClan`,
 `Guilty`, guerra e a progressão do Arch além da ficha base também não têm caminho no servidor/cliente e
 não entram nesta rodada.
