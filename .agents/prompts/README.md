@@ -13,6 +13,10 @@ Um prompt diz **o que pedir** a um agente: entrada, passos, saída e critério d
 | [`analise-de-documentacao.md`](analise-de-documentacao.md) | conferir forma, evidência, links, nav e duplicação | `revisar-documentacao` |
 | [`analise-de-arquitetura.md`](analise-de-arquitetura.md) | revisar fronteira, padrões e acoplamento | `revisar-codigo` + `projetar-arquitetura` |
 | [`analise-de-adr.md`](analise-de-adr.md) | revisar/criar/superseder ADR com dono e prova | `manter-adr` |
+| [`executar-atividade.md`](executar-atividade.md) | atividade de jogo: itens, skills, classes, raças, NPCs, quests, mapas e captura | `executar-issue` + `escrever-documentacao` |
+| [`executar-atividade-base.md`](executar-atividade-base.md) | atividade do agente e das ferramentas do projeto (prompt de sessão vigente) | `usar-ferramentas` + `revisar-entrega` |
+| [`review-novos-olhos.md`](review-novos-olhos.md) | revisão de código com olhos novos e correção dos apontamentos | `revisar-codigo` + `revisar-entrega` |
+| [`review-full -code-quality.md`](<review-full -code-quality.md>) | revisão completa de qualidade em todos os projetos `wyd-*` | `revisar-codigo` + `revisar-entrega` |
 
 ## Onde cada prompt mora
 
@@ -28,8 +32,9 @@ Um prompt diz **o que pedir** a um agente: entrada, passos, saída e critério d
 4. Prompt que depende de decisão não pede para decidir: pede para registrar a decisão pendente com
    dono.
 5. Não duplique skill: se o prompt precisar de 10 passos de execução, ele aponta a skill.
-
-## Fronteira com a referência
-
-`.agents/prompts/análises` é **referência**, não especificação atual. Não copie
-prompt de lá; reescreva para a `0.1.0`.
+6. Ferramenta listada no prompt confere a disponibilidade real antes do uso: nesta instalação Desktop o
+   `spawn_agents` só aceita `researcher-web` (sonda de 2027-01-01 com `file-picker` devolveu
+   `Agent "file-picker" is not available to spawn`); os demais nomes são do CLI/Fast/Projects do
+   Freebuff e não existem aqui.
+7. Não há pasta de prompts de referência no repositório: prompt novo nasce em `.agents/prompts/` e o
+   de sistema em `planejamento-0.1.0/<sistema>/prompts/`.

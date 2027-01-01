@@ -37,7 +37,7 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
     - [text](planejamento-0.1.0/wyd-sim/)
     - [text](planejamento-0.1.0/wyd-bots/)
     - [text](planejamento-0.1.0/wyd-launcher/)
-    - [text](planejamento-0.1.0/wyd-launcher-ui/)
+    - [text](planejamento-0.1.0/wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md)
 	- [text](planejamento-0.1.0/wyd-client/)
 - Gaps:
     - [text](planejamento-0.1.0/GAP_INVENTORY.md)
@@ -56,11 +56,11 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - Automação do cliente em wyd-client/automacoes
 - ferramentas de captura em wyd-client/tools
 - Freebuff docs
-- Skills do projeto cloud e em .agentes/skills/*
-- Servidores MCP - memory e sequinthial think
-- Integraçõse do freebuff
+- Skills do projeto cloud e em `.agents/skills/*`
+- Servidores MCP - `freebuff-memory` e `freebuff-sequential-thinking`
+- Integrações do freebuff
 - Questions para tirar dúvidas com o operador
-- subagentes: `file-picker`,`code-reviewer`, `browser-use`, `thinker-with-files-gemini`, `researcher`, `test-runner`, `git-curator`, `shell-runner`, `project-scout`.
+- subagentes: nesta instalação Desktop só o `researcher-web` existe via `spawn_agents`; os nomes do CLI/Fast/Projects (`file-picker`, `code-reviewer`, `browser-use`, `thinker-with-files-gemini`, `researcher`, `test-runner`, `git-curator`, `shell-runner`, `project-scout`) não são aceitos aqui (sonda de 2027-01-01).
 - Pesquisas na internet sobre WYD, Rust, Next.js, Python, Node.js, bancos de dados relacionais e arquitetura de software.
 
 ## O que não fazer
@@ -68,5 +68,3 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - não manter informações obsoletas nas documentações, readme, makefile, pre-commit, agents, skills, configurações do vscode, extensões, procure por informações que precisem de atualizações/correções, obsoletas, duplicadas, não usadas, não documentadas, não testadas, não validadas.
 - não alterar nada no CI, executar apenas commit, sem push.
 - Não suprimir erros encontrados no pre-commit
-
-

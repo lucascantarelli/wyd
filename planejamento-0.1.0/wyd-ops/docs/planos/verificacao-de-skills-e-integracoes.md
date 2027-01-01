@@ -89,12 +89,11 @@ menu do *como executar*, não inventário do *que o trabalho precisa*.
 | `usar-ferramentas` | `executar-issue` |
 | `atualizar-manifesto`, `decodificar-binario`, `escrever-migration`, `escrever-spec-de-pacote`, `implementar-bot`, `implementar-regra-de-dominio`, `implementar-rota-admin`, `implementar-rota-portal`, `implementar-simulacao`, `implementar-tick`, `implementar-transporte`, `operar-ci-e-imagem`, `provar-carga`, `provar-contra-cliente`, `provar-regra-de-dominio`, `provar-simulacao`, `provar-tick`, `provar-transporte`, `publicar-pagina` | `executar-issue`, que escolhe a skill de sistema no roteador pela área da issue |
 
-A tabela tem **28 nomes** (3 de apoio + 25 de sistema) e cada um é citado pelo carregador. A
-classificação é conferida pela verificação `skills` (`make doc-build`,
-`recursos_internos`), contra três direções: a §3 do template igual aos quatro formulários, esta tabela
-igual ao disco — nome classificado existe em `.agents/skills/`, skill de disco fora da lista fechada
-está na tabela — e todo carregador nomeado existindo em disco ou na lista fechada, **citando** a skill
-que carrega.
+A tabela tem **28 nomes** (3 de apoio + 25 de sistema) e cada um é citado pelo carregador. A classificação é conferida pela verificação `skills` do gate do `wyd-ops` (`gate full`, domínio
+`skills`, `recursos_internos`; ver o bloqueio do pacote ausente na §11), contra três direções: a §3 do
+template igual aos quatro formulários, esta tabela igual ao disco — nome classificado existe em
+`.agents/skills/`, skill de disco fora da lista fechada está na tabela — e todo carregador nomeado
+existindo em disco ou na lista fechada, **citando** a skill que carrega.
 
 A checagem não se desliga por ausência: esta página faltando reprova, e faltando a §2.1 ou a tabela
 também; `.agents/skills/` faltando reprova por nome, porque o disco é lido como vazio.
@@ -158,8 +157,8 @@ antigos desta tabela são referência histórica; a verificação atual é `make
 
 | Integração | Estado hoje | Uso planejado |
 |---|---|---|
-| GitHub | contas do mantenedor listadas no prompt inicial | notificação ou automação futura, com decisão registrada |
-| Slack | conta do mantenedor listada no prompt inicial | notificação ou automação futura, com decisão registrada |
+| GitHub | conectado: contas de `lucascantarelli` com os perfis `github_jess-hone` e `github_hubert-turbo` (`ia-e-skills.md` §3) | notificação ou automação futura, com decisão registrada |
+| Slack | conectado: conta `lucascantarellijpa` (`slack_quite-fub`), canal `#wyd-ci` (`ia-e-skills.md` §3) | notificação ou automação futura, com decisão registrada |
 | Outras integrações | nenhuma usada no código | descobrir via `search_integration_tools` quando uma frente precisar |
 
 Regra: segredos só via secret do GitHub ou `.env` local ignorado. Nenhum token, DSN, hash, senha ou PIN aparece em documento, log, issue ou chat.
@@ -170,7 +169,7 @@ Servidor MCP não é integração: é ferramenta do agente, fora do repositório
 
 | Servidor | Estado hoje | Uso planejado |
 |---|---|---|
-| `sequential-thinking` | disponível no cliente; nada configurado no repositório | decompor tarefa multi-etapa antes de decidir (`pensar-em-etapas`) |
+| `freebuff-sequential-thinking` | disponível no cliente (`sequentialthinking`); nada configurado no repositório | decompor tarefa multi-etapa antes de decidir (`pensar-em-etapas`) |
 | `freebuff-memory` | em uso: grafo local do mantenedor, sem arquivo no repositório | memória entre sessões — ler no início, gravar no fim (`usar-memoria`); nunca fonte de verdade |
 
 Quem não tem esses servidores roda `make doc-build` do mesmo jeito: nada no projeto depende deles.
@@ -315,3 +314,24 @@ Correções feitas neste turno, por defeito do próprio repositório:
 `ADR-OPS-0022` foi aceito em 2026-12-07; a captura A1 é trabalho humano com o cliente 7662.
 `Q-4` (módulos reserva) e `LSIM-08`–`LSIM-10` (economia, deslocamento, taxa efetiva de drop) foram
 respondidos em 2026-12-14; a decisão está na §8.1 do plano dono e no `lacunas.md` §5 do sim.
+
+## 11. Revisão de 2027-01-01 — agente, skills e ferramentas (`V`)
+
+Auditoria do pacote de agente (`.agents/`, `AGENTS.md`, templates, VS Code) com medições de 2027-01-01.
+Nenhuma integração, workflow ou CI foi alterado.
+
+| Item | Evidência medida | Veredito |
+|---|---|---|
+| `SKILL.md` em disco | 43 arquivos (18 comuns + 25 de sistema); todo `name:` igual ao nome da pasta | OK |
+| Lista fechada e formulários | 15 nomes de disco + 4 cloud; o campo `skill_principal` dos quatro formulários bate com a §3 de `template-de-issue.md` | OK |
+| Skills cloud | 12 conectadas (4 declaráveis + 8 de referência), igual a `ia-e-skills.md` §2 | OK |
+| Prompts | 13 arquivos em `.agents/prompts/`; o `README.md` citava 8 e apontava para `.agents/prompts/análises` (inexistente) | corrigido: 4 prompts entraram no roteador, referência removida |
+| Subagentes | sonda `spawn_agents` com `file-picker` devolveu `Agent "file-picker" is not available to spawn`; só `researcher-web` existe nesta instalação Desktop | corrigido nos prompts e no contrato de `usar-ferramentas` |
+| MCP `freebuff-memory` | `read_graph(observationLimit: 0)` devolveu 24 entidades e 14 relações (não está vazio) | OK; `AGENTS.md` §7.2.3 atualizado |
+| MCP `freebuff-sequential-thinking` | `sequentialthinking` listado em `search_mcp_tools` no dispositivo `BritoCantarelli` | OK |
+| Referências de caminho em `.agents/` | `planejamento-0.1.0/*/docs/roadmap/` (removida em 2026-12-14) em 4 skills; `planejamento-0.1.0/wyd-launcher-ui/` em 4 prompts | corrigido: apontam para `docs/planos/`, GitHub ou `wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md` |
+| Placeholder de skill no formulário | `planejamento.yml` sugeria `documentation-writer`, cloud de referência fora da lista fechada | corrigido para `escrever-documentacao` |
+| `make doc-build` | roda `cd wyd-docs && uv run zensical build --clean --strict`; saída de 2027-01-01: `Build finished`, `No issues found`, exit 0 | OK para link e âncora |
+| Gate de domínios (`gate full`) | `Makefile` não o chama e `wyd-ops/pyproject.toml` não existe nesta árvore (removido em `6f0c0e4b`); o action `docs-check` ainda chama `uv sync --project wyd-ops` | **bloqueio `T-5`** (`testes-analise.md` §7/§9; `GAP_INVENTORY.md` §Revisão de 2026-12-23); documentos corrigidos para não afirmar que `make doc-build` valida skills, layout ou lacunas |
+| `.vscode/settings.json` | `rust-analyzer.files.exclude` excluía `**/wyd-client/**`, escondendo `wyd-client/tools` (membro do workspace) | corrigido para `**/wyd-client/files/**` e `**/wyd-client/automacoes/**` |
+| CI | `.github/**` não editado nesta revisão, por restrição do pedido | não verificado em run |

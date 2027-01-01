@@ -83,8 +83,8 @@ recria o critério.
 ### 7. Fatiar o roadmap
 
 Uma página por issue, com os campos e o critério de aceite do molde do projeto: modelo de página em
-`planejamento-0.1.0/wyd-db/docs/roadmap/` e campos obrigatórios em `.github/ISSUE_TEMPLATE/` (dono do
-padrão). Issue sem DoD verificável — comando ou arquivo — não entra.
+`planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 e campos obrigatórios em
+`.github/ISSUE_TEMPLATE/` (dono do padrão). Issue sem DoD verificável — comando ou arquivo — não entra.
 
 ### 8. Fechar o dashboard
 

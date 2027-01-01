@@ -15,7 +15,7 @@ pasta.
 | Pasta | O que tem | Versionado |
 |---|---|---|
 | `skills/` | skills do projeto: `comuns/` (ciclo de issue, geração, revisão, teste, memória, raciocínio, auditoria, arquitetura e ferramentas) e `wyd-<sistema>/` (o artefato daquele sistema); o `README.md` de `skills/` é o roteador | sim |
-| `prompts/` | prompts de cenário e o `README.md` de uso | sim |
+| `prompts/` | prompts de cenário e de sessão e o `README.md` de uso (roteador em `.agents/prompts/README.md`) | sim |
 | `freebuff/` | `README.md` — índice de consulta do agente (RAG): donos, ferramentas nativas do Freebuff, MCP e limites | sim |
 
 ## Como usar

@@ -215,10 +215,10 @@ O que existe nesta instalação, com a prova de cada canal:
 
 | Canal | Onde está | Prova medida | Escreve arquivo? |
 |---|---|---|---|
-| `spawn_agents` | ferramenta do cliente Freebuff | o único `agent_type` aceito é `researcher-web`; a chamada com `code-editor` devolveu `Agent "code-editor" is not available to spawn` | **não** |
+| `spawn_agents` | ferramenta do cliente Freebuff | o único `agent_type` aceito é `researcher-web`; a chamada com `code-editor` devolveu `Agent "code-editor" is not available to spawn` e a sonda de 2027-01-01 com `file-picker` devolveu `Agent "file-picker" is not available to spawn` | **não** |
 | agente `researcher-web` | mesma ferramenta | a sonda respondeu com as ferramentas dele: `web_search`, `read_url`, `multi_tool_use.parallel`; nenhuma cria, edita ou apaga arquivo | **não** |
 | skills do projeto | `.agents/skills/` — 43 `SKILL.md` (18 em `comuns/`, 25 em `<sistema>/`), roteador em `.agents/skills/README.md` | `find .agents/skills -name SKILL.md \| wc -l` = 43 | **não** (é instrução da sessão atual, não processo separado) |
-| MCP | `freebuff-memory` e `freebuff-sequential-thinking`, ambos no dispositivo `BritoCantarelli` | **funcionam**: `read_graph` com `observationLimit: 0` devolveu `{"entities": [], "relations": []}` — o grafo está **vazio** — e `sequentialthinking` com 1 passo devolveu `thoughtHistoryLength: 1`, `isError: false` | **não** (o grafo é dado do agente, fora do repositório) |
+| MCP | `freebuff-memory` e `freebuff-sequential-thinking`, ambos no dispositivo `BritoCantarelli` | **funcionam**: `read_graph` com `observationLimit: 0` devolveu 24 entidades e 14 relações em 2027-01-01 (o grafo estava vazio em 2026-12-15) e `sequentialthinking` com 1 passo devolveu `thoughtHistoryLength: 1`, `isError: false` | **não** (o grafo é dado do agente, fora do repositório) |
 | CLI externo de agente | `PATH` | `command -v` vazio para `claude`, `codex`, `gemini`, `aider`, `cursor-agent`, `codebuff` e `freebuff` | **não instalado** |
 | hook de sessão | Settings → Hooks do cliente | hook dispara na sessão (`PreToolUse`/`PostToolUse`), não é sub-sessão | **não** |
 | comando em segundo plano | `process start` / `run_terminal_command` com `BACKGROUND` | roda processo do sistema, mas a edição de arquivo é regra da Etapa 4 (`write_file`/`str_replace`) | **não** para editar arquivo |

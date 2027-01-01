@@ -14,8 +14,9 @@ Não use para uma issue isolada: ela já cabe em `executar-issue`, a skill comum
 
 ## Pré-requisitos
 
-- `planejamento-0.1.0/wyd-db/docs/roadmap/` e `planejamento-0.1.0/wyd-db/docs/planos/index.md`
-  lidos (ordem, risco e regra de fatiamento são deles).
+- `planejamento-0.1.0/wyd-db/docs/planos/index.md` e `planejamento-0.1.0/wyd-db/lacunas.md` §1
+  lidos (ordem, risco e regra de fatiamento são deles); a pasta `docs/roadmap/` foi removida em
+  2026-12-14 e as issues vivem no GitHub.
 - Lista do que já existe: `ls` no diretório real, não a lembrança.
 
 ## Passos
@@ -37,7 +38,7 @@ passa, a onda não tem o que entregar.
 
 ## Quando parar e perguntar
 
-- A onda exige mudar a ordem já aprovada em `roadmap/`: decisão do dono.
+- A onda exige mudar a ordem já aprovada em `docs/planos/`: decisão do dono.
 - O critério depende de tempo (prazo, calendário): o planejamento não fixa prazo.
 
 ## Armadilhas

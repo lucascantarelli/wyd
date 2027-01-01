@@ -12,8 +12,10 @@ arquivo e não repetem o padrão.
 
 ## 1. Onde o padrão vale
 
-Vale para toda página `WYD*.md` de `planejamento-0.1.0/<sistema>/docs/roadmap/` e para as issues
-`ADM-01`–`ADM-10` do `wyd-admin`. O roadmap do sistema é catálogo: ele cita a página da issue e o
+Vale para toda página de issue de `planejamento-0.1.0/<sistema>/docs/` e para as issues
+`ADM-01`–`ADM-10` do `wyd-admin`. A pasta `docs/roadmap/` foi removida em 2026-12-14; o trabalho
+fatiado vive nas issues do GitHub (`planejamento-0.1.0/README.md` §4) e a página de issue mora em
+`planejamento-0.1.0/<sistema>/docs/`. O roadmap do sistema é catálogo: ele cita a página da issue e o
 `§Skills`; não repete fase, requisitos, dependência, entregável, DoD ou fora de escopo.
 
 Os arquivos de `.github/ISSUE_TEMPLATE/` são formulários de entrada do GitHub, não uma segunda
@@ -112,10 +114,10 @@ As skills em disco moram em `.agents/skills/` e as cloud são carregadas por `cl
 nenhuma página precisa repetir essa distinção. O inventário com caminho e verificação é de
 `verificacao-de-skills-e-integracoes.md` §2. Skill fora desta lista reprova a verificação.
 
-`escrever-documentacao`, `escrever-infra` e `python-testing-patterns` **saíram da lista** em
-2026-12-01: tinham dono duplicado com `escrever-documentacao`, `escrever-infra` e `escrever-testes`.
-Continuam disponíveis como referência cloud dentro dessas skills, mas a página declara a skill do
-projeto, que é quem carrega a regra do WYD.
+`documentation-writer`, `github-actions-docs` e `python-testing-patterns` **não entram** na lista
+fechada: são cloud skills de referência, com dono duplicado com `escrever-documentacao`,
+`escrever-infra` e `escrever-testes`. Continuam disponíveis como referência citada dentro dessas
+skills, mas a página declara a skill do projeto, que é quem carrega a regra do WYD.
 
 **Uma lista, duas fontes.** A dona do valor é esta tabela. O campo `skill_principal` dos quatro
 formulários de `.github/ISSUE_TEMPLATE/` oferece exatamente estes nomes, e a verificação `skills` compara as
@@ -151,14 +153,18 @@ desta tabela ausente de um formulário também. Alterar a lista é alterar as du
 
 ```bash
 # a partir da raiz
-make doc-build          # layout, alvos, caminhos, skills, lacunas e workflows
-make doc-build               # build, links e todos os domínios (container)
+make doc-build          # Zensical --strict: reprova link quebrado e âncora inexistente
 ```
 
-A verificação `skills` confere o bloco `## Skills`, a linha `**Dono do valor:**`, a citação do roadmap, a
-lista fechada e a igualdade entre a §3 e o campo `skill_principal` dos quatro formulários. A verificação
-`links` confere a página publicada. Uma página de issue sem os campos da §2 reprova; a correção é no
-arquivo, não na verificação.
+O gate de domínios (`skills`, `layout`, `provas`, `lacunas`, `contagens` e `workflows`) é o action
+`docs-check` (`uv run --frozen wyd-ops gate full --root ...`). Neste HEAD o pacote `wyd-ops` não está na
+árvore: o gate não roda localmente nem no action `docs-check` até a lacuna `T-5` de
+`testes-analise.md` §7/§9 fechar (`GAP_INVENTORY.md` §Revisão de 2026-12-23). Enquanto isso, a
+conferência do contrato de skill é leitura e revisão humanas (`revisar-entrega`). Quando o gate estiver
+presente, a verificação `skills` confere o bloco `## Skills`, a linha `**Dono do valor:**`, a citação do
+roadmap, a lista fechada e a igualdade entre a §3 e o campo `skill_principal` dos quatro formulários.
+A verificação `links` confere a página publicada. Uma página de issue sem os campos da §2 reprova; a
+correção é no arquivo, não na verificação.
 
 ## 6. O que esta página não cobre
 

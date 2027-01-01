@@ -9,7 +9,8 @@
 	"rust-analyzer.files.exclude": [
 		"**/deprecated/**",
 		"**/target/**",
-		"**/wyd-client/**",
+		"**/wyd-client/files/**",
+		"**/wyd-client/automacoes/**",
 		"**/wyd-docs/**",
 		"**/node_modules/**",
 		"**/.venv/**",

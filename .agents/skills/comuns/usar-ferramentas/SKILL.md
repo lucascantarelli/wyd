@@ -43,6 +43,7 @@ para corrigir quando a ferramenta muda, e nenhuma skill carrega uma cópia venci
    | memória | retomada entre sessões | MCP `freebuff-memory` (`usar-memoria`) |
    | decomposição | plano revisável | MCP `freebuff-sequential-thinking` (`pensar-em-etapas`) |
  | pesquisa externa | fontes com URL | subagente `researcher-web` via `spawn_agents` |
+ | decisão do dono ou escolha entre saídas razoáveis | opções com custo e recomendação | `ask_questions` |
  | rascunho visual | documento, quadro ou diagrama | `artifacts` (doc, whiteboard, design), `inline_visuals` |
    | tela | render e console | `preview` em `127.0.0.1` |
 
@@ -73,7 +74,7 @@ para corrigir quando a ferramenta muda, e nenhuma skill carrega uma cópia venci
  - `preview`: portar o portal local em `127.0.0.1`; não substitui E2E.
  - `sites` e `templates`: não usar neste projeto (site é Zensical/GitHub Pages e a estrutura já
  existe).
- - `spawn_agents`: em paralelo, só `researcher-web` (leitura, até 6 frentes); não edita arquivos.
+ - `spawn_agents`: em paralelo, só `researcher-web` (leitura, até 6 frentes); não edita arquivos. Nomes do CLI/Fast/Projects (`file-picker`, `code-reviewer`, `browser-use`, `thinker-with-files-gemini`, `researcher`, `test-runner`, `git-curator`, `shell-runner`, `project-scout`) não são aceitos nesta instalação Desktop: a sonda de 2027-01-01 com `file-picker` devolveu `Agent "file-picker" is not available to spawn`.
  - `.agents/freebuff/README.md` é o índice RAG; não há RAG nativo no Freebuff.
 10. **Registre no PR.** Skills carregadas, integrações tocadas e como foi verificado (comando ou
  ferramenta, não adjetivo). Ver os campos reais em `.github/pull_request_template.md`.
@@ -88,7 +89,9 @@ para corrigir quando a ferramenta muda, e nenhuma skill carrega uma cópia venci
 | `freebuff-memory` | memória entre sessões | pista; documento dono vence |
 | `artifacts` / `inline_visuals` | rascunho visual na sessão | não é fonte de verdade |
 | `preview` | conferir tela local | não substitui teste de servidor |
-| `spawn_agents` (`researcher-web`) | pesquisa paralela | somente leitura; não edita |
+| `spawn_agents` (`researcher-web`) | pesquisa paralela | somente leitura; não edita; demais agentes do CLI/Fast/Projects não existem aqui |
+| `ask_questions` | decisão do dono ou escolha entre opções | recomendada primeiro; para a execução até a resposta |
+| `propose_hook` | oferecer hook de sessão | só quando o dono pedir; não substitui checagem |
 | integração GitHub | issue, PR, run, board | escrito só no fluxo da issue e com pedido |
 | integração Slack | notificação do CI | leitura antes de afirmar entrega |
 | `search_mcp_tools` / `search_integration_tools` | descobrir ferramenta disponível | catálogo, não prova |

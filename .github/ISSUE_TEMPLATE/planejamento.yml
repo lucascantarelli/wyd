@@ -140,7 +140,7 @@ body:
     attributes:
       label: Skills complementares
       description: Opcional. Nomes da mesma lista fechada, um por linha, com o motivo.
-      placeholder: documentation-writer — reescrever a página; auditar-planejamento — revisar contagem
+      placeholder: escrever-documentacao — reescrever a página; auditar-planejamento — revisar contagem
     validations:
       required: false
 

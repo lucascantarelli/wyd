@@ -55,8 +55,8 @@ não código.
    número da issue e `open_nodes` com os nomes exatos que voltarem; `read_graph(observationLimit: 0)`
    é a visão barata do grafo. Memória é pista, não fonte: o que divergir da página, a página vence.
 1. **Identifique a issue e o dono.** `gh issue view --json number,title,body,labels,state,milestone`
-   e siga o link da página dona em `planejamento-0.1.0/<sistema>/docs/roadmap/`. Se a página não
-   existe ou não está `aceita`, pare: planejar vem antes de codar.
+   e siga o link da página dona em `planejamento-0.1.0/<sistema>/docs/` (a pasta `docs/roadmap/` foi
+   removida em 2026-12-14). Se a página não existe ou não está `aceita`, pare: planejar vem antes de codar.
 2. **Carregue as skills da issue.** Leia o bloco `## Skills` da página (não a memória de quem
    executa). Carregue a `skill_principal` inteira antes do primeiro edit — em disco, o `<skill>/SKILL.md`
    apontado; cloud, `cloud_read_skill` com o nome exato. Some `skills_complementares` só quando a

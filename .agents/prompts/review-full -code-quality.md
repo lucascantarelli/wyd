@@ -67,7 +67,7 @@ a análise deve ser feita em todos os projetos wyd-*
     - [text](planejamento-0.1.0/wyd-sim/)
     - [text](planejamento-0.1.0/wyd-bots/)
     - [text](planejamento-0.1.0/wyd-launcher/)
-    - [text](planejamento-0.1.0/wyd-launcher-ui/)
+    - [text](planejamento-0.1.0/wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md)
 	- [text](planejamento-0.1.0/wyd-client/)
 - Gaps:
     - [text](planejamento-0.1.0/GAP_INVENTORY.md)
@@ -86,11 +86,11 @@ a análise deve ser feita em todos os projetos wyd-*
 - Automação do cliente em wyd-client/automacoes
 - ferramentas de captura em wyd-client/tools
 - Freebuff docs
-- Skills do projeto cloud e em .agentes/skills/*
-- Servidores MCP - memory e sequinthial think
-- Integraçõse do freebuff
+- Skills do projeto cloud e em `.agents/skills/*`
+- Servidores MCP - `freebuff-memory` e `freebuff-sequential-thinking`
+- Integrações do freebuff
 - Questions para tirar dúvidas com o operador
-- subagentes: `file-picker`,`code-reviewer`, `browser-use`, `thinker-with-files-gemini`, `researcher`, `test-runner`, `git-curator`, `shell-runner`, `project-scout`.
+- subagentes: nesta instalação Desktop só o `researcher-web` existe via `spawn_agents`; os nomes do CLI/Fast/Projects (`file-picker`, `code-reviewer`, `browser-use`, `thinker-with-files-gemini`, `researcher`, `test-runner`, `git-curator`, `shell-runner`, `project-scout`) não são aceitos aqui (sonda de 2027-01-01).
 - Pesquisas na internet sobre WYD, Rust, Next.js, Python, Node.js, bancos de dados relacionais e arquitetura de software.
 
 

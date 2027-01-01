@@ -51,6 +51,11 @@ Contas conectadas nesta instalação: GitHub (`lucascantarelli`, dois perfis) e 
 (`lucascantarellijpa`). Leitura no GitHub também pode usar `gh` autenticado; Slack confirma o que o
 run prometeu — leia o canal antes de afirmar entrega.
 
+A verificação local de documentação é `make doc-build` (Zensical `--strict`: link e âncora). Neste HEAD
+o action `docs-check` chama `uv run --frozen wyd-ops gate full`, mas o pacote `wyd-ops` não está na
+árvore (removido em `6f0c0e4b`; bloqueio `T-5` em `testes-analise.md` §7/§9): o gate não roda local nem
+no CI até a lacuna fechar, e a conferência do contrato de skill é leitura e revisão (`revisar-entrega`).
+
 | Ferramenta | Como usar | Limite |
 |---|---|---|
 | `artifacts` (`load_tools` → `artifact`) | documento, slides, planilha, dados, whiteboard, design, PDF ou vídeo ao lado do chat; criar/editar pelo `call_tool`; `artifacts` do tipo whiteboard/design exige `load_tools` com o `kind` antes | rascunho de sessão, não fonte de verdade; o fato vai para o arquivo do repositório |
@@ -58,7 +63,7 @@ run prometeu — leia o canal antes de afirmar entrega.
 | `inline_visuals` | tabela, fluxo, gráfico ou widget curto na resposta | não substitui documento dono |
 | `preview` | abrir e operar o portal local em `127.0.0.1` | não publica e não substitui teste E2E |
 | `sites` / `templates` | não usar agora: o site é Zensical em GitHub Pages e o projeto já tem estrutura própria | reavaliar só com decisão de hospedagem |
-| subagentes (`spawn_agents`) | pesquisa e leitura externa em paralelo; o único `agent_type` disponível é `researcher-web`, até 6 frentes | **não** edita arquivo; a escrita é sequencial na sessão principal |
+| subagentes (`spawn_agents`) | pesquisa e leitura externa em paralelo; o único `agent_type` disponível nesta instalação Desktop é `researcher-web`, até 6 frentes (sonda de 2027-01-01 com `file-picker` devolveu `Agent "file-picker" is not available to spawn`) | **não** edita arquivo; a escrita é sequencial na sessão principal |
 | `freebuff-memory` | grafo de memória: `search_nodes`, `open_nodes`, `read_graph(observationLimit: 0)`, `create_entities`, `add_observations`, `create_relations`, `delete_*` | pista de retomada; documento dono vence; segredo nunca entra |
 | `freebuff-sequential-thinking` | `sequentialthinking` para plano de três ou mais passos, com revisão e ramificação | histórico é rascunho da sessão; o plano aprovado vai para página ou PR |
 | skills cloud | `cloud_read_skill` com o nome exato | não copiar skill de disco para o cloud; o disco é a fonte única |
