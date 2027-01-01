@@ -30,7 +30,7 @@ pasta.
    configuração de cliente.
 4. Skills da conta (fora do repositório) são carregadas com `cloud_read_skill`; elas não são copiadas
    para cá.
-5. Memória: leia antes de executar e grave no fim com `usar-memoria`. Nada que precise valer como
+5. Memória: leia antes de executar e grave no fim com `usar-mcp`. Nada que precise valer como
    fonte de verdade mora na memória — o fato vai para `planejamento-0.1.0/` e o dono é o documento do
    sistema.
 6. Regras que valem para qualquer agente — invariantes, evidência `V`/`H`/`P`, o que não se escreve

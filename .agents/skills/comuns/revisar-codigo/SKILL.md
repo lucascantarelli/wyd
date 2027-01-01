@@ -10,6 +10,8 @@ prova e correção mínima; o que não muda corretude, segurança ou contrato é
 
 ## Quando usar
 
+- DDL nova ou alterada: carregue `revisar-schema` junto desta (donos do DDL não são documentação).
+
 - Diff de código pronto para o PR, ou PR aberto antes do merge.
 - Suspeita de risco estrutural, de segurança ou de regressão em código existente.
 - Código gerado por agente que precisa de veredito antes de entrar na branch.

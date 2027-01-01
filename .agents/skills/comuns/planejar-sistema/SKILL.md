@@ -11,9 +11,9 @@ description: Abre o planejamento de um sistema do WYD que ainda está vazio, def
 - O time pediu para iniciar `wyd-protocol`, `wyd-core`, `wyd-launcher` etc.
 - É preciso definir o contrato entre dois sistemas antes de planejar o interior deles.
 
-Não use para escrever página dentro de sistema já aberto: siga o molde e o dono que já existem. Para
-pedido vago que precisa de RF/RN numerado, `levantar-requisito`; para várias issues da mesma frente,
-`planejar-onda` monta a onda antes de abrir issue.
+Não use para escrever página dentro de sistema já aberto (a não ser que seja o único alvo): siga o
+molde e o dono que já existem. Pedido vago vira requisito e onda antes de abrir issue — os
+procedimentos estão nas seções "Levantar requisito" e "Planejar onda" abaixo.
 
 ## Pré-requisitos
 
@@ -90,6 +90,37 @@ Uma página por issue, com os campos e o critério de aceite do molde do projeto
 
 `<sistema>-0.1.0.md` mede, não narra: quantas páginas por pasta, quantas escritas, quantos requisitos,
 quantas issues, qual verificação. Número com fonte e data.
+
+## Levantar requisito
+
+Use quando o pedido chega como frase de produto ou a issue não tem critério de aceitação verificável.
+Não use para requisito já numerado: ali o trabalho é implementar.
+
+1. **Pergunte em uma rodada curta**: quem usa, o que entra, o que sai, o que acontece no erro, quem
+   pode ver e quem pode escrever. Uma pergunta por vez, com opção recomendada.
+2. **Escreva o enunciado sem solução**: "o sistema registra X quando Y", não "criar tabela Z".
+3. **Numere** com o prefixo do sistema (`RF-DB-nnn`/`RN-DB-nnn`, `RF-CORE-nnn`/…): próximo livre,
+   nunca reaproveitado, na página dona do sistema.
+4. **Diga onde cai**: tabela(s), porta(s), página e papel que lê/escreve.
+5. **Escreva o critério de aceitação como comando ou dado observável** — `SELECT` que devolve linha,
+   `INSERT` que devolve `23514`, teste que falha antes e passa depois.
+6. **Abra a issue** só depois de o requisito estar aceito pelo dono. Sem dado para o critério, registre
+   a lacuna em `<sistema>/lacunas.md`; requisito que muda fronteira ou schema vira ADR.
+
+## Planejar onda
+
+Use quando há várias issues da mesma frente e a ordem entre elas importa (DDL, página, dado medido).
+Não use para issue isolada: ela já cabe em `executar-issue`.
+
+1. **Liste os arquivos da onda** com caminho real e estado atual (`existe`/`falta`), do disco.
+2. **Declare a dependência** como "A antes de B porque B referencia A"; dependência sem motivo não entra.
+3. **Separe o que depende de dado medido** e deixe fora da onda, com o motivo — não empurre seed sem
+   medição para fechar contagem.
+4. **Escreva o critério de pronto da onda**: um comando único que prova o conjunto (testes, série
+   aplicando do zero, build estrito da documentação, censo fechando).
+5. **Dimensione**: onda grande se divide por arquivo, não por "fase 2".
+6. **Só então abra as issues**, uma por arquivo, citando a onda e o critério. Mudar ordem já aprovada
+   em `docs/planos/` é decisão do dono.
 
 ## Como verificar
 

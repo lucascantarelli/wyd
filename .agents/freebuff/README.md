@@ -25,11 +25,11 @@ Em caso de divergir de `AGENTS.md` ou do documento dono, vale o dono.
 Não existe recurso nativo de RAG no Freebuff: `AGENTS.md` é o texto sempre carregado (instruções do
 projeto) e os documentos acima são os donos. Não copie número ou regra para cá; aponte o dono.
 
-A verificação local de documentação é `make doc-build` (Zensical `--strict`: link e âncora). O gate de
-domínios do `wyd-ops` (`gate full`, chamado pelo action `docs-check`) não está disponível nesta árvore
-porque o pacote `wyd-ops` foi removido no commit `6f0c0e4b`; o bloqueio é `T-5` em `testes-analise.md`
-§7/§9 e `GAP_INVENTORY.md` §Revisão de 2026-12-23. Não escreva que `make doc-build` valida skills,
-layout ou lacunas até o gate voltar.
+A verificação de documentação é `make doc-build` localmente e `docs-check` no CI: os dois rodam o
+build estrito do Zensical em `wyd-docs/` (`--strict`: link e âncora). O gate de domínios do `wyd-ops`
+foi removido por decisão do dono em 2027-01-01 e não voltará; a conferência do contrato de skill é
+leitura e revisão (`revisar-entrega`). Não escreva que `make doc-build` valida skills, layout ou
+lacunas.
 
 ## 2. Ferramentas nativas do Freebuff neste projeto
 

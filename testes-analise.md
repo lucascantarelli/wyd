@@ -181,8 +181,9 @@ correção no CI. O portal não tem job de cobertura (`npm run test:cov` sem ent
 
 ### 6.3 Documentação/ops
 
-`make doc-build` usa Zensical `--strict` (alvo local em `wyd-docs/`); o job `gate-docs` usa
-`docs-check` com `uv sync --project wyd-ops --frozen`, `pytest -q` e `wyd-ops gate full`. Ver a
+`make doc-build` usa Zensical `--strict` (alvo local em `wyd-docs/`). Desde 2027-01-01 o action
+`docs-check` roda só `uv sync --frozen` + `uv run --frozen zensical build --clean --strict` em
+`wyd-docs/`; o gate de domínios do `wyd-ops` foi removido por decisão do dono e não voltará. Ver a
 seguir a divergência deste branch.
 
 ## 7. Divergência crítica de infraestrutura neste branch (`V` worktree; `H` falha de CI)
@@ -198,7 +199,7 @@ O commit local `6f0c0e4b` removeu, entre outros, `wyd-ops/pyproject.toml`, `wyd-
 | job `scripts` — Ruff | `uv sync --project wyd-ops --frozen` + `uv run ... ruff` | `wyd-ops/pyproject.toml`/`uv.lock` ausentes |
 | job `scripts` — shellcheck | `wyd-ops/scripts/ci/shellcheck.sh` | ausente |
 | job `scripts` — prova do domínio | `wyd-ops gate prova --root .` | CLI ausente |
-| `docs-check` (gate-docs) | `uv sync --project wyd-ops --frozen`, `pytest -q`, `wyd-ops gate full` | mesmo problema |
+| `docs-check` (gate-docs) | removido em 2027-01-01: agora usa `wyd-docs/` (`uv sync --frozen` + Zensical estrito) | resolvido |
 | job `analise` | `cargo deny --config wyd-ops/deny.toml ...` | `deny.toml` ausente |
 | job `dr` | `wyd-ops/scripts/dr/drill-backup-restore.sh` | ausente |
 | job `pg` / `portal` | `db-prepare.sh`, `apply-series.sh` | ausentes |

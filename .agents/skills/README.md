@@ -46,8 +46,7 @@ Estas chegam pelo ciclo, não pelo campo `skill_principal` da issue.
 
 | Tarefa | Skill | Carregada por |
 |---|---|---|
-| ler e gravar a memória entre sessões | [`usar-memoria`](comuns/usar-memoria/SKILL.md) | `executar-issue` |
-| decompor trabalho em etapas revisáveis | [`pensar-em-etapas`](comuns/pensar-em-etapas/SKILL.md) | `executar-issue` |
+| ler/gravar a memória e decompor trabalho em etapas revisáveis (MCP `freebuff-memory` e `freebuff-sequential-thinking`) | [`usar-mcp`](comuns/usar-mcp/SKILL.md) | `executar-issue` |
 | escolher MCP, integração e ferramenta de prova | [`usar-ferramentas`](comuns/usar-ferramentas/SKILL.md) | `executar-issue` |
 
 ## Por sistema
@@ -58,11 +57,8 @@ medição: o contrato de ferramenta é um só, e a skill de sistema não repete 
 | Sistema | Skill | Quando carregar |
 |---|---|---|
 | `wyd-db` | [`escrever-migration`](wyd-db/execution/escrever-migration/SKILL.md) | arquivo da série de migrations e a página dele |
-| `wyd-db` | [`levantar-requisito`](wyd-db/plan/levantar-requisito/SKILL.md) | pedido vago sem RF/RN numerado |
-| `wyd-db` | [`planejar-onda`](wyd-db/plan/planejar-onda/SKILL.md) | várias issues da mesma frente com ordem |
-| `wyd-db` | [`revisar-schema`](wyd-db/review/revisar-schema/SKILL.md) | DDL nova ou alterada, antes do merge |
-| `wyd-db` | [`provar-schema`](wyd-db/test/provar-schema/SKILL.md) | fechar migration, reproduzir CI com Postgres |
-| `wyd-db` | [`provisionar-dados-de-teste`](wyd-db/test/provisionar-dados-de-teste/SKILL.md) | teste que precisa de personagem, clã ou conteúdo |
+| `wyd-db` | [`revisar-schema`](wyd-db/review/revisar-schema/SKILL.md) | DDL nova ou alterada, antes do merge; carregada por `revisar-codigo` |
+| `wyd-db` | [`provar-schema`](wyd-db/test/provar-schema/SKILL.md) | fechar migration, reproduzir CI com Postgres e provisionar dado de teste (seção Dados de teste) |
 | `wyd-admin` | [`implementar-rota-admin`](wyd-admin/implementar-rota-admin/SKILL.md) | painel, ação administrativa, relatório |
 | `wyd-portal` | [`implementar-rota-portal`](wyd-portal/implementar-rota-portal/SKILL.md) | tela de conta, personagem, mercado |
 | `wyd-core` | [`implementar-regra-de-dominio`](wyd-core/execution/implementar-regra-de-dominio/SKILL.md) | dano, XP, drop, refino, cooldown |
@@ -121,5 +117,5 @@ lista depois de reabrir; o índice acima é a conferência que não depende diss
 - **Skill** = como executar, com passos e critério de parada.
 - **Prompt** (`.agents/prompts/`) = o que pedir a um agente, com entrada e saída.
 - **Ferramenta** (`usar-ferramentas`) = qual MCP, integração ou medição prova o resultado.
-- **Memória** = grafo do MCP `freebuff-memory` (`usar-memoria`); não há arquivo local de memória.
+- **Memória** = grafo do MCP `freebuff-memory` e plano do `freebuff-sequential-thinking` (`usar-mcp`); não há arquivo local de memória.
 - **Planejamento** (`planejamento-0.1.0/<sistema>/`) = conteúdo oficial do sistema.

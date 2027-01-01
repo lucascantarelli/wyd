@@ -158,10 +158,10 @@ O agente carrega o que o projeto já definiu antes de escrever:
 configurados, e os dois responderam** — `freebuff-memory` e `freebuff-sequential-thinking`
 (inventário na Etapa 2.3). A documentação está alinhada
 (`ia-e-skills.md` §3–§4); o grafo é pista, não fonte. Leia `freebuff-memory` antes de executar
-   (`search_nodes`, `open_nodes`, `read_graph`) e grave o estado no fim (`add_observations`,
-   `usar-memoria`); use `freebuff-sequential-thinking` (`sequentialthinking`) para plano com várias
-   etapas (`pensar-em-etapas`). Nenhum dos dois substitui arquivo no repositório: decisão mora no
-   planejamento, não na memória do servidor.
+   (`search_nodes`, `open_nodes`, `read_graph`) e grave o estado no fim (`add_observations`); use
+   `freebuff-sequential-thinking` (`sequentialthinking`) para plano com várias etapas — tudo em
+   `usar-mcp`. Nenhum dos dois substitui arquivo no repositório: decisão mora no planejamento, não
+   na memória do servidor.
 3. **Integração em vez de cópia.** Issue, PR, release, milestone e mensagem passam pelas integrações
    (GitHub, Slack) ou pelo `gh` já autenticado; o agente nunca cola conteúdo de issue à mão quando a
    API responde. O desfecho do run chega pelo job de notificação no Slack: leia o canal em vez de
@@ -217,7 +217,7 @@ O que existe nesta instalação, com a prova de cada canal:
 |---|---|---|---|
 | `spawn_agents` | ferramenta do cliente Freebuff | o único `agent_type` aceito é `researcher-web`; a chamada com `code-editor` devolveu `Agent "code-editor" is not available to spawn` e a sonda de 2027-01-01 com `file-picker` devolveu `Agent "file-picker" is not available to spawn` | **não** |
 | agente `researcher-web` | mesma ferramenta | a sonda respondeu com as ferramentas dele: `web_search`, `read_url`, `multi_tool_use.parallel`; nenhuma cria, edita ou apaga arquivo | **não** |
-| skills do projeto | `.agents/skills/` — 43 `SKILL.md` (18 em `comuns/`, 25 em `<sistema>/`), roteador em `.agents/skills/README.md` | `find .agents/skills -name SKILL.md \| wc -l` = 43 | **não** (é instrução da sessão atual, não processo separado) |
+| skills do projeto | `.agents/skills/` — 39 `SKILL.md` (17 em `comuns/`, 22 em `<sistema>/`), roteador em `.agents/skills/README.md` | `find .agents/skills -name SKILL.md \| wc -l` = 39 | **não** (é instrução da sessão atual, não processo separado) |
 | MCP | `freebuff-memory` e `freebuff-sequential-thinking`, ambos no dispositivo `BritoCantarelli` | **funcionam**: `read_graph` com `observationLimit: 0` devolveu 24 entidades e 14 relações em 2027-01-01 (o grafo estava vazio em 2026-12-15) e `sequentialthinking` com 1 passo devolveu `thoughtHistoryLength: 1`, `isError: false` | **não** (o grafo é dado do agente, fora do repositório) |
 | CLI externo de agente | `PATH` | `command -v` vazio para `claude`, `codex`, `gemini`, `aider`, `cursor-agent`, `codebuff` e `freebuff` | **não instalado** |
 | hook de sessão | Settings → Hooks do cliente | hook dispara na sessão (`PreToolUse`/`PostToolUse`), não é sub-sessão | **não** |

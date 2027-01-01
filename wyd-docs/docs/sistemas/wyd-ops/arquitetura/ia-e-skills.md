@@ -12,7 +12,7 @@ A configuração de cliente não é versionada no repositório; o que existe na 
 
 | Pasta | Conteúdo | Versionado? |
 |---|---|---|
-| `.agents/skills/` | 43 `SKILL.md` (18 em `comuns/` e 25 em `wyd-<sistema>/`); o roteador é `.agents/skills/README.md` | sim |
+| `.agents/skills/` | 39 `SKILL.md` (17 em `comuns/` e 22 em `wyd-<sistema>/`); o roteador é `.agents/skills/README.md` | sim |
 | `.agents/prompts/` | prompts de cenário e o `README.md` de uso | sim |
 | `.agents/freebuff/` | `README.md` — índice de consulta do agente (RAG): donos, ferramentas, MCP e limites | sim |
 | `.freebuff/` | só `.gitignore` e `project-id`; ignorado pelo git | não |
@@ -26,8 +26,8 @@ A árvore tem duas camadas em disco e uma camada na conta. O roteador que respon
 
 | Camada | Conteúdo | Como carregar |
 |---|---|---|
-| `comuns/` (18) | `executar-issue`, `planejar-sistema`, `projetar-arquitetura`, `escrever-codigo-rust`, `escrever-codigo-python`, `escrever-codigo-nextjs`, `escrever-testes`, `escrever-infra`, `escrever-documentacao`, `auditar-planejamento`, `manter-adr`, `revisar-codigo`, `revisar-documentacao`, `revisar-infra`, `revisar-entrega` e o apoio `usar-memoria`, `pensar-em-etapas`, `usar-ferramentas` | ler o `SKILL.md` inteiro antes do primeiro edit |
-| `wyd-<sistema>/` (25) | o artefato daquele sistema (`escrever-migration`, `revisar-schema`, `implementar-tick`, `publicar-pagina`, `operar-ci-e-imagem`…) | ler o `SKILL.md` inteiro, na pasta do sistema que a issue toca |
+| `comuns/` (17) | `executar-issue`, `planejar-sistema`, `projetar-arquitetura`, `escrever-codigo-rust`, `escrever-codigo-python`, `escrever-codigo-nextjs`, `escrever-testes`, `escrever-infra`, `escrever-documentacao`, `auditar-planejamento`, `manter-adr`, `revisar-codigo`, `revisar-documentacao`, `revisar-infra`, `revisar-entrega` e o apoio `usar-mcp`, `usar-ferramentas` | ler o `SKILL.md` inteiro antes do primeiro edit |
+| `wyd-<sistema>/` (22) | o artefato daquele sistema (`escrever-migration`, `revisar-schema`, `implementar-tick`, `publicar-pagina`, `operar-ci-e-imagem`…) | ler o `SKILL.md` inteiro, na pasta do sistema que a issue toca |
 | conta do usuário (12) | skills cloud conectadas: 4 declaráveis (`finishing-a-development-branch`, `frontend-design`, `skill-creator`, `writing-plans`) e 8 de referência (`documentation-writer`, `excalidraw-diagram-generator`, `github-actions-docs`, `nextjs-app-router-patterns`, `python-testing-patterns`, `rust-async-patterns`, `setup-pre-commit`, `test-driven-development`) | `cloud_read_skill` com o nome exato, sem procurar arquivo no disco |
 
 A lista fechada de declaração tem 19 nomes (15 de disco + 4 cloud) e o dono é
@@ -51,10 +51,10 @@ Contas conectadas nesta instalação: GitHub (`lucascantarelli`, dois perfis) e 
 (`lucascantarellijpa`). Leitura no GitHub também pode usar `gh` autenticado; Slack confirma o que o
 run prometeu — leia o canal antes de afirmar entrega.
 
-A verificação local de documentação é `make doc-build` (Zensical `--strict`: link e âncora). Neste HEAD
-o action `docs-check` chama `uv run --frozen wyd-ops gate full`, mas o pacote `wyd-ops` não está na
-árvore (removido em `6f0c0e4b`; bloqueio `T-5` em `testes-analise.md` §7/§9): o gate não roda local nem
-no CI até a lacuna fechar, e a conferência do contrato de skill é leitura e revisão (`revisar-entrega`).
+A verificação local de documentação é `make doc-build` (Zensical `--strict`: link e âncora), e o
+action `docs-check` roda o mesmo build estrito em `wyd-docs/`. O gate de domínios do `wyd-ops` foi
+removido por decisão do dono em 2027-01-01; a conferência do contrato de skill é leitura e revisão
+(`revisar-entrega`).
 
 | Ferramenta | Como usar | Limite |
 |---|---|---|
@@ -75,8 +75,8 @@ não do repositório:
 
 | Servidor | Ferramenta | Quando usar |
 |---|---|---|
-| `freebuff-memory` | grafo (ferramentas acima) | ler no início da sessão e gravar o estado no fim (`usar-memoria`) |
-| `freebuff-sequential-thinking` | `sequentialthinking` com `thought`, `thoughtNumber`, `totalThoughts`, `nextThoughtNeeded`, `isRevision`/`revisesThought`, `branchFromThought`/`branchId` | decompor tarefa grande em passos revisáveis (`pensar-em-etapas`) |
+| `freebuff-memory` | grafo (ferramentas acima) | ler no início da sessão e gravar o estado no fim (`usar-mcp`) |
+| `freebuff-sequential-thinking` | `sequentialthinking` com `thought`, `thoughtNumber`, `totalThoughts`, `nextThoughtNeeded`, `isRevision`/`revisesThought`, `branchFromThought`/`branchId` | decompor tarefa grande em passos revisáveis (`usar-mcp`) |
 
 O grafo do `freebuff-memory` estava vazio antes da revisão do planejamento; o estado
 inicial foi gravado num fim de sessão. Grafo vazio num ambiente novo não é prova de defeito: confira a
@@ -123,7 +123,7 @@ O grafo vive no servidor MCP do cliente, **fora do repositório** — não exist
 `.agents/` nem `planejamento-0.1.0/`. Onde o arquivo do grafo fica e como o cliente o sobe é
 configuração do cliente, não fato versionado nesta página.
 
-**Protocolo (`usar-memoria`), obrigatório em execução de issue:**
+**Protocolo (`usar-mcp`), obrigatório em execução de issue:**
 
 1. **Ler antes.** `search_nodes` com o sistema e a issue; `open_nodes` nos nomes exatos; `read_graph`
  com `observationLimit: 0` é a visão barata (nome, tipo, contagem), sem corpo.
@@ -170,7 +170,7 @@ Regras do registro:
 - [ ] `cloud_read_skill` responde às skills cloud declaradas e `.agents/skills/comuns/` abre em disco;
 - [ ] `search_mcp_tools` mostra `freebuff-memory` e `freebuff-sequential-thinking`; se faltar,
       registrou no cliente — não no repositório;
-- [ ] leu a memória no início e gravou o estado no fim (`usar-memoria`);
+- [ ] leu a memória no início e gravou o estado no fim (`usar-mcp`);
 - [ ] rodou `make doc-build` antes de abrir o PR (não há hook `pre-push` configurado);
 - [ ] escolheu branch/worktree conforme §4.7 e preencheu a §4.4 no PR.
 

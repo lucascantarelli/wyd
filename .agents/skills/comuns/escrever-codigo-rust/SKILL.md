@@ -65,6 +65,19 @@ sempre parametrizado e teste onde o manifesto do crate declara.
 
 Contrato completo em `usar-ferramentas`.
 
+## Segurança
+
+- **Entrada não confiável** (rede, arquivo, banco, argumento): valide na borda e passe o tipo já
+  validado; nada de `unwrap()`/`expect()` que vira panic em dado externo.
+- **SQL parametrizado** em toda consulta; valor nunca entra em `format!`; coluna dinâmica só por
+  `match` fechado.
+- **Segredo fora de log, erro e teste**: DSN, token, senha, hash de jogador e PIN são descritos por
+  tipo e lugar; `Display` de erro não imprime payload nem credencial.
+- **Limite e prazo em I/O**: conexão, leitura e resposta têm prazo e teto de tamanho; falha de prazo é
+  erro tipado, não espera infinita.
+- **Autorização no servidor**: permissão se prova no handler/query, nunca só no cliente; teste de
+  negação acompanha o caso permitido.
+
 ## Como verificar
 
 <!-- prova-por-item: codigo-rust -->

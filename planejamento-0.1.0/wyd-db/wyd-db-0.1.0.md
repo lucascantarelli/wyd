@@ -993,13 +993,13 @@ pasta com `SKILL.md`, no mesmo formato: frontmatter (`name`, `description` em um
 
 | Skill | Entrega |
 |---|---|
-| `plan/levantar-requisito` | entrevista estruturada → `RF-DB`/`RN-DB` com critério de aceitação |
-| `plan/planejar-onda` | onda com arquivos, dependências e critério de pronto |
 | `execution/escrever-migration` | migration + página em `migrations/` + regeneração do dicionário |
-| `review/revisar-schema` | revisão de DDL contra `padroes-postgres.md` e `integridade-e-constraints.md` |
+| `review/revisar-schema` | revisão de DDL contra `padroes-postgres.md` e `integridade-e-constraints.md`; carregada por `revisar-codigo` |
 | `review/revisar-documentacao` | revisão de página contra §3, §7 e §10 |
-| `test/provar-schema` | execução das camadas estrutural, contrato, banco real e ciclo |
-| `test/provisionar-dados-de-teste` | contas e fixtures conforme `tests/dados-de-teste.md` |
+| `test/provar-schema` | execução das camadas estrutural, contrato, banco real e ciclo; inclui a seção Dados de teste (contas e fixtures conforme `tests/dados-de-teste.md`) |
+
+Requisito (`RF-DB`/`RN-DB`) e onda ficam nas seções "Levantar requisito" e "Planejar onda" de
+`.agents/skills/comuns/planejar-sistema/SKILL.md` (mesclagem de 2027-01-01).
 
 ---
 

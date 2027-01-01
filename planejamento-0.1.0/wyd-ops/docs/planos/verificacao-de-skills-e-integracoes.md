@@ -49,9 +49,10 @@ PR: `ia-e-skills.md` §4.1 e §4.4.
 por dono duplicado com `escrever-documentacao`, `escrever-infra` e `escrever-testes`; continuam como
 referência cloud citada dentro dessas skills, não como skill declarável.
 
-### 2.1 Cobertura: 19 nomes declaráveis e 43 `SKILL.md` em disco
+### 2.1 Cobertura: 19 nomes declaráveis e 39 `SKILL.md` em disco
 
-Medição de 2026-12-01, depois da consolidação: `find.agents/skills -name SKILL.md | wc -l` devolve 43
+Medição de 2027-01-01, depois das três mesclagens de `reorganizacao-de-skills.md` §9.7:
+`find .agents/skills -name SKILL.md | wc -l` devolve 39
 arquivos contra 19 nomes na lista fechada — 15 em disco e quatro cloud. A lista é de **declaração**
 (`skill_principal` e `skills_complementares` na página e no formulário), não de existência: skill fora
 dela está em disco, tem caminho no roteador e não pode ser pedida por nenhum desses dois campos.
@@ -60,8 +61,8 @@ dela está em disco, tem caminho no roteador e não pode ser pedida por nenhum d
 |---|---|---|
 | declarável, em disco | 15 | as 15 primeiras da tabela acima |
 | declarável, cloud | 4 | `finishing-a-development-branch`, `frontend-design`, `skill-creator`, `writing-plans` |
-| não declarável, apoio carregado pelo ciclo | 3 | `usar-memoria`, `pensar-em-etapas`, `usar-ferramentas` |
-| não declarável, sistema carregado por `executar-issue` | 25 | `atualizar-manifesto`, `decodificar-binario`, `escrever-migration`, `escrever-spec-de-pacote`, `implementar-bot`, `implementar-regra-de-dominio`, `implementar-rota-admin`, `implementar-rota-portal`, `implementar-simulacao`, `implementar-tick`, `implementar-transporte`, `levantar-requisito`, `medir-cliente`, `operar-ci-e-imagem`, `planejar-onda`, `provar-carga`, `provar-contra-cliente`, `provar-regra-de-dominio`, `provar-schema`, `provar-simulacao`, `provar-tick`, `provar-transporte`, `provisionar-dados-de-teste`, `publicar-pagina`, `revisar-schema` |
+| não declarável, apoio carregado pelo ciclo | 2 | `usar-mcp`, `usar-ferramentas` |
+| não declarável, sistema carregado por `executar-issue` | 22 | `atualizar-manifesto`, `decodificar-binario`, `escrever-migration`, `escrever-spec-de-pacote`, `implementar-bot`, `implementar-regra-de-dominio`, `implementar-rota-admin`, `implementar-rota-portal`, `implementar-simulacao`, `implementar-tick`, `implementar-transporte`, `medir-cliente`, `operar-ci-e-imagem`, `provar-carga`, `provar-contra-cliente`, `provar-regra-de-dominio`, `provar-schema`, `provar-simulacao`, `provar-tick`, `provar-transporte`, `publicar-pagina`, `revisar-schema` |
 
 **Decisão de 2026-12-01, `Q-SKILL-3`** (dono: `wyd-ops`): a revisão foi consolidada de 14 skills
 especializadas para **quatro donos** — `revisar-codigo`, `revisar-documentacao`, `revisar-infra` e
@@ -78,29 +79,23 @@ menu do *como executar*, não inventário do *que o trabalho precisa*.
 
 | Skill | Carregador nomeado |
 |---|---|
-| `levantar-requisito` | `planejar-sistema` |
-| `planejar-onda` | `planejar-sistema` |
-| `provisionar-dados-de-teste` | `provar-schema` (par: cada uma cita a outra) |
 | `medir-cliente` | `decodificar-binario` |
-| `provar-schema` | `provisionar-dados-de-teste` |
-| `revisar-schema` | `revisar-documentacao` |
-| `usar-memoria` | `executar-issue` |
-| `pensar-em-etapas` | `executar-issue` |
+| `provar-schema` | `executar-issue` (inclui provisionar dado de teste na seção Dados de teste) |
+| `revisar-schema` | `revisar-codigo` (DDL e schema não são documentação) |
+| `usar-mcp` | `executar-issue` |
 | `usar-ferramentas` | `executar-issue` |
 | `atualizar-manifesto`, `decodificar-binario`, `escrever-migration`, `escrever-spec-de-pacote`, `implementar-bot`, `implementar-regra-de-dominio`, `implementar-rota-admin`, `implementar-rota-portal`, `implementar-simulacao`, `implementar-tick`, `implementar-transporte`, `operar-ci-e-imagem`, `provar-carga`, `provar-contra-cliente`, `provar-regra-de-dominio`, `provar-simulacao`, `provar-tick`, `provar-transporte`, `publicar-pagina` | `executar-issue`, que escolhe a skill de sistema no roteador pela área da issue |
 
-A tabela tem **28 nomes** (3 de apoio + 25 de sistema) e cada um é citado pelo carregador. A classificação é conferida pela verificação `skills` do gate do `wyd-ops` (`gate full`, domínio
-`skills`, `recursos_internos`; ver o bloqueio do pacote ausente na §11), contra três direções: a §3 do
+A tabela tem **24 nomes** (2 de apoio + 22 de sistema) e cada um é citado pelo carregador. A
+classificação é conferida em leitura e revisão (`revisar-entrega`), contra três direções: a §3 do
 template igual aos quatro formulários, esta tabela igual ao disco — nome classificado existe em
 `.agents/skills/`, skill de disco fora da lista fechada está na tabela — e todo carregador nomeado
-existindo em disco ou na lista fechada, **citando** a skill que carrega.
+existindo em disco ou na lista fechada, **citando** a skill que carrega. Não há gate nem teste
+automático de skill: o gate de domínios foi removido por decisão do dono em 2027-01-01 (§11), e a
+verificação documental é `make doc-build` (Zensical `--strict`: link e âncora).
 
-A checagem não se desliga por ausência: esta página faltando reprova, e faltando a §2.1 ou a tabela
-também; `.agents/skills/` faltando reprova por nome, porque o disco é lido como vazio.
-
-O mesmo domínio resolve toda referência de skill por nome no corpo de documento, prompt, issue e
-configuração. A verificação de documento hoje é `make doc-build`; não há mais mapa versionado de
-skills aposentadas.
+O mesmo vale para toda referência de skill por nome no corpo de documento, prompt, issue e
+configuração: a conferência é leitura e revisão; não há mapa versionado de skills aposentadas.
 
 ### 2.2 Vínculo skill → issue (2026-12-01)
 
@@ -145,8 +140,7 @@ antigos desta tabela são referência histórica; a verificação atual é `make
 | Revisão de pipeline | `revisar-infra` | em PR que mexe em CI, imagem ou alerta |
 | Revisão antes do merge | `revisar-entrega` | com o PR aberto, antes do squash merge |
 | Decisão de arquitetura | `manter-adr` | ao registrar decisão estrutural |
-| Retomada de sessão | `usar-memoria` | no início e no fim de toda execução |
-| Decomposição de tarefa | `pensar-em-etapas` | quando houver três ou mais etapas dependentes |
+| Retomada de sessão e decomposição | `usar-mcp` | no início e no fim de toda execução; decomposição quando houver três ou mais etapas dependentes |
 | Ferramenta, MCP ou integração | `usar-ferramentas` | ao escolher ou registrar a prova |
 | Plano multi-etapa | `writing-plans` | antes de implementação |
 | Fechamento de branch | `finishing-a-development-branch` | antes de merge ou limpeza da branch |
@@ -169,8 +163,8 @@ Servidor MCP não é integração: é ferramenta do agente, fora do repositório
 
 | Servidor | Estado hoje | Uso planejado |
 |---|---|---|
-| `freebuff-sequential-thinking` | disponível no cliente (`sequentialthinking`); nada configurado no repositório | decompor tarefa multi-etapa antes de decidir (`pensar-em-etapas`) |
-| `freebuff-memory` | em uso: grafo local do mantenedor, sem arquivo no repositório | memória entre sessões — ler no início, gravar no fim (`usar-memoria`); nunca fonte de verdade |
+| `freebuff-sequential-thinking` | disponível no cliente (`sequentialthinking`); nada configurado no repositório | decompor tarefa multi-etapa antes de decidir (`usar-mcp`) |
+| `freebuff-memory` | em uso: grafo local do mantenedor, sem arquivo no repositório | memória entre sessões — ler no início, gravar no fim (`usar-mcp`); nunca fonte de verdade |
 
 Quem não tem esses servidores roda `make doc-build` do mesmo jeito: nada no projeto depende deles.
 Inventário e regra de uso em `ia-e-skills.md` §3; configuração do cliente, exemplo de chamada de cada
@@ -182,7 +176,7 @@ servidor e formato do registro no PR em `ia-e-skills.md` §4.2–§4.4.
 |---|---|---|
 | skill carregada antes de escrever | revisão de fluxo e issue template; passo a passo em `ia-e-skills.md` §4.1 | `wyd-ops` |
 | skill documentada | `ia-e-skills.md` e este documento | `wyd-ops` |
-| campo de skill-loading nos templates | verificação `skills`: igualdade entre `template-de-issue.md` §3 e o campo `skill_principal` dos 4 formulários de `.github/ISSUE_TEMPLATE/` | `wyd-ops` |
+| campo de skill-loading nos templates | leitura e revisão (`revisar-entrega`): igualdade entre `template-de-issue.md` §3 e o campo `skill_principal` dos 4 formulários de `.github/ISSUE_TEMPLATE/` | `wyd-ops` |
 | integração registrada quando usada | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/decisoes-registradas.md` | arquitetura |
 | segredo fora do repositório | varredura de segredo | `wyd-ops` |
 | cloud skill disponível | `cloud_read_skill` quando aplicável | agente |
@@ -220,7 +214,7 @@ verificar. O aceite de 2026-12-02 exercitou a skill e conferiu o vínculo rastre
 | Skill na lista fechada e nos quatro formulários | `template-de-issue.md` §3 linha `manter-adr`; `manter-adr` aparece em `bug.yml`, `decisao.yml`, `planejamento.yml` e `tarefa.yml` |
 | Caso de aceitação coberto e executável | §5.1, linha "decisão de persistência sem registro"; saída no formato abaixo |
 | Linha do inventário aponta para a issue | §2.2, linha [#278](https://github.com/lucascantarelli/wyd/issues/278), destino "permanece" |
-| `make doc-build` verde | `verificação skills` PASS (43 skills no roteador, 1014 referências medidas) e `make doc-build` PASS |
+| `make doc-build` verde | build Zensical PASS (43 skills no roteador na medição de 2026-12-02; 1014 referências medidas) |
 
 Saída esperada da skill para o caso, no formato de proposta (amostra de 2026-12-02; nenhuma decisão
 foi tomada por esta amostra):
@@ -265,12 +259,12 @@ A skill não registra ADR sem o "sim" do dono: a saída acima é proposta, não 
 2. **Integração externa no código** — hoje nenhuma é usada.
    - Opções: A) manter nenhuma; B) notificação via GitHub/Slack; C) integração de monitoramento.
    - Recomendação: A até existir necessidade; B/C com decisão registrada.
-3. **Verificação automatizada de skill-loading** — **C implementado em 2026-11-26** para o contrato
-   verificável: a verificação `skills` lê a lista da §3 do template, compara com o campo `skill_principal` dos
-   quatro formulários nas duas direções e usa esses nomes para validar as páginas;
-   A conferência do contrato e das skills em disco é feita em leitura e revisão; o carregamento em si continua sendo ato do agente e é cobrado pelo checklist do PR.
-   - Opções: A) manter revisão humana; B) checklist no PR; C) teste de template.
-   - Recomendação: B + C; C já cobre a lista e os formulários, B cobre a execução.
+3. **Verificação automatizada de skill-loading** — **C implementado em 2026-11-26 e removido em
+   2027-01-01** com o gate de domínios, por decisão do dono: a conferência da lista fechada, dos
+   formulários e das skills em disco é leitura e revisão (`revisar-entrega`); o carregamento em si é
+   ato do agente e é cobrado pelo checklist do PR.
+   - Opções: A) manter revisão humana; B) checklist no PR; C) teste de template (removido).
+   - Decisão: A + B; não há verificação automática de skill.
 4. **Consolidação da revisão** — **`Q-SKILL-3` implementado em 2026-12-01**: 14 skills de revisão
    viraram quatro (`revisar-codigo`, `revisar-documentacao`, `revisar-infra`, `revisar-entrega`), com os
    eixos como seção e não como skill. A decisão não fecha eixo: achado de segurança, performance,
@@ -279,7 +273,7 @@ A skill não registra ADR sem o "sim" do dono: a saída acima é proposta, não 
      de sistema por área.
    - Recomendação: B; C fica para quando um sistema tiver critério próprio que a skill comum não cubra.
 5. **Registro de decisão de skill** — `Q-SKILL-1` (2026-11-29), `Q-SKILL-2` (2026-12-01) e `Q-SKILL-3`
-   (2026-12-01) vivem nesta página §2.1; o efeito de cada uma é medido pela verificação `skills`. O fechamento
+   (2026-12-01) vivem nesta página §2.1; o efeito de cada uma é conferido em leitura e revisão. O fechamento
    das issues substituídas está na §2.2 e é ato do dono no GitHub.
 
 ## 9. O que esta página não cobre
@@ -317,12 +311,14 @@ respondidos em 2026-12-14; a decisão está na §8.1 do plano dono e no `lacunas
 
 ## 11. Revisão de 2027-01-01 — agente, skills e ferramentas (`V`)
 
-Auditoria do pacote de agente (`.agents/`, `AGENTS.md`, templates, VS Code) com medições de 2027-01-01.
-Nenhuma integração, workflow ou CI foi alterado.
+Auditoria do pacote de agente (`.agents/`, `AGENTS.md`, templates, VS Code) com medições de 2027-01-01,
+e da decisão do dono sobre D1–D6 e remoção do gate de domínios (`reorganizacao-de-skills.md` §9.7).
+O action `docs-check` e os workflows foram alterados só para retirar o gate; nenhuma integração foi
+alterada.
 
 | Item | Evidência medida | Veredito |
 |---|---|---|
-| `SKILL.md` em disco | 43 arquivos (18 comuns + 25 de sistema); todo `name:` igual ao nome da pasta | OK |
+| `SKILL.md` em disco | 43 arquivos (18 comuns + 25 de sistema) na auditoria; depois das três mesclagens de 2027-01-01: **39** (17 comuns + 22 de sistema); todo `name:` igual ao nome da pasta | OK |
 | Lista fechada e formulários | 15 nomes de disco + 4 cloud; o campo `skill_principal` dos quatro formulários bate com a §3 de `template-de-issue.md` | OK |
 | Skills cloud | 12 conectadas (4 declaráveis + 8 de referência), igual a `ia-e-skills.md` §2 | OK |
 | Prompts | 13 arquivos em `.agents/prompts/`; o `README.md` citava 8 e apontava para `.agents/prompts/análises` (inexistente) | corrigido: 4 prompts entraram no roteador, referência removida |
@@ -332,6 +328,6 @@ Nenhuma integração, workflow ou CI foi alterado.
 | Referências de caminho em `.agents/` | `planejamento-0.1.0/*/docs/roadmap/` (removida em 2026-12-14) em 4 skills; `planejamento-0.1.0/wyd-launcher-ui/` em 4 prompts | corrigido: apontam para `docs/planos/`, GitHub ou `wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md` |
 | Placeholder de skill no formulário | `planejamento.yml` sugeria `documentation-writer`, cloud de referência fora da lista fechada | corrigido para `escrever-documentacao` |
 | `make doc-build` | roda `cd wyd-docs && uv run zensical build --clean --strict`; saída de 2027-01-01: `Build finished`, `No issues found`, exit 0 | OK para link e âncora |
-| Gate de domínios (`gate full`) | `Makefile` não o chama e `wyd-ops/pyproject.toml` não existe nesta árvore (removido em `6f0c0e4b`); o action `docs-check` ainda chama `uv sync --project wyd-ops` | **bloqueio `T-5`** (`testes-analise.md` §7/§9; `GAP_INVENTORY.md` §Revisão de 2026-12-23); documentos corrigidos para não afirmar que `make doc-build` valida skills, layout ou lacunas |
+| Gate de domínios (`gate full`) | removido por decisão do dono em 2027-01-01: action `docs-check` agora roda só `uv sync --frozen` + `uv run --frozen zensical build --clean --strict` em `wyd-docs/`; step `Prova do domínio testes` saiu do `ci.yml` | **removido** — não há mais gate; a conferência de skills é leitura e revisão (`revisar-entrega`) |
 | `.vscode/settings.json` | `rust-analyzer.files.exclude` excluía `**/wyd-client/**`, escondendo `wyd-client/tools` (membro do workspace) | corrigido para `**/wyd-client/files/**` e `**/wyd-client/automacoes/**` |
-| CI | `.github/**` não editado nesta revisão, por restrição do pedido | não verificado em run |
+| CI | `.github/actions/docs-check/action.yml` reescrito para Zensical estrito; `ci.yml` e `pages.yml` sem o gate (check `gate-docs` mantém o nome) | não verificado em run do GitHub |

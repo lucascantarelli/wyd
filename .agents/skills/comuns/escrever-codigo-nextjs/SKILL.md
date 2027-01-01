@@ -63,6 +63,18 @@ inicial — a primeira rota é decisão registrada, não conveniência de scaffo
 
 Contrato completo em `usar-ferramentas`.
 
+## Segurança
+
+- **Autorização e validação no servidor**: route handler, server action ou middleware valida sessão,
+  papel e entrada; checagem só na UI não é autorização.
+- **Nenhum segredo no bundle**: chave, DSN e token ficam no servidor; só variável pública (`NEXT_PUBLIC_*`)
+  chega ao navegador.
+- **Sessão e cookie**: cookie `httpOnly`, `secure` e `sameSite`; sessão não vai para `localStorage`.
+- **Entrada limitada**: valide tipo, tamanho e origem do corpo; mutação exige mesma origem e chave de
+  repetição (idempotência).
+- **Erro sem vazamento**: resposta e log não expõem stack, URL interna, DSN nem PII; DTO mínimo e
+  `SELECT` por coluna.
+
 ## Como verificar
 
 <!-- prova-por-item: codigo-nextjs -->

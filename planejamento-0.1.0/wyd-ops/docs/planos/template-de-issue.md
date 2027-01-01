@@ -112,7 +112,7 @@ A lista tem 19 nomes: 15 de disco e 4 cloud. Ela é de **declaração** (`skill_
 
 As skills em disco moram em `.agents/skills/` e as cloud são carregadas por `cloud_read_skill`;
 nenhuma página precisa repetir essa distinção. O inventário com caminho e verificação é de
-`verificacao-de-skills-e-integracoes.md` §2. Skill fora desta lista reprova a verificação.
+`verificacao-de-skills-e-integracoes.md` §2. Skill fora desta lista é defeito de revisão (`revisar-entrega`).
 
 `documentation-writer`, `github-actions-docs` e `python-testing-patterns` **não entram** na lista
 fechada: são cloud skills de referência, com dono duplicado com `escrever-documentacao`,
@@ -120,9 +120,10 @@ fechada: são cloud skills de referência, com dono duplicado com `escrever-docu
 skills, mas a página declara a skill do projeto, que é quem carrega a regra do WYD.
 
 **Uma lista, duas fontes.** A dona do valor é esta tabela. O campo `skill_principal` dos quatro
-formulários de `.github/ISSUE_TEMPLATE/` oferece exatamente estes nomes, e a verificação `skills` compara as
-duas fontes nas duas direções: nome que o formulário oferece e esta tabela não tem reprova, e nome
-desta tabela ausente de um formulário também. Alterar a lista é alterar as duas fontes no mesmo PR.
+formulários de `.github/ISSUE_TEMPLATE/` oferece exatamente estes nomes; a leitura e a revisão
+(`revisar-entrega`) comparam as duas fontes nas duas direções: nome que o formulário oferece e esta
+tabela não tem é defecto, e nome desta tabela ausente de um formulário também. Alterar a lista é
+alterar as duas fontes no mesmo PR.
 
 ## 4. Regras de propriedade
 
@@ -142,9 +143,9 @@ desta tabela ausente de um formulário também. Alterar a lista é alterar as du
 7. **Sem cópia do padrão.** A página cita este template; não replica a explicação das skills.
 8. **Sem segredo ou dado de jogador.** A issue descreve tipo e lugar, nunca valor.
 9. **Formulário é entrada acionável.** Todo `.github/ISSUE_TEMPLATE/*.yml` declara `title:`,
-   `labels:` não vazio e os campos `skill_principal`, `mcp`, `integracoes` e `evidencia`; a verificação
-   `skills` reprova formulário sem eles, porque issue sem skill, sem serviço tocado ou sem prova de
-   verificação não é executável.
+   `labels:` não vazio e os campos `skill_principal`, `mcp`, `integracoes` e `evidencia`; a revisão
+   (`revisar-entrega`) reprova formulário sem eles, porque issue sem skill, sem serviço tocado ou sem
+   prova de verificação não é executável.
 10. **Changelog segue o mesmo molde.** A entrada de changelog — tipo, área, breaking, PR, créditos e
    prova — é a da §13.1 de `devops/index.md`; release publica com `gh release create --generate-notes`
    e não inventa ferramenta nova.
@@ -156,15 +157,12 @@ desta tabela ausente de um formulário também. Alterar a lista é alterar as du
 make doc-build          # Zensical --strict: reprova link quebrado e âncora inexistente
 ```
 
-O gate de domínios (`skills`, `layout`, `provas`, `lacunas`, `contagens` e `workflows`) é o action
-`docs-check` (`uv run --frozen wyd-ops gate full --root ...`). Neste HEAD o pacote `wyd-ops` não está na
-árvore: o gate não roda localmente nem no action `docs-check` até a lacuna `T-5` de
-`testes-analise.md` §7/§9 fechar (`GAP_INVENTORY.md` §Revisão de 2026-12-23). Enquanto isso, a
-conferência do contrato de skill é leitura e revisão humanas (`revisar-entrega`). Quando o gate estiver
-presente, a verificação `skills` confere o bloco `## Skills`, a linha `**Dono do valor:**`, a citação do
-roadmap, a lista fechada e a igualdade entre a §3 e o campo `skill_principal` dos quatro formulários.
-A verificação `links` confere a página publicada. Uma página de issue sem os campos da §2 reprova; a
-correção é no arquivo, não na verificação.
+O action `docs-check` roda o mesmo build estrito do Zensical em `wyd-docs/`. Não há gate de domínios
+do `wyd-ops`: ele foi removido por decisão do dono em 2027-01-01 e não voltará. A conferência do
+contrato de skill — bloco `## Skills`, `**Dono do valor:**`, citação da página dona, lista fechada e
+igualdade entre a §3 e o campo `skill_principal` dos quatro formulários — é leitura e revisão
+(`revisar-entrega`). Uma página de issue sem os campos da §2 reprova; a correção é no arquivo, não na
+verificação.
 
 ## 6. O que esta página não cobre
 

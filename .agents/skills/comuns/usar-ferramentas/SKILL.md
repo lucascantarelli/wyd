@@ -40,8 +40,8 @@ para corrigir quando a ferramenta muda, e nenhuma skill carrega uma cópia venci
    | performance | antes/depois no mesmo cenário | medição local, não opinião |
    | fluxo de issue | issue, PR, run, board | integração GitHub ou `gh` |
    | notificação | mensagem no canal | integração Slack |
-   | memória | retomada entre sessões | MCP `freebuff-memory` (`usar-memoria`) |
-   | decomposição | plano revisável | MCP `freebuff-sequential-thinking` (`pensar-em-etapas`) |
+   | memória | retomada entre sessões | MCP `freebuff-memory` (`usar-mcp`) |
+   | decomposição | plano revisável | MCP `freebuff-sequential-thinking` (`usar-mcp`) |
  | pesquisa externa | fontes com URL | subagente `researcher-web` via `spawn_agents` |
  | decisão do dono ou escolha entre saídas razoáveis | opções com custo e recomendação | `ask_questions` |
  | rascunho visual | documento, quadro ou diagrama | `artifacts` (doc, whiteboard, design), `inline_visuals` |

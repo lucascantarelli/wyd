@@ -170,15 +170,15 @@ própria que `componentes.md` não responda.
 - Os quatro templates de `.github/ISSUE_TEMPLATE/` exigem `skill_principal` em lista fechada. A lista,
   a distinção entre skill em disco e cloud e o dono do valor são da §3 de `template-de-issue.md`; esta
   página não a republica. Skill complementar é opcional e usa a mesma lista. As skills em disco ficam
-  em `.agents/skills/`, com as comuns em `comuns/` (execução de issue, revisão, teste, memória,
+  em `.agents/skills/`, com as comuns em `comuns/` (execução de issue, revisão, teste, memória e
   raciocínio, auditoria e abertura de sistema) e as de sistema em `wyd-<sistema>/`; o roteador é
   `.agents/skills/README.md`. A revisão de skills lê a lista da §3 do template e a compara com o campo
-  `skill_principal` dos quatro formulários nas duas direções; a mesma lista valida o bloco `## Skills`
+  `skill_principal` dos quatro formulários nas duas direções; a mesma lista confere o bloco `## Skills`
   das páginas, então skill válida no formulário não pode reprovar a página.
-- As skills de `wyd-db` que não entram na lista fechada (`levantar-requisito`, `planejar-onda`,
-  `revisar-schema`, `provar-schema`, `provisionar-dados-de-teste`) são lidas pelo caminho em
-  `.agents/skills/wyd-db/`: valem dentro do `wyd-db`, e o roteador de `skills/README.md` diz quando usar
-  cada uma.
+- As skills de `wyd-db` que não entram na lista fechada (`revisar-schema`, `provar-schema`) são lidas
+  pelo caminho em `.agents/skills/wyd-db/`: valem dentro do `wyd-db`, e o roteador de
+  `skills/README.md` diz quando usar cada uma (requisito e onda em `planejar-sistema`; dado de teste
+  em `provar-schema`).
 - A revisão confere a regra de dono: roadmap que nomeia a skill, citação que não resolve e página sem
   `**Dono do valor:**` reprovam com arquivo e linha.
 - **Fase, dependência, DoD e fora de escopo da fatia são da página da issue, não do roadmap.**

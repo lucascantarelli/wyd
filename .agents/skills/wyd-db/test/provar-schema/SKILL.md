@@ -11,8 +11,8 @@ description: Prova que um arquivo da série do wyd-db faz o que a página diz, n
 - O CI falhou e é preciso reproduzir local com PostgreSQL 17.
 
 Não use para testar comportamento de runtime (`game`/`portal`): ali a prova é de aplicação. Quando a
-prova precisa de personagem, clã ou conteúdo já semeado, `provisionar-dados-de-teste` prepara o dado
-antes — a prova mede o schema, não a existência da linha.
+prova precisa de personagem, clã ou conteúdo já semeado, a seção "Dados de teste" prepara o dado por
+factory — a prova mede o schema, não a existência da linha.
 
 ## Pré-requisitos
 
@@ -84,6 +84,27 @@ antes — a prova mede o schema, não a existência da linha.
    objeto, o `down` está incompleto.
 5. **Registre a evidência** na página (§ prova de execução) e no comentário da issue: comando, saída
    relevante e data.
+
+## Dados de teste
+
+Use quando o teste de integração precisa de conta, personagem, clã ou linha de conteúdo, ou quando
+um teste falha conforme a ordem. Não use para semear conteúdo de release: isso é seed da série, com
+dado medido.
+
+- **Factory existente** em `crates/wyd-db/tests/comum/`: conta/personagem nascem de função com nome
+  de teste, não de `INSERT` com id fixo. Id vem da sequência ou de `RETURNING`.
+- **Cada teste cria o que usa e limpa o que criou** — transação com rollback ou limpeza explícita no
+  início, nunca ordem implícita entre testes.
+- **Sem `sleep`.** Sincronize por estado observável (linha existe, revisão mudou), não por tempo.
+- **Sem estado global mutável** entre testes: nada de singleton ou variável de ambiente alterada no
+  meio.
+- **Conteúdo mínimo**: só a linha que o caso exercita, com `content_source` quando exigir.
+- **Prova**: `cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema -- --test-threads=1`
+  e de novo com `--test-threads=4`; os dois modos têm de passar. Fixture que precisa de conteúdo não
+  medido vira lacuna; não invente linha só para o teste passar.
+
+Dono das fixtures: `planejamento-0.1.0/wyd-db/specs/dados-de-teste.md` e
+`wyd-docs/docs/sistemas/wyd-db/guia-teste/`.
 
 ## Como verificar
 

@@ -44,7 +44,7 @@ não código.
 
 ## Pré-requisitos
 
-- Memória lida (`usar-memoria`): o que já se sabe da issue, do sistema e do último PR.
+- Memória lida (`usar-mcp`): o que já se sabe da issue, do sistema e do último PR.
 - `AGENTS.md` §5 e §7 lidos; página da issue e página do arquivo/tabela abertas.
 - `develop` atualizado e árvore limpa (`git status --short --branch`).
 - `gh` autenticado; issue com **uma** label `estado/*` e cartão no Project `WYD 0.1.0`.
@@ -60,7 +60,7 @@ não código.
 2. **Carregue as skills da issue.** Leia o bloco `## Skills` da página (não a memória de quem
    executa). Carregue a `skill_principal` inteira antes do primeiro edit — em disco, o `<skill>/SKILL.md`
    apontado; cloud, `cloud_read_skill` com o nome exato. Some `skills_complementares` só quando a
-   página declarar. Sempre carregue também `usar-memoria`, `pensar-em-etapas` e `usar-ferramentas`, e
+   página declarar. Sempre carregue também `usar-mcp` e `usar-ferramentas`, e
    `revisar-entrega` antes do merge. A revisão profunda é uma só: `revisar-codigo` para diff de código,
    `revisar-documentacao` para página e `revisar-infra` para pipeline ou sinal. A skill de sistema que a
    página não nomeia chega pelo roteador `.agents/skills/README.md`, que diz qual serve à área da issue.
@@ -102,7 +102,7 @@ não código.
 <!-- prova-por-item: execucao-issue -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| memória lida e atualizada | `AGENTS.md` §7 | `.agents/skills/comuns/usar-memoria/SKILL.md` |
+| memória lida e atualizada | `AGENTS.md` §7 | `.agents/skills/comuns/usar-mcp/SKILL.md` |
 | skills certas carregadas | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §3 | `.agents/skills/README.md` |
 | revisão profunda feita | `.agents/skills/comuns/revisar-codigo/SKILL.md` §Eixo de segurança — prova por item | `.agents/skills/comuns/revisar-codigo/SKILL.md` |
 | código compila e passa | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §5 | `make doc-build` |

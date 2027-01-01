@@ -352,3 +352,23 @@ Não removeu, mesclou, renomeou nem reescreveu skill; não alterou a lista fecha
 formulários; não decidiu D1–D6. A mudança de conteúdo foi substituir o marcador por um artefato
 versionado (`nome → atual → evidência`), remover os marcadores das duas tabelas e manter as 91
 ocorrências históricas resolvidas ao vivo pelo mapa, não isentas pelo texto.
+
+### 9.7 Decisões do dono aplicadas em 2027-01-01
+
+O dono aprovou D1–D6 e a remoção completa do gate do `wyd-ops`. Aplicação:
+
+| Decisão | Escolha | Aplicação |
+|---|---|---|
+| D1 — segurança | A | seção `## Segurança` em `escrever-codigo-rust`, `escrever-codigo-python` e `escrever-codigo-nextjs`; eixo de segurança mantido em `revisar-codigo`; nenhuma skill nova |
+| D2 — teste por linguagem | A | `escrever-testes` única, com seções por linguagem; não dividida |
+| D3 — consolidação | aprovar as três | `usar-memoria` + `pensar-em-etapas` → `usar-mcp`; `levantar-requisito` + `planejar-onda` → seções de `planejar-sistema`; `provisionar-dados-de-teste` → seção "Dados de teste" de `provar-schema`; as cinco pastas saíram do disco |
+| D4 — contrato de estrutura | B | sete seções obrigatórias nas 19 declaráveis (15 disco + 4 cloud) e nas de apoio; skills de sistema internas mantêm estrutura enxuta; contrato conferido em leitura e revisão |
+| D5 — limite de tamanho | 160 linhas | limite de 160 linhas por `SKILL.md`; regra "skill nova só quando o critério muda"; `usar-mcp`, `planejar-sistema` e `provar-schema` ficam dentro do teto |
+| D6 — `revisar-schema` | carregador `revisar-codigo` | `revisar-schema` sai de `revisar-documentacao` e passa a ser carregada por `revisar-codigo`; `provar-schema` é escolhida por `executar-issue` pelo roteador; fim do carregador circular entre prova e dado |
+
+Resultado: **39 `SKILL.md`** = 17 comuns + 22 de sistema; 19 declaráveis; recursos internos = 24
+(2 de apoio: `usar-ferramentas`, `usar-mcp`; 22 de sistema). O roteador `.agents/skills/README.md` e a
+tabela de carregadores de `verificacao-de-skills-e-integracoes.md` §2.1 foram atualizados no mesmo
+movimento. O gate de domínios do `wyd-ops` (`gate full`) foi removido do action `docs-check`, dos
+workflows e das referências vivas: a verificação documental é só `make doc-build` (Zensical `--strict`:
+link e âncora), e o contrato de skill é leitura e revisão (`revisar-entrega`).

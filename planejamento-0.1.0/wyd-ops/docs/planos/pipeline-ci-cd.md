@@ -29,7 +29,7 @@ Fonte: `AGENTS.md` §4 e §9; `wyd-ops/docs/index.md`.
 
 | Check | Workflow/job | Bloqueante? | Observação |
 |---|---|---|---|
-| documentação | `ci.yml` / `gate-docs` | sim | job `verificar`; `docs-check` roda `make doc-build` |
+| documentação | `ci.yml` / `gate-docs` | sim | job `verificar`; `docs-check` roda o build Zensical estrito em `wyd-docs/` (mesmo comando de `make doc-build`; sem gate de domínios desde 2027-01-01) |
 | formatação, lint e unitários | `ci.yml` / `gate-code` | sim | matriz de 3 crates; Windows para o signer; o catálogo de `area/*` do `pr metadata` é conferido no `verificação` pelo domínio `rotulos` |
 | PostgreSQL | `ci.yml` / `gate-db` | sim | job `pg`: matriz `schema`, `reversibility`, `runner` em PG17 |
 | segurança de dependências | `ci.yml` / `gate-security` | sim | `audit e deny`, `dependency-review` em PR e `workflow-lint`; a política de pin roda no `gate-docs` (`verificação`) |

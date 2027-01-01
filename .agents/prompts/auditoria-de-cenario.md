@@ -19,7 +19,7 @@ Use para atualizar o panorama do projeto sem alterar código, documento de siste
 > 3. Liste divergências entre documento e realidade, e entre dois documentos.
 > 4. Verifique quantos ADRs existem e se cada um tem decisão, estado, data e “como verificar”.
 > 5. Verifique se há afirmação de comportamento sem `V`/`H`/`P`.
-> 6. Atualize **somente** `planejamento-0.1.0/wyd-0.1.0.md` §1 e a memória do MCP (`usar-memoria`),
+> 6. Atualize **somente** `planejamento-0.1.0/wyd-0.1.0.md` §1 e a memória do MCP (`usar-mcp`),
 >    com a data nova.
 > 7. Entregue a tabela de divergências e diga o que não conseguiu medir.
 

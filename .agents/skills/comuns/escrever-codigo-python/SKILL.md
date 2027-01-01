@@ -80,6 +80,18 @@ teste determinístico que não finge executar o cliente real quando ele não est
 
 Contrato completo em `usar-ferramentas`.
 
+## Segurança
+
+- **Valide a fronteira**: arquivo, JSON, saída de comando e argumento de CLI são validados antes de
+  virar objeto; caminho montado com `pathlib` e confinado ao diretório permitido.
+- **Sem `shell=True`**: `subprocess.run([...])` com lista de argumentos e código de retorno tratado.
+- **Segredo fora de log, exceção e relatório**: DSN, token, senha e PIN nunca entram em `print`, log,
+  mensagem de erro ou evidência; descreva tipo e lugar.
+- **Sem permissão ampla**: não rode com administrador, não altere configuração de sistema e não use
+  `sudo`; efeito destrutivo exige autorização ou base separada.
+- **Dependência justificada**: pacote novo entra no `pyproject.toml` com motivo e passa por auditoria;
+  cuidado com `eval`, `pickle` e `yaml.unsafe_load` em dado externo.
+
 ## Como verificar
 
 | Critério | Norma dona | Prova |

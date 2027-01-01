@@ -20,7 +20,7 @@ valor e a correção.
 
 - Auditar o planejamento inteiro, censo e afirmação do sistema: `auditar-planejamento`.
 - Escrever a página: `escrever-documentacao`.
-- Revisar DDL e schema descritos na página: `revisar-schema`.
+- Revisar DDL e schema descritos na página: `revisar-schema`, carregada por `revisar-codigo`.
 - Revisar código que a página descreve: `revisar-codigo`.
 
 ## Pré-requisitos
