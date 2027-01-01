@@ -2,7 +2,7 @@
 > Público: QA, arquitetura e desenvolvimento do `wyd-bots`
 > Dono: equipe do `wyd-bots`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`lacunas.md`](lacunas.md); [`requisitos.md`](docs/specs/requisitos.md); [`proposta-decisoes-bots.md`](docs/proposta-decisoes-bots.md); `crates/wyd-bots/`
-> Revisado em: 2026-12-18
+> Revisado em: 2027-01-01
 
 **Estado:** execução. As fatias `F1`–`F3` foram entregues em **2026-12-04** (QA de processo, carga e
 convivência). O plano de camadas foi aceito em 2026-12-15 e a fase `B0` foi aplicada no mesmo dia:
@@ -37,7 +37,13 @@ e atraso entre fases (79 no total); o gateway e os demais clientes HTTP do `wyd-
 endurecidos na mesma data, e o cliente TCP de controle de `wyd-client/tools` (`responder`) também
 foi endurecido em 2026-12-18 (`src/controle.rs`, prazos de conexão, escrita, leitura e total, teto de
 resposta e `ErroControle` tipificado); não há próximo candidato registrado da revisão completa. O piso de cobertura do CI não foi alterado nesta fila
-(CI intacto).
+(CI intacto). Em 2027-01-01 o operador aceitou o plano de
+[`população de bots e IA local`](docs/planos/populacao-de-bots-e-ia.md) (`V` no questionário registrado
+na página §2): população híbrida (`admin1` no cliente real e `admin2`..`admin30` em bots CPSock),
+override de dev/teste para o limite de rede, contratos de fio de party/trade/guilda/loja
+pessoal/crafting/guerras no `wyd-server`, FSM determinística + LLM opcional `qwen3:0.6b` via Ollama
+em compose dev/teste; a execução fica nas fases `B7`–`B12`, `S-BOT-0` e `S-BOT-1`, e as lacunas novas
+são `LBOT-06`–`LBOT-09` (todas bloqueadas por execução). Nenhum código foi escrito nesta rodada.
 
 ## 1. Escopo
 
@@ -91,6 +97,12 @@ não repete número.
 - **Captura real e fio completo** seguem evidência operacional pendente (`LCLI-03`/`LPRT-03` fechadas
   como decisão de escopo/registro); `LBOT-03` continua bloqueada como medição de jogo e `LBOT-05` segue
   bloqueada para combate, skill, item, trade, quest, morte e canal sem contrato de fio.
+- **População de bots e IA (2027-01-01):** plano aceito em
+  [`populacao-de-bots-e-ia.md`](docs/planos/populacao-de-bots-e-ia.md) — fases `B7`–`B12` do
+  `wyd-bots` e `S-BOT-0`/`S-BOT-1` do `wyd-server`/`wyd-protocol`/`wyd-net`; `LBOT-06` (limite de rede
+  configurável), `LBOT-07` (contratos de fio), `LBOT-08` (cliente CPSock de sessão completa) e
+  `LBOT-09` (IA local opcional) registradas em [`lacunas.md`](lacunas.md) §2. Execução somente depois
+  de issue/fase aprovada; nenhum código escrito nesta rodada.
 
 ## 5. Páginas do sistema
 
@@ -100,6 +112,7 @@ não repete número.
 | [`lacunas.md`](lacunas.md) | registro de lacuna e decisão |
 | [`requisitos.md`](docs/specs/requisitos.md) | contrato de cenário e de relatório |
 | [`proposta-decisoes-bots.md`](docs/proposta-decisoes-bots.md) | registro das decisões `Q-BOT-*` |
+| [`populacao-de-bots-e-ia.md`](docs/planos/populacao-de-bots-e-ia.md) | análise de viabilidade, respostas de 2027-01-01, escopo aceito, bloqueios, resoluções, terceiros, IA local e fases `B7`–`B12`/`S-BOT-0`/`S-BOT-1` |
 | [`modulos.md`](../../wyd-docs/docs/sistemas/wyd-bots/modulos.md) | módulos e manual de uso da CLI |
 
 ## 6. Como verificar
