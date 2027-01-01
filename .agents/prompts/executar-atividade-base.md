@@ -7,7 +7,7 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - Garantir qeu todos os documentos usados pelo freebuff estão de acordo com as melhores praticas, garantindo a qualidade, confiabilidade, segurança, escalabilidade, automação, integração contínua e entrega contínua do agente.
 - Garantir que todas as skills do projeto cloud e em .agentes/skills/* estão de acordo com as melhores praticas, garantindo a qualidade, confiabilidade, segurança, escalabilidade, automação, integração contínua e entrega contínua do agente.
 - Garantir que todas as integrações do freebuff estão de acordo com as melhores praticas, garantindo a qualidade, confiabilidade, segurança, escalabilidade, automação, integração contínua e entrega contínua do agente.
-
+- garanta um fluxo de execução coerente, resiliente, confiável, com uso das ferramentas corretas, com uso real das skills, integrações, subagentes, documentação, testes, automação.
 ## Comportamento esperado
 - Sempre usar ## Documentação de referencia
 - Sempre usar ## Ferramentas disponiveis
@@ -27,7 +27,6 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - Analisar se o agente está respeitando as regras documentadas no projeto, e não alterando nada que não esteja documentado, sem autorização prévia.
 - Pesquisar quais são os principais problemas envolvendo agentes dentro do contexto do nosso projeto, analisar melhores praticas para mitigar esses problemas e implementar as melhores praticas no agente, documentando os resultados das implementações.
 - Implementar melhorias no agente, skills, integrações, documentação, testes, automação, integração contínua e entrega contínua, monitoramento, observabilidade, rastreabilidade, versionamento e controle de mudanças.
-
 ## Documentação de referencia
     - [text](planejamento-0.1.0/wyd-db/)
     - [text](planejamento-0.1.0/wyd-portal/)

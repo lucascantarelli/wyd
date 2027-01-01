@@ -3693,17 +3693,38 @@ testes em `vida_apoio.rs`/`vida_familiares.rs`/`cena_selecao.rs`. `cargo clippy 
   `complete=true`, 21 registros, login e cena no peer local; `acao_ok=false` por
   `troca_canal=sem_peer_canal2`) e `cidade-2027-01-01-01` (`F-cidade`, `ok=true`,
   `complete=true`, 22 registros, login/cena) foram executadas via `wyd-automacao`; `verify`
-  exit 0 nas duas e as fichas registram só as medições da segunda leitura (SHA-256, `verify`,
-  `events.jsonl`), com assinatura e veredito reservados ao QA designado. A
-  `skillmaster-2026-12-31-05` recebeu o mesmo registro de medições em
-  `segunda-leitura.md` (`verify` exit 0, 69 registros, backups conferem, telas revisadas);
-  assinatura e veredito seguem reservados ao QA designado. A
-  `servidor-2027-01-01-32` recebeu o registro de medições em `segunda-leitura.md` e na ficha
-  (`verify` exit 3 com `complete=false`, `reason=peer_eof`, 24 registros, `c2s=376`, `s2c=10212`;
-  fim aceito pela regra de troca; hashes e backups conferem; telas revisadas), com assinatura e
-  veredito reservados ao QA designado e o mapa de anonimização registrado. Nenhum frame anonimizado
-  nem golden foi criado: os dois seguem pendentes (`P`) até o veredito `concorda` do QA. O fio real de
-  `MSG_Trade`/`MSG_Party*` de `party`/`trade` continua `H`.
+  exit 0 nas duas. O QA designado `Lucas Cantarelli` assinou a segunda leitura das sessões dos
+  grupos 1–3 em 2027-01-01T16:36:16Z: 15 `concorda` e 2 `inconclusivo` (`servidor-2027-01-01-03`
+  e `cidade-2027-01-01-01`, sem telas na pasta da sessão). Em revisão de 2027-01-01T17:19:41Z,
+  as telas e o `resumo.json` de `cidade-2027-01-01-01` foram recuperados da raiz de
+  `D:\WYD\evidencias` para `D:\WYD\evidencias\cidade-2027-01-01-01` (SHA-256 e datas dentro do
+  intervalo da captura) e a revisão 1 do parecer concluiu `concorda`, mantendo o parecer anterior
+  `inconclusivo` como registro (`segunda-leitura-revisao-1.md`, SHA-256
+  `caae63fc049e483580d48b8031447ba1a0038e11c0e2e28154f1ab3dbb794c05`). `servidor-2027-01-01-03`
+  não tem telas nem resumo recuperáveis; o veredito `inconclusivo` fica mantido e, pela regra §4.7,
+  a captura foi repetida em sessão nova `servidor-2027-01-01-34` (`V`, `F-servidor`, `ok=true`,
+  `acao_ok=true`, `verify` exit 3 com `complete=false`, `reason=peer_eof` aceito pela regra de troca,
+  23 registros, `c2s=376`, `s2c=10212`, bruto SHA-256
+  `dc22fad24b4fc6b5dd86b9c492b1955544c97074ee3ec2023ce801e3b213d9de`, `troca_emitida sessao=344`,
+  `em_cena` no canal 2 `sessao=345`, telas em `D:\WYD\evidencias\servidor-2027-01-01-34`), com
+  parecer `concorda` assinado (SHA-256 `79117a0a93eeffc09b7fb0dfeaa977b431288863b612513f7790a53cbf1cf1c4`).
+  Nenhum frame anonimizado nem golden foi criado: continuam pendentes (`P`) da anonimização
+  aprovada. O fio real de `MSG_Trade`/`MSG_Party*` de `party`/`trade` continua `H`.
+- **Capturas base dos cenários em aberto e grupo 4 (`V`/`P`, 2027-01-01):** o QA designado
+  `Lucas Cantarelli` assinou a segunda leitura das 11 capturas base de login+cena de 2026-12-30 em
+  2027-01-01T17:34:23Z. `captura-cidade-2026-12-30-01` e `captura-pvp-2026-12-30-01` têm telas e
+  `resumo.json` em `D:\WYD\evidencias\<sessao>` (modificações dentro do intervalo da sessão) e
+  receberam `concorda` para a captura base (pareceres SHA-256
+  `cab024329e97df179625b75586a21363fbe917e734a964bb6da069f88ac354b4` e
+  `b01f284d4afc5994d63498304f5f0ab3f842d007784472a14594bdeea94ffa8a`); a ação de mundo específica
+  de cada cenário não aparece nas telas e continua pendente de operador (`P`). As outras 9
+  (`captura-combate-2026-12-30-01`, `captura-inventario-2026-12-30-01`,
+  `captura-comercio-2026-12-30-01`, `captura-quest-2026-12-30-01`, `captura-chat-2026-12-30-01`,
+  `captura-treino-2026-12-30-01`, `captura-regeneracao-2026-12-30-01`,
+  `captura-gm-2026-12-30-01` e `captura-arch-2026-12-30-01`) não têm telas nem `resumo.json` e
+  receberam `inconclusivo` (checklist §4.9 A/D); não viram golden sem tela ou nova decisão do QA
+  (§4.9 E). As 11 têm `verify` exit 0, `complete=true`, `reason=stop`, `client_changed=false`,
+  hashes conferidos e pareceres em `D:\WYD\qa\<sessao>\segunda-leitura.md`.
 - **Troca de canal com `peer_canal2` no cliente 7662 (`V`, 2027-01-01):** a sessão real
   `servidor-2027-01-01-32` (`F-servidor`) confirmou `troca_emitida sessao=340 conta=admin1 de=1 para=2
   slot=0` (`post_401=True`), `token_aceito account=admin1` e `em_cena sessao=341 conta=2 personagem=1

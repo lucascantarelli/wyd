@@ -6,32 +6,29 @@
 
 `LPRT-03` (origem da semente de ofuscação no handshake) e `LPRT-06` (encoding, tamanho e terminador de
 string) foram fechadas em 2026-12-16 como decisão de escopo/registro (`lacunas.md`), com a política
-aprovada e o fluxo CPSock implementado; as capturas reais foram executadas em 2026-12-20/21
-(`registro-do-cliente.md` §7.3), mas nenhuma foi aceita: falta a segunda leitura independente, e é ela
-que transforma a captura em golden aceito. A prova das 5 famílias de golden (0 aceitas) depende dessa
-aceitação; a `P3` foi executada em 2026-12-17 sem inventar handshake e a `P4` e a `P5` foram executadas
-em 2026-12-17, fechando o plano `P0`–`P5` (roundtrip, propriedade/fuzz agora existem; golden continua
-`H`). O gerador versionado `LPRT-16` foi implementado em 2026-12-17 (`src/bin/gerar/` + `entrada/7662/`
-+ teste de diff); o processo de captura e aprovação foi decidido em `LPRT-10`; esta página diz **o que
-fazer em cada uma**, não o que foi medido.
+aprovada e o fluxo CPSock implementado. As capturas reais foram executadas; 29 sessões têm segunda
+leitura `concorda` e 21 frames anonimizados viraram goldens `G-*` em `tests/golden/` (`catalogo.md`
+§1–§3: 3 de 5 famílias). As capturas B/C não foram executadas e 10 sessões seguem sem `concorda`,
+sem golden. A `P3`–`P5` fecharam o plano `P0`–`P5`; o gerador versionado `LPRT-16` está em
+`src/bin/gerar/` + `entrada/7662/` com teste de diff; o processo de captura e aprovação foi decidido
+em `LPRT-10`; esta página diz **o que fazer em cada uma**, não o que foi medido.
 
 As três não entram na mesma fatia: a captura de `LPRT-03` e os goldens do fio são o que destrava a
 `0.1.0`, e a captura de `LPRT-06` fecha antes da família `personagem` — o nome já atravessa o fio
 como string. A ordem é de `LPRT-10` e de §9.1 do plano diretor; esta página registra o efeito dela
 para a captura e não a redefine.
 
-**Esta página não afirma byte nenhum.** Há capturas reais medidas (32 sessões com bruto: 28 incompletas
-e 4 completas; `registro-do-cliente.md` §7.3), mas nenhum golden foi aceito; a evidência de bytes segue
-`H` até a ficha datada, a anonimização e a segunda leitura. As decisões de política de `LPRT-03` e
-`LPRT-06` foram fechadas em 2026-12-16, mas a prova de byte depende da captura aceita; o alvo de
-`LPRT-09` está decidido, mas a versão declarada pelo binário só será confirmada pela leitura. Captura
-feita não é captura aceita.
+**Esta página não afirma byte nenhum.** O que foi medido está em `catalogo.md` §3; esta página
+descreve o procedimento. As decisões de política de `LPRT-03` e `LPRT-06` foram fechadas em 2026-12-16;
+o alvo de `LPRT-09` está decidido; os 21 goldens anonimizados em `tests/golden/` cobrem a abertura do
+handshake, o enquadramento mínimo e 19 payloads, mas B/C e a origem da `KeyWord` seguem pendentes.
+Captura feita não é captura aceita; só o veredito `concorda` e a anonimização geram golden.
 
 **A1 completa (resposta A, 2026-12-21):** o peer da opção A, o `ECAP` e a CLI foram autorizados e
 implementados; a sessão `a1-7662-2026-12-21-01` foi capturada com `wyd-server` local como peer
-(`complete=true`, `verify` exit 0, c2s=132, s2c=2008; `registro-do-cliente.md` §7.3), mas não é aceita:
-falta a segunda leitura independente e a anonimização. A prova de byte de `LPRT-03` e `LPRT-06` só entra
-com a captura aceita (A1 e B/C) e a segunda leitura; até lá o golden permanece pendente.
+(`complete=true`, `verify` exit 0) e ficou como registro. A sessão `a1-7662-2026-12-30-01` tem segunda
+leitura `concorda` e gerou `G-wire-01` e `G-header-01`; a origem da `KeyWord` e as capturas B/C
+continuam pendentes (`catalogo.md` §2 e §6).
 
 ## 1. O que a captura precisa entregar
 
@@ -204,9 +201,8 @@ fora do repositório e uma cópia resumida acompanha o frame anonimizado.
 é descartado 30 dias após a segunda leitura (D5). A segunda leitura é feita por QA designado, com o
 dono do `wyd-protocol` como suplente, nunca por quem capturou (D6); o QA designado está nomeado em
 `LCLI-03`, e nome e data entram no campo 11 na primeira ficha. O catálogo
-existe e está vazio ([`catalogo.md`](catalogo.md)): nenhum ID é alocado antes da aceitação, a captura
-fica identificada pela ficha e a lacuna continua `aberta`. O ID `G-<familia>-<nn>` nasce na aceitação,
-no catálogo.
+([`catalogo.md`](catalogo.md)) tem 21 goldens aceitos em `tests/golden/`; nenhum ID é alocado antes da
+aceitação. O ID `G-<familia>-<nn>` nasce na aceitação, no catálogo.
 
 ## 8. O que nunca capturar
 
@@ -217,6 +213,12 @@ no catálogo.
 - o binário do cliente como artefato versionado: a captura é de bytes do fio, não do executável.
 
 Credencial que aparecer no bruto descarta a captura inteira: não se "remove o campo e segue".
+
+**Exceção local de 2026-12-20 (credencial sintética):** o bruto local de sessão sintética com credencial
+descartável pode conter `AccountLogin`/`AccountSecure`, fora do repositório. O frame versionado em
+`tests/golden/` só entra depois da segunda leitura `concorda` e com senha/PIN/token zerados e
+conta/nomes substituídos (`ACC-01`/`CHR-01`); a proibição de credencial em artefato publicado continua
+valendo. As 10 sessões sem `concorda` não geram golden.
 
 ## 9. Quando a captura não fecha
 

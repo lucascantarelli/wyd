@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-protocol`, QA e pesquisa do cliente
 > Dono: equipe do wyd-protocol
 
-**Estado:** vigente (2026-12-21); `P0`–`P5` executados, plano de camadas concluído e gerador versionado `LPRT-16` entregue. Superfície implementada (`V`: 40 `.rs` em `src/` — 37 da biblioteca e 3 do comando gerador —, 10 `.rs` de teste, 3 alvos, 49 funções públicas, 28 layouts e 111 testes). O último pendente do mapa de migração (`error.rs` → `erro.rs`) foi fechado em 2026-12-18, com `lib.rs` reexportando `erro::{ErrorClass, ProtocolError}` e guarda de nome em `guardas.rs`. Capturas reais executadas em 2026-12-20/21 (32 sessões com bruto, 4 completas, 0 aceitas; `registro-do-cliente.md` §7.3); a seção 1 descreve o que roda hoje e a seção 3, a prova que ainda falta (aceitação da captura A1 e B/C).
+**Estado:** vigente (2026-12-21); `P0`–`P5` executados, plano de camadas concluído e gerador versionado `LPRT-16` entregue. Superfície implementada (`V`: 40 `.rs` em `src/` — 37 da biblioteca e 3 do comando gerador —, 11 `.rs` de teste, 4 alvos, 49 funções públicas, 28 layouts e 124 testes). O último pendente do mapa de migração (`error.rs` → `erro.rs`) foi fechado em 2026-12-18, com `lib.rs` reexportando `erro::{ErrorClass, ProtocolError}` e guarda de nome em `guardas.rs`. Capturas reais executadas: 29 sessões com segunda leitura `concorda` e 21 goldens anonimizados em `tests/golden/` (`goldens/catalogo.md` §1: 3 de 5 famílias); a seção 1 descreve o que roda hoje e a seção 3, o que ainda falta (B/C, origem da `KeyWord` e o restante dos opcodes).
 
 ## 1. Rodar e testar hoje
 
@@ -16,12 +16,12 @@ cargo test -p wyd-server --test e2e login_do_binario
 
 O crate tem 40 arquivos `.rs` (`modelo`, `quadro`, `codec` com `ofuscacao`/`checksum`/`numero`,
 `erro`, `payload` por assunto em português, `wire` de compatibilidade, `gerado` com as tabelas
-congeladas e o comando `src/bin/gerar/`) e 49 funções públicas. A suíte soma **111 testes**: 68 de lib,
-11 de `pacotes`, 10 de `limites`, 5 de `gerado`, 8 de `guardas`, 6 de `roundtrip` e 3 de `propriedade`.
+congeladas e o comando `src/bin/gerar/`) e 49 funções públicas. A suíte soma **124 testes**: 80 de lib,
+11 de `pacotes`, 10 de `limites`, 5 de `gerado`, 1 de `goldens`, 8 de `guardas`, 6 de `roundtrip` e 3 de `propriedade`.
 Os fixtures são sintéticos e versionados; não são golden de captura e não provam o handshake. O crate é
 biblioteca pura — sem servidor ou comando de captura — e tem o comando `wyd-protocol-gerar` em
 `src/bin/gerar/` para gerar/verificar as tabelas a partir de `entrada/7662/`; a CLI `wyd-captura`
-existe em `wyd-client/tools/`; as capturas reais foram executadas em 2026-12-20/21 (A1 completa em 2026-12-21), mas nenhuma foi aceita.
+existe em `wyd-client/tools/`; 29 sessões têm segunda leitura `concorda` e 21 geraram goldens anonimizados em `tests/golden/`.
 
 O workspace Cargo é único na raiz; os comandos usam `--manifest-path` ou `cargo test -p wyd-protocol`.
 
@@ -73,15 +73,15 @@ O caminho é o de `goldens/como-capturar.md`, e a prova só existe depois da seg
 
 | Alvo implementado | O que prova | Testes |
 |---|---|---:|
-| lib (`src/**/*.rs`) | offsets, limites, quadro (leitura/escrita/validação), checksum, taxonomia, payloads (inclui seleção/entrada em cena e troca de canal), catálogo e tabelas geradas | 68 |
+| lib (`src/**/*.rs`) | offsets, limites, quadro (leitura/escrita/validação), checksum, taxonomia, payloads (inclui seleção/entrada em cena e troca de canal), catálogo e tabelas geradas | 80 |
 | `contrato` (assunto `pacotes`) | fixtures sintéticas de login, ação, personagem e header; bytes preservados após a `P3` | 11 |
 | `contrato` (assunto `limites`) | sem panic, `*_exact`, `decode_checked`, string fixa, 256 `KeyWord`, contrato de erro dos 28 payloads (inclui header-only) e `Size`/truncamento do codec | 10 |
-| `contrato` (assunto `gerado`) | digest FNV-1a dos 198 opcodes e de `KEY_TABLE`, isolamento de `src/gerado/`, metadados de gerador/versão/comando, diff zerado de `--verificar` contra `entrada/7662/` e reprovação de tabela divergente | 4 |
+| `contrato` (assunto `gerado`) | digest FNV-1a dos 198 opcodes e de `KEY_TABLE`, isolamento de `src/gerado/`, metadados de gerador/versão/comando, diff zerado de `--verificar` contra `entrada/7662/` e reprovação de tabela divergente | 5 |
 | `contrato` (assunto `guardas`) | varredura de `src/` contra IO/dependências com dispensa restrita a `src/bin/gerar/`, teto de 300 com `src/gerado/` dispensado (prova sintética 300/301/302) e nome em português do módulo de erro (`src/erro.rs`, sem `src/error.rs`) | 8 |
 | `integracao` (assunto `roundtrip`) | pacote completo, os 28 layouts no fio, módulos em português e tabelas geradas alimentando o fio | 6 |
 | `propriedade` | `Size` válido em ida/volta, inválido com erro tipado e bytes aleatórios sem panic (xorshift determinístico) | 3 |
-| `tests/golden/` de captura | bytes com origem de cliente | 0 |
-| **Total** |  | **110** |
+| `tests/golden/` de captura | 21 frames anonimizados em 3 famílias; `contrato/goldens.rs` refaz o pipeline e a reselagem | 1 |
+| **Total** |  | **124** |
 
 O que cada teste precisa provar (sete comportamentos, do checksum recusado ao gerador reprodutível) está
 em `planejamento-0.1.0/wyd-protocol/docs/planos/plano-de-testes.md` §"O que cada teste precisa provar".
@@ -93,10 +93,9 @@ do código, provar roundtrip e fuzz e, na mesma entrega, atualizar o catálogo e
 
 ## 4. O que ainda não dá para fazer
 
-- **Capturar:** as capturas A1, F-login, F-personagem e F-cena foram executadas em 2026-12-20/21
-  (`registro-do-cliente.md` §7.3: A1 completa em `a1-7662-2026-12-21-01`, `verify` exit 0), mas nenhuma
-  foi aceita; faltam a segunda leitura independente, a anonimização e o catálogo. `LPRT-03`/`LPRT-06`
-  fecharam como decisão de escopo/registro em 2026-12-16; a prova de byte segue pendente.
+- **Capturar:** as capturas B/C (texto acentuado) não foram executadas; 10 sessões com bruto seguem
+  sem `concorda` e não geram golden. A origem da `KeyWord` e o restante dos opcodes portados seguem
+  pendentes; `LPRT-03`/`LPRT-06` fecharam como decisão de escopo/registro em 2026-12-16.
 - **Medir cobertura:** nenhum job mede cobertura deste crate; o job `esqueleto` do CI roda fmt, clippy e
   teste. Para medir localmente, use `--ignore-filename-regex 'gerado'`.
 - **Gerador:** o comando Rust `wyd-protocol-gerar` (`src/bin/gerar/`) lê a entrada versionada
@@ -105,6 +104,6 @@ do código, provar roundtrip e fuzz e, na mesma entrega, atualizar o catálogo e
   wyd-protocol-gerar -- --verificar` reporta o diff, e `cargo test -p wyd-protocol --all-targets`
   executa a reprodução, o caso negativo de diff e a integridade em `tests/contrato/gerado.rs`. O
   gerador histórico `deprecated/tools/protocol/gen-protocol.mjs` ficou fora da árvore. A `P5`
-  (2026-12-17) fechou o verificável sem captura (roundtrip dos 28, propriedade/fuzz e guardas); a
-  paridade real/golden depende da aceitação da captura A1 (segunda leitura independente e
-  anonimização), sem dados inventados.
+  (2026-12-17) fechou o verificável sem captura (roundtrip dos 28, propriedade/fuzz e guardas); os 21
+  goldens anonimizados cobrem a abertura do handshake, enquadramento e 19 payloads, restando B/C e a
+  origem da `KeyWord`, sem dados inventados.

@@ -10,6 +10,9 @@
 #[path = "contrato/gerado.rs"]
 mod gerado;
 
+#[path = "contrato/goldens.rs"]
+mod goldens;
+
 #[path = "contrato/limites.rs"]
 mod limites;
 

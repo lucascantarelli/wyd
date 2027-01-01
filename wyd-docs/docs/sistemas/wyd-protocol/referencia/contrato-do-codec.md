@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-protocol`, `wyd-net` e `wyd-core`
 > Dono: equipe do wyd-protocol
 
-**Estado:** vigente (2026-12-18); `P0`–`P5` executados, plano de camadas concluído e gerador versionado `LPRT-16` entregue. Superfície implementada (`V`: 40 `.rs` em `src/` — 37 da biblioteca e 3 do comando gerador —, 10 `.rs` de teste, 3 alvos, 49 funções públicas, 28 layouts e 111 testes). `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro; a `P3` renomeou codec/payloads por assunto em português e preservou os bytes sintéticos; a `P4` isolou `gerado/` com teste de integridade, a `P5` adicionou propriedade/fuzz de tamanho e guardas de IO e de 300 linhas e o gerador versionado lê `entrada/7662/` com teste de diff. As capturas reais do `WYD.exe` foram executadas em 2026-12-20/21 (A1 completa em 2026-12-21; 0 aceitas; `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §7.3); o que falta é a segunda leitura independente, a anonimização e o golden, sem dados inventados.
+**Estado:** vigente (2026-12-18); `P0`–`P5` executados, plano de camadas concluído e gerador versionado `LPRT-16` entregue. Superfície implementada (`V`: 40 `.rs` em `src/` — 37 da biblioteca e 3 do comando gerador —, 11 `.rs` de teste, 4 alvos, 49 funções públicas, 28 layouts e 124 testes). `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro; a `P3` renomeou codec/payloads por assunto em português e preservou os bytes sintéticos; a `P4` isolou `gerado/` com teste de integridade, a `P5` adicionou propriedade/fuzz de tamanho e guardas de IO e de 300 linhas e o gerador versionado lê `entrada/7662/` com teste de diff. As capturas reais do `WYD.exe` foram executadas; 29 sessões têm segunda leitura `concorda` e 21 goldens anonimizados estão em `tests/golden/` (`goldens/catalogo.md` §1: 3 de 5 famílias); B/C, origem da `KeyWord` e o restante dos opcodes seguem pendentes, sem dados inventados.
 
 Esta página é a **consulta rápida** do contrato do crate. Ela não é dona de offset, largura ou terminador:
 esses fatos pertencem às páginas de `wire/` e `payloads/` e só valem com golden — nenhuma delas existe
@@ -119,13 +119,13 @@ contrato está incompleto.
 | Assunto | Decidido (data) | Código | Prova de captura |
 |---|---|---|---|
 | Checksum divergente | recusar em `Strict` | `check_checksum` + `limites` | falta golden de frame corrompido |
-| Leitura do fio | explícita, sem `unsafe` (`LPRT-05`) | `Header`/`Frame` + testes de offset | offsets do legado; capturas reais executadas em 2026-12-20/21, golden pendente (`LPRT-03` fechada como escopo/registro) |
+| Leitura do fio | explícita, sem `unsafe` (`LPRT-05`) | `Header`/`Frame` + testes de offset | offsets do legado; 21 goldens aceitos em `tests/golden/`, abertura em `G-wire-01` (`LPRT-03` fechada como escopo/registro) |
 | Limite de frame | `Size = 8192` aceito; acima, erro (`LPRT-07`) | `validate_size` + `limites` | borda exige golden (`LPRT-10`) |
 | `Type` desconhecido | `UnknownType`; reação é de `wyd-net` (`LPRT-08`) | `inspect`/`inspect_exact` | falta golden de opcode real |
-| Payload | tipado e validado; bytes crus não saem (`LPRT-18`) | 28 layouts + roundtrip | golden por família (capturas reais executadas em 2026-12-20/21, 0 aceitas; `LPRT-06` fechada como escopo/registro) |
+| Payload | tipado e validado; bytes crus não saem (`LPRT-18`) | 28 layouts + roundtrip | 19 payloads com golden em `tests/golden/`; B/C e demais opcodes pendentes (`LPRT-06` fechada como escopo/registro) |
 | Ofuscação | XOR por tabela; não é criptografia (`LPRT-17`) | `encode_in_place`/`decode_in_place` | falta exemplo de captura |
 | Strings | sem transcodificação no codec; `char[N]` e servidor em `CP1252` com `\0` (`LPRT-06`) | `fixed_string`/`write_fixed_string` + `dominio/encodacao.rs` | captura real executada em 2026-12-20/21, aceite pendente (`LPRT-06` fechada como escopo/registro) |
-| `KeyWord` | recebida do chamador (`LPRT-03`) | 256 valores em `limites` | captura real executada em 2026-12-20/21, aceite pendente (`LPRT-03` fechada como escopo/registro) |
+| `KeyWord` | recebida do chamador (`LPRT-03`) | 256 valores em `limites` | abertura em `G-wire-01`, origem da semente pendente (`LPRT-03` fechada como escopo/registro) |
 | Catálogo | 198 opcodes congelados; total medido do gerador | `Opcode::ALL` em `gerado/opcodes.rs` | gerador versionado em `src/bin/gerar/` sobre `entrada/7662/`; integridade e diff fixados em `tests/contrato/gerado.rs` |
 
 `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro, com a seleção e a entrada

@@ -101,22 +101,21 @@ tamanho do catálogo publicado. A contagem publicada é a do gerador novo, com p
 
 As 20 fechadas são **decisões do dono**: 17 registradas em 2026-11-20, `LPRT-09` em 2026-11-23 e
 `LPRT-03`/`LPRT-06` em 2026-12-16 (escopo/registro). Fechar a lacuna não fecha a prova de byte: página de `wire/`, `payloads/` ou `goldens/`
-continua exigindo `V` (golden, captura ou leitura do cliente) nas afirmações de byte; as capturas reais
-do `WYD.exe` foram executadas em 2026-12-20/21, mas nenhuma foi aceita (segunda leitura independente pendente).
+continua exigindo `V` (golden, captura ou leitura do cliente) nas afirmações de byte; das capturas reais
+do `WYD.exe`, 29 têm segunda leitura `concorda` e geraram 21 goldens anonimizados (`goldens/catalogo.md`), e 10 seguem sem `concorda`.
 
 **A1 autorizada em 2026-11-23 (resposta A).** O dono autorizou a implementação do peer da opção A, do
 `ECAP` e da CLI, e a execução da captura A1. A decisão de política de `LPRT-03` e `LPRT-06` foi aprovada
 em 2026-11-25 (decididas), com a **recomendação do bloco — opção A em ambas — aceita pelo dono na mesma data**; a prova de byte segue dependente da captura completa, da segunda leitura e do
 golden (`LPRT-03`), e das capturas B/C e do seed sintético (`LPRT-06`).
 
-**O que falta para destravar a prova (atualizado em 2026-12-21).** As capturas reais foram executadas
-em 2026-12-20/21 (F-login/F-personagem/F-cena e A1 completa; `registro-do-cliente.md` §7.3), com
-operador, data/hora UTC, hash do `WYD.exe`, `capture.wydcap`/`capture.sha256` e `verify` exit 0 nas
-completas. Falta: (1) **segunda leitura independente assinada** por QA designado (Lucas Cantarelli),
-nunca quem operou; (2) **anonimização aprovada** do frame (o bruto local contém a credencial sintética
-no `AccountLogin`, coberto pela exceção de 2026-12-20) e o destino `tests/golden/`; (3) alocar
-`G-<familia>-<nn>` no catálogo e citar teste consumidor; (4) descarte do bruto 30 dias após a segunda
-leitura. Nenhum hash, nome ou data foi preenchido por suposição neste repositório.
+**O que falta para destravar a prova (atualizado em 2027-01-01).** As etapas de segunda leitura,
+anonimização e catálogo foram cumpridas para 29 sessões com `concorda`: 21 goldens `G-*` anonimizados
+estão em `tests/golden/`, alocados em `goldens/catalogo.md` §3 e consumidos por
+`tests/contrato/goldens.rs`. Permanecem: (1) capturas B/C com texto acentuado (`G-text-01`); (2) origem
+da `KeyWord` e confirmação em A2; (3) o restante dos opcodes portados sem frame aceito; (4) as 10
+sessões sem `concorda` não geram golden; (5) descarte do bruto 30 dias após a segunda leitura. Nenhum
+hash, nome ou data foi preenchido por suposição neste repositório.
 
 ---
 
@@ -136,10 +135,10 @@ leitura. Nenhum hash, nome ou data foi preenchido por suposição neste reposit�
 | ID | Pergunta | Por que importa | Dono | Marco | Estado | Evidência |
 |---|---|---|---|---|---|---|
 | `LPRT-02` | O servidor aceita checksum divergente? | a referência tolerava; tolerar em produção esconde corrupção e abre margem para pacote forjado; recusar pode quebrar cliente real | arquitetura + frente `wyd-net` | `W2` | fechada | **decisão do dono (2026-11-20): recusar checksum divergente, sem modo tolerante**; a referência tem as duas políticas (`referência do jogo`, 2026-11-19) e a `0.1.0` fica estrita Refletida em `wyd-docs/docs/sistemas/wyd-protocol/arquitetura/componentes.md` §"codec". |
-| `LPRT-03` | De onde vem a semente (`KeyWord`) da ofuscação? | define se `KeyWord` é escolhido pelo servidor, herdado do cliente ou constante; muda o handshake e o teste | pesquisa + arquitetura | `W2` | **fechada em 2026-12-16 como decisão de escopo/registro:** o crate recebe a `KeyWord` do chamador e não assume origem; a seleção e a entrada em cena pelo fio CPSock foram implementadas e provadas no e2e com PostgreSQL real (2026-12-16). A **captura real do `WYD.exe`** com operador nomeado e segunda leitura permanece evidência operacional pendente (não há golden aceito). | **decisão do dono (2026-11-20): o crate recebe a `KeyWord` do chamador e não assume origem**; referência usa `KEY_TABLE` com 16 pares (`referência do jogo`, 2026-11-19) e a regra de escolha continua não medida no cliente |
+| `LPRT-03` | De onde vem a semente (`KeyWord`) da ofuscação? | define se `KeyWord` é escolhido pelo servidor, herdado do cliente ou constante; muda o handshake e o teste | pesquisa + arquitetura | `W2` | **fechada em 2026-12-16 como decisão de escopo/registro:** o crate recebe a `KeyWord` do chamador e não assume origem; a seleção e a entrada em cena pelo fio CPSock foram implementadas e provadas no e2e com PostgreSQL real (2026-12-16). A **captura real do `WYD.exe`** tem 29 sessões com segunda leitura `concorda` e golden `G-wire-01` para a abertura do handshake; a origem da `KeyWord` segue não medida. | **decisão do dono (2026-11-20): o crate recebe a `KeyWord` do chamador e não assume origem**; referência usa `KEY_TABLE` com 16 pares (`referência do jogo`, 2026-11-19) e a regra de escolha continua não medida no cliente |
 | `LPRT-05` | O layout é lido por `repr(C)` ou por leitura explícita offset a offset? | `repr(C)` depende de compilador e de padding; leitura explícita é mais lenta de escrever e mais estável. Muda `unsafe`, portabilidade e prova | arquitetura | `W2` | fechada | **decisão do dono (2026-11-20): leitura explícita offset a offset, sem `unsafe`**; a referência mistura `#[repr(C)]` e leitura explícita (`src/wire/header.rs:74`, 2026-11-19) Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 | `LPRT-07` | O que o codec faz com frame exatamente em 8192 e acima disso? | limite é defesa contra amplificação; a reação correta depende de `wyd-net` e do cliente | arquitetura + frente `wyd-net` | `W2` | fechada | **decisão do dono (2026-11-20): aceitar `Size = 8192` e recusar acima com erro tipado**; `MAX_MESSAGE_SIZE = 8192` na referência (`src/wire/header.rs:22`); a borda ainda exige golden, pelo processo de `LPRT-10` Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
-| `LPRT-06` | Qual encoding, tamanho e terminador de string o cliente usa? | nome de personagem e mensagem de chat atravessam o fio; errar encoding corrompe dado e cria bug intermitente | pesquisa + frente `wyd-core` | `W4` | **fechada em 2026-12-16 como decisão de escopo/registro:** o servidor codifica nomes em `CP1252` com `\0` (`dominio/encodacao.rs`), o codec não transcodifica, caractere fora da tabela é recusado e o nome de conta trunca em 16 B; a seleção e a entrada em cena pelo fio CPSock foram implementadas e provadas no e2e com PostgreSQL real. As capturas B/C com texto acentuado e a segunda leitura permanecem evidência operacional pendente (não há golden aceito). | **decisão do dono (2026-11-20): o codec não transcodifica; string é bytes de tamanho fixo declarado**; encoding e terminador fecham com captura de texto acentuado — nenhuma existe hoje e a referência não declara encoding na API pública |
+| `LPRT-06` | Qual encoding, tamanho e terminador de string o cliente usa? | nome de personagem e mensagem de chat atravessam o fio; errar encoding corrompe dado e cria bug intermitente | pesquisa + frente `wyd-core` | `W4` | **fechada em 2026-12-16 como decisão de escopo/registro:** o servidor codifica nomes em `CP1252` com `\0` (`dominio/encodacao.rs`), o codec não transcodifica, caractere fora da tabela é recusado e o nome de conta trunca em 16 B; a seleção e a entrada em cena pelo fio CPSock foram implementadas e provadas no e2e com PostgreSQL real. As capturas B/C com texto acentuado e a segunda leitura permanecem evidência operacional pendente (os 21 goldens incluem payloads com texto fixo, mas não B/C). | **decisão do dono (2026-11-20): o codec não transcodifica; string é bytes de tamanho fixo declarado**; encoding e terminador fecham com captura de texto acentuado — nenhuma existe hoje e a referência não declara encoding na API pública |
 | `LPRT-08` | O que fazer com `Type` fora do catálogo? | descartar em silêncio esconde incompatibilidade; derrubar conexão transforma mensagem nova em queda | frente `wyd-net` + arquitetura | `W3` | fechada | **decisão do dono (2026-11-20): o codec devolve `UnknownType` tipado e não decide**; reação (log, descarte ou encerramento) é de `wyd-net` Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 
 ### 2.3 Payload e prova

@@ -48,16 +48,16 @@ As medições de módulo, teste e catálogo estão na §2 do
   guardas de IO/dependências e de 300 linhas; o gerador próprio `LPRT-16` foi entregue em 2026-12-17 com
   comando `wyd-protocol-gerar`, entrada `entrada/7662/` e teste de diff; não há fase `P6` definida no
   planejamento atual do protocolo.
-- **Goldens de captura**: 0 de 5 famílias aceitas; há capturas reais de 2026-12-20/21 (34 sessões com
-  bruto, 6 completas, 0 aceitas; `wyd-client/registro-do-cliente.md` §7.3); sem golden, o cenário de fio
-  continua em `H`.
+- **Goldens de captura**: 21 goldens aceitos em 3 de 5 famílias (`goldens/catalogo.md` §1–§3), a partir
+  de 29 sessões com segunda leitura `concorda`; B/C, origem da `KeyWord` e o restante dos opcodes seguem
+  em `H`.
 - **Lacunas de prova**: `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro
-  (`lacunas.md` §1: 20 fechadas, 0 bloqueadas); as capturas reais do `WYD.exe` foram executadas em
-  2026-12-20/21, mas a aceitação/golden segue pendente de segunda leitura independente e anonimização.
-- **Condicionais externos**: a paridade real em golden depende da aceitação da captura A1 (captura
-  completa em `a1-7662-2026-12-21-01`; faltam segunda leitura independente e anonimização; 0 de 5 famílias
-  aceitas); o gerador próprio versionado (`LPRT-16`) e o teste de diff já existem no crate, em
-  `src/bin/gerar/` e `entrada/7662/`; nenhum dado é inventado.
+  (`lacunas.md` §1: 20 fechadas, 0 bloqueadas); 29 sessões têm `concorda` e 21 goldens anonimizados
+  foram aceitos (`goldens/catalogo.md` §1).
+- **Condicionais externos**: a paridade real em golden cobre 3 de 5 famílias; B/C, origem da `KeyWord` e
+  o restante dos opcodes seguem pendentes (10 sessões sem `concorda` não geram golden); o gerador
+  próprio versionado (`LPRT-16`) e o teste de diff já existem no crate, em `src/bin/gerar/` e
+  `entrada/7662/`; nenhum dado é inventado.
 
 ## 5. Páginas do sistema
 

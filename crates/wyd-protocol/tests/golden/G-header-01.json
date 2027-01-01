@@ -1,0 +1,30 @@
+{
+  "id": "G-header-01",
+  "familia": "enquadramento",
+  "opcode": "Ping",
+  "opcode_wire": 928,
+  "direcao": "C2S",
+  "tamanho": 12,
+  "origem": "a1-7662-2026-12-30-01",
+  "cenario": "A1",
+  "capturado_em_utc": "2026-12-30T12:53:45Z",
+  "operador": "Automacao Dev",
+  "cliente_sha256": "04c9d2a1235cba57f7b588347fae935a2466824ddf9d7d92e541e0cc8a27ddf8",
+  "frame_sha256": "c7eff81534ebecd4939192e0ea2ef533130a5218504b7809e24b065e963bc4e1",
+  "anonimizacao": [],
+  "o_que_prova": "HEADER de 12 B sem corpo: Size=12 (minimo observado nas capturas aceitas), Type=0x03A0 (Ping), ID=0; prova que o menor frame e header-only e fecha no checksum estrito.",
+  "wireBytes": [
+    12,
+    0,
+    228,
+    34,
+    146,
+    244,
+    104,
+    0,
+    112,
+    242,
+    244,
+    252
+  ]
+}

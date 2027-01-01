@@ -10,16 +10,15 @@
 
 **Estado:** vigente (2026-12-21). **Uma pergunta de decisão** (`LPRT-09`), **respondida em 2026-11-23
 na opção A**: build-alvo é o cliente **7662**, identificado por versão e SHA-256 completos. `LPRT-03` e
-`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro; as capturas reais foram executadas
-em 2026-12-20/21 (A1 completa em 2026-12-21), mas os goldens seguem pendentes (0 de 5 famílias
-aceitas; sem segunda leitura independente). O crate foi implementado (`P0`–`P5` e o gerador versionado `LPRT-16` em 2026-12-17, 40 `.rs`
-em `src/`, 111 testes verdes, 28 layouts portados).
+`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro; as capturas reais foram executadas,
+29 sessões têm segunda leitura `concorda` e 21 goldens anonimizados estão em `tests/golden/` (`goldens/catalogo.md` §1: 3 de 5 famílias; B/C, origem da `KeyWord` e demais opcodes pendentes). O crate foi implementado (`P0`–`P5` e o gerador versionado `LPRT-16` em 2026-12-17, 40 `.rs`
+em `src/`, 124 testes verdes, 28 layouts portados).
 
 ## 1. Fronteira
 
 **Fecha:** build-alvo (`LPRT-09`), decidido em 2026-11-23. `LPRT-03` (origem da `KeyWord`) e `LPRT-06`
 (encoding/terminador) fecharam em 2026-12-16 como decisão de escopo/registro; as capturas reais foram
-executadas em 2026-12-20/21, mas a aceitação e o golden seguem pendentes (segunda leitura independente).
+executadas e 21 goldens aceitos cobrem 3 de 5 famílias; B/C e a origem da `KeyWord` seguem pendentes.
 
 **Não decide:** o processo de captura (`LPRT-10`, decidido), a ferramenta (`LCLI-04`, decidida), o
 socket (`wyd-net`), a regra (`wyd-core`/`wyd-sim`) nem o manifesto (`wyd-launcher`).
@@ -29,8 +28,8 @@ socket (`wyd-net`), a regra (`wyd-core`/`wyd-sim`) nem o manifesto (`wyd-launche
 | Fato | Medição | Fonte |
 |---|---|---|
 | lacunas abertas | **0**; `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro (`V`, 2026-12-17) | `lacunas.md` §1 |
-| sessões com bruto medidas | **34** em 2026-12-20/21 (28 incompletas, 6 completas, **0 aceitas**; A1 completa em `a1-7662-2026-12-21-01`) | `registro-do-cliente.md` §7.3 |
-| goldens escritos | **1** — o procedimento, não um frame | `docs/index.md` |
+| sessões com bruto medidas | **29** com segunda leitura `concorda` e **10** sem `concorda` | `D:\WYD\qa\AVISO-ANONIMIZACAO-GOLDEN.md` |
+| goldens escritos | **21** frames anonimizados (`G-wire-01`, `G-header-01`, `G-payloads-01` a `G-payloads-19`) | `goldens/catalogo.md` §1–§3 |
 | build-alvo | **decidido em 2026-11-23: cliente 7662**, identificado por versão e SHA-256 completos | §4 `Q-PRT-1`; `lacunas.md` `LPRT-09` |
 | hash de `WYD.exe` | SHA-256 completo medido em 2026-11-22 | `wyd-client/registro-do-cliente.md` §4 |
 | processo de captura | **decidido** (`LPRT-10`): bytes + ficha + anonimização + 2ª leitura | `lacunas.md`; `goldens/como-capturar.md` |

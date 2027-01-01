@@ -21,7 +21,7 @@ pendente como evidência operacional; o gerador tem comando, entrada versionada 
 
 A `P5` (2026-12-17) separou o alvo `propriedade` (`tests/propriedade.rs`) e o assunto `guardas` do
 contrato; o gerador versionado (`LPRT-16`, 2026-12-17) acrescentou o teste de diff em `gerado` e a
-dispensa restrita da pureza em `guardas`; em 2026-12-18 a guarda `modulo_de_erro_usa_nome_em_portugues` fechou o rename `error.rs` → `erro.rs`; `tests/golden/` continua vazio e `pacotes` cobre fixtures sintéticas.
+dispensa restrita da pureza em `guardas`; em 2026-12-18 a guarda `modulo_de_erro_usa_nome_em_portugues` fechou o rename `error.rs` → `erro.rs`; `tests/golden/` tem 21 goldens de captura anonimizados consumidos por `contrato::goldens`, e `pacotes` cobre fixtures sintéticas.
 
 E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o portal.
 
@@ -39,9 +39,8 @@ E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o 
 | **Total** |  | **111** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
 
 Os fixtures de `tests/fixtures/cliente/` são sintéticos e versionados; `captura-handshake.json` está
-vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura continua em 0 de 5 famílias
-(`goldens/catalogo.md` §1), apesar das 34 sessões com bruto medidas em 2026-12-20/21 (6 completas,
-nenhuma aceita; `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §7.3).
+vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura tem 21 goldens em 3 de 5 famílias
+(`goldens/catalogo.md` §1), a partir de 29 sessões com segunda leitura `concorda`; 10 sessões seguem sem `concorda`.
 
 ## O que cada teste precisa provar
 
@@ -55,8 +54,8 @@ nenhuma aceita; `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §7.3).
 
 A `P5` cobre o que é verificável sem captura: o roundtrip dos 28 layouts, a propriedade/fuzz de
 tamanho e as guardas de IO e de 300 linhas. O gerador versionado (`LPRT-16`) cobre a reprodução e o
-diff das tabelas a partir de `entrada/7662/`; a paridade byte-exata com o cliente 7662 e os goldens
-continuam condicionados à captura A1. Nenhum dado foi inventado.
+diff das tabelas a partir de `entrada/7662/`; a paridade byte-exata com o cliente 7662 tem 21 goldens
+aceitos em `tests/golden/`, com B/C e origem da `KeyWord` ainda pendentes. Nenhum dado foi inventado.
 
 ## Isolamento
 
