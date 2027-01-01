@@ -95,6 +95,13 @@ pub(super) fn subir_login(
         return Ok(None);
     };
     let fonte: Arc<dyn crate::porta::contas::FonteContas> = Arc::new(ContasPostgres::nova(banco));
+    let perfil = match super::configuracao::perfil_de_rede_do_ambiente() {
+        Ok(perfil) => perfil,
+        Err(erro) => {
+            eprintln!("event=fatal motivo=rede-login erro={erro}");
+            return Err(ExitCode::FAILURE);
+        }
+    };
     let listener = match std::net::TcpListener::bind(&login.bind) {
         Ok(listener) => listener,
         Err(erro) => {
@@ -112,8 +119,11 @@ pub(super) fn subir_login(
         );
         ExitCode::FAILURE
     })?;
-    let rede = match cpsock::RedeCpsock::medido_com_operacoes(metricas.rede(), metricas.operacoes())
-    {
+    let rede = match cpsock::RedeCpsock::com_perfil_e_operacoes(
+        perfil,
+        metricas.rede(),
+        metricas.operacoes(),
+    ) {
         Ok(rede) => rede,
         Err(erro) => {
             eprintln!("event=fatal motivo=rede-login erro={erro}");

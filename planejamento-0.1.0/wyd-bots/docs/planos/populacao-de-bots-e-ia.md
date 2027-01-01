@@ -126,10 +126,14 @@ Todas as famílias abaixo são `P` (planejadas) e dependem das fases de §8.
 
 ### 5.1 Limite de rede (`LBOT-06`)
 
+**Plano executável (dono `wyd-server` + `wyd-net`):** [`s-bot-0-limite-de-rede.md`](../../../wyd-server/docs/planos/s-bot-0-limite-de-rede.md) — variáveis, pontos de código, testes e critério de aceite.
+
 - **Decisão:** criar variáveis de ambiente de dev/teste no `wyd-server`/`wyd-net` para `max_conexoes_por_ip` e `max_conexoes_por_shard`, com padrão `10`/`10` preservado (`PerfilDeRede::medido()`), documentadas em `.env.example` e proibidas em produção (`AGENTS.md` §9).
 - **Prova:** teste de contrato que o padrão continua 10; teste de sistema com 29 conexões (ou valor de perfil de teste) em loopback no canal; atualizar `medicoes-lnet-01-lbot-03.md` somente com medição nova.
 
 ### 5.2 Cliente CPSock de sessão completa (`LBOT-08`)
+
+**Plano executável em fatias (`B7.1`–`B7.6`):** [`b7-sessao-cpsock.md`](b7-sessao-cpsock.md).
 
 - `porta/cliente_cpsock` ganha uma sessão (`SessaoCpsock`) com: conexão persistente, prazo ocioso compatível, escrita serializada, leitura em thread/tarefa separada, fila de eventos tipada e desligamento limpo.
 - `adaptador/cliente/cpsock` passa a: enviar `AccountSecure` quando exigido; ler `CNFAccountLogin`, `CNFCharacterLogin`, `CreateMob`, `PKInfo`, `Action`, `Attack*`, `RemoveMob`, `MessageChat`, `MessagePanel`, `ShopList`, `UpdateCargoCoin`, `SendItem`, `SendScore`, `SendAffect`, `UpdateCarry`, `AccountSecureFail`, `CharacterLoginFail` e `AlreadyPlaying` pelos tipos de `wyd-protocol`.
@@ -137,6 +141,8 @@ Todas as famílias abaixo são `P` (planejadas) e dependem das fases de §8.
 - Testes: loopback real contra `wyd_server::adaptador::entrada::cpsock::atender` para cada família, sem `sleep`, com timeout/evento.
 
 ### 5.3 Contratos de fio no `wyd-server` (`LBOT-07`)
+
+**Plano executável por família (`party` → `trade` → `guilda` → loja pessoal → crafting/guerras):** [`s-bot-1-contratos-de-fio.md`](../../../wyd-server/docs/planos/s-bot-1-contratos-de-fio.md).
 
 Fase própria (`S-BOT-1`), dono `wyd-server` + `wyd-protocol`, com participação de QA do `wyd-bots`:
 
@@ -158,6 +164,24 @@ Fase própria (`S-BOT-1`), dono `wyd-server` + `wyd-protocol`, com participaçã
 - `wyd-bots` coleta métricas de dano, tempo de abate, EXP/h, moeda e consumo de itens por classe/tier/linhagem/build (seed já cobre 4 classes × 2 tiers × 3 linhagens × 2 builds em `admin7`..`admin30`).
 - Relatório aponta desvios; qualquer ajuste de fórmula é proposta para `wyd-core`/`wyd-sim`, não alteração no bot nem no servidor nesta frente.
 
+### 5.6 Ideias novas aceitas (2027-01-01)
+
+O operador aceitou as cinco ideias novas propostas. Elas complementam `B7`–`B12` e não mudam a
+ordem das fases existentes.
+
+| Ideia | Valor | Risco | Motivo |
+|---|---|---|---|
+| Modo observador do `admin1` | bots acompanham o cliente real sem interferir | baixo/médio: leitura de cena e chat precisa ficar separada de ações | valida presença e chat com o cliente real antes de ligar combate, trade ou party; reduz risco de atrapalhar o jogador |
+| Relatório de população em JSON sem segredos + métricas de sessão | operador vê bots online, falhas de login, reconexões e ações por segundo | baixo: risco de cardinalidade e volume de log se não limitar rótulos | padroniza cedo o relatório sem segredo já previsto e facilita depurar 29 sessões em `B10` |
+| Política de reconexão com espera crescente e fim claro | população volta após queda do servidor sem “enxurrada” | baixo: atraso de reconexão se a espera for grande | 29 bots tentando reconectar juntos podem repetir a carga que causou a queda; limite de tentativas e variação aleatória tornam o comportamento previsível |
+| Limites de segurança por bot | evita que um bot venda, destrua ou troque item importante por engano | baixo: pode bloquear cenários legítimos se for rígido | população automatizada precisa de teto de ações, lista de itens permitidos e botão de parada; protege as contas `admin*` e o banco local |
+| Prova curta de 29 sessões + reconexão de uma sessão | mede o caso real da população antes do soak longo | médio: pode ficar instável se o ambiente local estiver concorrido | valida `B7.6` + `S-BOT-0` juntos, sem esperar `B10`; um teste curto e determinístico encontra erro de sessão mais cedo |
+
+Destino nas fases: modo observador, relatório/métricas, reconexão e limites por bot entram em
+`B10` (com a base de sessão de `B7` e as ações de `B8`/`B9`); a prova curta de 29 sessões +
+reconexão entra no aceite de `B7.6` e `S-BOT-0`. A IA local (`B11`) continua depois de `B8`/`B9`,
+quando houver eventos e ações reais de jogo para a FSM e para o LLM opcional.
+
 ## 6. Ferramentas de terceiros
 
 | Ferramenta | Uso | Aceite | Observação |
@@ -178,14 +202,14 @@ Fase própria (`S-BOT-1`), dono `wyd-server` + `wyd-protocol`, com participaçã
 
 | Fase | Dono | Atividade | Critério de saída |
 |---|---|---|---|
-| `B7` sessão CPSock (`LBOT-08`) | `wyd-bots` | `SessaoCpsock` com PIN, fila de eventos, timeout ocioso e tipos de resposta; CLI `sessao`/`entrar`; testes em loopback | 29 conexões simuladas em teste com perfil de teste; login+PIN+seleção+entrada+logout verdes, sem `sleep`, sem segredo em relatório |
+| `B7` sessão CPSock (`LBOT-08`) | `wyd-bots` | `SessaoCpsock` com PIN, fila de eventos, timeout ocioso e tipos de resposta; CLI `sessao <slot>`; `B7.1`–`B7.6` em [`b7-sessao-cpsock.md`](b7-sessao-cpsock.md) | login+PIN+seleção+entrada+ação+logout verdes em loopback, sem `sleep`, sem segredo em relatório; 29 sessões simultâneas completam o ciclo (o limite de listener 29/29 é prova de `S-BOT-0`) |
 | `B8` ações de jogo (`LBOT-05`/`LBOT-08`) | `wyd-bots` | movimento, combate/skill, morte/respawn, teleporte, `Restart`/`ChangeCity`, leveling vaga 2/3 | cenários feliz/recusa/isolamento por família contra `atender` real; `LBOT-05` atualizada |
 | `B9` NPC/economia/quest/baú | `wyd-bots` | loja, compra/venda, `UseItem`, `ApplyBonus`, baú, quest | cenário por família com saldo/inventário conferido por resposta do servidor |
 | `B10` social e população | `wyd-bots` | chat/canais, guildas do seed, orquestrador de 29 bots + `admin1`, interação com cliente real, cenários de convivência/carga/soak | execução local datada com `admin1` no cliente e bots em cena; relatório e métricas sem segredo |
 | `B11` IA local (`LBOT-09`) | `wyd-bots` + `wyd-ops` | compose opcional Ollama, adaptador de decisão com FSM+JSON, métricas de uso | teste com dublê de LLM e execução real opcional com `qwen3:0.6b`; fallback FSM provado |
 | `B12` balanceamento | `wyd-bots` | coleta de dano, tempo de abate, EXP/h e economia; relatório comparativo | relatório de desvios para `wyd-core`/`wyd-sim`, sem alterar regra de jogo |
-| `S-BOT-1` contratos de fio (`LBOT-07`) | `wyd-server` + `wyd-protocol` | party, trade, guilda, loja pessoal, crafting/guerras: payload, handler, persistência e prova | para cada família, feliz/recusa/concorrência em loopback; então cenário correspondente no `wyd-bots` |
-| `S-BOT-0` limite de rede (`LBOT-06`) | `wyd-server` + `wyd-net` | override de dev/teste por ambiente para 10/IP e 10/shard, padrão 10 | padrão preservado em teste; 29 conexões aceitas no perfil de teste; `.env.example` atualizado |
+| `S-BOT-1` contratos de fio (`LBOT-07`) | `wyd-server` + `wyd-protocol` | party, trade, guilda, loja pessoal, crafting/guerras: payload, handler, persistência e prova; detalhe em [`s-bot-1-contratos-de-fio.md`](../../../wyd-server/docs/planos/s-bot-1-contratos-de-fio.md) | para cada família, feliz/recusa/concorrência em loopback e captura/golden quando houver fio novo; então cenário correspondente no `wyd-bots` |
+| `S-BOT-0` limite de rede (`LBOT-06`) | `wyd-server` + `wyd-net` | override de dev/teste por ambiente (`WYD_SERVER_CPSOCK_MAX_CONEXOES_POR_IP`/`..._POR_SHARD`), padrão 10; detalhe em [`s-bot-0-limite-de-rede.md`](../../../wyd-server/docs/planos/s-bot-0-limite-de-rede.md) | padrão 10 preservado em teste; 29 conexões aceitas no perfil de teste; `.env.example` atualizado |
 
 Ordem: `B7` → `B8` → `B9` → `B10` (pode rodar `S-BOT-0` antes de `B10` para 29 bots); `B11` e `B12` depois de `B10`; `S-BOT-1` em paralelo a partir de `B8`, com cenários no `wyd-bots` depois de cada família provada.
 

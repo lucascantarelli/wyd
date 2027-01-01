@@ -198,8 +198,8 @@ O commit local `6f0c0e4b` removeu, entre outros, `wyd-ops/pyproject.toml`, `wyd-
 | job `scripts` — Testes dos scripts | `wyd-ops/tests/node/*.test.mjs` | ausente (diretório e testes) |
 | job `scripts` — Ruff | `uv sync --project wyd-ops --frozen` + `uv run ... ruff` | `wyd-ops/pyproject.toml`/`uv.lock` ausentes |
 | job `scripts` — shellcheck | `wyd-ops/scripts/ci/shellcheck.sh` | ausente |
-| job `scripts` — prova do domínio | `wyd-ops gate prova --root .` | CLI ausente |
-| `docs-check` (gate-docs) | removido em 2027-01-01: agora usa `wyd-docs/` (`uv sync --frozen` + Zensical estrito) | resolvido |
+| job `scripts` — prova do domínio | antigo gate de domínios removido em 2027-01-01; a verificação de scripts agora é Node, Ruff e shellcheck | resolvido |
+| `docs-check` (check `gate-docs`) | removido em 2027-01-01: agora usa `wyd-docs/` (`uv sync --frozen` + Zensical estrito) | resolvido |
 | job `analise` | `cargo deny --config wyd-ops/deny.toml ...` | `deny.toml` ausente |
 | job `dr` | `wyd-ops/scripts/dr/drill-backup-restore.sh` | ausente |
 | job `pg` / `portal` | `db-prepare.sh`, `apply-series.sh` | ausentes |

@@ -64,3 +64,23 @@ updates:
     groups:
       docs-python:
         patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /wyd-ops
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      ops-python:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /wyd-client/automacoes
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      client-python:
+        patterns: ["*"]

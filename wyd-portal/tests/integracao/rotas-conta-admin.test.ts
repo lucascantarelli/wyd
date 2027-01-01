@@ -48,6 +48,7 @@ vi.mock("@/adaptadores/saida/admin/cliente", () => ({
 	adminPost: (...a: unknown[]) => m.adminPost(...a),
 }));
 
+import { DomainError as Erro } from "@/dominio/erro";
 import { POST as acoes } from "../../src/app/api/admin/acoes/route";
 import { POST as canais } from "../../src/app/api/admin/canais/route";
 import { POST as conteudo } from "../../src/app/api/admin/conteudo/route";
@@ -63,7 +64,6 @@ import {
 	GET as segurancaGet,
 	POST as segurancaPost,
 } from "../../src/app/api/conta/seguranca/route";
-import { DomainError as Erro } from "@/dominio/erro";
 
 const sessao = {
 	personId: "7",

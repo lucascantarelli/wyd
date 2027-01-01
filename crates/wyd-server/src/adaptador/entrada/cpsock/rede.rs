@@ -50,7 +50,7 @@ impl RedeCpsock {
         Self::com_perfil_e_operacoes(perfil, metricas, Arc::new(MetricasDeOperacoes::default()))
     }
 
-    fn com_perfil_e_operacoes(
+    pub(crate) fn com_perfil_e_operacoes(
         perfil: PerfilDeRede,
         metricas: Arc<MetricasNet>,
         operacoes: Arc<MetricasDeOperacoes>,

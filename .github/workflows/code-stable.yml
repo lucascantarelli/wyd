@@ -35,7 +35,7 @@ jobs:
         include:
           - crate: wyd-db
             args: --lib --test contrato
-          # O launcher tem comportamento e roda em Linux no `clippy+unit` do `ci.yml`; o sinal
+          # O launcher tem comportamento e roda em Linux no `verify` do `ci.yml`; o sinal
           # diário existe para descobrir cedo o que a próxima toolchain quebra.
           - crate: wyd-launcher
             args: --locked
@@ -47,6 +47,8 @@ jobs:
         with:
           crate: ${{ matrix.crate }}
           toolchain: stable
+          # Sinal diário não grava cache: não pode evictar a entrada da toolchain fixa.
+          salvar-cache: "false"
       - name: Testes com stable
         run: cargo test -p ${{ matrix.crate }} ${{ matrix.args }}
 

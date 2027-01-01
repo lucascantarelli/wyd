@@ -1,0 +1,49 @@
+name: rust
+
+# Reusable de verificação de um pacote Rust: formatação, clippy com -D warnings e testes.
+# O `ci.yml` chama em matriz (uma entrada por crate); o nome do check sai
+# `verify / <crate>`, e o domínio "Código" do relatório casa pelo prefixo `verify`.
+# A action `testes-rust` continua dona dos comandos e do cache; mudar a regra de
+# verificação é uma edição só.
+
+on:
+  workflow_call:
+    inputs:
+      crate:
+        description: Pacote do workspace pelo nome.
+        required: true
+        type: string
+      args:
+        description: Argumentos extras do cargo test.
+        required: false
+        type: string
+        default: "--locked"
+      fmt:
+        description: Roda também cargo fmt --check.
+        required: false
+        type: boolean
+        default: true
+      toolchain:
+        description: Toolchain Rust.
+        required: false
+        type: string
+        default: "1.100.1"
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: ${{ inputs.crate }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/testes-rust
+        with:
+          crate: ${{ inputs.crate }}
+          args: ${{ inputs.args }}
+          fmt: ${{ inputs.fmt }}
+          toolchain: ${{ inputs.toolchain }}

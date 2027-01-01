@@ -1,4 +1,4 @@
-# ADR-OPS-0003 — Arquitetura híbrida de workflows por domínio
+# ADR-OPS-0003 — Arquitetura híbrida de workflows por área de verificação
 
 > Pergunta: "como o CI se organiza para ter paralelismo sem multiplicar checks e sem acoplar docs a código?"
 > Público: Arquitetura, desenvolvimento e operação
@@ -12,12 +12,12 @@ O CI precisa de paralelismo sem multiplicar checks e sem acoplar documentação 
 
 ## Decisão
 
-`ci.yml` concentra jobs paralelos por domínio, com **um job agregador por domínio** (`gate-code`, `gate-db`, `gate-docs`, `gate-security`) como check obrigatório; `pages.yml`, `code-stable.yml`, `images.yml`, `release.yml` e `issue-status.yml` são runs próprios.
+`ci.yml` concentra jobs paralelos por área de verificação, com **um job agregador por área** (`gate-code`, `gate-db`, `gate-docs`, `gate-security`) como check obrigatório; os nomes `gate-*` são os nomes herdados do ruleset, não o antigo gate de domínios do `wyd-ops`, removido em 2027-01-01; `pages.yml`, `code-stable.yml`, `images.yml`, `release.yml` e `issue-status.yml` são runs próprios.
 
 ## Consequências
 
-- Positivas: paralelismo real; falha de docs não bloqueia código; a matriz pode crescer sem mudar a regra de branch; cache por domínio.
-- Negativas/custos: mais jobs para revisar; setup repetido dentro do domínio; o agregador precisa tratar `skipped` com cuidado.
+- Positivas: paralelismo real; falha de docs não bloqueia código; a matriz pode crescer sem mudar a regra de branch; cache por área de verificação.
+- Negativas/custos: mais jobs para revisar; setup repetido dentro da área; o agregador precisa tratar `skipped` com cuidado.
 - Contratos afetados: a proteção de branch passa a exigir os agregadores, não os jobs internos.
 
 ## Alternativas consideradas
@@ -30,7 +30,7 @@ O CI precisa de paralelismo sem multiplicar checks e sem acoplar documentação 
 
 ## Como verificar
 
-`ls .github/workflows`, a lista de checks do PR e os jobs `gate-code`, `gate-db`, `gate-docs` e `gate-security` verdes. A proteção de branch deve citar os mesmos checks.
+`ls .github/workflows`, a lista de checks do PR e os checks `gate-code`, `gate-db`, `gate-docs` e `gate-security` verdes. A proteção de branch deve citar os mesmos checks.
 
 ## Referências
 

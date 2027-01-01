@@ -21,6 +21,7 @@ import {
   ESTADO,
   SELO,
   avisoDeDominio,
+  barraDeDuracao,
   coberturaEmTexto,
   formatarDuracao,
   formatarParalelismo,
@@ -46,21 +47,21 @@ function secao(texto) {
   return { type: "section", text: { type: "mrkdwn", text: texto } };
 }
 
-/** Linha do job: nome (com log), tempo e a marca só quando foge do normal. */
-function linhaDoJob(job) {
+/** Linha do job: nome (com log), tempo, marca e barra contra o job mais lento. */
+function linhaDoJob(job, maxSegundos) {
   const nome = job.url ? `<${job.url}|${escapar(job.nome)}>` : escapar(job.nome);
   if (job.conclusao === "skipped") {
     return `• ${nome} — pulado${job.motivo ? ` por \`${escapar(job.motivo)}\`` : ""}`;
   }
-  return `• ${nome} — ${formatarDuracao(job.segundos)}${marcaDoJob(job)}`;
+  return `• ${nome} — ${formatarDuracao(job.segundos)}${marcaDoJob(job)}${barraDeDuracao(job.segundos, maxSegundos)}`;
 }
 
 /** Divide o domínio em blocos que cabem nos 3000 caracteres por texto. */
-function secoesDoGrupo(grupo) {
+function secoesDoGrupo(grupo, maxSegundos) {
   const blocos = [];
   let atual = `*${escapar(grupo.nome)}*\n${subtituloDoGrupo(grupo)}`;
   for (const job of grupo.jobs) {
-    const linha = linhaDoJob(job);
+    const linha = linhaDoJob(job, maxSegundos);
     if (atual.length + 1 + linha.length > LIMITES.blocoSeguro) {
       blocos.push(secao(atual));
       atual = `*${escapar(grupo.nome)} (continuação)*\n${subtituloDoGrupo(grupo)}`;
@@ -147,11 +148,25 @@ export function payloadSlack(modelo) {
   metricas.push(`🧮 *Cobertura de linha* ${coberturaEmTexto(cobertura)}`);
   blocos.push(secao(metricas.join("\n")));
 
+  // Cartão de indicadores: leitura rápida antes da lista de domínios.
+  blocos.push({
+    type: "section",
+    fields: [
+      { type: "mrkdwn", text: `*⏱ Pipeline*\n${formatarDuracao(tempo.pipelineSegundos)}` },
+      { type: "mrkdwn", text: `*⚡ Paralelismo*\n${formatarParalelismo(tempo.paralelismo)}` },
+      { type: "mrkdwn", text: `*🧩 Jobs*\n✅ ${jobs.ok} · ❌ ${jobs.falha} · ⏭️ ${jobs.pulado}` },
+      {
+        type: "mrkdwn",
+        text: `*🧮 Cobertura média*\n${modelo.coberturaMedia === null || modelo.coberturaMedia === undefined ? "—" : formatarPct(modelo.coberturaMedia)}`,
+      },
+    ],
+  });
+
   // Domínios — a lista única.
-  for (const grupo of jobs.grupos) blocos.push(...secoesDoGrupo(grupo));
+  for (const grupo of jobs.grupos) blocos.push(...secoesDoGrupo(grupo, tempo.maxJobSegundos));
   // Sem domínio não é domínio: bloco próprio, depois da lista, com a marca de erro.
   if (jobs.semDominio) {
-    blocos.push(...secoesDoGrupo({ ...jobs.semDominio, nome: `${jobs.semDominio.nome} ❌` }));
+    blocos.push(...secoesDoGrupo({ ...jobs.semDominio, nome: `${jobs.semDominio.nome} ❌` }, tempo.maxJobSegundos));
   }
   if (!jobs.grupos.length && !jobs.semDominio) blocos.push(secao("—"));
 

@@ -59,7 +59,8 @@ sistema aprova.
 | Operação | 1 | 0 | 1 |
 | Ciclo de vida | 1 | 0 | 1 |
 | Captura | 1 | 0 | 1 |
-| **Total** | **5** | **0** | **5** |
+| Bots | 2 | 2 | 0 |
+| **Total** | **7** | **2** | **5** |
 
 **Pendências posteriores (2026-12-23):** o spawn pela última cidade (`§43`, `wyd-db/lacunas.md` §11) foi aprovado e implementado com as capturas reais do `Restart` (`restart-d4-140110` e `restart-d4-152824`, pós-handler, resposta `Action Effect=1`); a proposta de corrida por `attack_run` (`§41`) foi decidida e implementada em 2026-12-24 (opção B: `dominio/velocidade.rs`, `SessoesDoCanal::attack_run_da_sessao`, log de divergência, resposta com speed efetivo; `cargo test -p wyd-server --lib` 356/356), restando a medição §41.4 no cliente real e a execução dos testes com `--features pg`; a captura A1/golden e a prova com dois clientes reais seguem pendentes de operador/ambiente. O estado de implementação e os 35 testes de visibilidade estão em `## 42`.
 
@@ -72,6 +73,8 @@ sistema aprova.
 | `LSRV-03` | O que `ready` significa: socket aberto, banco alcançável ou tick rodando? | `wyd-ops` usa prontidão para liberar tráfego; prontidão errada derruba jogador em deploy | `wyd-ops` + arquitetura | fechada (2026-11-23: socket aceito + banco alcançável + tick rodando; senão 503) Refletida em `planejamento-0.1.0/wyd-server/docs/proposta-decisoes-server.md`. |
 | `LSRV-04` | O que acontece no encerramento: drena conexão, salva e sai, ou mata o processo? | o save em lote é de `wyd-db` (`WYDDB-017`, `WYDDB-021`); sem ordem, há perda de estado | `wyd-db` + arquitetura | fechada (2026-11-23: execução, não desenho; verificação drena/persiste; `WYDDB-021` dona da sequência; sinal/graça/kill fora do escopo) Refletida em `planejamento-0.1.0/wyd-server/docs/proposta-decisoes-server.md`. |
 | `LSRV-05` | Quem completa o handshake CPSock em A1: servidor local novo, harness mínimo, referência de `referência do jogo` ou modo de captura no `wyd-server`? | sem peer, o `ECAP` grava bytes mas A1 fica inconclusiva e `LPRT-03` e `LPRT-06` não fecham | arquitetura + `wyd-server`; `wyd-protocol` valida o peer | fechada (2026-11-23: **C, com quarentena**, condição reprovada na medição; **A1 passa a depender de A**. Formalizada em `ADR-SRV-0001` em 2026-11-25, aprovada pelo dono) Refletida em `planejamento-0.1.0/wyd-server/docs/proposta-decisoes-server.md`. |
+| `LSRV-06` | Como o processo aceita 29 conexões CPSock em dev/teste sem alterar o limite medido de 10 por IP/shard? | sem override, a população de 29 bots é recusada na 11ª conexão; mudar o padrão quebraria a política medida em `LNET-01` | `wyd-server` + `wyd-net`; QA do `wyd-bots` | bloqueada (2027-01-01: decisão do operador = override de dev/teste por `WYD_SERVER_CPSOCK_MAX_CONEXOES_POR_IP`/`..._POR_SHARD`, com padrão 10 preservado; desbloqueio: fase `S-BOT-0` em [`s-bot-0-limite-de-rede.md`](docs/planos/s-bot-0-limite-de-rede.md), com variáveis, pontos de código, testes em loopback de 10 e 29 conexões e critério de aceite; sem código alterado ainda) |
+| `LSRV-07` | Quais contratos de fio de convivência (party, trade, guilda, loja pessoal, crafting, guerras) o CPSock precisa ganhar e como prová-los? | party/trade/guilda/loja/crafting/guerras não têm payload/handler completo; cenário no `wyd-bots` seria teste falso | `wyd-server` + `wyd-protocol`; QA do `wyd-bots`; `wyd-db` quando houver DDL | bloqueada (2027-01-01: decisão do operador = implementar os contratos neste trabalho; desbloqueio: fase `S-BOT-1` em [`s-bot-1-contratos-de-fio.md`](docs/planos/s-bot-1-contratos-de-fio.md), ordem party → trade → guilda → loja pessoal → crafting/guerras; cada família só vira cenário no `wyd-bots` depois de payload + handler + prova feliz/recusa/concorrência em loopback e de captura/golden quando houver fio novo; `§48` registra party/trade no core/server) |
 
 **`LSRV-01` — decisão de 2026-11-23.** O `wyd-server` é **um processo por canal**, em **um binário**;
 `net`, `core` e o acesso a dados entram como bibliotecas, e o `main` só compõe, lê configuração e
@@ -3464,8 +3467,24 @@ slot vazio, linha removida) cobrem a regra. O envio imediato de `SendItem` ao cl
 7662 seguem `H`. Verificação (`V`): `cargo test -p wyd-core --test unidade` 55,
 `cargo test -p wyd-db --lib` 122, `cargo test -p wyd-server --lib` 510,
 `cargo test -p wyd-server --test contrato` 21 e
-`cargo clippy -p wyd-core -p wyd-db -p wyd-server --all-targets -- -D warnings` verdes; a suíte
-`--features pg` não foi reexecutada nesta rodada.
+`cargo clippy -p wyd-core -p wyd-db -p wyd-server --all-targets -- -D warnings` verdes.
+
+**Suíte `--features pg` em PostgreSQL 18.7 descartável (2027-01-01, `V`):** banco recriado do zero
+com as migrations e os sete seeds e rodado com `RUST_TEST_THREADS=1`: `lib` 595/595, `contrato`
+12/12, `controle_tls` 6/6, `sistema` 61/61 (inclui `restart_pg` 3/3, `arch_pg`, `troca_canal_pg`
+4/4 e `sessao_processo_pg`) e `integracao` 31/31. Nessa rodada o `e2e` ficou 10/12 porque
+`login_dois_canais::cliente_completa_login_nos_dois_canais_e_recusa_invalidos` e
+`pin_sem_log::pin_nao_aparece_em_log_resposta_nem_rotulo` só semeavam `WYD_SERVER_ACCOUNTS`, e o
+login lê conta e PIN de `game.account` (`ContasPostgres`).
+
+**Fixtures de login no banco e `e2e` 12/12 (2027-01-01, `V`):** os dois testes passaram a semear
+`portal.person`, `game.account` e `game.account_wallet` por `preparar_conta_no_banco` em
+`tests/suporte/login_comum.rs` (senha e PIN com hash argon2id), a passar `WYD_DB_URL_GAME` ao
+processo filho e a limpar as linhas criadas ao fim; o `login_dois_canais` usa contas distintas
+(`teste01` no canal 1, `teste02` no canal 2) para não colidir sessão viva e o `pin_sem_log` confere
+que o PIN novo persiste em `game.account.pin_hash`. Banco `wyd_e2e_local` recriado do zero com
+migrations e sete seeds no PostgreSQL 17.12 local do Compose (mesmo servidor, removido ao fim) e
+`cargo test -p wyd-server --features pg --test e2e -- --test-threads=1`: 12/12 verdes `RC=0`.
 
 **Revisão de olhos frescos (2027-01-01, `V`):** `listener::processar_respawn_automatico` passou a
 liberar o morto (`esquecer_morto`) e encerrar o socket quando `renascer_automatico` devolve erro
@@ -3474,7 +3493,15 @@ antes a sessão ficava em `renascendo` sem corpo em `mortos`, com o timeout ocio
 sempre e sem respawn. O loopback
 `restart::automatico::respawn_automatico_com_commit_incerto_fecha_a_conexao_e_libera_o_morto`
 prova o EOF e a liberação; `cargo test -p wyd-server --lib respawn_automatico_com_commit_incerto`
-verde (1/1). A documentação de `G-03` passou a ter uma única redação: `g-03-pk-chaos-e-morte.md`
+verde (1/1). A rodada `--features pg` achou fixtures desatualizadas por mudanças anteriores e elas
+foram corrigidas: `arch_pg` passou a esperar o rosto evoluído (`face + 5 = 36`) e `restart_pg`
+semeia `skill_bonus` derivado sem a skill 5 para a seleção não sincronizar `skill_bonus` e subir
+`version` antes do ataque; nos testes de processo, `trocar_frame_e_manter` usa `peek` (não consome
+o primeiro byte da auto-seleção do login com token) e a entrada em cena do token lê
+`CNFCharacterLogin` + `CreateMob` + `PKInfo` por `ler_entrada_em_cena`, sem enviar
+`CharacterLogin`. `pre-commit run --all-files` passou nos 12 hooks (`RC=0`). O operador decidiu
+manter o desenho atual de travas/espera/item de penalidade, sem simplificação. A documentação de
+`G-03` passou a ter uma única redação: `g-03-pk-chaos-e-morte.md`
 §1 declara a regra vigente (`PKDrop` desligado, sem drop da mochila, item 753/1726 em `Equip[13]`)
 e as RFs/§3/§5 deixam de afirmar drop por faixa como regra atual; este registro tirou o item
 753/1726 da lista de pendências acima.
@@ -4151,3 +4178,28 @@ modelo: `crates/wyd-core/src/modelo/skill.rs`; leitura/transação:
   sem derivação até o modelo de tier completo.
 - **Sincronização parcial (`H`):** `PilulaOrc` e `Tier::Outro`/`ClassMaster` não derivam nem
   sincronizam; nesses casos o persistido segue no CAS.
+
+---
+
+## 55. Fases S-BOT-0 e S-BOT-1 — plano de população de bots (2027-01-01, `P`)
+
+**Dono do registro:** este `lacunas.md` (fases do servidor). O plano-mestre é de
+`planejamento-0.1.0/wyd-bots/docs/planos/populacao-de-bots-e-ia.md`; os planos executáveis são
+[`s-bot-0-limite-de-rede.md`](docs/planos/s-bot-0-limite-de-rede.md) e
+[`s-bot-1-contratos-de-fio.md`](docs/planos/s-bot-1-contratos-de-fio.md); o limite de transporte
+está registrado em `../wyd-net/lacunas.md` `LNET-05`. As fatias de `B7` estão em
+`../wyd-bots/docs/planos/b7-sessao-cpsock.md`.
+
+**Registrado (`P`):**
+- **`LSRV-06` / `S-BOT-0`:** override de dev/teste por
+  `WYD_SERVER_CPSOCK_MAX_CONEXOES_POR_IP` e `WYD_SERVER_CPSOCK_MAX_CONEXOES_POR_SHARD`, com padrão
+  10/10 preservado; leitura em `bootstrap/configuracao.rs`, aplicação em `subir_login` via
+  `RedeCpsock::com_perfil_e_operacoes`, construtor em `PerfilDeRede::com_limites` (`wyd-net`),
+  `.env.example`/Compose documentados, testes de padrão 10 e 29 conexões em loopback; critério de
+  aceite e pontos de código no plano dono. Nenhum código alterado nesta rodada.
+- **`LSRV-07` / `S-BOT-1`:** contratos de fio por família, na ordem party → trade → guilda → loja
+  pessoal → crafting/guerras. Party e trade já têm regra/casos de uso e prova em banco, mas o fio
+  é `H`; `MSG_Trade` tem só candidato de 156 B contra 154 B do porte Go, não portado. Cada família
+  só libera cenário no `wyd-bots` depois de captura/golden quando houver fio novo, payload portado,
+  handler e prova feliz/recusa/concorrência em loopback; crafting/guerras seguem `H`/`P` até
+  proposta de regra e captura. Nenhum código alterado nesta rodada.

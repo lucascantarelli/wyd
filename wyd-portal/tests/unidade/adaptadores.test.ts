@@ -49,7 +49,7 @@ import {
 } from "@/adaptadores/saida/http/cliente";
 import { DomainError } from "@/dominio/erro";
 
-import { type Upstream, rotas, subirUpstream } from "../comum/upstream";
+import { rotas, subirUpstream, type Upstream } from "../comum/upstream";
 
 let upstream: Upstream | null = null;
 

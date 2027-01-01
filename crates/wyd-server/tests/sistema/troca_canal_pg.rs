@@ -12,8 +12,8 @@ use wyd_protocol::payload::{CNFAccountLogin, DBCNFServerChange, MessagePanel, Wi
 use wyd_protocol::wire::header::HEADER_SIZE;
 
 use super::login_comum::{
-    abrir_pool, frame_login_token, frame_whisper, ler_resposta, runtime, selecionar_personagem,
-    trocar_e_manter, trocar_frame_e_manter, url_setup, url_wyd_game, SENHA,
+    abrir_pool, frame_login_token, frame_whisper, ler_entrada_em_cena, ler_resposta, runtime,
+    selecionar_personagem, trocar_e_manter, trocar_frame_e_manter, url_setup, url_wyd_game, SENHA,
 };
 use super::sessao_pg::{limpar, semear};
 use super::sessao_processo_pg::{
@@ -112,7 +112,7 @@ fn processo_real_rejeita_token_reutilizado_inclusive_apos_reinicio_do_destino() 
         trocar_frame_e_manter(&processo2.login, frame_login_token(&cenario.login, &token));
     assert_eq!(aceito2.opcode, CNFAccountLogin::OPCODE.wire());
     processo2.esperar_linha("result=canal papel=verde source=banco");
-    let (cnf2, mob2) = selecionar_personagem(&mut stream2, 0);
+    let (cnf2, mob2) = ler_entrada_em_cena(&mut stream2);
     conferir_estado_no_fio(&cnf2, &mob2, &cenario.login);
     processo2.esperar_linha("result=em_cena");
     assert!(runtime.block_on(token_consumido(&setup, &token)));
@@ -249,7 +249,7 @@ fn processo_real_falha_de_abertura_nao_consome_token_para_nova_tentativa() {
         trocar_frame_e_manter(&processo2.login, frame_login_token(&cenario.login, &token));
     assert_eq!(aceito2.opcode, CNFAccountLogin::OPCODE.wire());
     processo2.esperar_linha("result=canal papel=verde source=banco");
-    let (cnf2, mob2) = selecionar_personagem(&mut stream2, 0);
+    let (cnf2, mob2) = ler_entrada_em_cena(&mut stream2);
     conferir_estado_no_fio(&cnf2, &mob2, &cenario.login);
     processo2.esperar_linha("result=em_cena");
     assert!(runtime.block_on(token_consumido(&setup, &token)));
@@ -345,7 +345,7 @@ fn processo_real_recusa_troca_para_canal_desabilitado_ou_incompativel() {
         trocar_frame_e_manter(&processo2.login, frame_login_token(&cenario.login, &token));
     assert_eq!(aceito2.opcode, CNFAccountLogin::OPCODE.wire());
     processo2.esperar_linha("result=canal papel=verde source=banco");
-    let (cnf2, mob2) = selecionar_personagem(&mut stream2, 0);
+    let (cnf2, mob2) = ler_entrada_em_cena(&mut stream2);
     conferir_estado_no_fio(&cnf2, &mob2, &cenario.login);
     processo2.esperar_linha("result=em_cena");
     assert_eq!(

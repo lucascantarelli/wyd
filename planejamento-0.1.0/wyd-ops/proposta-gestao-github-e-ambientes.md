@@ -159,7 +159,7 @@ Rulesets e branch protection estão disponíveis em repositório público no pla
 .github/
 ├── actions/
 │   ├── setup-rust/action.yml       # toolchain + cache
-│   ├── setup-node/action.yml       # node + npm cache
+│   ├── setup-uv/action.yml         # Python + uv + cache
 │   ├── docs-check/action.yml       # uv sync + CLI make doc-build
 │   └── coverage-verificação automática    # lê cobertura e falha abaixo de 85%
 └── workflows/

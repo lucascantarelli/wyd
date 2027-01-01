@@ -71,7 +71,7 @@
 
 ```text
 .github/
-├── workflows/ # ci.yml, pages.yml, release.yml, issue-status.yml
+├── workflows/ # ci.yml, _rust.yml, _cobertura.yml, _notificar.yml, pages.yml, release.yml, issue-status.yml
 └── actions/ # actions compostas
 wyd-ops/
 ├── *.Dockerfile # docs, server, admin e portal

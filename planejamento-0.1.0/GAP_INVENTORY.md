@@ -644,3 +644,23 @@ igual à inicial mais operações aceitas e estado intacto em `VersionConflict` 
   desligado, sem drop da mochila, item de morte 753/1726 em `Equip[13]`) e as RFs/§3/§5 deixam de
   afirmar drop/chance por faixa como regra atual; `lacunas.md` §45.3 tirou o item 753/1726 das
   pendências. Detalhes em `wyd-server/lacunas.md` §45.4.
+- **Suíte `--features pg` em PostgreSQL 18.7 descartável (`V`):** recriado do zero com migrations e
+  os sete seeds, `RUST_TEST_THREADS=1`: `lib` 595/595, `contrato` 12/12, `controle_tls` 6/6,
+  `sistema` 61/61 (inclui `restart_pg` 3/3) e `integracao` 31/31. Fixtures corrigidas para
+  acompanhar mudanças já em HEAD: rosto do Arch `face + 5 = 36` em `arch_pg`; `skill_bonus` sem a
+  skill 5 em `restart_pg`; `peek` em `trocar_frame_e_manter` e `ler_entrada_em_cena` para o login
+  com token auto-selecionado. Nessa rodada o `e2e` ficou 10/12 porque
+  `login_dois_canais::cliente_completa_login_nos_dois_canais_e_recusa_invalidos` e
+  `pin_sem_log::pin_nao_aparece_em_log_resposta_nem_rotulo` só semeavam o arquivo de contas, e o
+  login lê conta e PIN de `game.account` (`ContasPostgres`). `pre-commit run --all-files`: 12/12
+  hooks `Passed` (`RC=0`).
+- **Fixtures de login no banco e `e2e` 12/12 (`V`, 2027-01-01):** `login_dois_canais` e
+  `pin_sem_log` passaram a semear `portal.person`/`game.account`/`game.account_wallet` com
+  `preparar_conta_no_banco` (senha/PIN argon2id), passar `WYD_DB_URL_GAME` ao servidor filho e
+  limpar as linhas ao fim; `login_dois_canais` usa `teste01` e `teste02` (um por canal) e
+  `pin_sem_log` confere a persistência do PIN novo no banco. Contra banco `wyd_e2e_local` recriado
+  do zero (migrations e sete seeds) no PostgreSQL 17.12 do Compose e removido ao fim:
+  `cargo test -p wyd-server --features pg --test e2e -- --test-threads=1` = 12/12 verdes `RC=0`.
+- **Complexidade do respawn (`V`, decisão do operador em 2027-01-01):** manter o desenho atual
+  (travas curtas da cena `sessoes`→`mortos`, espera determinística HP 0→2, marcador de morto e
+  `save_de_penalidade` com item 753/1726 em `Equip[13]`), sem corte nem simplificação.

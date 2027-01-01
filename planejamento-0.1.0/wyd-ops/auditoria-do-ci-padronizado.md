@@ -4,7 +4,9 @@
 > Público: dono do produto, arquitetura, `wyd-ops` e agentes
 > Dono: frente `wyd-ops` (medição); o desenho do pipeline é de [`docs/planos/pipeline-ci-cd.md`](docs/planos/pipeline-ci-cd.md)
 > Base: `AGENTS.md` §7 e §9; `pipeline-ci-cd.md` §2–§5; `make doc-build`; os 9 workflows e as 10 actions compostas do `.github/`
-> Revisado em: 2026-12-09
+> Revisado em: 2026-12-09 (medidas históricas); reestruturação aplicada em 2027-01-01
+
+**Atualização 2027-01-01:** as medidas de §2 são do estado de 2026-12-09. A reestruturação de 2027-01-01 juntou `fmt`+`verify` no reusable `_rust.yml`, passou o `db-init` pela action `imagem`, adicionou `setup-uv`, barras e cartão de indicadores na notificação e o teste Node `ci-integridade`. Na simplificação seguinte, `build-binarios`/`binarios-linux` e a action `setup-node` foram removidos (`bots_carga` e `portal` compilam com cache; `portal` usa `actions/setup-node` direto) e `setup-rust` ficou com `salvar-cache`. O estado vigente fica em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `pipeline-ci-cd.md` §2/§3/§8.1 foram atualizados.
 
 **Estado:** auditoria medida em **2026-12-09**. As propostas P1 (aviso em reusable), P2 (grants do portal), P3 (cliente do PostgreSQL) e P4 (cobertura em reusable) foram aplicadas em **2026-12-09**; P5, P7 e P8 esperam decisão do dono e P6 tem veredito "não fazer". Nenhum verificação obrigatório, gatilho ou piso mudou com elas.
 

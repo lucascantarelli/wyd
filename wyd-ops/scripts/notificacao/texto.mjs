@@ -63,19 +63,35 @@ export function marcaDoJob(job) {
   return job.conclusao ? " ❌" : "";
 }
 
+/** Barra de cobertura em 10 blocos: o mesmo desenho no Markdown e no Slack. */
+export function barraDeCobertura(pct) {
+  const blocos = Math.max(0, Math.min(10, Math.round((Number(pct) / 100) * 10)));
+  return `${"█".repeat(blocos)}${"░".repeat(10 - blocos)}`;
+}
+
+/** Barra proporcional de duração contra o job mais lento (8 blocos). */
+export function barraDeDuracao(segundos, maximo) {
+  if (typeof segundos !== "number" || !maximo || maximo <= 0) return "";
+  const blocos = Math.max(1, Math.min(8, Math.round((segundos / maximo) * 8)));
+  return ` ${"▰".repeat(blocos)}${"▱".repeat(8 - blocos)}`;
+}
+
 export function coberturaEmTexto(cobertura) {
   if (!cobertura.length) return "—";
   return cobertura
-    .map((item) => `${item.crate} ${formatarPct(item.pct)}${item.escopo ? ` (${item.escopo})` : ""}`)
+    .map(
+      (item) =>
+        `${item.crate} ${formatarPct(item.pct)} ${barraDeCobertura(item.pct)}${item.escopo ? ` (${item.escopo})` : ""}`,
+    )
     .join(" · ");
 }
 
-/** Linha única do job: nome (com log), tempo e a marca só quando foge do normal. */
-function linhaDoJob(job) {
+/** Linha única do job: nome (com log), tempo, marca e barra contra o job mais lento. */
+function linhaDoJob(job, maxSegundos) {
   if (job.conclusao === "skipped") {
     return `• ${link(job.url, job.nome)} — pulado${job.motivo ? ` por \`${job.motivo}\`` : ""}`;
   }
-  return `• ${link(job.url, job.nome)} — ${formatarDuracao(job.segundos)}${marcaDoJob(job)}`;
+  return `• ${link(job.url, job.nome)} — ${formatarDuracao(job.segundos)}${marcaDoJob(job)}${barraDeDuracao(job.segundos, maxSegundos)}`;
 }
 
 /**
@@ -182,6 +198,9 @@ export function markdown(modelo) {
     "_Amostra: até 30 runs concluídos deste workflow na branch acima, contando este quando ele conclui; falha é só `failure` e `timed_out`. “Falha → próximo verde” é o intervalo desde a última falha que teve verde depois — uma ocorrência, não uma média._",
   );
   linhas.push(`🧮 **Cobertura de linha** ${coberturaEmTexto(cobertura)}`);
+  if (modelo.coberturaMedia !== null && modelo.coberturaMedia !== undefined) {
+    linhas.push(`📊 **Cobertura média** ${formatarPct(modelo.coberturaMedia)}`);
+  }
   if (dora.amostraEscopo === "padrão" && dora.amostraBranch) {
     linhas.push("");
     linhas.push(`_amostra de \`${dora.amostraBranch}\`, porque esta branch não tem histórico._`);
@@ -192,7 +211,7 @@ export function markdown(modelo) {
     linhas.push(`### ${grupo.nome}`);
     linhas.push("");
     linhas.push(subtituloDoGrupo(grupo));
-    for (const job of grupo.jobs) linhas.push(linhaDoJob(job));
+    for (const job of grupo.jobs) linhas.push(linhaDoJob(job, tempo.maxJobSegundos));
     linhas.push("");
   }
 
@@ -202,7 +221,7 @@ export function markdown(modelo) {
     linhas.push(`### ${jobs.semDominio.nome} ❌`);
     linhas.push("");
     linhas.push(subtituloDoGrupo(jobs.semDominio));
-    for (const job of jobs.semDominio.jobs) linhas.push(linhaDoJob(job));
+    for (const job of jobs.semDominio.jobs) linhas.push(linhaDoJob(job, tempo.maxJobSegundos));
     linhas.push("");
   }
 

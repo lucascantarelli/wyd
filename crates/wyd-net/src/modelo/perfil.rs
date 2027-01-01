@@ -55,6 +55,18 @@ impl PerfilDeRede {
         }
     }
 
+    /// Perfil medido com os dois tetos de conexão sobrescritos pelo chamador.
+    ///
+    /// Usar em dev/teste para elevar a população de bots; `medido()` continua
+    /// sendo o padrão de produção. Zero continua reprovado por [`Self::validar`].
+    #[must_use]
+    pub const fn com_limites(max_conexoes_por_ip: usize, max_conexoes_por_shard: usize) -> Self {
+        let mut perfil = Self::medido();
+        perfil.max_conexoes_por_ip = max_conexoes_por_ip;
+        perfil.max_conexoes_por_shard = max_conexoes_por_shard;
+        perfil
+    }
+
     /// Recusa parâmetros nulos que tornariam o limite inoperante.
     pub fn validar(&self) -> Result<(), Erro> {
         if self.taxa_por_segundo == 0 {
@@ -103,6 +115,20 @@ mod testes {
         assert_eq!(perfil.timeout_handshake_ms, 10_000);
         assert_eq!(perfil.timeout_ocioso_ms, 120_000);
         assert!(perfil.validar().is_ok());
+    }
+
+    #[test]
+    fn perfil_com_limites_preserva_o_resto_do_medido() {
+        let perfil = PerfilDeRede::com_limites(29, 29);
+        assert_eq!(perfil.max_conexoes_por_ip, 29);
+        assert_eq!(perfil.max_conexoes_por_shard, 29);
+        assert_eq!(perfil.taxa_por_segundo, 486);
+        assert_eq!(perfil.rajada, 493);
+        assert_eq!(perfil.timeout_handshake_ms, 10_000);
+        assert_eq!(perfil.timeout_ocioso_ms, 120_000);
+        assert!(perfil.validar().is_ok());
+        assert!(PerfilDeRede::com_limites(0, 29).validar().is_err());
+        assert!(PerfilDeRede::com_limites(29, 0).validar().is_err());
     }
 
     #[test]

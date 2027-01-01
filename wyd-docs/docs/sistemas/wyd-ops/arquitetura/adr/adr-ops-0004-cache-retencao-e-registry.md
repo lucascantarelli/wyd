@@ -14,7 +14,7 @@ Repositório público tem runners padrão gratuitos, mas cache de 10 GB por repo
 
 - Rust: `Swatinem/rust-cache` com chave por crate (poda automática), SHA pinado.
 - Cobertura: somente `coverage-summary.txt` e `lcov.info`, `retention-days: 7`; o HTML é gerado sob demanda.
-- Python: **sem cache de `uv` hoje** — o `gate-docs` executa a verificação de documentação sem cache de resolução; não há `actions/cache` nem `cache:` no `setup-python`.
+- Python: cache do `uv` via `actions/cache` com chave pelo `uv.lock` no action local `setup-uv`; o check `gate-docs` reutiliza as wheels baixadas.
 - Imagem: GHCR com `SHA` sempre, `develop` e `latest` em `develop`; Buildx com cache `type=gha`, `provenance` e `sbom`; bases por digest e Dependabot Docker/Docker Compose. Enquanto `main` estiver arquivada, `latest` acompanha `develop`; no release 0.1.0 a política migra para `main`. Imagem pública é gratuita; se virar privada, a cota de Packages se aplica.
 - Nenhum cache/artefato guarda segredo.
 

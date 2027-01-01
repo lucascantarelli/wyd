@@ -194,7 +194,7 @@ fn mortal_vira_arch_na_vaga_1_e_consome_pedra_e_sephirot() {
         .fetch_all(&pool)
         .await
         .expect("itens do Arch");
-        assert_eq!(itens_arch, vec![(0, 31), (79, 547)]);
+        assert_eq!(itens_arch, vec![(0, 36), (79, 547)]);
 
         let satelites: (i64, i64, i64, i64) = sqlx::query_as(
             "SELECT

@@ -75,7 +75,7 @@ Closes #
 
 - [ ] O documento dono foi atualizado na mesma entrega.
 - [ ] Contagens têm fonte, comando e data; nenhuma foi copiada de outro documento.
-- [ ] Links relativos resolvem e o `gate-docs` passa.
+- [ ] Links relativos resolvem e o check `gate-docs` passa.
 - [ ] ADR só foi criado se houver decisão registrada com "como verificar".
 
 ## 📊 Métricas e observabilidade

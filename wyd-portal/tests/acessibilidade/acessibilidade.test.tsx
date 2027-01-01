@@ -19,7 +19,8 @@ vi.mock("next/link", async () => {
 	};
 });
 
-import { ApiForm, ActionButton } from "@/componentes/api-form";
+import NotFound from "@/app/not-found";
+import { ActionButton, ApiForm } from "@/componentes/api-form";
 import { CheckField, Field, SubmitButton } from "@/componentes/form";
 import { LoginForm } from "@/componentes/login-form";
 import { LogoutButton } from "@/componentes/logout-button";
@@ -28,7 +29,6 @@ import { RegisterForm } from "@/componentes/register-form";
 import { ResetForm } from "@/componentes/reset-form";
 import { ThemeToggle } from "@/componentes/theme-toggle";
 import { VerifyForm } from "@/componentes/verify-form";
-import NotFound from "@/app/not-found";
 
 const css = readFileSync(
 	fileURLToPath(new URL("../../src/app/globals.css", import.meta.url)),

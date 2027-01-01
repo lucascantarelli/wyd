@@ -36,7 +36,7 @@ fn perfil_pequeno(
     }
 }
 
-fn subir(perfil: PerfilDeRede) -> (String, Arc<Metricas>) {
+pub(super) fn subir(perfil: PerfilDeRede) -> (String, Arc<Metricas>) {
     let metricas = Arc::new(Metricas::novas());
     let rede = RedeCpsock::com_perfil(perfil, metricas.clone()).expect("perfil válido");
     let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
@@ -56,7 +56,7 @@ fn subir(perfil: PerfilDeRede) -> (String, Arc<Metricas>) {
     (endereco, metricas)
 }
 
-fn conectar(endereco: &str) -> TcpStream {
+pub(super) fn conectar(endereco: &str) -> TcpStream {
     let stream = TcpStream::connect(endereco).expect("conecta");
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
@@ -64,7 +64,7 @@ fn conectar(endereco: &str) -> TcpStream {
     stream
 }
 
-fn espera_fim(mut stream: TcpStream) {
+pub(super) fn espera_fim(mut stream: TcpStream) {
     let mut buf = [0u8; 1];
     match stream.read(&mut buf) {
         Ok(0) => {}
@@ -89,7 +89,7 @@ fn abrir_login(endereco: &str) -> TcpStream {
     stream
 }
 
-fn espera_conexoes_abertas(metricas: &Metricas, esperadas: usize) {
+pub(super) fn espera_conexoes_abertas(metricas: &Metricas, esperadas: usize) {
     let marca = format!("wyd_net_connections_open {esperadas}");
     let prazo = Instant::now() + Duration::from_secs(5);
     while Instant::now() < prazo {

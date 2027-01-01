@@ -52,7 +52,7 @@
 2. **mTLS obrigatório sem flag.** Se o código do servidor exigir certificado e o Compose não receber o material na mesma entrega, o controle para de subir ou de atender no dev. Código e material de `wyd-ops` precisam entrar juntos; não há caminho "HTTP até depois".
 3. **Issue #443 não representa o estado real.** Está fechada como concluída com o DoD desmarcado. Retomar sem corrigir o estado deixa o registro falso; reabrir ou comentar exige autorização explícita de escrita no GitHub.
 4. **O plano/ADR citam um compose que não existe.** Ao retomar, a referência a `docker-compose.dev.yml` deve ser corrigida para `docker-compose.yml`/`docker-compose.override.yml` na documentação dona.
-5. **O gate está fora desta passada.** O corpo da issue #443 cita `make gate-fast`; o plano §8 não cita o gate. Por instrução do dono, o gate não é executado nem alterado aqui.
+5. **O antigo gate de domínios foi removido em 2027-01-01.** O corpo da issue #443 cita `make gate-fast`, comando que não existe mais; o plano §8 também não cita gate. Nada de gate é executado nem alterado aqui.
 
 ## 4. Opções de retomada
 

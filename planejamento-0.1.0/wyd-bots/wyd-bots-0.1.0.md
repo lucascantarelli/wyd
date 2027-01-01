@@ -113,6 +113,7 @@ não repete número.
 | [`requisitos.md`](docs/specs/requisitos.md) | contrato de cenário e de relatório |
 | [`proposta-decisoes-bots.md`](docs/proposta-decisoes-bots.md) | registro das decisões `Q-BOT-*` |
 | [`populacao-de-bots-e-ia.md`](docs/planos/populacao-de-bots-e-ia.md) | análise de viabilidade, respostas de 2027-01-01, escopo aceito, bloqueios, resoluções, terceiros, IA local e fases `B7`–`B12`/`S-BOT-0`/`S-BOT-1` |
+| [`b7-sessao-cpsock.md`](docs/planos/b7-sessao-cpsock.md) | plano executável de `B7` em fatias `B7.1`–`B7.6`, com ordem, testes em loopback e critérios de aceite |
 | [`modulos.md`](../../wyd-docs/docs/sistemas/wyd-bots/modulos.md) | módulos e manual de uso da CLI |
 
 ## 6. Como verificar

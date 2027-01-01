@@ -49,63 +49,6 @@ vi.mock("next/link", async () => {
 	};
 });
 
-import { ApiForm, ActionButton } from "@/componentes/api-form";
-import {
-	CheckField,
-	Field,
-	FormStatus,
-	messageOf,
-	postJson,
-	safeNext,
-	SubmitButton,
-} from "@/componentes/form";
-import { LoginForm } from "@/componentes/login-form";
-import { LogoutButton } from "@/componentes/logout-button";
-import { RecoverForm } from "@/componentes/recover-form";
-import { RegisterForm } from "@/componentes/register-form";
-import { ResetForm } from "@/componentes/reset-form";
-import { ThemeToggle } from "@/componentes/theme-toggle";
-import { VerifyForm } from "@/componentes/verify-form";
-
-import AccountPage from "@/app/conta/page";
-import AccountSection, {
-	generateMetadata as accountSectionMetadata,
-} from "@/app/conta/[secao]/page";
-import { Consentimentos } from "@/app/conta/[secao]/_components/consentimentos";
-import { ContasDeJogo } from "@/app/conta/[secao]/_components/personagens";
-import { Sessoes } from "@/app/conta/[secao]/_components/seguranca";
-
-import AtlasPage from "@/app/atlas/page";
-import SearchPage from "@/app/busca/page";
-import RegisterPage from "@/app/cadastro/page";
-import DownloadPage from "@/app/download/page";
-import LoginPage from "@/app/login/page";
-import NotFound from "@/app/not-found";
-import RecoverPage from "@/app/recuperar/page";
-import ResetPage from "@/app/redefinir/page";
-import VerifyPage from "@/app/verificar/page";
-import Home from "@/app/page";
-import NewsPage from "@/app/noticias/page";
-import NewsItem from "@/app/noticias/[slug]/page";
-import RankingsPage from "@/app/rankings/page";
-import WikiPage from "@/app/wydpedia/page";
-import GuidePage from "@/app/wydpedia/[slug]/page";
-import ItemPage from "@/app/wydpedia/item/[id]/page";
-import CharacterPage, {
-	generateMetadata as characterMetadata,
-} from "@/app/personagem/[id]/page";
-import {
-	PerfilCabecalho,
-	instanteUTC,
-} from "@/app/personagem/[id]/_components/cabecalho";
-import { EquipamentoCartao } from "@/app/personagem/[id]/_components/equipamento";
-import { HabilidadesCartao } from "@/app/personagem/[id]/_components/habilidades";
-
-import RootLayout from "@/app/layout.jsx";
-import robots from "@/app/robots";
-import { money as moneyAdmin } from "@/app/admin/_components/format";
-
-import AdminPage from "@/app/admin/[[...secao]]/page";
 import { AccountDetail } from "@/app/admin/_components/account-detail";
 import { Accounts } from "@/app/admin/_components/accounts";
 import { Channels } from "@/app/admin/_components/channels";
@@ -116,6 +59,7 @@ import {
 } from "@/app/admin/_components/cms";
 import { Config } from "@/app/admin/_components/config";
 import { Economy } from "@/app/admin/_components/economy";
+import { money as moneyAdmin } from "@/app/admin/_components/format";
 import { Logs } from "@/app/admin/_components/logs";
 import { MarketAdmin } from "@/app/admin/_components/market";
 import { Monitoring } from "@/app/admin/_components/monitoring";
@@ -123,20 +67,71 @@ import { Overview } from "@/app/admin/_components/overview";
 import { Players } from "@/app/admin/_components/players";
 import { Security } from "@/app/admin/_components/security";
 import { Shell } from "@/app/admin/_components/shell";
-
-import MarketPage from "@/app/mercado/[[...secao]]/page";
+import AdminPage from "@/app/admin/[[...secao]]/page";
+import AtlasPage from "@/app/atlas/page";
+import SearchPage from "@/app/busca/page";
+import RegisterPage from "@/app/cadastro/page";
+import { Consentimentos } from "@/app/conta/[secao]/_components/consentimentos";
+import { ContasDeJogo } from "@/app/conta/[secao]/_components/personagens";
+import { Sessoes } from "@/app/conta/[secao]/_components/seguranca";
+import AccountSection, {
+	generateMetadata as accountSectionMetadata,
+} from "@/app/conta/[secao]/page";
+import AccountPage from "@/app/conta/page";
+import DownloadPage from "@/app/download/page";
+import RootLayout from "@/app/layout.jsx";
+import LoginPage from "@/app/login/page";
 import { AnuncioDetalhe } from "@/app/mercado/[[...secao]]/_components/anuncio";
 import { Avisos } from "@/app/mercado/[[...secao]]/_components/avisos";
 import { Carteira } from "@/app/mercado/[[...secao]]/_components/carteira";
 import { Entrar } from "@/app/mercado/[[...secao]]/_components/entrar";
 import { MercadoLista } from "@/app/mercado/[[...secao]]/_components/lista";
 import { MeusAnuncios } from "@/app/mercado/[[...secao]]/_components/meus-anuncios";
+import MarketPage from "@/app/mercado/[[...secao]]/page";
+import NotFound from "@/app/not-found";
+import NewsItem from "@/app/noticias/[slug]/page";
+import NewsPage from "@/app/noticias/page";
+import Home from "@/app/page";
+import {
+	instanteUTC,
+	PerfilCabecalho,
+} from "@/app/personagem/[id]/_components/cabecalho";
+import { EquipamentoCartao } from "@/app/personagem/[id]/_components/equipamento";
+import { HabilidadesCartao } from "@/app/personagem/[id]/_components/habilidades";
+import CharacterPage, {
+	generateMetadata as characterMetadata,
+} from "@/app/personagem/[id]/page";
+import RankingsPage from "@/app/rankings/page";
+import RecoverPage from "@/app/recuperar/page";
+import ResetPage from "@/app/redefinir/page";
+import robots from "@/app/robots";
+import VerifyPage from "@/app/verificar/page";
+import GuidePage from "@/app/wydpedia/[slug]/page";
+import ItemPage from "@/app/wydpedia/item/[id]/page";
+import WikiPage from "@/app/wydpedia/page";
+import { ActionButton, ApiForm } from "@/componentes/api-form";
+import {
+	CheckField,
+	Field,
+	FormStatus,
+	messageOf,
+	postJson,
+	SubmitButton,
+	safeNext,
+} from "@/componentes/form";
+import { LoginForm } from "@/componentes/login-form";
+import { LogoutButton } from "@/componentes/logout-button";
+import { RecoverForm } from "@/componentes/recover-form";
+import { RegisterForm } from "@/componentes/register-form";
+import { ResetForm } from "@/componentes/reset-form";
+import { ThemeToggle } from "@/componentes/theme-toggle";
+import { VerifyForm } from "@/componentes/verify-form";
 
 import {
 	type Resposta,
-	type Upstream,
 	rotas,
 	subirUpstream,
+	type Upstream,
 } from "../comum/upstream";
 
 let upstream: Upstream;

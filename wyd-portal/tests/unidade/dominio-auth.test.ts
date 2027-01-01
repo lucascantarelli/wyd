@@ -53,7 +53,7 @@ vi.mock("@/auth/password", () => ({
 	burnPasswordCheck: (...args: unknown[]) => m.burnCheck(...(args as [string])),
 }));
 
-import { SignJWT, jwtVerify } from "jose";
+import { jwtVerify, SignJWT } from "jose";
 
 import { DomainError } from "@/dominio/erro";
 

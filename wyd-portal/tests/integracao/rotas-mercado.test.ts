@@ -43,18 +43,17 @@ vi.mock("@/aplicacao/caso_de_uso/mercado", () => ({
 }));
 
 import { DomainError } from "@/dominio/erro";
-
-import { POST as fechar } from "../../src/app/api/mercado/fechar/route";
-import {
-	POST as anunciosPost,
-	GET as anunciosGet,
-} from "../../src/app/api/mercado/anuncios/route";
 import { POST as comprar } from "../../src/app/api/mercado/anuncios/[id]/comprar/route";
 import { POST as lance } from "../../src/app/api/mercado/anuncios/[id]/lance/route";
+import {
+	GET as anunciosGet,
+	POST as anunciosPost,
+} from "../../src/app/api/mercado/anuncios/route";
 import { POST as ocultar } from "../../src/app/api/mercado/avaliacoes/[id]/ocultar/route";
 import { POST as avaliacoes } from "../../src/app/api/mercado/avaliacoes/route";
 import { POST as decidir } from "../../src/app/api/mercado/disputas/[id]/decidir/route";
 import { POST as disputas } from "../../src/app/api/mercado/disputas/route";
+import { POST as fechar } from "../../src/app/api/mercado/fechar/route";
 import {
 	GET as notificacoesGet,
 	POST as notificacoesPost,

@@ -30,8 +30,8 @@ use wyd_protocol::PROTOCOL_VERSION;
 
 use super::login_comum::{
     abrir_pool, campo_da_linha, enviar_login_e_ler_ate_fechar, frame_action, frame_login_token,
-    frame_whisper, ler_resposta, runtime, selecionar_personagem, sessao_por_conta, trocar_e_manter,
-    trocar_frame_e_manter, url_setup, url_wyd_game, SENHA,
+    frame_whisper, ler_entrada_em_cena, ler_resposta, runtime, selecionar_personagem,
+    sessao_por_conta, trocar_e_manter, trocar_frame_e_manter, url_setup, url_wyd_game, SENHA,
 };
 use super::sessao_pg::{limpar, posicao_personagem, semear, Cenario};
 
@@ -1021,7 +1021,7 @@ fn processo_real_troca_de_canal_reloga_no_canal_2_com_mesmo_personagem() {
     );
     assert_eq!(aceito2.opcode, CNFAccountLogin::OPCODE.wire());
     processo2.esperar_linha("result=canal papel=verde source=banco");
-    let (cnf2, mob2) = selecionar_personagem(&mut stream2, 0);
+    let (cnf2, mob2) = ler_entrada_em_cena(&mut stream2);
     conferir_estado_no_fio(&cnf2, &mob2, &cenario.login);
     processo2.esperar_linha("result=em_cena");
 
@@ -1076,7 +1076,7 @@ fn processo_real_troca_de_canal_reloga_no_canal_2_com_mesmo_personagem() {
     );
     assert_eq!(aceito3.opcode, CNFAccountLogin::OPCODE.wire());
     processo1.esperar_linha("result=canal papel=normal source=banco");
-    let (cnf3, mob3) = selecionar_personagem(&mut stream1b, 0);
+    let (cnf3, mob3) = ler_entrada_em_cena(&mut stream1b);
     conferir_estado_no_fio(&cnf3, &mob3, &cenario.login);
     processo1.esperar_linha("result=em_cena");
 

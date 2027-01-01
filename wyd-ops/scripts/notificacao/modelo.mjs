@@ -53,21 +53,16 @@ export const SEM_DOMINIO = "Sem domínio";
 export const DOMINIOS = [
   {
     nome: "Código",
-    // `stable /` é o `code-stable.yml` (suíte do crate na toolchain stable), outro run
-    // que publica o aviso.
+    // `verify` é o chamador do reusable `_rust.yml` (check `verify / <crate>`);
+    // `stable /` é o `code-stable.yml` (suíte na toolchain stable), outro run que
+    // publica o aviso.
     prefixos: [
-      "fmt /",
-      "clippy+unit /",
-      // `launcher /` é o job Windows que compila a janela Tauri e publica o
-      // executável do jogador; entrou com o launcher em 2026-12-04.
-      "launcher /",
-      "esqueleto /",
-      "cli /",
-      "testes /",
-      "stable /",
-      "bots /",
-      "portal /",
+      "verify",
+      "scripts",
       "cobertura",
+      "bots /",
+      "launcher /",
+      "stable /",
       "gate-code",
     ],
   },
@@ -82,8 +77,7 @@ export const DOMINIOS = [
     nome: "Segurança",
     prefixos: [
       "audit e deny",
-      "dependências do portal",
-      "política de pin",
+      "portal /",
       "revisão de dependência",
       "lint de workflows",
       "gate-security",
@@ -94,7 +88,7 @@ export const DOMINIOS = [
     // `frescor das imagens base` é o único job do `images.yml` (o semanal de digest).
     prefixos: ["construir e publicar", "frescor das imagens base", "wyd-server", "wyd-admin", "wyd-portal"],
   },
-  { nome: "Publicação", prefixos: ["publicar no GitHub Pages", "publicar site"] },
+  { nome: "Publicação", prefixos: ["publicar no GitHub Pages"] },
   // `deriva de rótulo` é o único job do `labels.yml` (sentinela do catálogo de `AREAS`).
   { nome: "Rótulos", prefixos: ["deriva de rótulo"] },
 ];
@@ -247,6 +241,13 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
   const cobertura = (dados.cobertura ?? []).filter(
     (item) => Number.isFinite(item.pct) && item.pct > 0,
   );
+  const coberturaMedia = cobertura.length
+    ? arredondar(cobertura.reduce((soma, item) => soma + item.pct, 0) / cobertura.length)
+    : null;
+  const maxJobSegundos = detalhados.reduce(
+    (maior, job) => (typeof job.segundos === "number" && job.segundos > maior ? job.segundos : maior),
+    0,
+  );
 
   return {
     // Job sem domínio reprova o run, e o `notificar` sai 1 por isso: o relatório não
@@ -269,6 +270,7 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
       pipelineSegundos,
       consumoSegundos,
       paralelismo,
+      maxJobSegundos: maxJobSegundos || null,
     },
     jobs: {
       total: executados.length,
@@ -292,6 +294,7 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
       leadCommit: commit?.sha ? commit.sha.slice(0, 7) : null,
     },
     cobertura,
+    coberturaMedia,
     geradoEm: agora.toISOString(),
   };
 }

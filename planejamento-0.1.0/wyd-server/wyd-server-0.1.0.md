@@ -148,6 +148,8 @@ As medições de módulo, teste e canal estão na §2 do
 | [`esqueleto-de-ponta-a-ponta.md`](docs/planos/esqueleto-de-ponta-a-ponta.md) | qual fatia prova qual canal |
 | [`metricas.md`](docs/planos/metricas.md) | medição do planejamento e do crate |
 | [`plano-de-testes.md`](docs/planos/plano-de-testes.md) | alvos e o que cada teste prova |
+| [`s-bot-0-limite-de-rede.md`](docs/planos/s-bot-0-limite-de-rede.md) | plano executável `S-BOT-0`: variáveis, pontos de código, testes e aceite do limite CPSock |
+| [`s-bot-1-contratos-de-fio.md`](docs/planos/s-bot-1-contratos-de-fio.md) | plano executável `S-BOT-1`: contratos de fio por família, captura/golden e provas em loopback |
 | [`endpoint-de-captura.md`](docs/specs/endpoint-de-captura.md) | contrato do ECAP |
 | [`requisitos.md`](docs/specs/requisitos.md) | requisitos `RF-SRV` e `RNF-SRV` |
 | [`lacunas.md`](lacunas.md) | registro de lacuna e decisão |

@@ -17,27 +17,30 @@ description: Mexe em workflow, action composta, imagem GHCR ou rollback do WYD s
 
 ## Passos
 
-1. **Um workflow por gatilho**: `ci.yml` concentra os domínios como estágios (`fmt`, `clippy+unit`,
-   `cobertura`, `pg`, `gate-docs`, `audit e deny`, `gate-security`, `imagem-docs`); `pages.yml` publica,
-   `code-stable.yml` e `images.yml` são sentinelas agendadas, `release.yml` assina e `issue-status.yml`
-   mexe em label. Não crie arquivo por domínio; o CI vive em `ci.yml` e nos workflows próprios.
-2. **Permissões mínimas** no topo (`permissions:`) e por job; nada de `write-all`.
-3. **Action fixada por SHA** com comentário da versão; action nova é decisão, não conveniência.
-4. **Verificação de documentação em um ponto só**: job que verifica documentação usa `make doc-build`,
-   não comando novo inventado no YAML.
-5. **Imagem**: `build:` não entra no Compose base; `docker-compose.override.yml` traz build, `:dev` e
-   `restart: "no"`, e `docker-compose.monitoring.yml` é opt-in.
-6. **Rollback** se prova contra tag existente: `TAG=<sha> docker compose up -d --no-build` servindo
- HTTP 200; use `TAG=<sha> docker compose up -d --no-build`.
-7. **Segredo** só em secret do repositório/ambiente; nunca em workflow, log ou documento.
+1. **Workflow por gatilho**: `ci.yml` concentra as verificações (`verify` via `_rust.yml`,
+   `scripts / wyd-ops`, `cobertura`, `bots / carga de processo`, `launcher /`, `pg /`, `dr /`,
+   `gate-docs`, `audit e deny`, `portal / F1–F11`, `gate-security`, `imagem-docs`); `pages.yml`
+   publica; `code-stable.yml`/`images.yml` são sentinelas; `release.yml` (tag) assina;
+   `issue-status.yml` mexe em label. Não crie workflow por área. `gate-docs` e `gate-security` são
+   nomes de checks do ruleset, não gate de domínios (removido em 2027-01-01).
+2. **Permissões e pins**: `permissions:` mínimo no topo e por job, sem `write-all`; action por SHA
+   com versão comentada; action nova é decisão.
+3. **Documentação e ambiente**: docs usam `docs-check`/`make doc-build`, sem comando novo no YAML;
+   `setup-uv` centraliza Python/uv; `portal` usa `actions/setup-node` direto (Node 26, cache npm);
+   `setup-rust` usa `crate`/`chave-compartilhada`; PR só restaura e `salvar-cache: "false"` desliga
+   a gravação.
+4. **Imagem e rollback**: `build:` fora do Compose base; `docker-compose.override.yml` traz build,
+   `:dev` e `restart: "no"`; `docker-compose.monitoring.yml` é opt-in. Rollback: use
+   `TAG=<sha> docker compose up -d --no-build` e confira HTTP 200.
+5. **Segredo**: só em secret do repositório/ambiente; nunca em workflow, log ou documento.
 
 ## Como verificar
 
 ```bash
-make doc-build # build estrito do site: links e âncoras (sem Docker)
-gh run list --workflow=ci.yml --limit 3           # actionlint roda aqui, no job `workflow-lint`
+make doc-build
+gh run list --workflow=ci.yml --limit 3
 gh run list --workflow=images.yml --limit 3
-curl -sI http://127.0.0.1:8080/ | head -1         # após subir a tag
+curl -sI http://127.0.0.1:8080/ | head -1
 ```
 
 ## Quando parar e perguntar

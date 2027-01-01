@@ -1,15 +1,9 @@
 name: setup-rust
-description: Instala a toolchain padrão (ou a informada) e restaura o cache do workspace.
+description: Instala a toolchain Rust e restaura o cache do workspace.
 
 inputs:
   crate:
-    description: >-
-      Mantido para compatibilidade com os chamadores; com o workspace único (ADR-OPS-0001) o
-      cache é sempre o `target/` da raiz. Ignorado pelo cache.
-    required: false
-    default: ""
-  path:
-    description: Mantido por compatibilidade; ignorado pelo cache.
+    description: Pacote ou segmento usado como chave de cache; vazio usa o id do job.
     required: false
     default: ""
   toolchain:
@@ -17,18 +11,19 @@ inputs:
     required: false
     default: "1.100.1"
   chave-compartilhada:
-    description: >-
-      Segmento da chave de cache que substitui o id do job. Use um valor por entrada de matriz; sem
-      valor, a chave é a do job.
+    description: Segmento da chave de cache que substitui o id do job (ex. chave por crate).
     required: false
     default: ""
+  salvar-cache:
+    description: Use "false" para só restaurar o cache (ex. job diário stable).
+    required: false
+    default: "true"
 
 runs:
   using: composite
   steps:
     # A versão padrão também está em rust-toolchain.toml; o input explícito garante
-    # que o job não dependa do toolchain pré-instalado no runner. O job noturno
-    # passa `stable` para antecipar quebra sem alterar o check do PR.
+    # que o job não dependa do toolchain pré-instalado no runner.
     - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
       with:
         toolchain: ${{ inputs.toolchain }}
@@ -40,8 +35,7 @@ runs:
       with:
         workspaces: . -> target
         cache-on-failure: false
-        # Vazio o action usa o id do job (o `shared-key` substitui esse segmento, não o
-        # acompanha). Preenchido, cada entrada de matriz ganha a própria
-        # chave — sem isso, seis jobs salvam na mesma chave e a primeira gravação decide o
-        # conteúdo que todos restauram.
-        shared-key: ${{ inputs.chave-compartilhada }}
+        # Sem chave, o action usa o id do job; em matriz, passe `chave-compartilhada` ou `crate`.
+        shared-key: ${{ inputs.chave-compartilhada != '' && inputs.chave-compartilhada || inputs.crate }}
+        # PR nunca grava; `salvar-cache: "false"` desliga a gravação também fora de PR.
+        save-if: ${{ inputs.salvar-cache == 'true' && github.event_name != 'pull_request' }}

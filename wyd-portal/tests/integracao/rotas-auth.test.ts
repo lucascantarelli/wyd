@@ -27,14 +27,13 @@ vi.mock("@/adaptadores/saida/gateway/portal", () => ({
 }));
 
 import { DomainError } from "@/dominio/erro";
-
-import { GET as healthGet } from "../../src/app/api/health/route";
 import { POST as login } from "../../src/app/api/auth/login/route";
 import { POST as logout } from "../../src/app/api/auth/logout/route";
 import { POST as recover } from "../../src/app/api/auth/recover/route";
 import { POST as register } from "../../src/app/api/auth/register/route";
 import { POST as reset } from "../../src/app/api/auth/reset/route";
 import { POST as verify } from "../../src/app/api/auth/verify/route";
+import { GET as healthGet } from "../../src/app/api/health/route";
 
 beforeEach(() => {
 	vi.clearAllMocks();

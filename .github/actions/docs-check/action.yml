@@ -1,26 +1,25 @@
 name: docs-check
-description: Instala o uv e executa o build estrito do site Zensical em wyd-docs (link e âncora).
+description: Instala Python/uv pelo action local, sincroniza wyd-docs e executa o build estrito do Zensical (link e âncora).
 
 inputs:
-  python:
-    description: Executável do Python usado para instalar o uv.
+  python-version:
+    description: Versão de Python usada pelo projeto wyd-docs.
     required: false
-    default: python
+    default: "3.15"
 
 runs:
   using: composite
   steps:
-    # O uv vem do pip com versão fixa: dispensa action de terceiro e mantém a
-    # resolução de dependências igual à do `uv.lock`.
-    - name: Instalar uv
-      shell: bash
-      run: '"${{ inputs.python }}" -m pip install --disable-pip-version-check "uv==0.11.26"'
+    # A instalação de Python, uv e cache mora em `setup-uv`: um dono só para o
+    # ambiente Python dos workflows, sem duplicar pip install de uv em cada job.
+    - uses: ./.github/actions/setup-uv
+      with:
+        python-version: ${{ inputs.python-version }}
+        projeto: wyd-docs
 
     # O mesmo build de `make doc-build`: Zensical --strict reprova link quebrado e
     # âncora inexistente. Não há gate de domínios do `wyd-ops` (removido em 2027-01-01).
     - name: Verificação do site (Zensical strict)
       shell: bash
       working-directory: wyd-docs
-      run: |
-        uv sync --frozen
-        uv run --frozen zensical build --clean --strict
+      run: uv run --frozen zensical build --clean --strict

@@ -89,7 +89,7 @@ rust-cov-html:
 
 # doc-build: documentação (skill: escrever-documentacao) — monta o site com o Zensical
 # Ambiente local: cd wyd-docs && uv run zensical build --clean --strict
-# Ambiente de CI/Precommit: o job `gate-docs` roda o mesmo build
+# Ambiente de CI/Precommit: o check obrigatório `gate-docs` (job `verificar`) roda o mesmo build
 # O site tem projeto uv próprio (`wyd-docs/pyproject.toml` + `uv.lock`), sem depender do CLI
 # `wyd-ops`. `strict = true` reprova link quebrado e âncora inexistente: o site valida a si mesmo.
 doc-build:

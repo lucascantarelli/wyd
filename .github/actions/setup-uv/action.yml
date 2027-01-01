@@ -1,0 +1,54 @@
+name: setup-uv
+description: Instala a versão de Python pedida, o uv fixado, restaura o cache do uv e, quando pedido, sincroniza um projeto com o lockfile.
+
+inputs:
+  python-version:
+    description: Versão de Python instalada antes do uv.
+    required: false
+    default: "3.15"
+  uv-version:
+    description: Versão do uv instalada pelo pip.
+    required: false
+    default: "0.11.26"
+  projeto:
+    description: Caminho do projeto uv a sincronizar (vazio só instala Python e uv).
+    required: false
+    default: ""
+  frozen:
+    description: Use true para prender a resolução ao uv.lock.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # O Python vem antes porque o projeto declara requires-python; sem ele o uv sync
+    # morre com "No interpreter found" num runner que não traz a versão.
+    - name: Instalar Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Instalar uv
+      shell: bash
+      run: python -m pip install --disable-pip-version-check "uv==${{ inputs.uv-version }}"
+
+    # Cache pelo uv.lock de qualquer projeto da árvore: um lock novo invalida, os
+    # demais jobs reaproveitam as wheels já baixadas.
+    - name: Cache do uv
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/uv
+        key: uv-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}
+        restore-keys: uv-${{ runner.os }}-
+
+    - name: Sincronizar o projeto uv
+      if: inputs.projeto != ''
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ "${{ inputs.frozen }}" = "true" ]; then
+          uv sync --project "${{ inputs.projeto }}" --frozen
+        else
+          uv sync --project "${{ inputs.projeto }}"
+        fi

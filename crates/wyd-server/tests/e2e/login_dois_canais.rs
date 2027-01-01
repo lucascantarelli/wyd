@@ -18,7 +18,7 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
@@ -33,8 +33,9 @@ use wyd_protocol::wire::opcode::Opcode;
 use wyd_protocol::PROTOCOL_VERSION;
 
 use super::login_comum::{
-    campo_da_linha, enviar_sonda_selecao_sem_resposta, frame_login, montar_login, trocar,
-    trocar_e_manter, ARRANQUE, CONTA, CORPO_CNF, SENHA,
+    abrir_pool, campo_da_linha, enviar_sonda_selecao_sem_resposta, frame_login,
+    limpar_conta_no_banco, montar_login, preparar_conta_no_banco, runtime, trocar, trocar_e_manter,
+    url_setup, url_wyd_game, ARRANQUE, CONTA, CORPO_CNF, SENHA,
 };
 use super::tls_comum::{configuracao_padrao, requisitar_tls, CaminhosTls, MaterialTls};
 
@@ -53,7 +54,7 @@ struct Servidor {
 }
 
 impl Servidor {
-    fn subir(canal: i16, contas: &Path, tls: &CaminhosTls, material: &MaterialTls) -> Self {
+    fn subir(canal: i16, dsn: &str, tls: &CaminhosTls, material: &MaterialTls) -> Self {
         let _guard = ARRANQUE
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -69,7 +70,7 @@ impl Servidor {
             .env("WYD_SERVER_CONTROL_TLS_CERT", &tls.server_cert)
             .env("WYD_SERVER_CONTROL_TLS_KEY", &tls.server_key)
             .env("WYD_SERVER_CONTROL_TLS_CA", &tls.ca)
-            .env("WYD_SERVER_ACCOUNTS", contas)
+            .env("WYD_DB_URL_GAME", dsn)
             .env(
                 "WYD_SERVER_FEATURES",
                 "login,game,metrics,control,-delivery",
@@ -190,18 +191,8 @@ impl Drop for PastaTemporaria {
     }
 }
 
-fn preparar_contas() -> (PastaTemporaria, PathBuf) {
-    let dir = std::env::temp_dir().join(format!("wyd-login-canais-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("temp");
-    let contas = dir.join("contas.dev");
-    let hash = wyd_server::adaptador::saida::arquivo::hash_de_senha(SENHA).expect("hash");
-    std::fs::write(&contas, format!("{CONTA}:{hash}\n")).expect("contas");
-    (PastaTemporaria(dir), contas)
-}
-
-fn provar_credenciais(endereco: &str, canal: &str) {
-    let senha_errada = trocar(endereco, CONTA, "errada1234");
+fn provar_credenciais(endereco: &str, canal: &str, conta: &str) {
+    let senha_errada = trocar(endereco, conta, "errada1234");
     assert_eq!(
         senha_errada.opcode,
         Opcode::AlreadyPlaying.wire(),
@@ -227,7 +218,7 @@ fn provar_credenciais(endereco: &str, canal: &str) {
     );
     assert!(conta_inexistente.conexao_aberta, "{canal}");
 
-    let (aceito, mut sessao) = trocar_e_manter(endereco, CONTA, SENHA);
+    let (aceito, mut sessao) = trocar_e_manter(endereco, conta, SENHA);
     assert_eq!(
         aceito.opcode,
         Opcode::CNFAccountLogin.wire(),
@@ -241,7 +232,7 @@ fn provar_credenciais(endereco: &str, canal: &str) {
     );
     assert_eq!(
         &aceito.pacote[HEADER_SIZE + 1888..HEADER_SIZE + 1895],
-        b"teste01",
+        conta.as_bytes(),
         "{canal}: nome da conta no corpo medido"
     );
     assert!(
@@ -461,17 +452,33 @@ fn provar_estados_invalidos(endereco: &str, canal: &str) {
 
 #[test]
 fn cliente_completa_login_nos_dois_canais_e_recusa_invalidos() {
-    let (_pasta, contas) = preparar_contas();
+    let Some(base) = url_setup() else {
+        eprintln!(
+            "WYD_SERVER_TEST_URL/WYD_DB_TEST_DSN ausente: e2e login dois canais não executado"
+        );
+        return;
+    };
+    let runtime = runtime();
+    let pool = abrir_pool(&runtime, &base);
+    let dsn = url_wyd_game(&base);
+    let senha_hash = wyd_server::adaptador::saida::arquivo::hash_de_senha(SENHA).expect("hash");
+    let contas = [
+        preparar_conta_no_banco(&runtime, &pool, CONTA, &senha_hash, None),
+        preparar_conta_no_banco(&runtime, &pool, "teste02", &senha_hash, None),
+    ];
     let material = MaterialTls::padrao();
     let certs =
         PastaTemporaria(std::env::temp_dir().join(format!("wyd-login-tls-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&certs.0);
     let tls = material.escrever_em(&certs.0);
-    let mut canal_1 = Servidor::subir(1, &contas, &tls, &material);
-    let mut canal_2 = Servidor::subir(2, &contas, &tls, &material);
+    let mut canal_1 = Servidor::subir(1, &dsn, &tls, &material);
+    let mut canal_2 = Servidor::subir(2, &dsn, &tls, &material);
 
-    for (rotulo, endereco) in [("canal 1", &canal_1.login), ("canal 2", &canal_2.login)] {
-        provar_credenciais(endereco, rotulo);
+    for (rotulo, endereco, conta) in [
+        ("canal 1", &canal_1.login, contas[0].login.as_str()),
+        ("canal 2", &canal_2.login, contas[1].login.as_str()),
+    ] {
+        provar_credenciais(endereco, rotulo, conta);
         provar_estados_invalidos(endereco, rotulo);
     }
     provar_sondas_e_controle(&canal_1, "canal 1");
@@ -479,4 +486,9 @@ fn cliente_completa_login_nos_dois_canais_e_recusa_invalidos() {
 
     canal_1.esta_vivo("canal 1");
     canal_2.esta_vivo("canal 2");
+    drop(canal_1);
+    drop(canal_2);
+    for conta in &contas {
+        limpar_conta_no_banco(&runtime, &pool, conta);
+    }
 }

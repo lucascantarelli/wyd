@@ -4,9 +4,9 @@
 > Público: Desenvolvimento, QA, arquitetura e agentes
 > Dono: frente `wyd-ops`
 > Base: `AGENTS.md` §7 e §9; `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001`, `RF-OPS-002`, `RF-OPS-006`, `RF-OPS-007`, `RNF-OPS-001`–`005`); `wyd-ops/docs/arquitetura/componentes.md`; `wyd-ops/docs/github-mapping.md`; `wyd-ops/auditoria-de-organizacao.md` §2–§3
-> Revisado em: 2026-11-26
+> Revisado em: 2027-01-01
 
-**Estado:** aceito (2026-11-26) — F0+F1 implementados; F2 parcial (Buildx/cache/atestados e digests) e F5 parcial (rulesets, allowlist e ADR). O que está no ar e o que falta estão em [DevOps](../../../../wyd-docs/docs/sistemas/wyd-ops/devops/index.md); este documento mantém o desenho e as decisões.
+**Estado:** aceito (2026-11-26), reestruturado em 2027-01-01 — F0+F1 implementados; F2 parcial (Buildx/cache/atestados e digests) e F5 parcial (rulesets, allowlist e ADR). O que está no ar e o que falta estão em [DevOps](../../../../wyd-docs/docs/sistemas/wyd-ops/devops/index.md); este documento mantém o desenho e as decisões.
 
 ## 1. Escopo e dono
 
@@ -16,9 +16,12 @@ Este documento mantém o desenho e as decisões da esteira de CI/CD. O estado ap
 
 | Workflow | Gatilho medido | Status | O que prova hoje |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | todo push/PR + agenda semanal + dispatch | implementado | `fmt` em matriz de 10 crates, `clippy+unit` por crate, cobertura (`wyd-db` e `wyd-launcher`), `scripts`, `gate-code`, matriz `pg` e `gate-db`, `gate-docs`, `audit e deny`, `portal`, `dependency-review`, `workflow-lint`, `gate-security`, `imagem-docs` e `imagem` (fora da agenda) |
+| `.github/workflows/ci.yml` | push de branch de desenvolvimento/`develop`, PR, agenda semanal + dispatch | implementado | `verify` (reusable `_rust.yml`, 10 pacotes), `scripts / wyd-ops`, `cobertura` (`_cobertura.yml`, 9 crates), `bots / carga de processo` (compila com cache do `verify`), `launcher / teste`, `launcher / release`, `gate-code`, matriz `pg` (5), `dr`, `pg / compose-db`, `gate-db`, `verificar` (`gate-docs`), `audit e deny`, `portal / F1–F11` (setup-node direto; compila `wyd-admin` com cache), `revisão de dependência`, `lint de workflows`, `gate-security`, `construir e publicar` e `imagem` (fora da agenda) |
+| `.github/workflows/_rust.yml` | `workflow_call` de `ci.yml` | implementado | verificação de um pacote Rust (fmt + clippy + testes), com cache por crate; PR só restaura |
+| `.github/workflows/_cobertura.yml` | `workflow_call` de `ci.yml` | implementado | matriz de 7 crates sem banco + `wyd-db`/`wyd-admin` com PostgreSQL 17; artefato `cobertura-<crate>` por entrada |
+| `.github/workflows/_notificar.yml` | `workflow_call` | implementado | aviso único do run (Slack, resumo, artefato e DORA) |
 | `.github/workflows/pages.yml` | push em `develop` + dispatch | implementado | build do site e publicação no GitHub Pages |
-| `.github/workflows/code-stable.yml` | schedule diário + dispatch | implementado | testes com Rust `stable` em `wyd-db`/`wyd-launcher`; não é check obrigatório |
+| `.github/workflows/code-stable.yml` | schedule diário + dispatch | implementado | testes com Rust `stable` em `wyd-db`/`wyd-launcher`; não é check obrigatório e não grava cache |
 | `.github/workflows/images.yml` | schedule semanal + dispatch | implementado | frescor do digest das imagens base (`check-image-freshness.sh`); não é check obrigatório |
 | `.github/workflows/issue-status.yml` | eventos de issue e PR | implementado | sequência de labels `estado/*` e espelho no `Status` do Project; não é verificação de código |
 | `.github/workflows/release.yml` | tag `v*` | implementado | assinatura e publicação do manifesto; sem binários até a F3 |
@@ -27,13 +30,15 @@ Fonte: `AGENTS.md` §4 e §9; `wyd-ops/docs/index.md`.
 
 ## 3. Checks obrigatórios em PR (aplicados)
 
+`gate-code`, `gate-db`, `gate-docs` e `gate-security` são só os nomes dos checks obrigatórios nos rulesets (herdados do desenho anterior); o antigo gate de domínios do `wyd-ops` foi removido em 2027-01-01. Não há gate de domínios no CI.
+
 | Check | Workflow/job | Bloqueante? | Observação |
 |---|---|---|---|
 | documentação | `ci.yml` / `gate-docs` | sim | job `verificar`; `docs-check` roda o build Zensical estrito em `wyd-docs/` (mesmo comando de `make doc-build`; sem gate de domínios desde 2027-01-01) |
-| formatação, lint e unitários | `ci.yml` / `gate-code` | sim | matriz de 3 crates; Windows para o signer; o catálogo de `area/*` do `pr metadata` é conferido no `verificação` pelo domínio `rotulos` |
-| PostgreSQL | `ci.yml` / `gate-db` | sim | job `pg`: matriz `schema`, `reversibility`, `runner` em PG17 |
-| segurança de dependências | `ci.yml` / `gate-security` | sim | `audit e deny`, `dependency-review` em PR e `workflow-lint`; a política de pin roda no `gate-docs` (`verificação`) |
-| cobertura de linha | `ci.yml` / `cobertura` e `coverage-db` | sim para `wyd-db` e `wyd-launcher` | `D-02 = B` executada: `wyd-db` medido com PostgreSQL 17 e todos os alvos, piso de 85% sobre o código de produção de `crates/wyd-db/src` (`bin/` e `tests/` fora, filtro aplicado no passo do relatório porque o `cargo llvm-cov` descarta a regex junto de `--no-report`); medido 88,28% (2320 de 2628) em 2026-12-07, com o job executado do zero; 2 arquivos, 7 dias |
+| formatação, lint e unitários | `ci.yml` / `gate-code` | sim | `verify` em matriz de 10 pacotes via `_rust.yml` (inclui `wyd-captura`), `scripts` (Node/Ruff/shellcheck), `bots_carga` e launcher teste/release |
+| PostgreSQL | `ci.yml` / `gate-db` | sim | `pg`: matriz `schema`, `reversibility`, `runner`, `provision`, `admin` em PG17; `compose-db` com action `imagem` e `dr` |
+| segurança de dependências | `ci.yml` / `gate-security` | sim | `audit e deny`, `portal` (lint, typecheck, `test:cov`, `npm audit` de produção), `dependency-review` em PR e `workflow-lint`; `ci-integridade` confere pins, imagens e referências locais |
+| cobertura de linha | `ci.yml` / `cobertura` | sim para todos os crates da matriz | `D-02 = B` executada: piso de 85% em 7 crates sem banco (`wyd-core`, `wyd-net`, `wyd-sim`, `wyd-bots`, `wyd-server`, `wyd-launcher`, `wyd-protocol`, com recortes de bin/gerado) e em `wyd-db`/`wyd-admin` com PostgreSQL 17; `wyd-db` medido 88,28% (2320 de 2628) em 2026-12-07; artefatos de 7 dias |
 | build/fumaça da imagem do site | `ci.yml` / `imagem-docs` | não nesta fase | publicação no GHCR restrita a push não-PR; vira obrigatório na F2 |
 | verificação de sistema | a definir por sistema | sim quando o sistema declarar a verificação fechado | não existe hoje para `wyd-net`, `wyd-core`, `wyd-server`, `wyd-portal`, etc. |
 
@@ -54,8 +59,7 @@ Fonte: `AGENTS.md` §4 e §9; `wyd-ops/docs/index.md`.
 - Actions de terceiros pinadas por SHA, com versão em comentário.
 - Usar actions oficiais pinadas para build/publicação (Buildx) e `run:` para login e operações de shell; não introduzir action de terceiro sem justificativa.
 - `concurrency` com cancelamento em PR; não cancelar release/deploy sem decisão explícita.
-- **Check obrigatório não pode ser filtrado por caminho**: o check ficaria em `Expected` em PR que não toca o caminho. Por isso os jobs de verificação do `ci.yml` rodam em todo PR; os jobs de imagem ficam fora da agenda e não são obrigatórios.
-- Nenhum workflow filtra `paths` hoje (medido em 2026-11-28): a verificação roda em todo PR e os sinais fora de PR rodam por agenda.
+- **Check obrigatório não pode ser filtrado por caminho**: jobs de verificação rodam em todo PR; imagem fica fora da agenda e não é obrigatória; nenhum workflow usa `paths:`.
 - Segredos apenas em secret do GitHub ou `.env` local ignorado; nunca em workflow, log ou documento.
 - Artefatos de cobertura com retenção definida e sem segredo.
 - Proibido runner self-hosted em job que executa código de PR em repositório público.
@@ -63,25 +67,11 @@ Fonte: `AGENTS.md` §4 e §9; `wyd-ops/docs/index.md`.
 
 ## 6. Skills que o agente deve carregar
 
-| Trabalho | Skill | Quando |
-|---|---|---|
-| Abrir ou fechar sistema, issue ou frente | `planejar-sistema` | antes de escrever ou alterar planejamento |
-| Revisar página, workflow ou decisão antes de aceitar | `auditar-planejamento` | antes de declarar `aceito` |
-| Redação técnica de documentação | `escrever-documentacao` | ao redigir ou revisar docs |
-| Decisão de arquitetura ou fronteira | `planejar-sistema` + revisão humana | antes de ADR ou mudança de contrato |
-
-Fonte de organização de skills: `wyd-ops/docs/arquitetura/ia-e-skills.md`.
+Use `planejar-sistema` (abrir/fechar sistema, issue, frente ou decisão), `auditar-planejamento` (revisar página/workflow/ADR antes de aceitar) e `escrever-documentacao` (redação técnica); a organização está em `wyd-ops/docs/arquitetura/ia-e-skills.md`.
 
 ## 7. Cruzamento com auditoria e especificação
 
-| Referência | Relação com este documento |
-|---|---|
-| `wyd-ops/auditoria-de-organizacao.md` §2–§3 | `wyd-ops` está organizado e tem os contratos O1–O5 aprovados; este documento fecha parte do checklist de CI/CD sem declarar a implementação por si só |
-| `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001`, `RF-OPS-002`, `RF-OPS-006`, `RF-OPS-007`, `RNF-OPS-001`–`005`) | requisitos funcionais e não funcionais que este planejamento deve satisfazer |
-| `wyd-ops/docs/arquitetura/componentes.md` (`ci`, `imagem`, `ambiente`, `monitoramento`, `segredos`, `deploy`, `verificação`) | unidades de responsabilidade e invariantes do CI/CD |
-| `wyd-ops/docs/planos/plano-de-testes.md` | alvos de teste de CI, imagem, ambiente, monitoramento, segredos e deploy |
-| `wyd-ops/docs/github-mapping.md` | nomes de issue, branch, PR, label e milestone usados pelos workflows |
-| `wyd-ops/docs/prioridade-do-projeto.md` (`D-02`, `D-05`, `D-06`) | política de cobertura, workspace e frente de execução |
+Requisitos em `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001/002/006/007`, `RNF-OPS-001`–`005`), invariantes em `docs/arquitetura/componentes.md`, alvos em `docs/planos/plano-de-testes.md`, nomes em `docs/github-mapping.md` e política em `docs/prioridade-do-projeto.md` (`D-02`, `D-05`, `D-06`); `auditoria-de-organizacao.md` §2–§3 cobre os contratos O1–O5.
 
 ## 8. Decisões aplicadas (2026-11-26)
 
@@ -92,13 +82,18 @@ Fonte de organização de skills: `wyd-ops/docs/arquitetura/ia-e-skills.md`.
 6. **Cache e artefatos** — `rust-cache` por crate, cobertura com 7 dias, GHCR público com Buildx/cache GHA e tags `SHA`/`develop`/`latest` em `develop`. Ver `ADR-OPS-0004`.
 7. **Verificação de documentação** — `make doc-build` (Zensical `--strict`). Ver `ADR-OPS-0012`.
 8. **Supply chain** — SHA completo, allowlist selecionada e `rust-cache` no commit peelado da tag v2.9.3. Ver `ADR-OPS-0008`.
-9. **Actionlint** — dentro do `gate-security`, imagem por digest. Ver `ADR-OPS-0012`.
+9. **Actionlint** — dentro do check `gate-security`, imagem por digest. Ver `ADR-OPS-0012`.
+
+## 8.1 Reestruturação de 2027-01-01
+
+- Um único `verify` chama `_rust.yml` para 10 pacotes; `fmt` e `cli` deixaram de ser jobs separados (`wyd-captura` entra na matriz).
+- `bots / carga de processo` e `portal / F1–F11` compilam próprios binários com o cache do `verify`; o job `build-binarios` e o artefato `binarios-linux` foram removidos.
+- `pg / compose-db` constrói o `db-init` pela action `imagem` (cache GHA `wyd-db-init`, Trivy por digest) e sobe com `--no-build`.
+- `setup-uv` centraliza Python/uv (`docs-check`, `scripts`, `pages`, `labels`, `issue-status`); o `portal` usa `actions/setup-node` direto com Node 26 e cache npm.
+- `setup-rust` tem `salvar-cache` (`"false"` só restaura); PR nunca grava; `develop` grava; `code-stable` passa `"false"`. `testes-rust` repassa `crate` para a chave de cache.
+- Notificação ganhou barras, cobertura média e cartão de indicadores; `ci-integridade` guarda `.github/` e `notificacao.test.mjs` guarda os domínios.
+- Nenhum workflow de release foi criado; `release.yml` continua só em tag `v*`.
 
 ## 9. O que esta página não cobre
 
-- Runbook, estado aplicado, métricas de execução e alteração operacional de workflow: ver `devops/index.md`.
-- Criação de issue, label, milestone, board, commit, push, release ou deploy.
-- Valores de segredo ou DSN.
-- Verificação de documentação em si: seu comando e evidência estão em `AGENTS.md` §7 e `wyd-docs`.
-- Estratégia de teste detalhada por sistema: ver `estrategia-de-testes.md`.
-- Baseline de segurança, monitoramento e deploy: ver `baseline-seguranca-monitoramento-deploy.md`.
+Runbook, estado aplicado, métricas e alteração operacional ficam em `devops/index.md`; segredos/DSN, criação de issue/label/milestone/commit/push/release/deploy, estratégia de teste por sistema (`estrategia-de-testes.md`) e baseline de segurança (`baseline-seguranca-monitoramento-deploy.md`) têm outros donos.

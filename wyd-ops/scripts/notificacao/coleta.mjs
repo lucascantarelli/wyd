@@ -18,15 +18,19 @@ import { motivosPulados } from "./workflow.mjs";
 
 /**
  * Crates cujo job publica o artefato `cobertura-<crate>`, com o escopo do
- * `cargo llvm-cov` que gerou o número.
- *
- * O job de `wyd-db` roda `--lib`, então o percentual é da lib — não do crate
- * inteiro com os três alvos PostgreSQL. Sem o escopo ao lado, o relatório
- * prometeria uma cobertura que ninguém mediu.
+ * `cargo llvm-cov` que gerou o número. A lista acompanha a matriz de `_cobertura.yml`:
+ * os crates sem banco e os dois com PostgreSQL (`wyd-db`, `wyd-admin`).
  */
 export const CRATES_COBERTURA = [
-  { crate: "wyd-db", escopo: "lib" },
+  { crate: "wyd-core", escopo: null },
+  { crate: "wyd-net", escopo: null },
+  { crate: "wyd-sim", escopo: null },
+  { crate: "wyd-bots", escopo: null },
+  { crate: "wyd-server", escopo: null },
   { crate: "wyd-launcher", escopo: null },
+  { crate: "wyd-protocol", escopo: null },
+  { crate: "wyd-db", escopo: "PostgreSQL" },
+  { crate: "wyd-admin", escopo: "PostgreSQL" },
 ];
 
 /**

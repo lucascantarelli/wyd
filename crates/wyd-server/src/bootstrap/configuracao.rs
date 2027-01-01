@@ -3,6 +3,10 @@
 use std::env;
 use std::process::ExitCode;
 
+use wyd_net::modelo::perfil::{
+    PerfilDeRede, MAX_CONEXOES_POR_IP_PADRAO, MAX_CONEXOES_POR_SHARD_PADRAO,
+};
+
 use crate::adaptador::entrada::http::saude;
 use crate::dominio::canal::{Canal, FeatureFlags, FEATURE_GM_COMMANDS};
 use crate::dominio::canal_regras::PapelDoCanal;
@@ -121,6 +125,45 @@ pub(super) fn login_do_ambiente() -> Login {
     }
 }
 
+/// Teto de conexões CPSock por IP (`WYD_SERVER_CPSOCK_MAX_CONEXOES_POR_IP`).
+pub(super) const MAX_CONEXOES_POR_IP_ENV: &str = "WYD_SERVER_CPSOCK_MAX_CONEXOES_POR_IP";
+/// Teto total de conexões CPSock do shard (`WYD_SERVER_CPSOCK_MAX_CONEXOES_POR_SHARD`).
+pub(super) const MAX_CONEXOES_POR_SHARD_ENV: &str = "WYD_SERVER_CPSOCK_MAX_CONEXOES_POR_SHARD";
+
+/// Perfil CPSock do ambiente: limites ausentes ou vazios usam o padrão medido.
+///
+/// Valores inválidos ou zero devolvem erro citando só o nome da variável.
+pub(super) fn perfil_de_rede_do_ambiente() -> Result<PerfilDeRede, String> {
+    let por_ip = env::var(MAX_CONEXOES_POR_IP_ENV).ok();
+    let por_shard = env::var(MAX_CONEXOES_POR_SHARD_ENV).ok();
+    perfil_de_rede_de(por_ip.as_deref(), por_shard.as_deref())
+}
+
+fn perfil_de_rede_de(
+    por_ip: Option<&str>,
+    por_shard: Option<&str>,
+) -> Result<PerfilDeRede, String> {
+    let por_ip = limite_de(MAX_CONEXOES_POR_IP_ENV, por_ip)?;
+    let por_shard = limite_de(MAX_CONEXOES_POR_SHARD_ENV, por_shard)?;
+    Ok(PerfilDeRede::com_limites(
+        por_ip.unwrap_or(MAX_CONEXOES_POR_IP_PADRAO),
+        por_shard.unwrap_or(MAX_CONEXOES_POR_SHARD_PADRAO),
+    ))
+}
+
+fn limite_de(var: &str, valor: Option<&str>) -> Result<Option<usize>, String> {
+    let Some(texto) = valor.map(str::trim).filter(|texto| !texto.is_empty()) else {
+        return Ok(None);
+    };
+    let numero = texto
+        .parse::<usize>()
+        .map_err(|_| format!("{var} precisa ser um inteiro positivo"))?;
+    if numero == 0 {
+        return Err(format!("{var} precisa ser maior que zero"));
+    }
+    Ok(Some(numero))
+}
+
 /// Chave HMAC compartilhada para o token de troca de canal (`WYD_SERVER_CROSSOVER_KEY`).
 pub(super) const CHAVE_DE_TROCA_ENV: &str = "WYD_SERVER_CROSSOVER_KEY";
 /// Papel sobrescrito do canal (`WYD_SERVER_CHANNEL_ROLE`).
@@ -191,6 +234,38 @@ mod testes {
         );
         assert_eq!(papel_sobrescrito_de(Some("pvp".into())), None);
         assert_eq!(papel_sobrescrito_de(None), None);
+    }
+
+    #[test]
+    fn perfil_de_rede_do_ambiente_usa_padrao_e_override() {
+        assert_eq!(
+            perfil_de_rede_de(None, None).expect("padrão"),
+            PerfilDeRede::medido()
+        );
+        assert_eq!(
+            perfil_de_rede_de(Some(""), Some("  ")).expect("vazio"),
+            PerfilDeRede::medido()
+        );
+        let perfil = perfil_de_rede_de(Some("29"), Some("30")).expect("override");
+        assert_eq!(perfil.max_conexoes_por_ip, 29);
+        assert_eq!(perfil.max_conexoes_por_shard, 30);
+        assert_eq!(perfil.timeout_ocioso_ms, 120_000);
+        let so_ip = perfil_de_rede_de(Some("29"), None).expect("override parcial");
+        assert_eq!(so_ip.max_conexoes_por_shard, 10);
+    }
+
+    #[test]
+    fn perfil_de_rede_reprova_valor_invalido_pelo_nome_da_variavel() {
+        for (valor, esperado) in [
+            ("0", MAX_CONEXOES_POR_IP_ENV),
+            ("-1", MAX_CONEXOES_POR_IP_ENV),
+            ("abc", MAX_CONEXOES_POR_IP_ENV),
+        ] {
+            let erro = perfil_de_rede_de(Some(valor), None).expect_err("deve reprovar");
+            assert!(erro.contains(esperado), "erro sem nome da variável: {erro}");
+        }
+        let erro = perfil_de_rede_de(None, Some("0")).expect_err("deve reprovar");
+        assert!(erro.contains(MAX_CONEXOES_POR_SHARD_ENV));
     }
 
     #[test]

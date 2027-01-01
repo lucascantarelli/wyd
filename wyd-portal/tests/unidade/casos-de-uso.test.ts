@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-
-import type { Leitura } from "@/aplicacao/porta/leitura";
 import {
 	accountDetail,
 	accounts,
 	channels,
-	configRevisions,
 	characters,
+	configRevisions,
 	dashboard,
 	economy,
 	externalMetrics,
@@ -39,14 +37,14 @@ import { homeStats } from "@/aplicacao/caso_de_uso/home";
 import { obterItem } from "@/aplicacao/caso_de_uso/item";
 import {
 	bid,
+	buy,
 	closeAuction,
 	closeExpired,
 	createListing,
-	buy,
 	decideDispute,
 	disputes,
-	hideReview,
 	getListing,
+	hideReview,
 	ledger,
 	listMarket,
 	markNotificationsRead,
@@ -61,13 +59,14 @@ import {
 import { listarNoticias, obterNoticia } from "@/aplicacao/caso_de_uso/noticias";
 import { obterArmario } from "@/aplicacao/caso_de_uso/personagem";
 import { listarRanking } from "@/aplicacao/caso_de_uso/rankings";
+import type { Leitura } from "@/aplicacao/porta/leitura";
 import { DomainError } from "@/dominio/erro";
 
 import {
 	type Resposta,
-	type Upstream,
 	rotas,
 	subirUpstream,
+	type Upstream,
 } from "../comum/upstream";
 
 let upstream: Upstream | null = null;

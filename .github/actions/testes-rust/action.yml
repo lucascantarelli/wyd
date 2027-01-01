@@ -5,16 +5,12 @@ inputs:
   crate:
     description: Pacote do workspace pelo nome (`wyd-db`, `wyd-launcher`, `wyd-captura`, ...).
     required: true
-  path:
-    description: Mantido por compatibilidade; com o workspace único o comando usa `-p`.
-    required: false
-    default: ""
   args:
     description: Argumentos extras do cargo test (ex. --locked).
     required: false
     default: ""
   fmt:
-    description: Roda também cargo fmt --check (use quando o job não tem passo de formatação).
+    description: Roda também cargo fmt --check.
     required: false
     default: "false"
   toolchain:
@@ -27,6 +23,7 @@ runs:
   steps:
     - uses: ./.github/actions/setup-rust
       with:
+        crate: ${{ inputs.crate }}
         toolchain: ${{ inputs.toolchain }}
 
     - name: Formatação

@@ -145,6 +145,10 @@ pub(crate) fn trocar_frame_e_manter(endereco: &str, frame: Vec<u8>) -> (Resposta
     let mut head = [0u8; HEADER_SIZE];
     stream.read_exact(&mut head).expect("cabeçalho da resposta");
     let size = usize::from(u16::from_le_bytes([head[0], head[1]]));
+    assert!(
+        size >= HEADER_SIZE,
+        "quadro menor que o cabeçalho: size={size} head={head:02x?}"
+    );
     let mut pacote = vec![0u8; size];
     pacote[..HEADER_SIZE].copy_from_slice(&head);
     if size > HEADER_SIZE {
@@ -158,8 +162,10 @@ pub(crate) fn trocar_frame_e_manter(endereco: &str, frame: Vec<u8>) -> (Resposta
     stream
         .set_read_timeout(Some(Duration::from_millis(500)))
         .expect("timeout de sonda");
+    // `peek` não consome: no login com token o servidor auto-seleciona o slot e
+    // já manda `CNFCharacterLogin`/`CreateMob` logo depois do `CNFAccountLogin`.
     let mut sonda = [0u8; 1];
-    let conexao_aberta = match stream.read(&mut sonda) {
+    let conexao_aberta = match stream.peek(&mut sonda) {
         Ok(0) => false,
         Ok(_) => true,
         Err(_) => true,
@@ -205,6 +211,90 @@ pub(crate) fn abrir_pool(runtime: &tokio::runtime::Runtime, base: &str) -> PgPoo
             .await
             .expect("conectar como superusuario")
     })
+}
+
+/// Conta de login criada no banco para um teste e2e (o login lê `ContasPostgres`).
+pub(crate) struct ContaDeTeste {
+    pub(crate) login: String,
+    pub(crate) person_id: i64,
+    pub(crate) account_id: i64,
+}
+
+/// Cria pessoa, conta ativa com senha/PIN em hash e carteira zerada no banco de teste.
+pub(crate) fn preparar_conta_no_banco(
+    runtime: &tokio::runtime::Runtime,
+    pool: &PgPool,
+    login: &str,
+    senha_hash: &str,
+    pin_hash: Option<&str>,
+) -> ContaDeTeste {
+    runtime.block_on(async {
+        let email = format!("{login}-{}@e2e.test", std::process::id());
+        let person_id: i64 = sqlx::query_scalar(
+            "INSERT INTO portal.person (email, password_hash) VALUES ($1, $2) RETURNING id",
+        )
+        .bind(&email)
+        .bind(senha_hash)
+        .fetch_one(pool)
+        .await
+        .expect("pessoa da conta e2e");
+        let account_id: i64 = sqlx::query_scalar(
+            "INSERT INTO game.account (person_id, slot, login, password_hash, pin_hash)
+             VALUES ($1, 1, $2, $3, $4) RETURNING id",
+        )
+        .bind(person_id)
+        .bind(login)
+        .bind(senha_hash)
+        .bind(pin_hash)
+        .fetch_one(pool)
+        .await
+        .expect("conta e2e");
+        sqlx::query("INSERT INTO game.account_wallet (account_id, coin) VALUES ($1, 0)")
+            .bind(account_id)
+            .execute(pool)
+            .await
+            .expect("carteira da conta e2e");
+        ContaDeTeste {
+            login: login.to_owned(),
+            person_id,
+            account_id,
+        }
+    })
+}
+
+/// Remove sessões, personagens, carteira, conta e pessoa criados por [`preparar_conta_no_banco`].
+pub(crate) fn limpar_conta_no_banco(
+    runtime: &tokio::runtime::Runtime,
+    pool: &PgPool,
+    conta: &ContaDeTeste,
+) {
+    runtime.block_on(async {
+        sqlx::query("DELETE FROM game.session WHERE account_id = $1")
+            .bind(conta.account_id)
+            .execute(pool)
+            .await
+            .expect("limpar sessão e2e");
+        sqlx::query("DELETE FROM game.character WHERE account_id = $1")
+            .bind(conta.account_id)
+            .execute(pool)
+            .await
+            .expect("limpar personagem e2e");
+        sqlx::query("DELETE FROM game.account_wallet WHERE account_id = $1")
+            .bind(conta.account_id)
+            .execute(pool)
+            .await
+            .expect("limpar carteira e2e");
+        sqlx::query("DELETE FROM game.account WHERE id = $1")
+            .bind(conta.account_id)
+            .execute(pool)
+            .await
+            .expect("limpar conta e2e");
+        sqlx::query("DELETE FROM portal.person WHERE id = $1")
+            .bind(conta.person_id)
+            .execute(pool)
+            .await
+            .expect("limpar pessoa e2e");
+    });
 }
 
 /// Monta `_MSG_AccountLogin` com o token de troca no campo `zero`.
@@ -385,6 +475,15 @@ pub(crate) fn selecionar_personagem(
     stream
         .write_all(&frame_character_login(slot, 1))
         .expect("CharacterLogin");
+    ler_entrada_em_cena(stream)
+}
+
+/// Lê `CNFCharacterLogin` + `CreateMob` + `PKInfo` da entrada em cena, sem enviar
+/// `CharacterLogin` (é o que o login com token recebe pela auto-seleção do slot).
+pub(crate) fn ler_entrada_em_cena(stream: &mut TcpStream) -> (CNFCharacterLogin, CreateMob) {
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .expect("timeout de seleção");
     let cnf = ler_resposta(stream);
     assert_eq!(
         cnf.opcode,
@@ -424,6 +523,10 @@ pub(crate) fn ler_resposta(stream: &mut TcpStream) -> Resposta {
     let mut head = [0u8; HEADER_SIZE];
     stream.read_exact(&mut head).expect("cabeçalho da resposta");
     let size = usize::from(u16::from_le_bytes([head[0], head[1]]));
+    assert!(
+        size >= HEADER_SIZE,
+        "quadro menor que o cabeçalho: size={size} head={head:02x?}"
+    );
     let mut pacote = vec![0u8; size];
     pacote[..HEADER_SIZE].copy_from_slice(&head);
     if size > HEADER_SIZE {

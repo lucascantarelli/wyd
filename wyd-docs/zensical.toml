@@ -1,9 +1,9 @@
 # Configuração do site oficial — Zensical (https://zensical.org).
 #
 # Fonte única de configuração do site: tema, cores, Markdown permitido, busca e validação.
-# A montagem (`wyd-ops docs build`) copia este arquivo para `wyd-docs/.build/` e roda
-# `zensical build` sobre uma cópia de `docs/`, então `docs_dir` e `site_dir` continuam
-# relativos à raiz do site e servem tanto ao build quanto ao `zensical serve` local.
+# O build (`make doc-build` e o action `docs-check`) roda `zensical build --clean --strict`
+# em `wyd-docs/`, então `docs_dir` e `site_dir` são relativos à raiz do site e servem também
+# ao `zensical serve` local.
 #
 # Regra de validação: `strict = true` aborta o build em link quebrado ou âncora inexistente.
 # É o contrato de "documentação que valida sozinha" — nenhum link morto chega ao site.

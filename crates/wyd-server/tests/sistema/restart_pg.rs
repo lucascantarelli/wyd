@@ -62,6 +62,14 @@ async fn preparar_combate(pool: &PgPool) -> Combate {
     let alvo = semear(pool).await;
     semear_estado_personagem(pool, atacante.character_id).await;
     semear_estado_personagem(pool, alvo.character_id).await;
+    // `skill_bonus` das fixtures é o derivado sem skills aprendidas; a skill 5 semeada
+    // por `semear_estado_personagem` teria custo no catálogo e causaria sync na seleção.
+    sqlx::query("DELETE FROM game.character_skill WHERE character_id IN ($1, $2)")
+        .bind(atacante.character_id)
+        .bind(alvo.character_id)
+        .execute(pool)
+        .await
+        .expect("sem skills aprendidas no combate");
     for (cenario, x, level, hp, hp_max, mp, damage) in [
         (
             &atacante, 2300_i16, 33_i32, 31_100_i32, 31_100_i32, 10_050_i32, 50_i32,
@@ -72,7 +80,7 @@ async fn preparar_combate(pool: &PgPool) -> Combate {
             "UPDATE game.character
                 SET pos_x = $2, pos_y = 2300, recall_x = $2, recall_y = 2300,
                     last_city = NULL, level = $3, exp = 0, coin = 0, critical = 0,
-                    learned_skill_mask = 0, version = 0
+                    learned_skill_mask = 0, skill_bonus = ($3 - 1) * 3, version = 0
               WHERE id = $1",
         )
         .bind(cenario.character_id)
@@ -356,7 +364,7 @@ fn restart_carrega_cp_do_character_chaos_no_postgres_real_e_aplica_penalidade() 
         sqlx::query(
             "UPDATE game.character
                 SET pos_x = $2, pos_y = 2300, recall_x = $2, recall_y = 2300,
-                    last_city = NULL, level = $3, exp = $4, version = 0
+                    last_city = NULL, level = $3, exp = $4, skill_bonus = 96, version = 0
               WHERE id = $1",
         )
         .bind(combate.atacante.character_id)
@@ -369,7 +377,7 @@ fn restart_carrega_cp_do_character_chaos_no_postgres_real_e_aplica_penalidade() 
         sqlx::query(
             "UPDATE game.character
                 SET pos_x = $2, pos_y = 2300, recall_x = $2, recall_y = 2300,
-                    last_city = NULL, level = 36, exp = 200000, version = 0
+                    last_city = NULL, level = 36, exp = 200000, skill_bonus = 105, version = 0
               WHERE id = $1",
         )
         .bind(combate.alvo.character_id)

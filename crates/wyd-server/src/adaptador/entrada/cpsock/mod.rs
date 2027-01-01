@@ -72,6 +72,8 @@ mod testes_rede;
 #[cfg(test)]
 mod testes_rede_erro;
 #[cfg(test)]
+mod testes_rede_limites;
+#[cfg(test)]
 mod testes_resposta;
 #[cfg(test)]
 mod testes_restart;

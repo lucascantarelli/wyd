@@ -6,19 +6,22 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
-use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use argon2::password_hash::{phc::PasswordHash, PasswordVerifier};
+use argon2::Argon2;
 use wyd_protocol::codec::ofuscacao::decode_in_place;
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::HEADER_SIZE;
 use wyd_protocol::wire::opcode::Opcode;
 
 use super::login_comum::{
-    campo_da_linha, frame_login, frame_pin, ProcessoFilho, ARRANQUE, CONTA, SENHA,
+    abrir_pool, campo_da_linha, frame_login, frame_pin, limpar_conta_no_banco,
+    preparar_conta_no_banco, runtime, url_setup, url_wyd_game, ProcessoFilho, ARRANQUE, CONTA,
+    SENHA,
 };
 use wyd_server::adaptador::saida::arquivo::{hash_de_pin, hash_de_senha};
 use wyd_server::dominio::login::Recusa;
@@ -27,14 +30,6 @@ use wyd_server::dominio::pin::{ErroPin, ResultadoPin};
 const PIN_CERTO: &str = "918273";
 const PIN_ERRADO: &str = "246800";
 const PIN_NOVO: &str = "135791";
-
-struct PastaTemporaria(PathBuf);
-
-impl Drop for PastaTemporaria {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 struct ServidorCpsock {
     filho: ProcessoFilho,
@@ -45,7 +40,7 @@ struct ServidorCpsock {
 }
 
 impl ServidorCpsock {
-    fn subir(contas: &Path) -> Self {
+    fn subir(dsn: &str) -> Self {
         let _guard = ARRANQUE
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -53,7 +48,7 @@ impl ServidorCpsock {
         comando
             .env("WYD_SERVER_GROUP_ID", "1")
             .env("WYD_SERVER_CHANNEL", "1")
-            .env("WYD_SERVER_ACCOUNTS", contas)
+            .env("WYD_DB_URL_GAME", dsn)
             .env("WYD_SERVER_HEALTH_BIND", "127.0.0.1:0")
             .env("WYD_SERVER_METRICS_BIND", "127.0.0.1:0")
             .env("WYD_SERVER_GAME_BIND", "127.0.0.1:0")
@@ -189,15 +184,17 @@ fn abrir_login(endereco: &str) -> TcpStream {
 
 #[test]
 fn pin_nao_aparece_em_log_resposta_nem_rotulo() {
-    let dir = std::env::temp_dir().join(format!("wyd-pin-log-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("temp");
-    let pasta = PastaTemporaria(dir);
-    let contas = pasta.0.join("contas.dev");
+    let Some(base) = url_setup() else {
+        eprintln!("WYD_SERVER_TEST_URL/WYD_DB_TEST_DSN ausente: e2e pin_sem_log não executado");
+        return;
+    };
+    let runtime = runtime();
+    let pool = abrir_pool(&runtime, &base);
+    let dsn = url_wyd_game(&base);
     let senha = hash_de_senha(SENHA).expect("hash senha");
     let pin = hash_de_pin(PIN_CERTO).expect("hash pin");
-    std::fs::write(&contas, format!("{CONTA}:{senha}:{pin}\n")).expect("contas");
-    let mut servidor = ServidorCpsock::subir(&contas);
+    let conta = preparar_conta_no_banco(&runtime, &pool, CONTA, &senha, Some(&pin));
+    let mut servidor = ServidorCpsock::subir(&dsn);
 
     let mut errado = abrir_login(&servidor.endereco);
     errado
@@ -314,4 +311,25 @@ fn pin_nao_aparece_em_log_resposta_nem_rotulo() {
         );
         assert!(!rotulo.contains(PIN_NOVO), "PIN novo no rótulo: {rotulo}");
     }
+    let persistido: String = runtime.block_on(async {
+        sqlx::query_scalar("SELECT pin_hash FROM game.account WHERE id = $1")
+            .bind(conta.account_id)
+            .fetch_one(&pool)
+            .await
+            .expect("pin_hash persistido")
+    });
+    let parsed = PasswordHash::new(&persistido).expect("hash argon2id persistido");
+    assert!(
+        Argon2::default()
+            .verify_password(PIN_NOVO.as_bytes(), &parsed)
+            .is_ok(),
+        "troca de PIN persiste o PIN novo no banco"
+    );
+    assert!(
+        Argon2::default()
+            .verify_password(PIN_CERTO.as_bytes(), &parsed)
+            .is_err(),
+        "o PIN antigo não confere depois da troca"
+    );
+    limpar_conta_no_banco(&runtime, &pool, &conta);
 }
