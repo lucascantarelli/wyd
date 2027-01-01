@@ -15,7 +15,8 @@ use wyd_protocol::wire::header::HEADER_SIZE;
 use wyd_protocol::wire::opcode::Opcode;
 
 use self::fio::{
-    conectar_com_frame, frame_login_token, frame_whisper, selecionar_personagem, servidor,
+    agora, conectar_com_frame, frame_login_token, frame_whisper, ler_entrada_em_cena,
+    selecionar_personagem, servidor,
 };
 use self::repo::{RepoCompartilhado, CHAVE, CONTA};
 use super::testes::{abrir_login, frame_character_login, ler_resposta};
@@ -53,22 +54,15 @@ fn srv_emite_token_fecha_origem_e_reloga_no_canal_2_com_mesmo_personagem() {
     assert_eq!(&cnf.sel.name[3][..8], b"Ca\xe7adora");
     assert_eq!(cnf.sel.name[0][..8], *b"Aprendiz");
 
-    s2.write_all(&frame_character_login(0, 1))
-        .expect("slot errado");
-    let (opcode_recusa, pacote_recusa) = ler_resposta(&mut s2);
-    assert_eq!(opcode_recusa, Opcode::CharacterLoginFail.wire());
-    assert_eq!(pacote_recusa.len(), HEADER_SIZE);
+    ler_entrada_em_cena(&mut s2, 3);
 
-    selecionar_personagem(&mut s2, 3);
-    for _ in 0..2 {
-        s2.write_all(&frame_character_login(0, 1))
-            .expect("CharacterLogin repetido com outro slot");
-        let (opcode, pacote) = ler_resposta(&mut s2);
-        assert_eq!(opcode, Opcode::CNFCharacterLogin.wire());
-        let cnf = CNFCharacterLogin::decode_checked(&pacote).expect("CNF do repetido");
-        assert_eq!(cnf.slot, 3, "slot em cena preservado");
-        assert_eq!(&cnf.mob.mob_name[..8], b"Ca\xe7adora");
-    }
+    s2.write_all(&frame_character_login(0, 1))
+        .expect("CharacterLogin repetido com outro slot");
+    let (opcode, pacote) = ler_resposta(&mut s2);
+    assert_eq!(opcode, Opcode::CNFCharacterLogin.wire());
+    let cnf = CNFCharacterLogin::decode_checked(&pacote).expect("CNF do repetido");
+    assert_eq!(cnf.slot, 3, "slot em cena preservado");
+    assert_eq!(&cnf.mob.mob_name[..8], b"Ca\xe7adora");
     let sessoes = repo.sessoes();
     assert_eq!(sessoes.len(), 2);
     assert_eq!(sessoes[1].canal, 2);
@@ -112,11 +106,7 @@ fn srv_recusa_canal_desabilitado_ou_lotado_e_mantem_sessao_viva() {
 fn token_invalido_nao_abre_sessao_no_destino() {
     let repo = RepoCompartilhado::novo();
     let bind2 = servidor(2, Arc::clone(&repo));
-    let agora = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| i64::try_from(d.as_secs()).unwrap_or(0))
-        .unwrap_or(0);
-    let token = crate::dominio::troca_canal::montar(CHAVE, CONTA, 1, 3, 3, agora)
+    let token = crate::dominio::troca_canal::montar(CHAVE, CONTA, 1, 3, 3, agora())
         .expect("token para outro canal");
     let (stream, pacote) = conectar_com_frame(&bind2, &frame_login_token(&token));
     assert_eq!(
@@ -126,4 +116,25 @@ fn token_invalido_nao_abre_sessao_no_destino() {
     assert_eq!(pacote.len(), HEADER_SIZE);
     drop(stream);
     assert!(repo.sessoes().is_empty());
+}
+
+#[test]
+fn token_com_slot_vazio_recusa_auto_selecao() {
+    let repo = RepoCompartilhado::novo();
+    let bind2 = servidor(2, Arc::clone(&repo));
+    let token = crate::dominio::troca_canal::montar(CHAVE, CONTA, 1, 2, 2, agora())
+        .expect("token para slot vazio");
+    let (mut s2, pacote_cnf) = conectar_com_frame(&bind2, &frame_login_token(&token));
+    assert_eq!(
+        u16::from_le_bytes([pacote_cnf[4], pacote_cnf[5]]),
+        Opcode::CNFAccountLogin.wire()
+    );
+    let (opcode, pacote) = ler_resposta(&mut s2);
+    assert_eq!(opcode, Opcode::CharacterLoginFail.wire());
+    assert_eq!(pacote.len(), HEADER_SIZE);
+    let sessoes = repo.sessoes();
+    assert_eq!(sessoes.len(), 1);
+    assert_eq!(sessoes[0].canal, 2);
+    assert_eq!(sessoes[0].personagem, None);
+    drop(s2);
 }

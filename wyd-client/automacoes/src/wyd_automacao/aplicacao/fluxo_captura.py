@@ -48,7 +48,6 @@ from wyd_automacao.dominio.coordenadas import (
     C_MENU_ESC_PERSONAGEM,
     C_MENU_ESC_SERVIDOR,
     C_MENU_SERVIDOR_WYD2,
-    C_PAINEL_CONECTAR,
     C_PORTAL_TELEPORTE,
 )
 from wyd_automacao.dominio.ficha import FichaCaptura
@@ -727,28 +726,15 @@ def _acao_esc_servidor(
             salvar=deps.salvar_evidencias,
             arquivos=arquivos,
         )
-        padrao_em_cena = (
-            rf"result=em_cena sessao=(\d+) conta=\d+ personagem=(\d+) slot={deps.slot}(?:\s|$)"
+        # O canal 2 auto-seleciona o slot do token: `em_cena` sai sem clique.
+        ok_em, linha_em = _esperar_padrao(
+            ler_log=ler2,
+            desde=desde2,
+            padrao=rf"result=em_cena\b.*slot={deps.slot}(?:\s|$)",
+            timeout_s=8.0,
+            relogio=cron,
         )
-        linha_em_cena2 = ""
-        modelo_x = deps.modelo_x()
-        for _ in range(2):
-            focar(janela, cron, handle)
-            clicar_cliente(janela, entrada, handle, modelo_x, 404)
-            cron.dormir(1.0)
-            clicar_cliente(janela, entrada, handle, *C_PAINEL_CONECTAR)
-            ok_em, linha_em = _esperar_padrao(
-                ler_log=ler2,
-                desde=desde2,
-                padrao=padrao_em_cena,
-                timeout_s=8.0,
-                relogio=cron,
-            )
-            if ok_em:
-                linha_em_cena2 = linha_em
-                break
-            cron.dormir(0.5)
-        if not linha_em_cena2:
+        if not ok_em:
             svg.append("canal2_em_cena=nao_observado")
             salvar_tela(
                 tela=tela,
@@ -761,7 +747,7 @@ def _acao_esc_servidor(
                 arquivos=arquivos,
             )
             return False
-        svg.append(f"canal2_em_cena='{linha_em_cena2}'")
+        svg.append(f"canal2_em_cena='{linha_em}'")
         for linha_canal2 in ler2()[desde2:]:
             if "result=logout_explicito" in linha_canal2:
                 svg.append(f"canal2_logout='{linha_canal2}'")

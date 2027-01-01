@@ -14,7 +14,7 @@ use crate::aplicacao::sessao_persistida::{SessaoAberta, SessoesDoCanal};
 use crate::dominio::cidade::posicao_de_entrada;
 use crate::porta::contas::FonteContas;
 
-use super::conexao::Conexao;
+use super::conexao::{Conexao, Escritor};
 use super::conversa as conversa_do_cpsock;
 use super::resposta;
 use super::servidor::log;
@@ -122,9 +122,39 @@ fn selecionar(
         recusar(&escritor, pedido.key_word, "outro_personagem")?;
         return Ok(());
     }
+    let entrou = entrar_em_cena(
+        &escritor,
+        pedido.key_word,
+        aberta,
+        sessoes,
+        personagens,
+        slot,
+        repetido,
+        cena,
+    )?;
+    if entrou {
+        *slot_em_cena = Some(slot);
+    }
+    Ok(())
+}
+
+/// Resolve o personagem do slot, persiste a seleção na primeira entrada, envia
+/// `CNFCharacterLogin` (+ `CreateMob` na primeira entrada) e registra na cena.
+/// Devolve `true` quando entrou no mundo agora.
+#[allow(clippy::too_many_arguments)]
+fn entrar_em_cena(
+    escritor: &Escritor,
+    key_word: u8,
+    aberta: &SessaoAberta,
+    sessoes: &SessoesDoCanal,
+    personagens: &mut [PersonagemResumo],
+    slot: i16,
+    repetido: bool,
+    cena: Option<&CentralDeCena>,
+) -> Result<bool, Erro> {
     let Some(mut personagem) = personagens.iter().find(|item| item.slot == slot).cloned() else {
-        recusar(&escritor, pedido.key_word, "slot_vazio")?;
-        return Ok(());
+        recusar(escritor, key_word, "slot_vazio")?;
+        return Ok(false);
     };
     if repetido {
         if let Some(cena) = cena {
@@ -145,8 +175,8 @@ fn selecionar(
                         personagem.character_id.get()
                     ),
                 );
-                resposta::responder_falha_selecao(&escritor, pedido.key_word)?;
-                return Ok(());
+                resposta::responder_falha_selecao(escritor, key_word)?;
+                return Ok(false);
             }
         };
         if let Some(fresco) = resumo {
@@ -161,16 +191,15 @@ fn selecionar(
     }
     let client_id = client_id(aberta.session_id);
     let cnf = resposta::cnf_personagem(&personagem, slot, client_id)?;
-    resposta::responder_cnf_personagem(&escritor, pedido.key_word, &cnf)?;
+    resposta::responder_cnf_personagem(escritor, key_word, &cnf)?;
     if repetido {
-        return Ok(());
+        return Ok(false);
     }
     let mob = resposta::create_mob(&personagem, client_id)?;
-    resposta::responder_create_mob(&escritor, pedido.key_word, &mob)?;
+    resposta::responder_create_mob(escritor, key_word, &mob)?;
     if let Some(cena) = cena {
         cena.registrar(aberta.session_id, escritor.clone(), personagem.clone());
     }
-    *slot_em_cena = Some(slot);
     let posicao = posicao_de_entrada(&personagem);
     log(
         "info",
@@ -185,7 +214,25 @@ fn selecionar(
             posicao.y
         ),
     );
-    Ok(())
+    Ok(true)
+}
+
+/// Auto-seleção do slot salvo no token: o cliente 7662 não envia
+/// `CharacterLogin` no login com token, então o servidor entra em cena sozinho
+/// e devolve o slot em cena para o loop tratar um `CharacterLogin` posterior
+/// como repetido.
+pub(super) fn auto_selecionar(
+    escritor: &Escritor,
+    aberta: &SessaoAberta,
+    sessoes: &SessoesDoCanal,
+    personagens: &mut [PersonagemResumo],
+    cena: Option<&CentralDeCena>,
+) -> Result<Option<i16>, Erro> {
+    let Some(slot) = aberta.slot_permitido else {
+        return Ok(None);
+    };
+    let entrou = entrar_em_cena(escritor, 0, aberta, sessoes, personagens, slot, false, cena)?;
+    Ok(entrou.then_some(slot))
 }
 
 /// Consome frames da conexão até o cliente sair; cada `CharacterLogin` válido
@@ -201,6 +248,7 @@ pub(super) fn manter(
     aberta: Option<&SessaoAberta>,
     contas: &dyn FonteContas,
     personagens: &mut Vec<PersonagemResumo>,
+    slot_inicial: Option<i16>,
     cena: Option<&CentralDeCena>,
 ) -> Result<(), Erro> {
     if let (Some(sessoes), Some(aberta)) = (sessoes, aberta) {
@@ -209,7 +257,7 @@ pub(super) fn manter(
             conversa_do_cpsock::destino_cpsock(conexao.escritor()),
         );
     }
-    let mut slot_em_cena = None;
+    let mut slot_em_cena = slot_inicial;
     loop {
         conexao.consumir_taxa()?;
         let mut encerrar = false;

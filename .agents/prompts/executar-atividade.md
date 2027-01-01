@@ -78,4 +78,3 @@ Desenvolvedor especializado em backend, com experiência em Node.js e bancos de 
 - não manter informações obsoletas
 - não alterar nada no CI
 - Não suprimir erros encontrados no pre-commit
-

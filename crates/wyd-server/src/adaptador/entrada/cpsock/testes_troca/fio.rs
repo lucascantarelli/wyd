@@ -20,6 +20,13 @@ use crate::dominio::canal::Canal;
 use crate::infra::relogio::RelogioDeParedeSistema;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
+pub(super) fn agora() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| i64::try_from(d.as_secs()).unwrap_or(0))
+        .unwrap_or(0)
+}
+
 pub(super) fn servidor(numero: i16, repo: Arc<RepoCompartilhado>) -> String {
     let sessoes = SessoesDoCanal::com_checkpoint(
         repo as Arc<dyn RepositorioSessao>,
@@ -114,10 +121,7 @@ pub(super) fn conectar_com_frame(bind: &str, frame: &[u8]) -> (TcpStream, Vec<u8
     (stream, pacote)
 }
 
-pub(super) fn selecionar_personagem(stream: &mut TcpStream, slot: i32) {
-    stream
-        .write_all(&frame_character_login(slot, 1))
-        .expect("CharacterLogin");
+pub(super) fn ler_entrada_em_cena(stream: &mut TcpStream, slot: i32) {
     let (opcode_cnf, pacote_cnf) = ler_resposta(stream);
     assert_eq!(opcode_cnf, Opcode::CNFCharacterLogin.wire());
     let cnf = wyd_protocol::payload::CNFCharacterLogin::decode_checked(&pacote_cnf)
@@ -131,4 +135,11 @@ pub(super) fn selecionar_personagem(stream: &mut TcpStream, slot: i32) {
     assert_eq!(opcode_pk, Opcode::PKInfo.wire());
     let pk = wyd_protocol::payload::PKInfo::decode_checked(&pacote_pk).expect("PKInfo");
     assert_eq!(pk.parm, wyd_protocol::payload::PKInfo::NORMAL);
+}
+
+pub(super) fn selecionar_personagem(stream: &mut TcpStream, slot: i32) {
+    stream
+        .write_all(&frame_character_login(slot, 1))
+        .expect("CharacterLogin");
+    ler_entrada_em_cena(stream, slot);
 }

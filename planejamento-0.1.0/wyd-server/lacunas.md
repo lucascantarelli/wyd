@@ -417,7 +417,10 @@ fingir golden de captura:
   token em `AccountLogin.zero[52]` valida assinatura/expiração/conta/grupo/canal/slot, exige o mesmo slot e
   relê o personagem; o release da origem grava checkpoint (posição/versão) e libera `game.session`, e a
   nova sessão exige essa liberação; se a origem ainda estiver viva por corrida, a abertura falha com
-  `AlreadyLive` e o rollback desfaz o consumo, permitindo nova tentativa com o mesmo token (§21). O mesmo `character_id`,
+  `AlreadyLive` e o rollback desfaz o consumo, permitindo nova tentativa com o mesmo token (§21). No login
+  com token o servidor pula PIN e `CharacterLogin`: seleciona sozinho o slot do token e envia
+  `CNFCharacterLogin` + `CreateMob` + `PKInfo`, logando `result=em_cena` (o cliente 7662 não envia
+  `CharacterLogin` nesse caminho; um `CharacterLogin` posterior vale como repetido; `testes_troca`). O mesmo `character_id`,
   nível, EXP, itens e posição são preservados. O gate `acoes.rs` lê o
   papel da `SessaoAberta` antes dos handlers: no canal `normal` libera `Attack`/`AttackOne`/`AttackTwo`/
   `PKMode`/`ReqRanking` e recusa `SendAutoTrade`/`ReqTradeList`/`ReqBuy`/`CreateMobTrade`; no canal `verde`
@@ -3694,9 +3697,53 @@ testes em `vida_apoio.rs`/`vida_familiares.rs`/`cena_selecao.rs`. `cargo clippy 
   `events.jsonl`), com assinatura e veredito reservados ao QA designado. A
   `skillmaster-2026-12-31-05` recebeu o mesmo registro de medições em
   `segunda-leitura.md` (`verify` exit 0, 69 registros, backups conferem, telas revisadas);
-  assinatura e veredito seguem reservados ao QA designado. Golden,
-  anonimização e a troca de canal com `peer_canal2` seguem pendentes (`P`). O fio real de
+  assinatura e veredito seguem reservados ao QA designado. A
+  `servidor-2027-01-01-32` recebeu o registro de medições em `segunda-leitura.md` e na ficha
+  (`verify` exit 3 com `complete=false`, `reason=peer_eof`, 24 registros, `c2s=376`, `s2c=10212`;
+  fim aceito pela regra de troca; hashes e backups conferem; telas revisadas), com assinatura e
+  veredito reservados ao QA designado e o mapa de anonimização registrado. Nenhum frame anonimizado
+  nem golden foi criado: os dois seguem pendentes (`P`) até o veredito `concorda` do QA. O fio real de
   `MSG_Trade`/`MSG_Party*` de `party`/`trade` continua `H`.
+- **Troca de canal com `peer_canal2` no cliente 7662 (`V`, 2027-01-01):** a sessão real
+  `servidor-2027-01-01-32` (`F-servidor`) confirmou `troca_emitida sessao=340 conta=admin1 de=1 para=2
+  slot=0` (`post_401=True`), `token_aceito account=admin1` e `em_cena sessao=341 conta=2 personagem=1
+  slot=0 client_id=341` no canal 2. A sessão fechou `ok=true`, `acao_ok=true`, `arquivos_originais=true`,
+  `verify=3`, `restore=0`, `captura_motivo=peer_eof` (fim aceito para troca) e `captura_completa=false`.
+  As telas `08-transicao-canal2.png`, `09-canal2-selecao-personagem.png` e `10-canal2-mundo.png` mostram
+  o personagem no mundo do canal 2, e o canal 2 não registra mais `movimento_recusado`. A automação espera
+  `em_cena` e não clica em `Conectar`. A repetição `servidor-2027-01-01-33` (`V`, 2027-01-01,
+  wheel reconstruído e instalado no venv, SHA-256 `ab5d3ef8a5abc6b76ec0327951ea99999bec56c5bff8c6e3519c4b369bc17f75`)
+  confirmou o mesmo fluxo sem clique de fallback: `troca_emitida sessao=342`, `post_401=True`,
+  `token_aceito account=admin1`, `em_cena sessao=343 conta=2 personagem=1 slot=0 client_id=343
+  pos_x=2096 pos_y=2096` e `ok=true`, `acao_ok=true`, `arquivos_originais=true`, `verify=3`,
+  `restore=0`, `captura_motivo=peer_eof`, 23 registros, `c2s=376`, `s2c=10212`, bruto SHA-256
+  `90701746ebfd0ff127e6b04b1d040648e15c5a963f0f748f7ab07e5161845fc9`; `originais` e `WYD.exe`
+  conferem, sem processos restantes, e as evidências estão em
+  `D:\WYD\evidencias\servidor-2027-01-01-33\` com bruto em
+  `D:\WYD\capture\servidor-2027-01-01-33\`. A sessão
+  `servidor-2027-01-01-31` fechou com o mesmo `em_cena sessao=339`, mas o clique extra abriu loja no
+  canal 2; ela foi movida para `D:\WYD\capture-incompletas\` e `D:\WYD\evidencias-incompletas\` e
+  fica fora da fila de segunda leitura. Evidências
+  em `D:\WYD\evidencias\servidor-2027-01-01-32\` e bruto em `D:\WYD\capture\servidor-2027-01-01-32\`.
+- **Animação de entrada no mundo no login com token (`V`, 2027-01-01):** a sessão real
+  `servidor-2027-01-01-32` confirma que o cliente 7662 dispara a entrada em cena ao receber
+  `CNFCharacterLogin` + `CreateMob` + `PKInfo` no login com token, sem `CharacterLogin` do cliente.
+  O servidor envia os três frames nessa ordem (`auto_selecionar` → `entrar_em_cena`; `testes_troca`
+  confere a ordem no fio), e o log do canal 2 registra `visibilidade_pk_proprio sessao=341
+  pk_infos=1`, `visibilidade_npcs_entrada sessao=341 criacoes=26` e `em_cena sessao=341 conta=2
+  personagem=1 slot=0 client_id=341 pos_x=2096 pos_y=2096`. O cliente não envia `CharacterLogin`;
+  o único frame de 12 B recebido no canal 2 é `tolerado camada=selecao`, o mesmo `ChangeCity
+  parm=0` do canal 1. No cliente, `D:\wyd-client\client\WYD.log` registra o segundo `New Field
+  Scene` em 10:55:01 (`Init Field Scene::Start` 10:55:01, `End` 10:55:03; o primeiro foi 10:54:42
+  no canal 1); a tela `08-transicao-canal2.png` (10:55:04) mostra um quadro do efeito de entrada
+  (luz azul/branca em círculos sobre `Aegis` em Armia), e `09` (10:55:07) e `10` (10:55:11) mostram
+  o personagem no mundo do canal 2 no spawn `(2096,2096)`. O dono observou a animação na sessão
+  real. O bruto `capture.wydcap` cobre só o canal 1 (ECAP escuta `127.0.0.2:8281` → canal 1; o canal
+  2 usa o túnel de apoio em `127.0.0.3:8281`), e nele os frames 3–5 decodificados são `0x0114`
+  (1832 B), `0x0364` (232 B, `Aegis`, `(2096,2096)`) e `0x0166` (16 B), a mesma sequência do login
+  normal; os bytes do canal 2 não estão no bruto, então a prova desse lado é o log do canal 2, o
+  teste de fio e as telas. A duração e os quadros da animação não foram medidos; a tela 08 registra
+  um quadro do efeito.
 - `party` (`G-04`) e `trade` (`G-06`): regra pura, estado de sessão, fluxo de convite/aceite/saída
   e liderança, ofertas/duas confirmações/cancelamento e transferência atômica de itens/ouro no
   PostgreSQL foram implementados e testados (`party_trade` no core, `testes_social` e

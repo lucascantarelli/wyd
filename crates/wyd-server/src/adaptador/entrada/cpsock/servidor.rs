@@ -205,21 +205,43 @@ pub(super) fn atender_com_rede(
     let exigir_pin = sem_token && contas.pin_configurado(sessao.login());
     let mut motivo_pin = None;
     let envio = match resposta::responder_cnf(&escritor, pedido.key_word, &corpo) {
-        Ok(()) => match pin::aguardar(&mut conexao, contas, sessao.login(), exigir_pin) {
-            Ok(pin::Avanco::Selecao) => selecao::manter(
+        Ok(()) if sem_token => {
+            match pin::aguardar(&mut conexao, contas, sessao.login(), exigir_pin) {
+                Ok(pin::Avanco::Selecao) => selecao::manter(
+                    &mut conexao,
+                    sessoes,
+                    aberta.as_ref(),
+                    contas,
+                    &mut personagens,
+                    None,
+                    cena,
+                ),
+                Ok(pin::Avanco::Recusado(motivo)) => {
+                    motivo_pin = Some(motivo);
+                    Ok(())
+                }
+                Err(erro) => Err(erro),
+            }
+        }
+        // Login com token pulou PIN e `CharacterLogin`: o cliente 7662 fica na
+        // cena antiga, então o servidor auto-seleciona o slot do token.
+        Ok(()) => {
+            let slot_inicial = match (aberta.as_ref(), sessoes) {
+                (Some(aberta), Some(sessoes)) => {
+                    selecao::auto_selecionar(&escritor, aberta, sessoes, &mut personagens, cena)?
+                }
+                _ => None,
+            };
+            selecao::manter(
                 &mut conexao,
                 sessoes,
                 aberta.as_ref(),
                 contas,
                 &mut personagens,
+                slot_inicial,
                 cena,
-            ),
-            Ok(pin::Avanco::Recusado(motivo)) => {
-                motivo_pin = Some(motivo);
-                Ok(())
-            }
-            Err(erro) => Err(erro),
-        },
+            )
+        }
         Err(erro) => Err(erro),
     };
     let motivo = match registro.as_ref() {
